@@ -15,6 +15,7 @@ after_migrate = [
 	"siraj_research.setup.install.ensure_default_workflow_state",
 	"siraj_research.setup.install.sync_insight_widgets",
 	"siraj_research.setup.install.ensure_hierarchy_autoname",
+	"siraj_research.setup.install.seed_governorate_geo_after_migrate",
 ]
 
 fixtures = [

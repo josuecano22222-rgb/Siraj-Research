@@ -488,6 +488,60 @@ def select_geometry(imported_geom, imported_kind, ne_geom, ne_kind):
     return None, None
 
 
+def _can_fill_or_upgrade(gov, new_rank):
+    """Decide whether a candidate result may fill or upgrade ``gov``.
+
+    Returns True for an all-empty row (fill), or for a fully-populated row
+    whose current source is strictly coarser (lower precedence) than the
+    candidate and is not imported Admin Boundary (imported is never
+    overwritten). Partial rows (some geo fields set, others empty) are never
+    upgraded -- partial completion would risk a malformed coord/bbox pair.
+    """
+    if all(geo_field_empty(gov, f) for f in GEO_FIELDS):
+        return True
+    current_rank = _source_rank(gov.get("source_kind"), gov.get("source_scale"))
+    if current_rank <= new_rank:
+        return False
+    if any(geo_field_empty(gov, f) for f in GEO_FIELDS):
+        return False
+    return True
+
+
+def _build_geo_updates(lat, lon, bbox_text, source_kind, source_dataset,
+                       source_scale, source_feature_id, antimeridian):
+    updates = {
+        "latitude": lat,
+        "longitude": lon,
+        "bbox": bbox_text,
+        "source_kind": source_kind,
+        "source_scale": source_scale,
+        "source_feature_id": source_feature_id,
+        ANTIMERIDIAN_FIELD: 1 if antimeridian else 0,
+    }
+    if source_dataset is not None:
+        updates["source_dataset"] = source_dataset
+    return updates
+
+
+def plan_fill_precomputed(gov, lat, lon, bbox_text, source_kind,
+                           source_dataset=None, source_scale=None,
+                           source_feature_id=None, antimeridian=False):
+    """Apply precomputed geometry values with the ``plan_fill`` precedence rules.
+
+    Used by the fixture loader, which ships precomputed lat/lon/bbox (derived
+    from geometry at generation time) instead of a live geometry. Shares the
+    exact fill/upgrade decision with ``plan_fill`` so the installer never
+    overwrites imported Admin Boundary, allows a finer scale to replace a
+    coarser one, honors the zero-pair (0/0 unset) convention, and skips
+    partial rows.
+    """
+    new_rank = _source_rank(source_kind, source_scale)
+    if not _can_fill_or_upgrade(gov, new_rank):
+        return None
+    return _build_geo_updates(lat, lon, bbox_text, source_kind, source_dataset,
+                              source_scale, source_feature_id, antimeridian)
+
+
 def plan_fill(gov, geom, source_kind, source_dataset=None, source_scale=None,
               source_feature_id=None, antimeridian=False):
     """Return an update dict for ``gov`` or ``None`` when nothing can be filled.
@@ -509,37 +563,17 @@ def plan_fill(gov, geom, source_kind, source_dataset=None, source_scale=None,
     Provenance (``source_dataset``, ``source_scale``, ``source_feature_id``)
     and the ``antimeridian_crossing`` flag are recorded on every fill/upgrade.
     """
-    all_empty = all(geo_field_empty(gov, f) for f in GEO_FIELDS)
-    current_rank = _source_rank(gov.get("source_kind"), gov.get("source_scale"))
     new_rank = _source_rank(source_kind, source_scale)
-
-    if not all_empty:
-        # Not empty: upgrade only when strictly finer and current is NE (not
-        # imported). Imported (rank 0) is never overwritten; a same/coarser
-        # candidate never upgrades.
-        if current_rank <= new_rank:
-            return None
-        if any(geo_field_empty(gov, f) for f in GEO_FIELDS):
-            # Partial row -> cannot safely upgrade.
-            return None
-
+    if not _can_fill_or_upgrade(gov, new_rank):
+        return None
     try:
         lat, lon = representative_point(geom)
         bbox = compute_bbox(geom)
     except (ValueError, RuntimeError):
         return None
-    updates = {
-        "latitude": lat,
-        "longitude": lon,
-        "bbox": _bbox_to_text(bbox),
-        "source_kind": source_kind,
-        "source_scale": source_scale,
-        "source_feature_id": source_feature_id,
-        ANTIMERIDIAN_FIELD: 1 if antimeridian else 0,
-    }
-    if source_dataset is not None:
-        updates["source_dataset"] = source_dataset
-    return updates
+    return _build_geo_updates(lat, lon, _bbox_to_text(bbox), source_kind,
+                              source_dataset, source_scale, source_feature_id,
+                              antimeridian)
 
 
 # ---------------------------------------------------------------------------

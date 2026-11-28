@@ -70,6 +70,26 @@ def after_install():
 
 	print("SIRAJ reference data:", seed_master_data())
 
+	# Governorate geo is core install data: load the precomputed geometry
+	# fixture (derived from Natural Earth) so a fresh site has full geo
+	# coverage with no provisioning. Idempotent; never overwrites imported
+	# Admin Boundary or downgrades a finer scale.
+	from siraj_research.setup.governorate_geo_fixture import seed_governorate_geo
+
+	seed_governorate_geo()
+
+
+def seed_governorate_geo_after_migrate():
+	"""``after_migrate`` hook: load the governorate geo fixture (idempotent).
+
+	Kept as a thin wrapper so the hook list stays importable without pulling
+	the fixture loader into the module top level. Re-runs on every migrate and
+	changes nothing once every row already holds its finest-scale value.
+	"""
+	from siraj_research.setup.governorate_geo_fixture import seed_governorate_geo
+
+	seed_governorate_geo()
+
 
 # Admin-hierarchy DocTypes whose name is derived from their ``code`` field.
 HIERARCHY_AUTONAME_DOCTYPHS = ("Governorate", "District", "Municipality", "Village", "Community")
