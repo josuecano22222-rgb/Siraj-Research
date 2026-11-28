@@ -208,9 +208,15 @@ def seed_governorate_geo():
     def _apply(code, updates):
         if not frappe.db.exists(GOVERNORATE_DOCTYPE, {"code": code}):
             return
-        frappe.db.set(
-            GOVERNORATE_DOCTYPE, updates,
-            filters={"code": code}, update_modified=False,
+        # ``frappe.db.set_value`` (NOT ``frappe.db.set``): the Database class
+        # exposes ``set_value(dt, dn, field, val, update_modified=...)`` where
+        # ``dn`` is the filters dict and ``field`` may be a dict of columns.
+        # ``frappe.db.set`` has no ``filters`` kwarg and is not a Database
+        # method on v15 -- calling it here raised on the real bench while the
+        # pure-Python tests (custom apply callback) never reached this write.
+        frappe.db.set_value(
+            GOVERNORATE_DOCTYPE, {"code": code}, updates,
+            update_modified=False,
         )
 
     report = load_governorate_geo_fixture(apply=_apply)

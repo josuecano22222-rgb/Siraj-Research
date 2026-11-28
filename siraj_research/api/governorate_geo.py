@@ -1052,9 +1052,12 @@ def fill_governorate_geo(dry_run=False, scales=None, summary_only=False, **_kwar
         # Set only the computed fields on the existing Governorate document.
         # update_modified=False keeps the fill idempotent and does not touch
         # last_modified noise; no commit() is made here.
-        frappe.db.set(
-            GOVERNORATE_DOCTYPE, updates,
-            filters={"code": code}, update_modified=False,
+        # ``frappe.db.set_value`` is the correct Database method (v15 has no
+        # ``frappe.db.set``; ``set_value`` takes the filters dict positionally
+        # as ``dn`` and accepts a dict of columns as ``field``).
+        frappe.db.set_value(
+            GOVERNORATE_DOCTYPE, {"code": code}, updates,
+            update_modified=False,
         )
 
     report = classify_and_fill(

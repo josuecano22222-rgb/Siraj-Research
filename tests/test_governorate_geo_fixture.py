@@ -292,5 +292,71 @@ class TestLoaderByScale(unittest.TestCase):
         self.assertEqual(r["filled"], 3)
 
 
+class TestSeedWritePath(unittest.TestCase):
+    """Regression for the install-hook DB write (real-bench path).
+
+    The loader tests above pass a custom ``apply`` callback, so they never
+    reach ``frappe.db.set_value``. The install hook's own write path was
+    called with ``frappe.db.set(..., filters=...)`` -- but Frappe v15's
+    ``Database`` has no ``set`` method (only ``set_value``), so the call
+    raised during ``install-app`` and failed the Server CI job while the
+    pure-Python tests stayed green. Inject a fake ``frappe`` into the
+    module namespace (NOT ``sys.modules`` -- that leaks across tests) and
+    pin the exact write call.
+    """
+
+    def test_seed_writes_via_set_value_not_set(self):
+        from types import SimpleNamespace
+
+        import siraj_research.setup.governorate_geo_fixture as mod
+
+        entries = [_entry("US-MN", scale="10m"), _entry("US-CA", scale="10m")]
+        rows = [_row("US-MN"), _row("US-CA")]
+
+        set_value_calls: list[tuple] = []
+        set_calls: list[tuple] = []
+
+        class _FakeDB:
+            def get_all(self, doctype, fields=None, limit_page_length=None,
+                        **kwargs):
+                return [dict(r) for r in rows]
+
+            def exists(self, doctype, filters=None, **kwargs):
+                return True
+
+            def set_value(self, doctype, filters, field,
+                          update_modified=True, **kwargs):
+                set_value_calls.append(
+                    (doctype, dict(filters), dict(field), update_modified))
+
+            def set(self, *args, **kwargs):  # must never be called
+                set_calls.append((args, kwargs))
+
+        fake_frappe = SimpleNamespace(db=_FakeDB())
+        saved = (mod.frappe, mod._HAS_FRAPPE, mod.FIXTURE_PATH)
+        mod.frappe = fake_frappe
+        mod._HAS_FRAPPE = True
+        try:
+            with _FixtureFile(entries) as path:
+                mod.FIXTURE_PATH = Path(path)
+                report = mod.seed_governorate_geo()
+        finally:
+            mod.frappe, mod._HAS_FRAPPE, mod.FIXTURE_PATH = saved
+
+        self.assertEqual(report["filled"], 2)
+        self.assertEqual(set_calls, [], "install hook must not call frappe.db.set")
+        self.assertEqual(len(set_value_calls), 2)
+        codes = set()
+        for doctype, filters, field, update_modified in set_value_calls:
+            self.assertEqual(doctype, mod.GOVERNORATE_DOCTYPE)
+            self.assertFalse(update_modified)
+            self.assertIn("code", filters)
+            codes.add(filters["code"])
+            for key in ("latitude", "longitude", "bbox", "source_kind",
+                        "source_scale"):
+                self.assertIn(key, field)
+        self.assertEqual(codes, {"US-MN", "US-CA"})
+
+
 if __name__ == "__main__":
     unittest.main()
