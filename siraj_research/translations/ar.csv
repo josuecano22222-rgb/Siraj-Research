@@ -2002,3 +2002,9 @@ Total bytes of the provisioned pack.,إجمالي البايتات للحزمة 
 built,تم الإنشاء
 not built,لم يتم الإنشاء
 ready,جاهز
+Source scale,مقياس المصدر
+"Natural Earth scale tier used (10m/50m/110m), or 'admin-boundary' for imported Admin Boundary geometry.",مستوى مقياس الأرض الطبيعي المستخدم (10m/50m/110m)، أو 'admin-boundary' لهندسة الحدود الإدارية المستوردة.
+Source feature id,معرف عنصر المصدر
+"Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability.",معرف ثابت لعنصر المصدر (NE adm1_code/ne_id، أو Admin Boundary source_id) يُستخدم لإمكانية التتبع.
+Antimeridian crossing,عبور خط الطول 180
+Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E.,يُحدد عندما تعبر الهندسة المصدر خط الطول 180؛ ويتم تخزين المستطيل الحدودي في إطار مستمر بحيث يكون الغرب <= الشرق.

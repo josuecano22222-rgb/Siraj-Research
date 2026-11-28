@@ -1,0 +1,1732 @@
+{
+  "antimeridian_count": 4,
+  "by_scale": {
+    "10m": 3292,
+    "110m": 0,
+    "50m": 0
+  },
+  "invalid_geometry": 1,
+  "license": "public domain (Natural Earth)",
+  "matched": 3292,
+  "per_country": {
+    "AD": {
+      "matched": 7,
+      "total": 7,
+      "unmatched": 0
+    },
+    "AE": {
+      "matched": 7,
+      "total": 7,
+      "unmatched": 0
+    },
+    "AF": {
+      "matched": 32,
+      "total": 34,
+      "unmatched": 2
+    },
+    "AG": {
+      "matched": 8,
+      "total": 8,
+      "unmatched": 0
+    },
+    "AL": {
+      "matched": 12,
+      "total": 12,
+      "unmatched": 0
+    },
+    "AM": {
+      "matched": 11,
+      "total": 11,
+      "unmatched": 0
+    },
+    "AO": {
+      "matched": 18,
+      "total": 18,
+      "unmatched": 0
+    },
+    "AR": {
+      "matched": 24,
+      "total": 24,
+      "unmatched": 0
+    },
+    "AT": {
+      "matched": 9,
+      "total": 9,
+      "unmatched": 0
+    },
+    "AU": {
+      "matched": 8,
+      "total": 8,
+      "unmatched": 0
+    },
+    "AZ": {
+      "matched": 67,
+      "total": 70,
+      "unmatched": 3
+    },
+    "BA": {
+      "matched": 3,
+      "total": 3,
+      "unmatched": 0
+    },
+    "BB": {
+      "matched": 11,
+      "total": 11,
+      "unmatched": 0
+    },
+    "BD": {
+      "matched": 7,
+      "total": 8,
+      "unmatched": 1
+    },
+    "BE": {
+      "matched": 11,
+      "total": 13,
+      "unmatched": 2
+    },
+    "BF": {
+      "matched": 45,
+      "total": 58,
+      "unmatched": 13
+    },
+    "BG": {
+      "matched": 28,
+      "total": 28,
+      "unmatched": 0
+    },
+    "BH": {
+      "matched": 4,
+      "total": 4,
+      "unmatched": 0
+    },
+    "BI": {
+      "matched": 17,
+      "total": 18,
+      "unmatched": 1
+    },
+    "BJ": {
+      "matched": 12,
+      "total": 12,
+      "unmatched": 0
+    },
+    "BN": {
+      "matched": 4,
+      "total": 4,
+      "unmatched": 0
+    },
+    "BO": {
+      "matched": 9,
+      "total": 9,
+      "unmatched": 0
+    },
+    "BQ": {
+      "matched": 0,
+      "total": 3,
+      "unmatched": 3
+    },
+    "BR": {
+      "matched": 26,
+      "total": 27,
+      "unmatched": 1
+    },
+    "BS": {
+      "matched": 29,
+      "total": 32,
+      "unmatched": 3
+    },
+    "BT": {
+      "matched": 20,
+      "total": 20,
+      "unmatched": 0
+    },
+    "BW": {
+      "matched": 15,
+      "total": 16,
+      "unmatched": 1
+    },
+    "BY": {
+      "matched": 7,
+      "total": 7,
+      "unmatched": 0
+    },
+    "BZ": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "CA": {
+      "matched": 13,
+      "total": 13,
+      "unmatched": 0
+    },
+    "CD": {
+      "matched": 7,
+      "total": 26,
+      "unmatched": 19
+    },
+    "CF": {
+      "matched": 17,
+      "total": 17,
+      "unmatched": 0
+    },
+    "CG": {
+      "matched": 12,
+      "total": 12,
+      "unmatched": 0
+    },
+    "CH": {
+      "matched": 26,
+      "total": 26,
+      "unmatched": 0
+    },
+    "CI": {
+      "matched": 0,
+      "total": 14,
+      "unmatched": 14
+    },
+    "CL": {
+      "matched": 16,
+      "total": 16,
+      "unmatched": 0
+    },
+    "CM": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "CN": {
+      "matched": 31,
+      "total": 34,
+      "unmatched": 3
+    },
+    "CO": {
+      "matched": 32,
+      "total": 33,
+      "unmatched": 1
+    },
+    "CR": {
+      "matched": 7,
+      "total": 7,
+      "unmatched": 0
+    },
+    "CU": {
+      "matched": 16,
+      "total": 16,
+      "unmatched": 0
+    },
+    "CV": {
+      "matched": 0,
+      "total": 2,
+      "unmatched": 2
+    },
+    "CY": {
+      "matched": 5,
+      "total": 6,
+      "unmatched": 1
+    },
+    "CZ": {
+      "matched": 0,
+      "total": 14,
+      "unmatched": 14
+    },
+    "DE": {
+      "matched": 16,
+      "total": 16,
+      "unmatched": 0
+    },
+    "DJ": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "DK": {
+      "matched": 5,
+      "total": 5,
+      "unmatched": 0
+    },
+    "DM": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "DO": {
+      "matched": 31,
+      "total": 41,
+      "unmatched": 10
+    },
+    "DZ": {
+      "matched": 48,
+      "total": 58,
+      "unmatched": 10
+    },
+    "EC": {
+      "matched": 24,
+      "total": 24,
+      "unmatched": 0
+    },
+    "EE": {
+      "matched": 4,
+      "total": 15,
+      "unmatched": 11
+    },
+    "EG": {
+      "matched": 27,
+      "total": 27,
+      "unmatched": 0
+    },
+    "ER": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "ES": {
+      "matched": 48,
+      "total": 64,
+      "unmatched": 16
+    },
+    "ET": {
+      "matched": 11,
+      "total": 13,
+      "unmatched": 2
+    },
+    "FI": {
+      "matched": 18,
+      "total": 19,
+      "unmatched": 1
+    },
+    "FJ": {
+      "matched": 5,
+      "total": 19,
+      "unmatched": 14
+    },
+    "FM": {
+      "matched": 4,
+      "total": 4,
+      "unmatched": 0
+    },
+    "FR": {
+      "matched": 0,
+      "total": 26,
+      "unmatched": 26
+    },
+    "GA": {
+      "matched": 9,
+      "total": 9,
+      "unmatched": 0
+    },
+    "GB": {
+      "matched": 0,
+      "total": 4,
+      "unmatched": 4
+    },
+    "GD": {
+      "matched": 7,
+      "total": 7,
+      "unmatched": 0
+    },
+    "GE": {
+      "matched": 12,
+      "total": 12,
+      "unmatched": 0
+    },
+    "GH": {
+      "matched": 9,
+      "total": 16,
+      "unmatched": 7
+    },
+    "GL": {
+      "matched": 3,
+      "total": 5,
+      "unmatched": 2
+    },
+    "GM": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "GN": {
+      "matched": 2,
+      "total": 8,
+      "unmatched": 6
+    },
+    "GQ": {
+      "matched": 7,
+      "total": 10,
+      "unmatched": 3
+    },
+    "GR": {
+      "matched": 13,
+      "total": 14,
+      "unmatched": 1
+    },
+    "GT": {
+      "matched": 0,
+      "total": 22,
+      "unmatched": 22
+    },
+    "GW": {
+      "matched": 1,
+      "total": 4,
+      "unmatched": 3
+    },
+    "GY": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "HN": {
+      "matched": 18,
+      "total": 18,
+      "unmatched": 0
+    },
+    "HR": {
+      "matched": 20,
+      "total": 21,
+      "unmatched": 1
+    },
+    "HT": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "HU": {
+      "matched": 42,
+      "total": 43,
+      "unmatched": 1
+    },
+    "ID": {
+      "matched": 31,
+      "total": 43,
+      "unmatched": 12
+    },
+    "IE": {
+      "matched": 0,
+      "total": 4,
+      "unmatched": 4
+    },
+    "IL": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "IN": {
+      "matched": 32,
+      "total": 36,
+      "unmatched": 4
+    },
+    "IQ": {
+      "matched": 17,
+      "total": 19,
+      "unmatched": 2
+    },
+    "IR": {
+      "matched": 29,
+      "total": 31,
+      "unmatched": 2
+    },
+    "IS": {
+      "matched": 8,
+      "total": 8,
+      "unmatched": 0
+    },
+    "IT": {
+      "matched": 79,
+      "total": 100,
+      "unmatched": 21
+    },
+    "JM": {
+      "matched": 14,
+      "total": 14,
+      "unmatched": 0
+    },
+    "JO": {
+      "matched": 12,
+      "total": 12,
+      "unmatched": 0
+    },
+    "JP": {
+      "matched": 47,
+      "total": 47,
+      "unmatched": 0
+    },
+    "KE": {
+      "matched": 0,
+      "total": 47,
+      "unmatched": 47
+    },
+    "KG": {
+      "matched": 8,
+      "total": 9,
+      "unmatched": 1
+    },
+    "KH": {
+      "matched": 24,
+      "total": 25,
+      "unmatched": 1
+    },
+    "KI": {
+      "matched": 0,
+      "total": 3,
+      "unmatched": 3
+    },
+    "KM": {
+      "matched": 3,
+      "total": 3,
+      "unmatched": 0
+    },
+    "KN": {
+      "matched": 0,
+      "total": 2,
+      "unmatched": 2
+    },
+    "KP": {
+      "matched": 11,
+      "total": 13,
+      "unmatched": 2
+    },
+    "KR": {
+      "matched": 17,
+      "total": 17,
+      "unmatched": 0
+    },
+    "KW": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "KZ": {
+      "matched": 0,
+      "total": 20,
+      "unmatched": 20
+    },
+    "LA": {
+      "matched": 16,
+      "total": 18,
+      "unmatched": 2
+    },
+    "LB": {
+      "matched": 6,
+      "total": 8,
+      "unmatched": 2
+    },
+    "LC": {
+      "matched": 9,
+      "total": 10,
+      "unmatched": 1
+    },
+    "LI": {
+      "matched": 11,
+      "total": 11,
+      "unmatched": 0
+    },
+    "LK": {
+      "matched": 0,
+      "total": 9,
+      "unmatched": 9
+    },
+    "LR": {
+      "matched": 13,
+      "total": 15,
+      "unmatched": 2
+    },
+    "LS": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "LT": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "LU": {
+      "matched": 0,
+      "total": 12,
+      "unmatched": 12
+    },
+    "LV": {
+      "matched": 36,
+      "total": 43,
+      "unmatched": 7
+    },
+    "LY": {
+      "matched": 17,
+      "total": 22,
+      "unmatched": 5
+    },
+    "MA": {
+      "matched": 12,
+      "total": 74,
+      "unmatched": 62
+    },
+    "MC": {
+      "matched": 0,
+      "total": 17,
+      "unmatched": 17
+    },
+    "MD": {
+      "matched": 36,
+      "total": 37,
+      "unmatched": 1
+    },
+    "ME": {
+      "matched": 21,
+      "total": 25,
+      "unmatched": 4
+    },
+    "MG": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "MH": {
+      "matched": 2,
+      "total": 2,
+      "unmatched": 0
+    },
+    "MK": {
+      "matched": 0,
+      "total": 80,
+      "unmatched": 80
+    },
+    "ML": {
+      "matched": 9,
+      "total": 11,
+      "unmatched": 2
+    },
+    "MM": {
+      "matched": 14,
+      "total": 15,
+      "unmatched": 1
+    },
+    "MN": {
+      "matched": 22,
+      "total": 22,
+      "unmatched": 0
+    },
+    "MR": {
+      "matched": 12,
+      "total": 15,
+      "unmatched": 3
+    },
+    "MT": {
+      "matched": 68,
+      "total": 68,
+      "unmatched": 0
+    },
+    "MU": {
+      "matched": 11,
+      "total": 12,
+      "unmatched": 1
+    },
+    "MV": {
+      "matched": 20,
+      "total": 21,
+      "unmatched": 1
+    },
+    "MW": {
+      "matched": 0,
+      "total": 3,
+      "unmatched": 3
+    },
+    "MX": {
+      "matched": 31,
+      "total": 32,
+      "unmatched": 1
+    },
+    "MY": {
+      "matched": 16,
+      "total": 16,
+      "unmatched": 0
+    },
+    "MZ": {
+      "matched": 10,
+      "total": 11,
+      "unmatched": 1
+    },
+    "NA": {
+      "matched": 12,
+      "total": 14,
+      "unmatched": 2
+    },
+    "NE": {
+      "matched": 8,
+      "total": 8,
+      "unmatched": 0
+    },
+    "NG": {
+      "matched": 37,
+      "total": 37,
+      "unmatched": 0
+    },
+    "NI": {
+      "matched": 17,
+      "total": 17,
+      "unmatched": 0
+    },
+    "NL": {
+      "matched": 16,
+      "total": 18,
+      "unmatched": 2
+    },
+    "NO": {
+      "matched": 5,
+      "total": 13,
+      "unmatched": 8
+    },
+    "NP": {
+      "matched": 0,
+      "total": 7,
+      "unmatched": 7
+    },
+    "NR": {
+      "matched": 14,
+      "total": 14,
+      "unmatched": 0
+    },
+    "NZ": {
+      "matched": 17,
+      "total": 17,
+      "unmatched": 0
+    },
+    "OM": {
+      "matched": 9,
+      "total": 11,
+      "unmatched": 2
+    },
+    "PA": {
+      "matched": 12,
+      "total": 14,
+      "unmatched": 2
+    },
+    "PE": {
+      "matched": 25,
+      "total": 26,
+      "unmatched": 1
+    },
+    "PG": {
+      "matched": 20,
+      "total": 22,
+      "unmatched": 2
+    },
+    "PH": {
+      "matched": 78,
+      "total": 99,
+      "unmatched": 21
+    },
+    "PK": {
+      "matched": 7,
+      "total": 7,
+      "unmatched": 0
+    },
+    "PL": {
+      "matched": 0,
+      "total": 16,
+      "unmatched": 16
+    },
+    "PS": {
+      "matched": 0,
+      "total": 16,
+      "unmatched": 16
+    },
+    "PT": {
+      "matched": 20,
+      "total": 20,
+      "unmatched": 0
+    },
+    "PW": {
+      "matched": 16,
+      "total": 16,
+      "unmatched": 0
+    },
+    "PY": {
+      "matched": 18,
+      "total": 18,
+      "unmatched": 0
+    },
+    "QA": {
+      "matched": 7,
+      "total": 8,
+      "unmatched": 1
+    },
+    "RO": {
+      "matched": 42,
+      "total": 42,
+      "unmatched": 0
+    },
+    "RS": {
+      "matched": 18,
+      "total": 20,
+      "unmatched": 2
+    },
+    "RU": {
+      "matched": 83,
+      "total": 83,
+      "unmatched": 0
+    },
+    "RW": {
+      "matched": 5,
+      "total": 5,
+      "unmatched": 0
+    },
+    "SA": {
+      "matched": 13,
+      "total": 13,
+      "unmatched": 0
+    },
+    "SB": {
+      "matched": 9,
+      "total": 10,
+      "unmatched": 1
+    },
+    "SC": {
+      "matched": 25,
+      "total": 27,
+      "unmatched": 2
+    },
+    "SD": {
+      "matched": 16,
+      "total": 18,
+      "unmatched": 2
+    },
+    "SE": {
+      "matched": 21,
+      "total": 21,
+      "unmatched": 0
+    },
+    "SG": {
+      "matched": 5,
+      "total": 5,
+      "unmatched": 0
+    },
+    "SH": {
+      "matched": 3,
+      "total": 3,
+      "unmatched": 0
+    },
+    "SI": {
+      "matched": 191,
+      "total": 212,
+      "unmatched": 21
+    },
+    "SK": {
+      "matched": 8,
+      "total": 8,
+      "unmatched": 0
+    },
+    "SL": {
+      "matched": 4,
+      "total": 5,
+      "unmatched": 1
+    },
+    "SM": {
+      "matched": 9,
+      "total": 9,
+      "unmatched": 0
+    },
+    "SN": {
+      "matched": 14,
+      "total": 14,
+      "unmatched": 0
+    },
+    "SO": {
+      "matched": 13,
+      "total": 18,
+      "unmatched": 5
+    },
+    "SR": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "SS": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "ST": {
+      "matched": 1,
+      "total": 7,
+      "unmatched": 6
+    },
+    "SV": {
+      "matched": 14,
+      "total": 14,
+      "unmatched": 0
+    },
+    "SY": {
+      "matched": 14,
+      "total": 14,
+      "unmatched": 0
+    },
+    "SZ": {
+      "matched": 4,
+      "total": 4,
+      "unmatched": 0
+    },
+    "TD": {
+      "matched": 21,
+      "total": 23,
+      "unmatched": 2
+    },
+    "TG": {
+      "matched": 5,
+      "total": 5,
+      "unmatched": 0
+    },
+    "TH": {
+      "matched": 77,
+      "total": 78,
+      "unmatched": 1
+    },
+    "TJ": {
+      "matched": 4,
+      "total": 5,
+      "unmatched": 1
+    },
+    "TL": {
+      "matched": 13,
+      "total": 13,
+      "unmatched": 0
+    },
+    "TM": {
+      "matched": 5,
+      "total": 6,
+      "unmatched": 1
+    },
+    "TN": {
+      "matched": 23,
+      "total": 24,
+      "unmatched": 1
+    },
+    "TO": {
+      "matched": 5,
+      "total": 5,
+      "unmatched": 0
+    },
+    "TR": {
+      "matched": 81,
+      "total": 81,
+      "unmatched": 0
+    },
+    "TT": {
+      "matched": 13,
+      "total": 15,
+      "unmatched": 2
+    },
+    "TV": {
+      "matched": 0,
+      "total": 8,
+      "unmatched": 8
+    },
+    "TW": {
+      "matched": 20,
+      "total": 22,
+      "unmatched": 2
+    },
+    "TZ": {
+      "matched": 30,
+      "total": 31,
+      "unmatched": 1
+    },
+    "UA": {
+      "matched": 27,
+      "total": 27,
+      "unmatched": 0
+    },
+    "UG": {
+      "matched": 0,
+      "total": 4,
+      "unmatched": 4
+    },
+    "UM": {
+      "matched": 8,
+      "total": 9,
+      "unmatched": 1
+    },
+    "US": {
+      "matched": 52,
+      "total": 57,
+      "unmatched": 5
+    },
+    "UY": {
+      "matched": 19,
+      "total": 19,
+      "unmatched": 0
+    },
+    "UZ": {
+      "matched": 14,
+      "total": 14,
+      "unmatched": 0
+    },
+    "VC": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "VE": {
+      "matched": 25,
+      "total": 25,
+      "unmatched": 0
+    },
+    "VN": {
+      "matched": 63,
+      "total": 63,
+      "unmatched": 0
+    },
+    "VU": {
+      "matched": 6,
+      "total": 6,
+      "unmatched": 0
+    },
+    "WF": {
+      "matched": 3,
+      "total": 3,
+      "unmatched": 0
+    },
+    "WS": {
+      "matched": 11,
+      "total": 11,
+      "unmatched": 0
+    },
+    "YE": {
+      "matched": 21,
+      "total": 22,
+      "unmatched": 1
+    },
+    "ZA": {
+      "matched": 7,
+      "total": 9,
+      "unmatched": 2
+    },
+    "ZM": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    },
+    "ZW": {
+      "matched": 10,
+      "total": 10,
+      "unmatched": 0
+    }
+  },
+  "seed_total": 4006,
+  "source_dataset": "Natural Earth admin-1 (10m/50m/110m, precedence finest-first)",
+  "unmatched": 714,
+  "unmatched_codes": [
+    "AF-DAY",
+    "AF-PAN",
+    "AZ-LAC",
+    "AZ-SAK",
+    "AZ-YE",
+    "BD-H",
+    "BE-VLG",
+    "BE-WAL",
+    "BF-01",
+    "BF-02",
+    "BF-03",
+    "BF-04",
+    "BF-05",
+    "BF-06",
+    "BF-07",
+    "BF-08",
+    "BF-09",
+    "BF-10",
+    "BF-11",
+    "BF-12",
+    "BF-13",
+    "BI-RM",
+    "BQ-BO",
+    "BQ-SA",
+    "BQ-SE",
+    "BR-GO",
+    "BS-GC",
+    "BS-HT",
+    "BS-NP",
+    "BW-CH",
+    "CD-BU",
+    "CD-HK",
+    "CD-HL",
+    "CD-HU",
+    "CD-IT",
+    "CD-KC",
+    "CD-KG",
+    "CD-KL",
+    "CD-KS",
+    "CD-LO",
+    "CD-LU",
+    "CD-MN",
+    "CD-MO",
+    "CD-NU",
+    "CD-SA",
+    "CD-SU",
+    "CD-TA",
+    "CD-TO",
+    "CD-TU",
+    "CI-AB",
+    "CI-BS",
+    "CI-CM",
+    "CI-DN",
+    "CI-GD",
+    "CI-LC",
+    "CI-LG",
+    "CI-MG",
+    "CI-SM",
+    "CI-SV",
+    "CI-VB",
+    "CI-WR",
+    "CI-YM",
+    "CI-ZZ",
+    "CN-HK",
+    "CN-MO",
+    "CN-TW",
+    "CO-DC",
+    "CV-B",
+    "CV-S",
+    "CY-06",
+    "CZ-10",
+    "CZ-20",
+    "CZ-31",
+    "CZ-32",
+    "CZ-41",
+    "CZ-42",
+    "CZ-51",
+    "CZ-52",
+    "CZ-53",
+    "CZ-63",
+    "CZ-64",
+    "CZ-71",
+    "CZ-72",
+    "CZ-80",
+    "DO-33",
+    "DO-34",
+    "DO-35",
+    "DO-36",
+    "DO-37",
+    "DO-38",
+    "DO-39",
+    "DO-40",
+    "DO-41",
+    "DO-42",
+    "DZ-49",
+    "DZ-50",
+    "DZ-51",
+    "DZ-52",
+    "DZ-53",
+    "DZ-54",
+    "DZ-55",
+    "DZ-56",
+    "DZ-57",
+    "DZ-58",
+    "EE-45",
+    "EE-50",
+    "EE-52",
+    "EE-56",
+    "EE-60",
+    "EE-64",
+    "EE-68",
+    "EE-71",
+    "EE-79",
+    "EE-81",
+    "EE-87",
+    "ES-AN",
+    "ES-AR",
+    "ES-AS",
+    "ES-CB",
+    "ES-CL",
+    "ES-CM",
+    "ES-CN",
+    "ES-CT",
+    "ES-EX",
+    "ES-GA",
+    "ES-IB",
+    "ES-MC",
+    "ES-MD",
+    "ES-PV",
+    "ES-RI",
+    "ES-VC",
+    "ET-SI",
+    "ET-SW",
+    "FI-01",
+    "FJ-01",
+    "FJ-02",
+    "FJ-03",
+    "FJ-04",
+    "FJ-05",
+    "FJ-06",
+    "FJ-07",
+    "FJ-08",
+    "FJ-09",
+    "FJ-10",
+    "FJ-11",
+    "FJ-12",
+    "FJ-13",
+    "FJ-14",
+    "FR-20R",
+    "FR-971",
+    "FR-972",
+    "FR-973",
+    "FR-974",
+    "FR-976",
+    "FR-ARA",
+    "FR-BFC",
+    "FR-BL",
+    "FR-BRE",
+    "FR-CP",
+    "FR-CVL",
+    "FR-GES",
+    "FR-HDF",
+    "FR-IDF",
+    "FR-MF",
+    "FR-NAQ",
+    "FR-NC",
+    "FR-NOR",
+    "FR-OCC",
+    "FR-PAC",
+    "FR-PDL",
+    "FR-PF",
+    "FR-PM",
+    "FR-TF",
+    "FR-WF",
+    "GB-ENG",
+    "GB-NIR",
+    "GB-SCT",
+    "GB-WLS",
+    "GH-AF",
+    "GH-BE",
+    "GH-BO",
+    "GH-NE",
+    "GH-OT",
+    "GH-SV",
+    "GH-WN",
+    "GL-AV",
+    "GL-QT",
+    "GN-B",
+    "GN-D",
+    "GN-F",
+    "GN-L",
+    "GN-M",
+    "GN-N",
+    "GQ-C",
+    "GQ-DJ",
+    "GQ-I",
+    "GR-I",
+    "GT-01",
+    "GT-02",
+    "GT-03",
+    "GT-04",
+    "GT-05",
+    "GT-06",
+    "GT-07",
+    "GT-08",
+    "GT-09",
+    "GT-10",
+    "GT-11",
+    "GT-12",
+    "GT-13",
+    "GT-14",
+    "GT-15",
+    "GT-16",
+    "GT-17",
+    "GT-18",
+    "GT-19",
+    "GT-20",
+    "GT-21",
+    "GT-22",
+    "GW-L",
+    "GW-N",
+    "GW-S",
+    "HR-11",
+    "HU-ER",
+    "ID-JW",
+    "ID-KA",
+    "ID-KU",
+    "ID-ML",
+    "ID-NU",
+    "ID-PD",
+    "ID-PE",
+    "ID-PP",
+    "ID-PS",
+    "ID-PT",
+    "ID-SL",
+    "ID-SM",
+    "IE-C",
+    "IE-L",
+    "IE-M",
+    "IE-U",
+    "IN-CG",
+    "IN-OD",
+    "IN-TS",
+    "IN-UK",
+    "IQ-KI",
+    "IQ-KR",
+    "IR-00",
+    "IR-09",
+    "IT-21",
+    "IT-23",
+    "IT-25",
+    "IT-32",
+    "IT-34",
+    "IT-36",
+    "IT-42",
+    "IT-45",
+    "IT-52",
+    "IT-55",
+    "IT-57",
+    "IT-62",
+    "IT-65",
+    "IT-67",
+    "IT-72",
+    "IT-75",
+    "IT-77",
+    "IT-78",
+    "IT-82",
+    "IT-88",
+    "IT-SU",
+    "KE-01",
+    "KE-02",
+    "KE-03",
+    "KE-04",
+    "KE-05",
+    "KE-06",
+    "KE-07",
+    "KE-08",
+    "KE-09",
+    "KE-10",
+    "KE-11",
+    "KE-12",
+    "KE-13",
+    "KE-14",
+    "KE-15",
+    "KE-16",
+    "KE-17",
+    "KE-18",
+    "KE-19",
+    "KE-20",
+    "KE-21",
+    "KE-22",
+    "KE-23",
+    "KE-24",
+    "KE-25",
+    "KE-26",
+    "KE-27",
+    "KE-28",
+    "KE-29",
+    "KE-30",
+    "KE-31",
+    "KE-32",
+    "KE-33",
+    "KE-34",
+    "KE-35",
+    "KE-36",
+    "KE-37",
+    "KE-38",
+    "KE-39",
+    "KE-40",
+    "KE-41",
+    "KE-42",
+    "KE-43",
+    "KE-44",
+    "KE-45",
+    "KE-46",
+    "KE-47",
+    "KG-GO",
+    "KH-25",
+    "KI-G",
+    "KI-L",
+    "KI-P",
+    "KN-K",
+    "KN-N",
+    "KP-14",
+    "KP-15",
+    "KZ-10",
+    "KZ-11",
+    "KZ-15",
+    "KZ-19",
+    "KZ-23",
+    "KZ-27",
+    "KZ-31",
+    "KZ-33",
+    "KZ-35",
+    "KZ-39",
+    "KZ-43",
+    "KZ-47",
+    "KZ-55",
+    "KZ-59",
+    "KZ-61",
+    "KZ-62",
+    "KZ-63",
+    "KZ-71",
+    "KZ-75",
+    "KZ-79",
+    "LA-VT",
+    "LA-XS",
+    "LB-AK",
+    "LB-BH",
+    "LC-12",
+    "LK-1",
+    "LK-2",
+    "LK-3",
+    "LK-4",
+    "LK-5",
+    "LK-6",
+    "LK-7",
+    "LK-8",
+    "LK-9",
+    "LR-GP",
+    "LR-RG",
+    "LU-CA",
+    "LU-CL",
+    "LU-DI",
+    "LU-EC",
+    "LU-ES",
+    "LU-GR",
+    "LU-LU",
+    "LU-ME",
+    "LU-RD",
+    "LU-RM",
+    "LU-VD",
+    "LU-WI",
+    "LV-041",
+    "LV-042",
+    "LV-077",
+    "LV-106",
+    "LV-111",
+    "LV-112",
+    "LV-113",
+    "LY-DR",
+    "LY-JG",
+    "LY-NL",
+    "LY-TB",
+    "LY-WA",
+    "MA-AOU",
+    "MA-ASZ",
+    "MA-AZI",
+    "MA-BEM",
+    "MA-BER",
+    "MA-BES",
+    "MA-BOD",
+    "MA-BOM",
+    "MA-BRR",
+    "MA-CHE",
+    "MA-CHI",
+    "MA-CHT",
+    "MA-DRI",
+    "MA-ERR",
+    "MA-ESI",
+    "MA-ESM",
+    "MA-FAH",
+    "MA-FIG",
+    "MA-FQH",
+    "MA-GUE",
+    "MA-GUF",
+    "MA-HAJ",
+    "MA-HAO",
+    "MA-HOC",
+    "MA-IFR",
+    "MA-JDI",
+    "MA-JRA",
+    "MA-KEN",
+    "MA-KES",
+    "MA-KHE",
+    "MA-KHN",
+    "MA-KHO",
+    "MA-LAA",
+    "MA-LAR",
+    "MA-MED",
+    "MA-MID",
+    "MA-MOU",
+    "MA-NAD",
+    "MA-NOU",
+    "MA-OUA",
+    "MA-OUD",
+    "MA-OUZ",
+    "MA-REH",
+    "MA-SAF",
+    "MA-SEF",
+    "MA-SET",
+    "MA-SIB",
+    "MA-SIF",
+    "MA-SIK",
+    "MA-SIL",
+    "MA-TAF",
+    "MA-TAI",
+    "MA-TAO",
+    "MA-TAR",
+    "MA-TAT",
+    "MA-TAZ",
+    "MA-TET",
+    "MA-TIN",
+    "MA-TIZ",
+    "MA-TNT",
+    "MA-YUS",
+    "MA-ZAG",
+    "MC-CL",
+    "MC-CO",
+    "MC-FO",
+    "MC-GA",
+    "MC-JE",
+    "MC-LA",
+    "MC-MA",
+    "MC-MC",
+    "MC-MG",
+    "MC-MO",
+    "MC-MU",
+    "MC-PH",
+    "MC-SD",
+    "MC-SO",
+    "MC-SP",
+    "MC-SR",
+    "MC-VR",
+    "MD-DU",
+    "ME-22",
+    "ME-23",
+    "ME-24",
+    "ME-25",
+    "MK-101",
+    "MK-102",
+    "MK-103",
+    "MK-104",
+    "MK-105",
+    "MK-106",
+    "MK-107",
+    "MK-108",
+    "MK-109",
+    "MK-201",
+    "MK-202",
+    "MK-203",
+    "MK-204",
+    "MK-205",
+    "MK-206",
+    "MK-207",
+    "MK-208",
+    "MK-209",
+    "MK-210",
+    "MK-211",
+    "MK-301",
+    "MK-303",
+    "MK-304",
+    "MK-307",
+    "MK-308",
+    "MK-310",
+    "MK-311",
+    "MK-312",
+    "MK-313",
+    "MK-401",
+    "MK-402",
+    "MK-403",
+    "MK-404",
+    "MK-405",
+    "MK-406",
+    "MK-407",
+    "MK-408",
+    "MK-409",
+    "MK-410",
+    "MK-501",
+    "MK-502",
+    "MK-503",
+    "MK-504",
+    "MK-505",
+    "MK-506",
+    "MK-507",
+    "MK-508",
+    "MK-509",
+    "MK-601",
+    "MK-602",
+    "MK-603",
+    "MK-604",
+    "MK-605",
+    "MK-606",
+    "MK-607",
+    "MK-608",
+    "MK-609",
+    "MK-701",
+    "MK-702",
+    "MK-703",
+    "MK-704",
+    "MK-705",
+    "MK-706",
+    "MK-801",
+    "MK-802",
+    "MK-803",
+    "MK-804",
+    "MK-805",
+    "MK-806",
+    "MK-807",
+    "MK-808",
+    "MK-809",
+    "MK-810",
+    "MK-811",
+    "MK-812",
+    "MK-813",
+    "MK-814",
+    "MK-815",
+    "MK-816",
+    "MK-817",
+    "ML-10",
+    "ML-9",
+    "MM-18",
+    "MR-13",
+    "MR-14",
+    "MR-15",
+    "MU-CC",
+    "MV-MLE",
+    "MW-C",
+    "MW-N",
+    "MW-S",
+    "MX-CMX",
+    "MZ-MPM",
+    "NA-KE",
+    "NA-KW",
+    "NL-AW",
+    "NL-CW",
+    "NO-22",
+    "NO-30",
+    "NO-34",
+    "NO-38",
+    "NO-42",
+    "NO-46",
+    "NO-50",
+    "NO-54",
+    "NP-P1",
+    "NP-P2",
+    "NP-P3",
+    "NP-P4",
+    "NP-P5",
+    "NP-P6",
+    "NP-P7",
+    "OM-BS",
+    "OM-SJ",
+    "PA-10",
+    "PA-NT",
+    "PE-LMA",
+    "PG-HLA",
+    "PG-JWK",
+    "PH-00",
+    "PH-01",
+    "PH-02",
+    "PH-03",
+    "PH-05",
+    "PH-06",
+    "PH-07",
+    "PH-08",
+    "PH-09",
+    "PH-10",
+    "PH-11",
+    "PH-12",
+    "PH-13",
+    "PH-14",
+    "PH-15",
+    "PH-40",
+    "PH-41",
+    "PH-DIN",
+    "PH-DVO",
+    "PH-MGN",
+    "PH-MGS",
+    "PL-02",
+    "PL-04",
+    "PL-06",
+    "PL-08",
+    "PL-10",
+    "PL-12",
+    "PL-14",
+    "PL-16",
+    "PL-18",
+    "PL-20",
+    "PL-22",
+    "PL-24",
+    "PL-26",
+    "PL-28",
+    "PL-30",
+    "PL-32",
+    "PS-BTH",
+    "PS-DEB",
+    "PS-GZA",
+    "PS-HBN",
+    "PS-JEM",
+    "PS-JEN",
+    "PS-JRH",
+    "PS-KYS",
+    "PS-NBS",
+    "PS-NGZ",
+    "PS-QQA",
+    "PS-RBH",
+    "PS-RFH",
+    "PS-SLT",
+    "PS-TBS",
+    "PS-TKM",
+    "QA-SH",
+    "RS-KM",
+    "RS-VO",
+    "SB-WE",
+    "SC-26",
+    "SC-27",
+    "SD-DC",
+    "SD-GK",
+    "SI-010",
+    "SI-088",
+    "SI-142",
+    "SI-196",
+    "SI-197",
+    "SI-198",
+    "SI-199",
+    "SI-200",
+    "SI-201",
+    "SI-202",
+    "SI-203",
+    "SI-204",
+    "SI-205",
+    "SI-206",
+    "SI-207",
+    "SI-208",
+    "SI-209",
+    "SI-210",
+    "SI-211",
+    "SI-212",
+    "SI-213",
+    "SL-NW",
+    "SO-AW",
+    "SO-SA",
+    "SO-SO",
+    "SO-TO",
+    "SO-WO",
+    "ST-01",
+    "ST-02",
+    "ST-03",
+    "ST-04",
+    "ST-05",
+    "ST-06",
+    "TD-EE",
+    "TD-EO",
+    "TH-S",
+    "TJ-RA",
+    "TM-S",
+    "TN-12",
+    "TT-MRC",
+    "TT-TOB",
+    "TV-FUN",
+    "TV-NIT",
+    "TV-NKF",
+    "TV-NKL",
+    "TV-NMA",
+    "TV-NMG",
+    "TV-NUI",
+    "TV-VAI",
+    "TW-LIE",
+    "TW-NWT",
+    "TZ-31",
+    "UG-C",
+    "UG-E",
+    "UG-N",
+    "UG-W",
+    "UM-89",
+    "US-AS",
+    "US-GU",
+    "US-MP",
+    "US-UM",
+    "US-VI",
+    "YE-SU",
+    "ZA-GP",
+    "ZA-KZN"
+  ]
+}
