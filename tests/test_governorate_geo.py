@@ -31,6 +31,8 @@ from siraj_research.api.governorate_geo import (
     bbox_contains,
     classify_and_fill,
     compute_bbox,
+    coord_is_empty,
+    geo_field_empty,
     is_antimeridian_crossing,
     is_empty,
     iso_suffix,
@@ -347,23 +349,100 @@ class TestFillOnlyEmpty(unittest.TestCase):
 class _Row:
     """A simple in-memory Governorate row mirroring the DB fields we touch."""
 
-    def __init__(self, code, lat=None, lon=None, bbox=None, source_kind=None):
+    def __init__(self, code, lat=None, lon=None, bbox=None, source_kind=None,
+                 zero_confirmed=False):
         self.code = code
         self.latitude = lat
         self.longitude = lon
         self.bbox = bbox
         self.source_kind = source_kind
+        self.coordinate_origin_confirmed = zero_confirmed
 
     def as_dict(self):
         return {
             "code": self.code, "latitude": self.latitude, "longitude": self.longitude,
             "bbox": self.bbox, "source_kind": self.source_kind,
+            "coordinate_origin_confirmed": self.coordinate_origin_confirmed,
         }
 
 
 def _geom_for(code):
     # deterministic geometry keyed by code
     return _square(0, 0, 1, 1)
+
+
+class TestZeroPairConvention(unittest.TestCase):
+    """The Governorate coordinate_origin_confirmed zero-pair convention.
+
+    latitude 0 / longitude 0 are treated as unset unless the row explicitly
+    confirms the zero pair is a deliberate real location. This is the case on
+    the live bench (all 4006 rows have lat=0.0, lon=0.0, bbox=None).
+    """
+
+    def test_coord_is_empty_none(self):
+        self.assertTrue(coord_is_empty(None, False))
+        self.assertTrue(coord_is_empty(None, True))
+
+    def test_coord_is_empty_zero_unconfirmed(self):
+        self.assertTrue(coord_is_empty(0.0, False))
+        self.assertTrue(coord_is_empty(0, False))
+
+    def test_coord_is_empty_zero_confirmed_is_populated(self):
+        # Confirmed 0/0 is a deliberate real location -> not empty.
+        self.assertFalse(coord_is_empty(0.0, True))
+
+    def test_coord_is_empty_real_value(self):
+        self.assertFalse(coord_is_empty(5.0, False))
+        self.assertFalse(coord_is_empty(-12.5, True))
+
+    def test_coord_is_empty_blank_string(self):
+        self.assertTrue(coord_is_empty("", False))
+        self.assertTrue(coord_is_empty("   ", True))
+
+    def test_geo_field_empty_bbox_uses_plain_emptiness(self):
+        gov = {"latitude": 0.0, "longitude": 0.0, "bbox": None,
+               "coordinate_origin_confirmed": 0}
+        self.assertTrue(geo_field_empty(gov, "latitude"))
+        self.assertTrue(geo_field_empty(gov, "longitude"))
+        self.assertTrue(geo_field_empty(gov, "bbox"))
+
+    def test_zero_pair_unconfirmed_row_is_fillable(self):
+        # The live bench shape: lat=0.0, lon=0.0, bbox=None, not confirmed.
+        gov = {"code": "US-MN", "latitude": 0.0, "longitude": 0.0, "bbox": None,
+               "coordinate_origin_confirmed": 0}
+        self.assertIsNotNone(plan_fill(gov, _square(0, 0, 1, 1), "Online", None))
+
+    def test_zero_pair_confirmed_row_is_already_set(self):
+        # Confirmed 0/0 is a real location -> already set, never overwritten.
+        gov = {"code": "US-MN", "latitude": 0.0, "longitude": 0.0, "bbox": None,
+               "coordinate_origin_confirmed": 1}
+        self.assertIsNone(plan_fill(gov, _square(0, 0, 1, 1), "Online", None))
+
+    def test_zero_pair_unconfirmed_filled_in_classify(self):
+        # End-to-end: a zero-pair row with a matching NE feature is filled.
+        rows = [_Row("US-MN", lat=0.0, lon=0.0, bbox=None)]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1)}]
+        applied = []
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: applied.append((code, u)))
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["natural_earth"], 1)
+        self.assertEqual(report["partial"], 0)
+        self.assertEqual(applied[0][0], "US-MN")
+        # source_kind set only on the actual fill.
+        self.assertEqual(applied[0][1]["source_kind"], "Online")
+
+    def test_zero_pair_confirmed_skipped_in_classify(self):
+        rows = [_Row("US-MN", lat=0.0, lon=0.0, bbox=None, zero_confirmed=1)]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1)}]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        # Confirmed 0/0 coords are real -> lat/lon not empty; bbox is empty,
+        # so the row is partial (skipped, not filled, not overwritten).
+        self.assertEqual(report["partial"], 1)
+        self.assertEqual(report["filled"], 0)
 
 
 class TestIdempotencyAndReporting(unittest.TestCase):

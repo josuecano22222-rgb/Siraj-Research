@@ -294,6 +294,41 @@ def is_empty(value):
     return False
 
 
+def coord_is_empty(value, zero_confirmed):
+    """True if a coordinate is unset/placeholder.
+
+    A coordinate is empty when it is ``None``/blank, or when it is the zero
+    value and the zero pair has **not** been confirmed as a deliberate real
+    location. This honors the Governorate ``coordinate_origin_confirmed``
+    convention: latitude 0 and longitude 0 are treated as unset unless
+    explicitly confirmed (the field's own description).
+    """
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip() == ""
+    try:
+        if float(value) == 0.0 and not zero_confirmed:
+            return True
+    except (TypeError, ValueError):
+        return False
+    return False
+
+
+def geo_field_empty(gov, field):
+    """True if a geo field is empty/placeholder for fill-only-empty purposes.
+
+    ``latitude``/``longitude`` honor the zero-pair convention (0 is unset
+    unless ``coordinate_origin_confirmed``); ``bbox`` uses plain emptiness.
+    """
+    zero_confirmed = bool(gov.get("coordinate_origin_confirmed"))
+    if field == "latitude":
+        return coord_is_empty(gov.get("latitude"), zero_confirmed)
+    if field == "longitude":
+        return coord_is_empty(gov.get("longitude"), zero_confirmed)
+    return is_empty(gov.get(field))  # bbox
+
+
 def select_geometry(imported_geom, imported_kind, ne_geom, ne_kind):
     """Apply source precedence: imported first, NE only when no imported.
 
@@ -311,12 +346,13 @@ def plan_fill(gov, geom, source_kind, source_dataset=None):
     """Return an update dict for ``gov`` or ``None`` when nothing can be filled.
 
     Fill-only-empty: only fields currently empty are set. A record that already
-    has *any* geo value (lat/lon/bbox) is left untouched and reported as partial
-    rather than partially completed -- partial completion would risk a
-    malformed coord/bbox pair, so it is skipped, not guessed at.
+    has *any* geo value (lat/lon/bbox) is left untouched and reported as
+    partial rather than partially completed -- partial completion would risk a
+    malformed coord/bbox pair, so it is skipped, not guessed at. The zero-pair
+    convention (0/0 unset unless ``coordinate_origin_confirmed``) is honored.
     """
-    if is_empty(gov.get("latitude")) and is_empty(gov.get("longitude")) \
-            and is_empty(gov.get("bbox")):
+    if geo_field_empty(gov, "latitude") and geo_field_empty(gov, "longitude") \
+            and geo_field_empty(gov, "bbox"):
         try:
             lat, lon = representative_point(geom)
             bbox = compute_bbox(geom)
@@ -388,14 +424,15 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
         code = normalize_code(gov.get("code"))
         country = gov.get("country")
 
-        # Already fully populated -> never touch.
-        if not any(is_empty(gov.get(f)) for f in GEO_FIELDS):
+        # Already fully populated -> never touch. (zero-pair convention:
+        # 0/0 counts as unset unless coordinate_origin_confirmed is set.)
+        if not any(geo_field_empty(gov, f) for f in GEO_FIELDS):
             report["already_set"] += 1
             continue
 
         # Partial (some geo fields set, others empty) -> skip, do not guess.
-        if any(is_empty(gov.get(f)) for f in GEO_FIELDS) and \
-           any(not is_empty(gov.get(f)) for f in GEO_FIELDS):
+        if any(geo_field_empty(gov, f) for f in GEO_FIELDS) and \
+           any(not geo_field_empty(gov, f) for f in GEO_FIELDS):
             report["partial"] += 1
             continue
 
@@ -521,7 +558,8 @@ def _load_governorates():
     return frappe.db.get_all(
         GOVERNORATE_DOCTYPE,
         fields=["name", "code", "country", "latitude", "longitude", "bbox",
-                PROVENANCE_FIELD, "source_dataset"],
+                "coordinate_origin_confirmed", PROVENANCE_FIELD,
+                "source_dataset"],
     )
 
 
