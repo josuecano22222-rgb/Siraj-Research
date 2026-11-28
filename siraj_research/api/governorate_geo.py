@@ -90,6 +90,26 @@ SOURCE_NATURAL_EARTH = "Online"
 # preferred; a coarser scale may never replace a finer one.
 NE_SCALE_ORDER = ["10m", "50m", "110m"]
 
+# Source precedence rank (lower = higher precedence). A result only fills or
+# upgrades a row when its rank is strictly lower than the row's current rank.
+# Imported Admin Boundary is the highest precedence and is never overwritten by
+# any NE result. Within NE, a finer scale (lower number) upgrades a coarser one.
+IMPORTED_RANK = 0
+NE_SCALE_RANK = {"10m": 1, "50m": 2, "110m": 3}
+
+
+def _source_rank(source_kind, source_scale):
+    """Precedence rank of a source result (lower = higher precedence).
+
+    Imported Admin Boundary -> 0 (never overwritten). NE scales -> their rank.
+    Manual/unknown -> 99 (never auto-upgraded).
+    """
+    if source_kind == SOURCE_IMPORTED or source_scale == "admin-boundary":
+        return IMPORTED_RANK
+    if source_scale in NE_SCALE_RANK:
+        return NE_SCALE_RANK[source_scale]
+    return 99
+
 # Governorate fields that are filled (fill-only-empty) and never overwritten.
 GEO_FIELDS = ("latitude", "longitude", "bbox")
 # Provenance we own; set ONLY on an actual fill.
@@ -397,6 +417,16 @@ def _bbox_to_text(bbox):
     return f"{bbox[0]:.6f},{bbox[1]:.6f},{bbox[2]:.6f},{bbox[3]:.6f}"
 
 
+def _geometry_ok(geom):
+    """True if ``geom`` yields a valid representative point + bbox (no raise)."""
+    try:
+        representative_point(geom)
+        compute_bbox(geom)
+        return True
+    except (ValueError, RuntimeError):
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Empty / fill-only-empty
 # ---------------------------------------------------------------------------
@@ -462,35 +492,54 @@ def plan_fill(gov, geom, source_kind, source_dataset=None, source_scale=None,
               source_feature_id=None, antimeridian=False):
     """Return an update dict for ``gov`` or ``None`` when nothing can be filled.
 
-    Fill-only-empty: only fields currently empty are set. A record that already
-    has *any* geo value (lat/lon/bbox) is left untouched and reported as
-    partial rather than partially completed -- partial completion would risk a
-    malformed coord/bbox pair, so it is skipped, not guessed at. The zero-pair
-    convention (0/0 unset unless ``coordinate_origin_confirmed``) is honored.
+    Fill-only-empty with a scale-precedence upgrade:
+
+    * An **empty** row (lat/lon/bbox all empty, honoring the zero-pair
+      convention) is filled with the candidate geometry.
+    * A **fully-populated** row is upgraded only when the candidate is
+      **strictly finer** (lower precedence rank) than the row's current source,
+      and the current source is **not** imported Admin Boundary (imported is
+      never overwritten). This lets a 50m/10m NE result replace a value
+      previously filled from a coarser NE scale -- fill-only-empty does not
+      block that upgrade, because the upgrade writes the full, valid geometry.
+    * A **partial** row (some geo fields set, others empty) is skipped --
+      partial completion would risk a malformed coord/bbox pair, so it is not
+      upgraded or guessed at.
 
     Provenance (``source_dataset``, ``source_scale``, ``source_feature_id``)
-    and the ``antimeridian_crossing`` flag are recorded on every fill.
+    and the ``antimeridian_crossing`` flag are recorded on every fill/upgrade.
     """
-    if geo_field_empty(gov, "latitude") and geo_field_empty(gov, "longitude") \
-            and geo_field_empty(gov, "bbox"):
-        try:
-            lat, lon = representative_point(geom)
-            bbox = compute_bbox(geom)
-        except (ValueError, RuntimeError):
+    all_empty = all(geo_field_empty(gov, f) for f in GEO_FIELDS)
+    current_rank = _source_rank(gov.get("source_kind"), gov.get("source_scale"))
+    new_rank = _source_rank(source_kind, source_scale)
+
+    if not all_empty:
+        # Not empty: upgrade only when strictly finer and current is NE (not
+        # imported). Imported (rank 0) is never overwritten; a same/coarser
+        # candidate never upgrades.
+        if current_rank <= new_rank:
             return None
-        updates = {
-            "latitude": lat,
-            "longitude": lon,
-            "bbox": _bbox_to_text(bbox),
-            "source_kind": source_kind,
-            "source_scale": source_scale,
-            "source_feature_id": source_feature_id,
-            ANTIMERIDIAN_FIELD: 1 if antimeridian else 0,
-        }
-        if source_dataset is not None:
-            updates["source_dataset"] = source_dataset
-        return updates
-    return None
+        if any(geo_field_empty(gov, f) for f in GEO_FIELDS):
+            # Partial row -> cannot safely upgrade.
+            return None
+
+    try:
+        lat, lon = representative_point(geom)
+        bbox = compute_bbox(geom)
+    except (ValueError, RuntimeError):
+        return None
+    updates = {
+        "latitude": lat,
+        "longitude": lon,
+        "bbox": _bbox_to_text(bbox),
+        "source_kind": source_kind,
+        "source_scale": source_scale,
+        "source_feature_id": source_feature_id,
+        ANTIMERIDIAN_FIELD: 1 if antimeridian else 0,
+    }
+    if source_dataset is not None:
+        updates["source_dataset"] = source_dataset
+    return updates
 
 
 # ---------------------------------------------------------------------------
@@ -548,12 +597,13 @@ def _bump_country(report, country, key):
     bucket = report["per_country"].setdefault(
         name, {"total": 0, "filled": 0, "unmatched": 0, "already_set": 0,
                "partial": 0, "imported": 0, "natural_earth": 0})
-    bucket[key] += 1
+    # Dynamic keys (e.g. ne_110m) are added on first bump.
+    bucket[key] = bucket.get(key, 0) + 1
     return bucket
 
 
 def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
-                      apply=None, country_lookup=None):
+                      apply=None, country_lookup=None, summary_only=False):
     """Plan (and optionally apply) the fill for a batch of Governorate rows.
 
     ``rows`` are plain dicts (the Governorate fields). ``imported_geoms`` maps
@@ -565,8 +615,16 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
 
     ``apply(code, updates)`` is the write callback; when omitted or ``dry_run``
     is True, nothing is written. ``country_lookup(name)`` resolves a Country
-    Link name to its ``Country.code`` for ISO2 verification. Returns a coverage
-    report dict that reconciles:
+    Link name to its ``Country.code`` for ISO2 verification.
+
+    A fully-populated row is **upgraded** when a strictly finer source result
+    (lower precedence rank) is available and the current source is not imported
+    Admin Boundary; otherwise it is reported ``already_set``. Imported Admin
+    Boundary is never overwritten by any NE result.
+
+    ``summary_only=True`` omits the per-code detail lists (``unmatched_codes``,
+    ``country_mismatches``, ``antimeridian_codes``) and keeps totals +
+    ``per_country``. Returns a coverage report dict that reconciles:
     ``total == filled + already_set + unmatched + partial + invalid_geometry
     + duplicate_match + conflicting_match + country_mismatch``.
     """
@@ -591,16 +649,12 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
         country = gov.get("country")
         _bump_country(report, country, "total")
 
-        # Already fully populated -> never touch. (zero-pair convention:
-        # 0/0 counts as unset unless coordinate_origin_confirmed is set.)
-        if not any(geo_field_empty(gov, f) for f in GEO_FIELDS):
-            report["already_set"] += 1
-            _bump_country(report, country, "already_set")
-            continue
+        any_empty = any(geo_field_empty(gov, f) for f in GEO_FIELDS)
+        any_set = any(not geo_field_empty(gov, f) for f in GEO_FIELDS)
 
-        # Partial (some geo fields set, others empty) -> skip, do not guess.
-        if any(geo_field_empty(gov, f) for f in GEO_FIELDS) and \
-           any(not geo_field_empty(gov, f) for f in GEO_FIELDS):
+        # Partial (some geo fields set, others empty) -> skip, never guess or
+        # upgrade (would risk a malformed coord/bbox pair).
+        if any_empty and any_set:
             report["partial"] += 1
             _bump_country(report, country, "partial")
             continue
@@ -624,6 +678,7 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
             # Duplicate pcode -> conflict, reported and skipped.
             report["conflicting_match"] += 1
             report["unmatched_codes"].append(code)
+            _bump_country(report, country, "already_set" if any_set else "unmatched")
             continue
         if len(imported_entries) == 1:
             imported = imported_entries[0]
@@ -654,9 +709,20 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
                     continue
 
         if geom is None:
-            report["unmatched"] += 1
-            report["unmatched_codes"].append(code)
-            _bump_country(report, country, "unmatched")
+            # No candidate at all: empty -> unmatched, populated -> already_set.
+            if any_set:
+                report["already_set"] += 1
+                _bump_country(report, country, "already_set")
+            else:
+                report["unmatched"] += 1
+                report["unmatched_codes"].append(code)
+                _bump_country(report, country, "unmatched")
+            continue
+
+        # Invalid geometry (representative_point/compute_bbox would raise) is
+        # reported, never silently repaired.
+        if not _geometry_ok(geom):
+            report["invalid_geometry"] += 1
             continue
 
         antimeridian = is_antimeridian_crossing(geom)
@@ -666,18 +732,22 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
                             source_feature_id=provenance["feature_id"],
                             antimeridian=antimeridian)
         if updates is None:
-            # geometry was invalid (representative_point/compute_bbox failed).
-            report["invalid_geometry"] += 1
+            # Valid geometry but not fillable/upgradeable -> already_set.
+            report["already_set"] += 1
+            _bump_country(report, country, "already_set")
             continue
 
         if kind == SOURCE_IMPORTED:
             report["imported"] += 1
+            _bump_country(report, country, "imported")
         elif kind == SOURCE_NATURAL_EARTH:
             report["natural_earth"] += 1
+            _bump_country(report, country, "natural_earth")
             scale = provenance.get("scale")
             ne_key = f"ne_{scale}" if scale else None
             if ne_key and ne_key in report:
                 report[ne_key] += 1
+                _bump_country(report, country, ne_key)
         report["filled"] += 1
         if antimeridian:
             report["antimeridian_count"] += 1
@@ -686,8 +756,11 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
         if apply is not None and not dry_run:
             apply(code, updates)
 
+    if summary_only:
+        # Omit per-code detail lists; keep all counters + per_country.
+        for key in ("unmatched_codes", "country_mismatches", "antimeridian_codes"):
+            report.pop(key, None)
     return report
-
 
 # ---------------------------------------------------------------------------
 # Resolver: point -> governorate
@@ -905,13 +978,16 @@ def _load_natural_earth_features(scales=None):
 # Entry point
 # ---------------------------------------------------------------------------
 
-def fill_governorate_geo(dry_run=False, scales=None, **_kwargs):
+def fill_governorate_geo(dry_run=False, scales=None, summary_only=False, **_kwargs):
     """Execute the Governorate geo fill. Safe, idempotent, no ``commit()``.
 
     Args:
         dry_run: plan without writing any document (still returns the report).
         scales: optional Natural Earth scale list (finest-first); defaults to
             the available scales.
+        summary_only: omit per-code detail lists (``unmatched_codes``,
+            ``country_mismatches``, ``antimeridian_codes``) from the report,
+            keeping totals and the per-country coverage table.
     """
     if not _HAS_FRAPPE:
         raise RuntimeError("fill_governorate_geo requires the Frappe bench")
@@ -954,6 +1030,7 @@ def fill_governorate_geo(dry_run=False, scales=None, **_kwargs):
         dry_run=dry_run,
         apply=None if dry_run else _apply,
         country_lookup=_country_lookup,
+        summary_only=summary_only,
     )
     if dry_run:
         frappe.log_error(

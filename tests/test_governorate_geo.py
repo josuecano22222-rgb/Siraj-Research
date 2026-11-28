@@ -464,7 +464,7 @@ class _Row:
     """A simple in-memory Governorate row mirroring the DB fields we touch."""
 
     def __init__(self, code, lat=None, lon=None, bbox=None, source_kind=None,
-                 zero_confirmed=False, country=None):
+                 zero_confirmed=False, country=None, source_scale=None):
         self.code = code
         self.latitude = lat
         self.longitude = lon
@@ -472,13 +472,14 @@ class _Row:
         self.source_kind = source_kind
         self.coordinate_origin_confirmed = zero_confirmed
         self.country = country
+        self.source_scale = source_scale
 
     def as_dict(self):
         return {
             "code": self.code, "latitude": self.latitude, "longitude": self.longitude,
             "bbox": self.bbox, "source_kind": self.source_kind,
             "coordinate_origin_confirmed": self.coordinate_origin_confirmed,
-            "country": self.country,
+            "country": self.country, "source_scale": self.source_scale,
         }
 
 
@@ -949,6 +950,214 @@ class TestResolverPrefilter(unittest.TestCase):
         # point exactly on the edge -> strict mode -> no fill.
         res = resolve_map_click(10, 5, cands, max_distance_km=0)
         self.assertIsNone(res["governorate"])
+
+
+# ---------------------------------------------------------------------------
+# L. Per-country source counters (natural_earth / imported / ne_Xm)
+# ---------------------------------------------------------------------------
+
+class TestPerCountryCounters(unittest.TestCase):
+    def test_ne_fill_bumps_per_country_natural_earth_and_scale(self):
+        # US filled from NE 110m: per-country natural_earth + ne_110m must
+        # both increment (the bench bug: filled=51 but natural_earth=0).
+        rows = [_Row("US-MN", country="US"), _Row("US-CA", country="US")]
+        ne = [
+            {"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+             "scale": "110m", "feature_id": "1",
+             "dataset": "Natural Earth 110m admin_1_states_provinces"},
+            {"iso_3166_2": "US-CA", "iso_a2": "US", "geometry": _square(2, 2, 3, 3),
+             "scale": "110m", "feature_id": "2",
+             "dataset": "Natural Earth 110m admin_1_states_provinces"},
+        ]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        us = report["per_country"]["US"]
+        self.assertEqual(us["total"], 2)
+        self.assertEqual(us["filled"], 2)
+        self.assertEqual(us["natural_earth"], 2)
+        self.assertEqual(us["ne_110m"], 2)
+        self.assertEqual(us["imported"], 0)
+
+    def test_imported_fill_bumps_per_country_imported(self):
+        rows = [_Row("US-MN", country="US")]
+        imported = {"US-MN": {"geometry": _square(0, 0, 1, 1),
+                              "dataset": "geoBoundaries ADM1",
+                              "feature_id": "F1", "scale": None}}
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms=imported,
+            ne_features=[], dry_run=False, apply=lambda code, u: None)
+        us = report["per_country"]["US"]
+        self.assertEqual(us["filled"], 1)
+        self.assertEqual(us["imported"], 1)
+        self.assertEqual(us["natural_earth"], 0)
+
+    def test_per_country_counters_reconcile(self):
+        rows = [_Row("US-MN", country="US"), _Row("JO-AM", country="JO")]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+               "scale": "110m", "feature_id": "1",
+               "dataset": "Natural Earth 110m admin_1_states_provinces"}]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        us = report["per_country"]["US"]
+        jo = report["per_country"]["JO"]
+        self.assertEqual(us["filled"], 1)
+        self.assertEqual(us["unmatched"], 0)
+        self.assertEqual(jo["filled"], 0)
+        self.assertEqual(jo["unmatched"], 1)
+        # filled + unmatched per country sums to total.
+        self.assertEqual(us["filled"] + us["unmatched"], us["total"])
+        self.assertEqual(jo["filled"] + jo["unmatched"], jo["total"])
+
+
+# ---------------------------------------------------------------------------
+# M. Source-scale precedence: a finer NE scale upgrades a coarser NE fill
+# ---------------------------------------------------------------------------
+
+class TestScaleUpgrade(unittest.TestCase):
+    def _ne(self, scale, geom=None):
+        return {"iso_3166_2": "US-MN", "iso_a2": "US",
+                "geometry": geom or _square(0, 0, 1, 1), "scale": scale,
+                "feature_id": f"fid-{scale}",
+                "dataset": f"Natural Earth {scale} admin_1_states_provinces"}
+
+    def test_finer_ne_upgrades_coarser_ne_fill(self):
+        # Row filled from NE 110m; a 50m feature is now available -> upgrade.
+        row = _Row("US-MN", country="US", lat=1.0, lon=1.0, bbox="0,0,1,1",
+                   source_kind="Online", source_scale="110m")
+        ne = [self._ne("50m", _square(0, 0, 1, 1))]
+        applied = []
+        report = classify_and_fill(
+            rows=[row.as_dict()], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: applied.append((code, u)))
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["already_set"], 0)
+        self.assertEqual(applied[0][1]["source_scale"], "50m")
+        # geometry replaced with the finer source.
+        self.assertNotEqual(applied[0][1]["source_feature_id"], "fid-110m")
+
+    def test_same_scale_does_not_upgrade(self):
+        # Row at 110m, new candidate also 110m -> not finer -> already_set.
+        row = _Row("US-MN", country="US", lat=1.0, lon=1.0, bbox="0,0,1,1",
+                   source_kind="Online", source_scale="110m")
+        ne = [self._ne("110m")]
+        report = classify_and_fill(
+            rows=[row.as_dict()], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["filled"], 0)
+        self.assertEqual(report["already_set"], 1)
+
+    def test_coarser_ne_does_not_downgrade(self):
+        # Row at 50m (finer), new candidate 110m (coarser) -> no downgrade.
+        row = _Row("US-MN", country="US", lat=1.0, lon=1.0, bbox="0,0,1,1",
+                   source_kind="Online", source_scale="50m")
+        ne = [self._ne("110m")]
+        report = classify_and_fill(
+            rows=[row.as_dict()], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["filled"], 0)
+        self.assertEqual(report["already_set"], 1)
+
+    def test_imported_never_overwritten_by_finer_ne(self):
+        # Row filled from imported Admin Boundary; a finer NE 50m is available
+        # -> never overwritten (imported is highest precedence).
+        row = _Row("US-MN", country="US", lat=1.0, lon=1.0, bbox="0,0,1,1",
+                   source_kind="Imported", source_scale="admin-boundary")
+        ne = [self._ne("50m")]
+        report = classify_and_fill(
+            rows=[row.as_dict()], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["filled"], 0)
+        self.assertEqual(report["already_set"], 1)
+
+    def test_imported_overwrites_coarser_ne_when_imported_available(self):
+        # Row at 110m; imported Admin Boundary is available -> upgrade to
+        # imported (higher precedence than any NE scale).
+        row = _Row("US-MN", country="US", lat=1.0, lon=1.0, bbox="0,0,1,1",
+                   source_kind="Online", source_scale="110m")
+        imported = {"US-MN": {"geometry": _square(5, 5, 6, 6),
+                              "dataset": "D", "feature_id": "IF", "scale": None}}
+        applied = []
+        report = classify_and_fill(
+            rows=[row.as_dict()], imported_geoms=imported, ne_features=[],
+            dry_run=False, apply=lambda code, u: applied.append((code, u)))
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["imported"], 1)
+        self.assertEqual(applied[0][1]["source_scale"], "admin-boundary")
+
+    def test_partial_row_not_upgraded(self):
+        # Partial row (some set, some empty) -> not upgraded, reported partial.
+        row = _Row("US-MN", country="US", lat=1.0, lon=None, bbox=None,
+                   source_kind="Online", source_scale="110m")
+        ne = [self._ne("50m")]
+        report = classify_and_fill(
+            rows=[row.as_dict()], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["partial"], 1)
+        self.assertEqual(report["filled"], 0)
+
+    def test_plan_fill_upgrade_returns_updates(self):
+        # Direct plan_fill: 110m row + 50m candidate -> upgrade updates.
+        row = {"code": "US-MN", "latitude": 1.0, "longitude": 1.0,
+               "bbox": "0,0,1,1", "source_kind": "Online", "source_scale": "110m"}
+        updates = plan_fill(row, _square(0, 0, 1, 1), "Online",
+                            source_scale="50m", source_feature_id="f50")
+        self.assertIsNotNone(updates)
+        self.assertEqual(updates["source_scale"], "50m")
+
+    def test_plan_fill_no_upgrade_same_scale(self):
+        row = {"code": "US-MN", "latitude": 1.0, "longitude": 1.0,
+               "bbox": "0,0,1,1", "source_kind": "Online", "source_scale": "50m"}
+        self.assertIsNone(plan_fill(row, _square(0, 0, 1, 1), "Online",
+                                    source_scale="50m", source_feature_id="f50"))
+
+    def test_plan_fill_imported_never_overwritten(self):
+        row = {"code": "US-MN", "latitude": 1.0, "longitude": 1.0,
+               "bbox": "0,0,1,1", "source_kind": "Imported",
+               "source_scale": "admin-boundary"}
+        self.assertIsNone(plan_fill(row, _square(0, 0, 1, 1), "Online",
+                                    source_scale="10m", source_feature_id="f10"))
+
+    def test_plan_fill_empty_row_still_fills(self):
+        row = {"code": "US-MN", "latitude": None, "longitude": None, "bbox": None}
+        updates = plan_fill(row, _square(0, 0, 1, 1), "Online",
+                            source_scale="110m", source_feature_id="f110")
+        self.assertIsNotNone(updates)
+
+
+# ---------------------------------------------------------------------------
+# N. summary_only: omit code lists, keep totals + per_country
+# ---------------------------------------------------------------------------
+
+class TestSummaryOnly(unittest.TestCase):
+    def test_summary_only_omits_unmatched_codes_keeps_totals(self):
+        rows = [_Row("US-MN", country="US"), _Row("ZZ-99", country="ZZ")]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+               "scale": "110m", "feature_id": "1",
+               "dataset": "Natural Earth 110m admin_1_states_provinces"}]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None, summary_only=True)
+        # Code lists omitted.
+        self.assertNotIn("unmatched_codes", report)
+        self.assertNotIn("country_mismatches", report)
+        self.assertNotIn("antimeridian_codes", report)
+        # Totals + per_country retained.
+        self.assertEqual(report["total"], 2)
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["unmatched"], 1)
+        self.assertIn("per_country", report)
+        self.assertIn("US", report["per_country"])
+        self.assertIn("ZZ", report["per_country"])
+
+    def test_default_keeps_unmatched_codes(self):
+        rows = [_Row("ZZ-99", country="ZZ")]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=[],
+            dry_run=False, apply=lambda code, u: None)
+        self.assertIn("unmatched_codes", report)
+        self.assertIn("ZZ-99", report["unmatched_codes"])
 
 
 if __name__ == "__main__":
