@@ -568,7 +568,10 @@ def _load_natural_earth_features(scales=None):
     """
     if not _HAS_FRAPPE:
         raise RuntimeError("frappe is required to load Natural Earth features")
-    from siraj_research.api.natural_earth_vector import (
+    # The geo helpers (available_scales / read_layer) live in the package
+    # module ``siraj_research.natural_earth_vector`` -- NOT the ``api``
+    # wrapper, which only exposes them via its own ``nev`` import.
+    from siraj_research.natural_earth_vector import (
         available_scales,
         read_layer,
     )
@@ -580,13 +583,18 @@ def _load_natural_earth_features(scales=None):
     # scale never replaces it.
     scales = sorted(scales, key=lambda s: NE_SCALE_ORDER.index(s)
                     if s in NE_SCALE_ORDER else 99)
-    layer = "admin_1_states_provinces"
     features_by_code = {}
     for scale in scales:
+        layer_name = f"ne_{scale}_admin_1_states_provinces.geojson"
         try:
-            geojson = read_layer(layer, scale)
+            geojson_text = read_layer(layer_name)
         except Exception:
             continue
+        # read_layer returns GeoJSON text (str) or None when the tier is not
+        # provisioned on disk.
+        if not geojson_text:
+            continue
+        geojson = json.loads(geojson_text)
         for feat in geojson.get("features", []):
             props = feat.get("properties", {})
             code = normalize_code(props.get("iso_3166_2"))
