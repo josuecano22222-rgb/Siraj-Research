@@ -28,6 +28,8 @@ from shapely.geometry import (
 )
 
 from siraj_research.api.governorate_geo import (
+    _iso2_from_code,
+    _resolve_country_iso2,
     bbox_contains,
     classify_and_fill,
     compute_bbox,
@@ -41,8 +43,10 @@ from siraj_research.api.governorate_geo import (
     normalize_code,
     plan_fill,
     representative_point,
+    resolve_map_click,
     resolve_point,
     select_geometry,
+    verify_country_iso2,
     wrap_longitude,
 )
 
@@ -155,7 +159,7 @@ class TestAntimeridian(unittest.TestCase):
 
     def test_crossing_bbox_well_formed_in_continuous_frame(self):
         geom = _antimeridian_polygon()
-        w, s, e, n = compute_bbox(geom)
+        w, _s, e, _n = compute_bbox(geom)
         # Continuous-frame bbox is well-formed (W <= E) and its east bound
         # exceeds 180, reflecting that the polygon crosses the antimeridian.
         self.assertLessEqual(w, e)
@@ -265,6 +269,116 @@ class TestCodeMatching(unittest.TestCase):
         for code in ("US-MN", "US-CA", "US-TX"):
             self.assertIsNotNone(match_natural_earth(code, "US", ne))
 
+    def test_match_natural_earth_full_name_country(self):
+        # The bench stores country as a Link to Country (full name), not ISO2.
+        # The ISO2 is derived from the code prefix and matched against iso_a2.
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US"}]
+        self.assertIsNotNone(
+            match_natural_earth("US-MN", "United States of America", ne))
+
+    def test_match_natural_earth_full_name_country_mismatch_rejected(self):
+        # Code prefix says US, but the feature's iso_a2 is CA -> inconsistent,
+        # must NOT match (log mismatch, do not guess).
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "CA"}]
+        self.assertIsNone(
+            match_natural_earth("US-MN", "United States of America", ne))
+
+    def test_match_natural_earth_country_iso2_explicit(self):
+        # An explicitly verified country_iso2 (from the Country record) is used
+        # for the consistency check; a mismatch against iso_a2 rejects the match.
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US"}]
+        self.assertIsNotNone(
+            match_natural_earth("US-MN", "United States of America", ne,
+                                country_iso2="US"))
+        ne_bad = [{"iso_3166_2": "US-MN", "iso_a2": "CA"}]
+        self.assertIsNone(
+            match_natural_earth("US-MN", "United States of America", ne_bad,
+                                country_iso2="US"))
+
+    def test_match_admin_boundary_full_name_country(self):
+        # Admin Boundary country is also a Link (full name); match by pcode +
+        # level with name-based country consistency.
+        ab = [{"pcode": "US-MN", "country": "United States of America",
+               "level": 1}]
+        self.assertIsNotNone(
+            match_admin_boundary("US-MN", "United States of America", ab))
+
+    def test_match_admin_boundary_iso2_country(self):
+        # Row country stored as ISO2 -> compare against code prefix.
+        ab = [{"pcode": "US-MN", "country": "US", "level": 1}]
+        self.assertIsNotNone(match_admin_boundary("US-MN", "US", ab))
+
+    def test_match_admin_boundary_iso2_country_mismatch_rejected(self):
+        # Code prefix US, row country CA -> inconsistent, reject.
+        ab = [{"pcode": "US-MN", "country": "CA", "level": 1}]
+        self.assertIsNone(match_admin_boundary("US-MN", "US", ab))
+
+
+# ---------------------------------------------------------------------------
+# C2. Country ISO-3166-1 alpha-2 verification (code prefix vs Country record)
+# ---------------------------------------------------------------------------
+
+class TestCountryIso2Verification(unittest.TestCase):
+    def test_iso2_from_code(self):
+        self.assertEqual(_iso2_from_code("US-MN"), "US")
+        self.assertEqual(_iso2_from_code("jo-am"), "JO")
+        self.assertEqual(_iso2_from_code("AD-07"), "AD")
+
+    def test_iso2_from_code_no_hyphen(self):
+        # GADM-style pcodes have no ISO-3166-2 hyphen -> no derivable ISO2.
+        self.assertIsNone(_iso2_from_code("IRQ019"))
+        self.assertIsNone(_iso2_from_code("MN"))
+        self.assertIsNone(_iso2_from_code(None))
+
+    def test_resolve_country_iso2_already_code(self):
+        self.assertEqual(_resolve_country_iso2("US", None), "US")
+        self.assertEqual(_resolve_country_iso2("us", None), "US")
+
+    def test_resolve_country_iso2_via_lookup(self):
+        def lookup(name):
+            return "US" if name == "United States of America" else None
+        self.assertEqual(
+            _resolve_country_iso2("United States of America", lookup), "US")
+
+    def test_resolve_country_iso2_no_lookup(self):
+        # No lookup available -> cannot resolve a full name -> None.
+        self.assertIsNone(_resolve_country_iso2("United States of America", None))
+
+    def test_verify_country_iso2_match(self):
+        iso2, ok = verify_country_iso2("US-MN", "US", lookup=None)
+        self.assertTrue(ok)
+        self.assertEqual(iso2, "US")
+
+    def test_verify_country_iso2_full_name_without_lookup(self):
+        # Code prefix derives US; full name cannot be resolved without a
+        # lookup -> still ok, using the code prefix (the canonical source).
+        iso2, ok = verify_country_iso2("US-MN", "United States of America",
+                                       lookup=None)
+        self.assertTrue(ok)
+        self.assertEqual(iso2, "US")
+
+    def test_verify_country_iso2_full_name_with_lookup_match(self):
+        def lookup(name):
+            return "US"
+        iso2, ok = verify_country_iso2("US-MN", "United States of America",
+                                       lookup=lookup)
+        self.assertTrue(ok)
+        self.assertEqual(iso2, "US")
+
+    def test_verify_country_iso2_mismatch_logged_not_guessed(self):
+        # Country record's code disagrees with the code prefix -> mismatch.
+        def lookup(name):
+            return "CA"
+        iso2, ok = verify_country_iso2("US-MN", "United States of America",
+                                       lookup=lookup)
+        self.assertFalse(ok)
+        self.assertEqual(iso2, "CA")
+
+    def test_verify_country_iso2_no_country(self):
+        iso2, ok = verify_country_iso2("US-MN", None, lookup=None)
+        self.assertTrue(ok)
+        self.assertEqual(iso2, "US")
+
 
 # ---------------------------------------------------------------------------
 # D. Source precedence
@@ -350,19 +464,21 @@ class _Row:
     """A simple in-memory Governorate row mirroring the DB fields we touch."""
 
     def __init__(self, code, lat=None, lon=None, bbox=None, source_kind=None,
-                 zero_confirmed=False):
+                 zero_confirmed=False, country=None):
         self.code = code
         self.latitude = lat
         self.longitude = lon
         self.bbox = bbox
         self.source_kind = source_kind
         self.coordinate_origin_confirmed = zero_confirmed
+        self.country = country
 
     def as_dict(self):
         return {
             "code": self.code, "latitude": self.latitude, "longitude": self.longitude,
             "bbox": self.bbox, "source_kind": self.source_kind,
             "coordinate_origin_confirmed": self.coordinate_origin_confirmed,
+            "country": self.country,
         }
 
 
@@ -493,7 +609,8 @@ class TestIdempotencyAndReporting(unittest.TestCase):
         self.assertIn("US-CA", report["unmatched_codes"])
         # total = filled + already_set + unmatched + others
         others = (report["partial"] + report["invalid_geometry"]
-                  + report["duplicate_match"] + report["conflicting_match"])
+                  + report["duplicate_match"] + report["conflicting_match"]
+                  + report["country_mismatch"])
         self.assertEqual(report["total"], report["filled"] + report["already_set"]
                          + report["unmatched"] + others)
 
@@ -597,6 +714,241 @@ class TestResolver(unittest.TestCase):
         res = resolve_point(0, 175, am, max_distance_km=0)
         self.assertIsNotNone(res)
         self.assertEqual(res["code"], "AM")
+
+
+# ---------------------------------------------------------------------------
+# I. Provenance recording (source dataset, scale, feature id) + precedence
+# ---------------------------------------------------------------------------
+
+class TestProvenance(unittest.TestCase):
+    def test_plan_fill_records_provenance(self):
+        gov = {"code": "US-MN", "latitude": None, "longitude": None, "bbox": None}
+        updates = plan_fill(
+            gov, _square(0, 0, 1, 1), "Online",
+            source_dataset="Natural Earth 110m admin_1_states_provinces",
+            source_scale="110m", source_feature_id="USA.48",
+            antimeridian=False)
+        self.assertEqual(updates["source_dataset"],
+                         "Natural Earth 110m admin_1_states_provinces")
+        self.assertEqual(updates["source_scale"], "110m")
+        self.assertEqual(updates["source_feature_id"], "USA.48")
+        self.assertIn("antimeridian_crossing", updates)
+        self.assertEqual(updates["antimeridian_crossing"], 0)
+
+    def test_plan_fill_records_antimeridian_flag(self):
+        gov = {"code": "AM-1", "latitude": None, "longitude": None, "bbox": None}
+        updates = plan_fill(gov, _antimeridian_polygon(), "Online",
+                            source_scale="110m", antimeridian=True)
+        self.assertEqual(updates["antimeridian_crossing"], 1)
+
+    def test_imported_provenance_in_classify(self):
+        rows = [_Row("US-MN")]
+        # imported_geoms carries provenance (dataset + feature_id).
+        imported = {"US-MN": {
+            "geometry": _square(0, 0, 1, 1),
+            "dataset": "geoBoundaries ADM1",
+            "feature_id": "ADM1_USA_48",
+            "scale": None,
+        }}
+        applied = []
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms=imported,
+            ne_features=[], dry_run=False,
+            apply=lambda code, u: applied.append((code, u)))
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["imported"], 1)
+        self.assertEqual(applied[0][1]["source_kind"], "Imported")
+        self.assertEqual(applied[0][1]["source_dataset"], "geoBoundaries ADM1")
+        self.assertEqual(applied[0][1]["source_feature_id"], "ADM1_USA_48")
+        self.assertEqual(applied[0][1]["source_scale"], "admin-boundary")
+
+    def test_ne_provenance_recorded(self):
+        rows = [_Row("US-MN")]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+               "scale": "110m", "feature_id": "USA.48",
+               "dataset": "Natural Earth 110m admin_1_states_provinces"}]
+        applied = []
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: applied.append((code, u)))
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["natural_earth"], 1)
+        self.assertEqual(report["ne_110m"], 1)
+        self.assertEqual(applied[0][1]["source_scale"], "110m")
+        self.assertEqual(applied[0][1]["source_feature_id"], "USA.48")
+        self.assertIn("Natural Earth", applied[0][1]["source_dataset"])
+
+    def test_imported_never_overwritten_by_ne(self):
+        # A row already filled from imported Admin Boundary keeps its value;
+        # NE never overwrites a higher-precedence result.
+        rows = [_Row("US-MN", lat=5.0, lon=5.0, bbox="0,0,1,1",
+                     source_kind="Imported")]
+        imported = {"US-MN": {"geometry": _square(0, 0, 1, 1), "dataset": "D",
+                              "feature_id": "F", "scale": None}}
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(9, 9, 10, 10),
+               "scale": "110m", "feature_id": "F"}]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms=imported,
+            ne_features=ne, dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["already_set"], 1)
+        self.assertEqual(report["filled"], 0)
+
+    def test_geometric_imported_geom_still_supported(self):
+        # Backward compat: a bare shapely geom (no provenance dict) still works.
+        rows = [_Row("US-MN")]
+        imported = {"US-MN": _square(0, 0, 1, 1)}
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms=imported,
+            ne_features=[], dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["filled"], 1)
+        self.assertEqual(report["imported"], 1)
+
+
+# ---------------------------------------------------------------------------
+# J. Per-country coverage table
+# ---------------------------------------------------------------------------
+
+class TestPerCountryCoverage(unittest.TestCase):
+    def test_per_country_table(self):
+        rows = [_Row("US-MN", country="US"), _Row("US-CA", country="US"),
+                _Row("JO-AM", country="JO")]
+        ne = [
+            {"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+             "scale": "110m", "feature_id": "1"},
+            {"iso_3166_2": "US-CA", "iso_a2": "US", "geometry": _square(2, 2, 3, 3),
+             "scale": "110m", "feature_id": "2"},
+        ]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        pc = report["per_country"]
+        self.assertIn("US", pc)
+        self.assertEqual(pc["US"]["total"], 2)
+        self.assertEqual(pc["US"]["filled"], 2)
+        self.assertEqual(pc["US"]["unmatched"], 0)
+        # JO-AM has no match -> unmatched.
+        self.assertIn("JO", pc)
+        self.assertEqual(pc["JO"]["total"], 1)
+        self.assertEqual(pc["JO"]["filled"], 0)
+        self.assertEqual(pc["JO"]["unmatched"], 1)
+
+    def test_per_country_reconciles_with_totals(self):
+        rows = [_Row("US-MN", country="US"), _Row("US-CA", country="US"),
+                _Row("ZZ-99", country="ZZ")]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+               "scale": "110m", "feature_id": "1"}]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        pc = report["per_country"]
+        total = sum(v["total"] for v in pc.values())
+        filled = sum(v["filled"] for v in pc.values())
+        self.assertEqual(total, report["total"])
+        self.assertEqual(filled, report["filled"])
+
+
+# ---------------------------------------------------------------------------
+# K. Country mismatch skip + antimeridian flag in report
+# ---------------------------------------------------------------------------
+
+class TestCountryMismatchSkip(unittest.TestCase):
+    def test_country_mismatch_skipped_not_filled(self):
+        # Country record resolves to a different ISO2 than the code prefix.
+        rows = [_Row("US-MN", country="United States of America")]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+               "scale": "110m", "feature_id": "1"}]
+
+        def lookup(name):
+            return "CA"  # Country.code disagrees with code prefix US
+
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None, country_lookup=lookup)
+        self.assertEqual(report["country_mismatch"], 1)
+        self.assertEqual(report["filled"], 0)
+        self.assertEqual(report["unmatched"], 0)
+
+    def test_no_country_mismatch_without_lookup(self):
+        rows = [_Row("US-MN")]
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+               "scale": "110m", "feature_id": "1"}]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None, country_lookup=None)
+        self.assertEqual(report["country_mismatch"], 0)
+        self.assertEqual(report["filled"], 1)
+
+
+class TestAntimeridianFlag(unittest.TestCase):
+    def test_antimeridian_counted_in_report(self):
+        rows = [_Row("US-AM"), _Row("US-MN")]
+        ne = [
+            {"iso_3166_2": "US-AM", "iso_a2": "US", "geometry": _antimeridian_polygon(),
+             "scale": "110m", "feature_id": "1"},
+            {"iso_3166_2": "US-MN", "iso_a2": "US", "geometry": _square(0, 0, 1, 1),
+             "scale": "110m", "feature_id": "2"},
+        ]
+        report = classify_and_fill(
+            rows=[r.as_dict() for r in rows], imported_geoms={}, ne_features=ne,
+            dry_run=False, apply=lambda code, u: None)
+        self.assertEqual(report["filled"], 2)
+        self.assertEqual(report["antimeridian_count"], 1)
+        self.assertIn("US-AM", report["antimeridian_codes"])
+
+
+# ---------------------------------------------------------------------------
+# H2. Resolver bbox prefilter + map-click fill
+# ---------------------------------------------------------------------------
+
+class TestResolverPrefilter(unittest.TestCase):
+    def _candidates(self, with_bbox=True):
+        cands = [
+            {"code": "A", "geometry": _square(0, 0, 10, 10)},
+            {"code": "B", "geometry": _square(20, 20, 30, 30)},
+        ]
+        if with_bbox:
+            cands[0]["bbox"] = (0, 0, 10, 10)
+            cands[1]["bbox"] = (20, 20, 30, 30)
+        return cands
+
+    def test_bbox_prefilter_skips_far_candidate(self):
+        # Point in A's bbox -> B (outside its bbox) is prefiltered out.
+        res = resolve_point(5, 5, self._candidates(), max_distance_km=0)
+        self.assertEqual(res["code"], "A")
+
+    def test_bbox_prefilter_respects_antimeridian_bbox(self):
+        # An antimeridian-crossing bbox is stored with W > E in [-180,180].
+        am = [{"code": "AM", "geometry": _antimeridian_polygon(),
+               "bbox": (170, -10, -170, 10)}]
+        # point at lon=175 (east of the wrap) is inside the crossing bbox.
+        res = resolve_point(0, 175, am, max_distance_km=0)
+        self.assertEqual(res["code"], "AM")
+
+    def test_bbox_prefilter_no_bbox_still_works(self):
+        res = resolve_point(5, 5, self._candidates(with_bbox=False),
+                            max_distance_km=0)
+        self.assertEqual(res["code"], "A")
+
+    def test_resolve_map_click_inside(self):
+        cands = [{"code": "US-MN", "country": "United States of America",
+                  "geometry": _square(0, 0, 10, 10)}]
+        res = resolve_map_click(5, 5, cands, max_distance_km=0)
+        self.assertEqual(res["governorate"], "US-MN")
+        self.assertEqual(res["country"], "United States of America")
+
+    def test_resolve_map_click_offshore_no_fill(self):
+        cands = [{"code": "US-MN", "country": "United States of America",
+                  "geometry": _square(0, 0, 10, 10)}]
+        res = resolve_map_click(0, -170, cands, max_distance_km=0)
+        self.assertIsNone(res["governorate"])
+        self.assertIsNone(res["country"])
+
+    def test_resolve_map_click_border_strict(self):
+        cands = [{"code": "US-MN", "country": "United States of America",
+                  "geometry": _square(0, 0, 10, 10)}]
+        # point exactly on the edge -> strict mode -> no fill.
+        res = resolve_map_click(10, 5, cands, max_distance_km=0)
+        self.assertIsNone(res["governorate"])
 
 
 if __name__ == "__main__":

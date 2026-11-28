@@ -8,15 +8,26 @@ geometry is derived from authoritative sources -- never hand-written:
 
 * **Imported Admin Boundary** geometry (``pcode == code`` at ``level == 1``),
   which takes precedence;
-* **Natural Earth** admin-1 (``iso_3166_2 == code``) as a fallback.
+* **Natural Earth** admin-1 (``iso_3166_2 == code``) as a fallback, finest
+  available scale first (10m > 50m > 110m).
+
+Source precedence is strict: imported Admin Boundary > NE 10m > NE 50m >
+NE 110m. A higher-precedence result is never overwritten by a lower one.
+Every filled row records provenance: ``source_dataset``, ``source_scale`` and
+``source_feature_id``.
+
+Country consistency is verified, not guessed: the ISO-3166-1 alpha-2 is
+derived from the Governorate ``code`` prefix (``US-MN`` -> ``US``) and
+verified against the linked ``Country`` record's ``code`` field; a mismatch
+is logged and the row is skipped (never guessed).
 
 Every calculation uses ``shapely.representative_point`` (NOT centroid), with
 antimeridian handling. The operation is idempotent, fills only empty fields,
-sets ``source_kind`` only on an actual fill, and never calls ``frappe.db.commit``.
+sets provenance only on an actual fill, and never calls ``frappe.db.commit``.
 
 Run it via the ``bench execute`` entry point:
 
-    bench --site frappe.com execute \
+    bench --site frappe.com execute \\
         siraj_research.api.governorate_geo.fill_governorate_geo --kwargs '{}'
 
 Pass ``{"dry_run": true}`` to plan without writing.
@@ -25,6 +36,7 @@ Pass ``{"dry_run": true}`` to plan without writing.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Iterable
 from typing import Any
 
@@ -57,6 +69,9 @@ except Exception:  # pragma: no cover - shapely is an optional runtime dep
     _HAS_SHAPELY = False
 
 
+logger = logging.getLogger(__name__)
+
+
 # ---------------------------------------------------------------------------
 # Constants / contract
 # ---------------------------------------------------------------------------
@@ -64,6 +79,7 @@ except Exception:  # pragma: no cover - shapely is an optional runtime dep
 GOVERNORATE_DOCTYPE = "Governorate"
 ADMIN_BOUNDARY_DOCTYPE = "Admin Boundary"
 ADMIN_BOUNDARY_GEOM_DOCTYPE = "Admin Boundary Geom"
+COUNTRY_DOCTYPE = "Country"
 
 # Sources are recorded on the filled Governorate. "Imported" = imported Admin
 # Boundary geometry; "Online" = Natural Earth (mirrors geo_resolve SOURCE_ONLINE).
@@ -76,12 +92,14 @@ NE_SCALE_ORDER = ["10m", "50m", "110m"]
 
 # Governorate fields that are filled (fill-only-empty) and never overwritten.
 GEO_FIELDS = ("latitude", "longitude", "bbox")
-# Non-coordinate provenance we own; set ONLY on an actual fill.
-PROVENANCE_FIELD = "source_kind"
+# Provenance we own; set ONLY on an actual fill.
+PROVENANCE_FIELDS = ("source_kind", "source_dataset", "source_scale",
+                     "source_feature_id")
+ANTIMERIDIAN_FIELD = "antimeridian_crossing"
 
 
 # ---------------------------------------------------------------------------
-# Code normalization / matching
+# Code normalization / matching / country verification
 # ---------------------------------------------------------------------------
 
 def normalize_code(code):
@@ -107,64 +125,131 @@ def _country_key(country):
     return str(country).strip().upper() or None
 
 
-def _country_iso_a2(name: str) -> str | None:
-    """Best-effort ISO-3166-1 alpha-2 for a country *name*.
+def _is_iso2(token):
+    """True if ``token`` is a two-letter ISO-3166-1 alpha-2 code."""
+    if not token:
+        return False
+    value = str(token).strip().upper()
+    return len(value) == 2 and value.isalpha()
 
-    Used only to compare NE ``iso_a2`` against the Governorate country. Falls
-    back to comparing the alpha-2 present inside the Governorate ``code``
-    (e.g. ``US-MN`` -> ``US``), which is more reliable than a name->code map.
+
+def _iso2_from_code(code):
+    """Derive the ISO-3166-1 alpha-2 from a code's prefix (``US-MN`` -> ``US``).
+
+    Returns ``None`` when the code has no ``-`` separator or its prefix is not
+    a two-letter alpha code (e.g. GADM-style ``IRQ019``).
+    """
+    target = normalize_code(code)
+    if target is None or "-" not in target:
+        return None
+    prefix = target.split("-", 1)[0]
+    return prefix if _is_iso2(prefix) else None
+
+
+def _resolve_country_iso2(name, lookup=None):
+    """Resolve a Country Link name to its ISO-3166-1 alpha-2.
+
+    If ``name`` is already a two-letter code, it is returned directly. Otherwise
+    ``lookup(name)`` (typically a ``Country.code`` query) is consulted. Returns
+    ``None`` when the name cannot be resolved without a lookup.
     """
     if not name:
         return None
-    # Direct alpha-2 (two uppercase letters) or alpha-3.
-    token = str(name).strip()
-    if len(token) == 2 and token.isalpha():
-        return token.upper()
-    # Code embedded in the name (e.g. "United States (US)") - take first 2 letters.
-    return token[:2].upper() if token[:2].isalpha() else None
+    if _is_iso2(name):
+        return str(name).strip().upper()
+    if lookup is not None:
+        try:
+            resolved = lookup(name)
+        except Exception:  # pragma: no cover - defensive
+            return None
+        if resolved and _is_iso2(resolved):
+            return str(resolved).strip().upper()
+    return None
 
 
-def match_admin_boundary(code, country, rows):
+def verify_country_iso2(code, country, lookup=None):
+    """Verify the Governorate's country ISO2 against the Country record.
+
+    Derives the ISO-3166-1 alpha-2 from the ``code`` prefix (the canonical
+    source) and resolves the ``country`` Link to its ``Country.code``. Returns
+    ``(iso2, ok)``:
+
+    * ``ok=True`` when there is no disagreement (either side missing, or both
+      resolve to the same value). The returned ``iso2`` is the resolved or
+      derived value (whichever is available).
+    * ``ok=False`` when the code prefix and the Country record's code differ --
+      a data inconsistency that is logged and must NOT be guessed at.
+    """
+    derived = _iso2_from_code(code)
+    resolved = _resolve_country_iso2(country, lookup)
+    if derived and resolved and derived != resolved:
+        logger.warning(
+            "Country ISO2 mismatch for code=%s: code prefix=%s, Country record=%s",
+            code, derived, resolved,
+        )
+        return resolved, False
+    return (resolved or derived), True
+
+
+def match_admin_boundary(code, country, rows, country_iso2=None):
     """Return the unique matching Admin Boundary row for ``code`` at level 1.
 
-    Matching is on normalized ``pcode`` and ``country``; ``level`` must be 1.
-    A duplicate ``pcode`` (conflict) returns ``None`` so it can be reported and
-    skipped rather than arbitrarily resolved.
+    Matching is on normalized ``pcode == code`` and ``level == 1``. Country
+    consistency: when the row's ``country`` is a two-letter code it is compared
+    against the code-prefix ISO2 (or ``country_iso2``); otherwise the Link names
+    are compared case-insensitively. A duplicate ``pcode`` (conflict) returns
+    ``None`` so it can be reported and skipped rather than arbitrarily resolved.
     """
     target = normalize_code(code)
     if target is None:
         return None
-    target_country = _country_key(country)
+    target_iso2 = _iso2_from_code(target)
+    iso2 = country_iso2 or target_iso2
     matches = []
     for row in rows:
         if normalize_code(row.get("pcode")) != target:
             continue
         if row.get("level") != 1:
             continue
-        row_country = _country_key(row.get("country"))
-        if target_country and row_country and row_country != target_country:
-            continue
+        row_country = row.get("country")
+        if row_country and _is_iso2(row_country):
+            # Row country is a code -> compare against the verified ISO2.
+            if iso2 and row_country.strip().upper() != iso2:
+                continue
+        elif row_country and country:
+            # Both Link names -> compare case-insensitively.
+            if _country_key(row_country) != _country_key(country):
+                continue
         matches.append(row)
     return matches[0] if len(matches) == 1 else None
 
 
-def match_natural_earth(code, country, features):
+def match_natural_earth(code, country, features, country_iso2=None):
     """Return the unique matching NE admin-1 feature for ``code``.
 
     Matching is on ``iso_3166_2 == code`` (verified against the real bundled
-    110m admin-1 schema). Country is used only as a secondary consistency
-    check. A missing ``iso_3166_2`` never matches; there is **no name fallback**.
+    110m admin-1 schema). The ISO-3166-1 alpha-2 is derived from the code
+    prefix (``US-MN`` -> ``US``) -- or taken from ``country_iso2`` when the
+    caller has verified it against the Country record -- and compared against
+    the feature's ``iso_a2`` as a consistency check; a mismatch rejects the
+    match (logged, never guessed). A missing ``iso_3166_2`` never matches;
+    there is **no name fallback**.
     """
     target = normalize_code(code)
     if target is None:
         return None
-    target_country = _country_key(country)
+    target_iso2 = _iso2_from_code(target)
+    iso2 = country_iso2 or target_iso2
     matches = []
     for feat in features:
         if normalize_code(feat.get("iso_3166_2")) != target:
             continue
-        feat_country = _country_key(feat.get("iso_a2"))
-        if target_country and feat_country and feat_country != target_country:
+        feat_iso2 = (feat.get("iso_a2") or "").strip().upper()
+        if iso2 and feat_iso2 and feat_iso2 != iso2:
+            logger.warning(
+                "NE country mismatch for code=%s: expected iso_a2=%s, feature=%s",
+                target, iso2, feat_iso2,
+            )
             continue
         matches.append(feat)
     return matches[0] if len(matches) == 1 else None
@@ -277,6 +362,37 @@ def bbox_contains(bbox, lat, lon):
     return w <= lon <= e and s <= lat <= n
 
 
+def _point_in_bbox(bbox, lat, lon):
+    """True if a point is inside a bbox that may cross the antimeridian.
+
+    Accepts a 4-tuple/list or a comma-separated string. A crossing bbox is
+    stored with ``W > E`` in [-180, 180]; the point is then inside if its
+    longitude is at or east of W *or* at or west of E.
+    """
+    if not bbox:
+        return True
+    if isinstance(bbox, str):
+        parts = [p for p in bbox.replace(",", " ").split() if p]
+        if len(parts) != 4:
+            return True
+        try:
+            w, s, e, n = (float(x) for x in parts)
+        except ValueError:
+            return True
+    else:
+        bbox = list(bbox)
+        if len(bbox) != 4:
+            return True
+        try:
+            w, s, e, n = (float(x) for x in bbox)
+        except (TypeError, ValueError):
+            return True
+    if w <= e:
+        return w <= lon <= e and s <= lat <= n
+    # antimeridian-crossing bbox (W > E in [-180, 180])
+    return (lon >= w or lon <= e) and s <= lat <= n
+
+
 def _bbox_to_text(bbox):
     return f"{bbox[0]:.6f},{bbox[1]:.6f},{bbox[2]:.6f},{bbox[3]:.6f}"
 
@@ -342,7 +458,8 @@ def select_geometry(imported_geom, imported_kind, ne_geom, ne_kind):
     return None, None
 
 
-def plan_fill(gov, geom, source_kind, source_dataset=None):
+def plan_fill(gov, geom, source_kind, source_dataset=None, source_scale=None,
+              source_feature_id=None, antimeridian=False):
     """Return an update dict for ``gov`` or ``None`` when nothing can be filled.
 
     Fill-only-empty: only fields currently empty are set. A record that already
@@ -350,6 +467,9 @@ def plan_fill(gov, geom, source_kind, source_dataset=None):
     partial rather than partially completed -- partial completion would risk a
     malformed coord/bbox pair, so it is skipped, not guessed at. The zero-pair
     convention (0/0 unset unless ``coordinate_origin_confirmed``) is honored.
+
+    Provenance (``source_dataset``, ``source_scale``, ``source_feature_id``)
+    and the ``antimeridian_crossing`` flag are recorded on every fill.
     """
     if geo_field_empty(gov, "latitude") and geo_field_empty(gov, "longitude") \
             and geo_field_empty(gov, "bbox"):
@@ -362,7 +482,10 @@ def plan_fill(gov, geom, source_kind, source_dataset=None):
             "latitude": lat,
             "longitude": lon,
             "bbox": _bbox_to_text(bbox),
-            PROVENANCE_FIELD: source_kind,
+            "source_kind": source_kind,
+            "source_scale": source_scale,
+            "source_feature_id": source_feature_id,
+            ANTIMERIDIAN_FIELD: 1 if antimeridian else 0,
         }
         if source_dataset is not None:
             updates["source_dataset"] = source_dataset
@@ -391,65 +514,141 @@ def _norm_geom(geom):
     return geom
 
 
+def _coerce_imported(value):
+    """Normalize an imported-geometry map value into a provenance dict.
+
+    Accepts a bare shapely geometry (backward compat) or a provenance dict with
+    a ``geometry`` key (plus ``dataset``/``feature_id``/``scale``). Returns a
+    provenance dict with all provenance keys defaulted to ``None``.
+    """
+    if isinstance(value, dict) and "geometry" in value:
+        return {
+            "geometry": value.get("geometry"),
+            "dataset": value.get("dataset"),
+            "feature_id": value.get("feature_id"),
+            "scale": value.get("scale"),
+        }
+    return {"geometry": value, "dataset": None, "feature_id": None, "scale": None}
+
+
+def _empty_report(dry_run):
+    return {
+        "total": 0, "filled": 0, "imported": 0, "natural_earth": 0,
+        "ne_10m": 0, "ne_50m": 0, "ne_110m": 0,
+        "already_set": 0, "unmatched": 0, "partial": 0,
+        "invalid_geometry": 0, "duplicate_match": 0, "conflicting_match": 0,
+        "country_mismatch": 0, "antimeridian_count": 0,
+        "unmatched_codes": [], "country_mismatches": [], "antimeridian_codes": [],
+        "per_country": {}, "dry_run": dry_run,
+    }
+
+
+def _bump_country(report, country, key):
+    name = country if country else "(none)"
+    bucket = report["per_country"].setdefault(
+        name, {"total": 0, "filled": 0, "unmatched": 0, "already_set": 0,
+               "partial": 0, "imported": 0, "natural_earth": 0})
+    bucket[key] += 1
+    return bucket
+
+
 def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
-                      apply=None):
+                      apply=None, country_lookup=None):
     """Plan (and optionally apply) the fill for a batch of Governorate rows.
 
     ``rows`` are plain dicts (the Governorate fields). ``imported_geoms`` maps
-    ``code -> shapely geometry`` from Admin Boundary. ``ne_features`` is a list
-    of dicts each carrying ``iso_3166_2``, ``iso_a2`` and a ``geometry``.
+    ``code -> geometry|provenance-dict`` from Admin Boundary (a provenance dict
+    carries ``geometry``, ``dataset``, ``feature_id`` and ``scale``; a list of
+    them for the same code signals a conflict). ``ne_features`` is a list of
+    dicts each carrying ``iso_3166_2``, ``iso_a2``, a ``geometry``, a ``scale``
+    and a ``feature_id``.
 
     ``apply(code, updates)`` is the write callback; when omitted or ``dry_run``
-    is True, nothing is written. Returns a coverage report dict that reconciles:
+    is True, nothing is written. ``country_lookup(name)`` resolves a Country
+    Link name to its ``Country.code`` for ISO2 verification. Returns a coverage
+    report dict that reconciles:
     ``total == filled + already_set + unmatched + partial + invalid_geometry
-    + duplicate_match + conflicting_match``.
+    + duplicate_match + conflicting_match + country_mismatch``.
     """
-    report = {
-        "total": 0, "filled": 0, "imported": 0, "natural_earth": 0,
-        "already_set": 0, "unmatched": 0, "partial": 0,
-        "invalid_geometry": 0, "duplicate_match": 0, "conflicting_match": 0,
-        "unmatched_codes": [], "dry_run": dry_run,
-    }
+    report = _empty_report(dry_run)
 
-    # Index imported geometries by normalized pcode for O(1) lookup.
-    imported_by_code = {}
-    for code, geom in imported_geoms.items():
+    # Index imported geometries by normalized pcode -> list of provenance dicts
+    # (a list of 2+ entries signals a pcode conflict).
+    imported_by_code: dict[str, list] = {}
+    for code, value in imported_geoms.items():
         key = normalize_code(code)
-        if key in imported_by_code:
-            report["duplicate_match"] += 1
-        imported_by_code[key] = geom
+        if key is None:
+            continue
+        if isinstance(value, list):
+            entries = [_coerce_imported(v) for v in value]
+        else:
+            entries = [_coerce_imported(value)]
+        imported_by_code.setdefault(key, []).extend(entries)
 
     for gov in rows:
         report["total"] += 1
         code = normalize_code(gov.get("code"))
         country = gov.get("country")
+        _bump_country(report, country, "total")
 
         # Already fully populated -> never touch. (zero-pair convention:
         # 0/0 counts as unset unless coordinate_origin_confirmed is set.)
         if not any(geo_field_empty(gov, f) for f in GEO_FIELDS):
             report["already_set"] += 1
+            _bump_country(report, country, "already_set")
             continue
 
         # Partial (some geo fields set, others empty) -> skip, do not guess.
         if any(geo_field_empty(gov, f) for f in GEO_FIELDS) and \
            any(not geo_field_empty(gov, f) for f in GEO_FIELDS):
             report["partial"] += 1
+            _bump_country(report, country, "partial")
+            continue
+
+        # Verify country ISO2 (code prefix vs Country record). A mismatch is
+        # logged and skipped -- never guessed.
+        iso2, ok = verify_country_iso2(code, country, lookup=country_lookup)
+        if not ok:
+            report["country_mismatch"] += 1
+            report["country_mismatches"].append(code)
+            _bump_country(report, country, "unmatched")
             continue
 
         # Resolve source geometry with precedence: imported first, NE fallback.
         geom = None
         kind = None
-        imported_geom = None
-        if code is not None and code in imported_by_code:
-            imported_geom = _norm_geom(imported_by_code[code])
-        if imported_geom is not None:
-            geom, kind = select_geometry(imported_geom, SOURCE_IMPORTED, None, None)
-        else:
-            ne_match = match_natural_earth(code, country, ne_features) if code else None
+        provenance = {"dataset": None, "scale": None, "feature_id": None}
+
+        imported_entries = imported_by_code.get(code, []) if code else []
+        if len(imported_entries) > 1:
+            # Duplicate pcode -> conflict, reported and skipped.
+            report["conflicting_match"] += 1
+            report["unmatched_codes"].append(code)
+            continue
+        if len(imported_entries) == 1:
+            imported = imported_entries[0]
+            candidate = _norm_geom(imported["geometry"])
+            if candidate is not None:
+                geom, kind = select_geometry(candidate, SOURCE_IMPORTED, None, None)
+                provenance = {
+                    "dataset": imported.get("dataset"),
+                    "scale": "admin-boundary" if imported.get("scale") is None
+                    else imported.get("scale"),
+                    "feature_id": imported.get("feature_id"),
+                }
+        if geom is None:
+            ne_match = match_natural_earth(code, country, ne_features,
+                                           country_iso2=iso2) if code else None
             if ne_match is not None:
                 candidate = _norm_geom(ne_match.get("geometry"))
                 if candidate is not None:
-                    geom, kind = select_geometry(None, None, candidate, SOURCE_NATURAL_EARTH)
+                    geom, kind = select_geometry(None, None, candidate,
+                                                 SOURCE_NATURAL_EARTH)
+                    provenance = {
+                        "dataset": ne_match.get("dataset"),
+                        "scale": ne_match.get("scale"),
+                        "feature_id": ne_match.get("feature_id"),
+                    }
                 else:
                     report["invalid_geometry"] += 1
                     continue
@@ -457,9 +656,15 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
         if geom is None:
             report["unmatched"] += 1
             report["unmatched_codes"].append(code)
+            _bump_country(report, country, "unmatched")
             continue
 
-        updates = plan_fill(gov, geom, kind, source_dataset=None)
+        antimeridian = is_antimeridian_crossing(geom)
+        updates = plan_fill(gov, geom, kind,
+                            source_dataset=provenance["dataset"],
+                            source_scale=provenance["scale"],
+                            source_feature_id=provenance["feature_id"],
+                            antimeridian=antimeridian)
         if updates is None:
             # geometry was invalid (representative_point/compute_bbox failed).
             report["invalid_geometry"] += 1
@@ -469,7 +674,15 @@ def classify_and_fill(rows, imported_geoms, ne_features, dry_run=False,
             report["imported"] += 1
         elif kind == SOURCE_NATURAL_EARTH:
             report["natural_earth"] += 1
+            scale = provenance.get("scale")
+            ne_key = f"ne_{scale}" if scale else None
+            if ne_key and ne_key in report:
+                report[ne_key] += 1
         report["filled"] += 1
+        if antimeridian:
+            report["antimeridian_count"] += 1
+            report["antimeridian_codes"].append(code)
+        _bump_country(report, country, "filled")
         if apply is not None and not dry_run:
             apply(code, updates)
 
@@ -495,12 +708,13 @@ def _haversine_km(lat1, lon1, lat2, lon2):
 def resolve_point(lat, lon, candidates, max_distance_km=0):
     """Resolve a map-click ``(lat, lon)`` to a governorate.
 
-    ``candidates`` is a list of ``{"code", "geometry"}`` dicts. Strict mode
-    (``max_distance_km == 0``): return the candidate whose geometry contains the
-    point; a boundary point or an ambiguous (overlapping) match returns ``None``
-    rather than being arbitrarily assigned. Fallback mode
-    (``max_distance_km > 0``): if no candidate contains the point, return the
-    nearest candidate within the threshold; otherwise ``None``.
+    ``candidates`` is a list of ``{"code", "geometry"}`` dicts (an optional
+    ``bbox`` is used for prefiltering). Strict mode (``max_distance_km == 0``):
+    return the candidate whose geometry contains the point; a boundary point or
+    an ambiguous (overlapping) match returns ``None`` rather than being
+    arbitrarily assigned. Fallback mode (``max_distance_km > 0``): if no
+    candidate contains the point, return the nearest candidate within the
+    threshold; otherwise ``None``.
     """
     point = None
     if _HAS_SHAPELY:
@@ -508,16 +722,17 @@ def resolve_point(lat, lon, candidates, max_distance_km=0):
     if point is None:  # pragma: no cover
         return None
 
-    containing = []
     valid = []
     for cand in candidates:
         geom = _norm_geom(cand.get("geometry"))
         if geom is None or getattr(geom, "is_empty", True):
             continue
-        try:
-            valid.append((cand, geom))
-        except Exception:
+        bbox = cand.get("bbox")
+        if bbox and not _point_in_bbox(bbox, lat, lon):
             continue
+        valid.append((cand, geom))
+
+    containing = []
     for cand, geom in valid:
         try:
             if geom.contains(point):
@@ -547,38 +762,62 @@ def resolve_point(lat, lon, candidates, max_distance_km=0):
     return None
 
 
+def resolve_map_click(lat, lon, candidates, max_distance_km=0):
+    """Resolve a map-click to a ``{country, governorate}`` pair to auto-fill.
+
+    ``candidates`` are ``{"code", "country", "geometry"}`` dicts. Returns
+    ``{"country", "governorate", "lat", "lon", "distance_km"}``. When the point
+    does not resolve (offshore, on a border in strict mode), both
+    ``country`` and ``governorate`` are ``None`` -- nothing is guessed.
+    """
+    resolved = resolve_point(lat, lon, candidates, max_distance_km=max_distance_km)
+    if resolved is None:
+        return {"country": None, "governorate": None, "lat": lat, "lon": lon}
+    code = resolved["code"]
+    country = None
+    for cand in candidates:
+        if cand.get("code") == code:
+            country = cand.get("country")
+            break
+    result = {"country": country, "governorate": code,
+              "lat": resolved["lat"], "lon": resolved["lon"]}
+    if "distance_km" in resolved:
+        result["distance_km"] = resolved["distance_km"]
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Data loading (bench-only)
 # ---------------------------------------------------------------------------
 
 def _load_governorates():
-    """Load all Governorate rows as dicts (code/country/geo fields)."""
+    """Load all Governorate rows as dicts (code/country/geo + provenance)."""
     if not _HAS_FRAPPE:
         raise RuntimeError("frappe is required to load Governorates")
     return frappe.db.get_all(
         GOVERNORATE_DOCTYPE,
         fields=["name", "code", "country", "latitude", "longitude", "bbox",
-                "coordinate_origin_confirmed", PROVENANCE_FIELD,
-                "source_dataset"],
+                "coordinate_origin_confirmed", *PROVENANCE_FIELDS,
+                ANTIMERIDIAN_FIELD],
     )
 
 
 def _load_admin_boundary_geoms():
     """Load imported Admin Boundary level-1 geometries keyed by pcode.
 
-    Returns ``{pcode: shapely_geometry}``. Admin Boundary geometries live in
-    the ``geometries`` child table (Admin Boundary Geom); a conflict (duplicate
-    pcode) is reported by omitting the key from the map and counted separately
-    by the caller via the conflicting-match count.
+    Returns ``{pcode: [provenance, ...]}`` where each provenance dict carries
+    ``geometry``, ``dataset`` (the Boundary Dataset Link), ``feature_id`` (the
+    Admin Boundary ``source_id``) and ``scale`` (None). Multiple entries for the
+    same pcode are preserved so the caller can detect a conflict.
     """
     if not _HAS_FRAPPE:
         raise RuntimeError("frappe is required to load Admin Boundary geoms")
     rows = frappe.db.get_all(
         ADMIN_BOUNDARY_DOCTYPE,
-        fields=["name", "pcode", "country", "level"],
+        fields=["name", "pcode", "country", "level", "dataset", "source_id"],
         filters={"level": 1},
     )
-    geoms = {}
+    geoms: dict[str, list] = {}
     for row in rows:
         pcode = normalize_code(row.get("pcode"))
         if pcode is None:
@@ -590,9 +829,21 @@ def _load_admin_boundary_geoms():
         )
         for g in geom_rows:
             geom = _norm_geom(g.get("geometry"))
-            if geom is not None and pcode not in geoms:
-                geoms[pcode] = geom
+            if geom is None:
+                continue
+            geoms.setdefault(pcode, []).append({
+                "geometry": geom,
+                "dataset": row.get("dataset"),
+                "feature_id": row.get("source_id") or row.get("name"),
+                "scale": None,
+            })
     return geoms
+
+
+def _ne_feature_id(props, code, scale):
+    """Stable feature id for an NE admin-1 feature (traceability)."""
+    return (props.get("adm1_code") or props.get("ne_id")
+            or f"{scale}:{code}")
 
 
 def _load_natural_earth_features(scales=None):
@@ -600,9 +851,10 @@ def _load_natural_earth_features(scales=None):
 
     Reuses the existing Natural Earth Vector API (``read_layer`` +
     ``available_scales``) -- no second provisioning implementation. Returns a
-    list of dicts each carrying ``iso_3166_2``, ``iso_a2`` and a shapely
-    ``geometry``. Scales are consumed finest-first; the finest available is
-    preferred and a coarser scale never replaces it.
+    list of dicts each carrying ``iso_3166_2``, ``iso_a2``, a shapely
+    ``geometry``, a ``scale`` and a ``feature_id``. Scales are consumed
+    finest-first; the finest available is preferred and a coarser scale never
+    replaces it.
     """
     if not _HAS_FRAPPE:
         raise RuntimeError("frappe is required to load Natural Earth features")
@@ -642,6 +894,9 @@ def _load_natural_earth_features(scales=None):
                 "iso_3166_2": props.get("iso_3166_2"),
                 "iso_a2": props.get("iso_a2"),
                 "geometry": _shapely_shape(feat["geometry"]),
+                "scale": scale,
+                "feature_id": _ne_feature_id(props, code, scale),
+                "dataset": f"Natural Earth {scale} admin_1_states_provinces",
             }
     return list(features_by_code.values())
 
@@ -665,6 +920,22 @@ def fill_governorate_geo(dry_run=False, scales=None, **_kwargs):
     imported_geoms = _load_admin_boundary_geoms()
     ne_features = _load_natural_earth_features(scales=scales)
 
+    # Resolve Country Link names -> Country.code (ISO2), cached per name.
+    _country_cache: dict[str, str | None] = {}
+
+    def _country_lookup(name):
+        if not name:
+            return None
+        if name in _country_cache:
+            return _country_cache[name]
+        code = None
+        try:
+            code = frappe.db.get_value(COUNTRY_DOCTYPE, {"name": name}, "code")
+        except Exception:  # pragma: no cover - defensive
+            code = None
+        _country_cache[name] = code
+        return code
+
     def _apply(code, updates):
         if not frappe.db.exists(GOVERNORATE_DOCTYPE, {"code": code}):
             return
@@ -682,6 +953,7 @@ def fill_governorate_geo(dry_run=False, scales=None, **_kwargs):
         ne_features=ne_features,
         dry_run=dry_run,
         apply=None if dry_run else _apply,
+        country_lookup=_country_lookup,
     )
     if dry_run:
         frappe.log_error(

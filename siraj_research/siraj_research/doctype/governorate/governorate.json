@@ -34,7 +34,10 @@
   "cb_geo_geometry",
   "source_dataset",
   "source_kind",
-  "last_verified_on"
+  "last_verified_on",
+  "source_scale",
+  "source_feature_id",
+  "antimeridian_crossing"
  ],
  "fields": [
   {
@@ -242,6 +245,24 @@
    "fieldname": "last_verified_on",
    "fieldtype": "Date",
    "label": "Last verified on"
+  },
+  {
+   "fieldname": "source_scale",
+   "fieldtype": "Data",
+   "label": "Source scale",
+   "description": "Natural Earth scale tier used (10m/50m/110m), or 'admin-boundary' for imported Admin Boundary geometry."
+  },
+  {
+   "fieldname": "source_feature_id",
+   "fieldtype": "Data",
+   "label": "Source feature id",
+   "description": "Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability."
+  },
+  {
+   "fieldname": "antimeridian_crossing",
+   "fieldtype": "Check",
+   "label": "Antimeridian crossing",
+   "description": "Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E."
   }
  ],
  "permissions": [
