@@ -121,6 +121,79 @@ The system distinguishes these outcomes:
 | **on_land: false** | Point is in water or outside all polygons. |
 | **invalid coordinates** | Latitude/longitude out of range or non-numeric. |
 
+## Country-Driven Administrative Geography
+
+Different countries have different administrative structures. SIRAJ does **not**
+apply a one-size-fits-all six-level hierarchy to every country. Instead, each
+country declares only the administrative levels that are relevant to its own
+structure.
+
+### The Country Admin Config
+
+The authoritative configuration lives in `siraj_research/country_admin_config.py`
+(`COUNTRY_ADMIN_CONFIG`). Each entry declares:
+
+| Key | Meaning |
+|---|---|
+| `levels` | Ordered list of administrative levels for the country. |
+| `id` | Stable internal identifier (e.g. `governorate`, `municipality`). |
+| `label_en` / `label_ar` | Bilingual display labels (country-specific). |
+| `doctype` | The SIRAJ DocType that serves as the container for this level. |
+| `field` | The Link field name on content DocTypes. |
+| `parent` | The `id` of the parent level (or `null` for country). |
+| `resolvable` | Whether this level has boundary polygon data for resolution. |
+| `boundary_level` | The integer level in the boundary dataset. |
+
+Existing DocTypes (Governorate, District, Municipality, Village, Community)
+serve as **generic containers** with country-specific labels. For example, the
+NL Governorate level is labelled "Province" (`label_en: "Province"`).
+
+### Configured Countries
+
+| Country | Code | Levels | Notes |
+|---|---|---|---|
+| Israel / Palestine | `IL` | Country → Governorate → District → Municipality → Village → Community | Full 6-level chain. Community is not boundary-resolvable. |
+| Egypt | `EG` | Country → Governorate → District → Municipality → Village | 5 levels. No community. |
+| Iraq | `IQ` | Country → Governorate → District → Municipality → Village | 5 levels. No community. |
+| Lebanon | `LB` | Country → Governorate → District → Municipality | 4 levels. No village/community. |
+| Netherlands | `NL` | Country → Governorate → Municipality | 3 levels. Governorate labelled "Province". No district/village/community. |
+
+### How It Works
+
+1. **Boot payload**: `record_icons.boot_session()` injects
+   `country_admin_config.countries` into `frappe.boot.siraj_record_meta`.
+2. **Client consumption**: `siraj-record-meta.js` exposes
+   `window.sirajCountryAdmin` with helpers (`getCountryConfig`,
+   `getCountryLevels`, `getApplicableFields`, `getLevelLabels`,
+   `getResolvableLevels`, `isCountryConfigured`).
+3. **Field visibility**: When a country is selected on the form,
+   `coordinate_map.js` and `siraj-geopoint.js` filter `admin_fields` to only
+   the levels applicable to that country via `getApplicableFields()`.
+   Fields that don't apply are never populated.
+4. **Coordinate resolution**: The resolver (`geo_resolve.py`), hierarchy
+   linking (`geo_hierarchy.py`), and UI (`geo_hierarchy_ui.py`) all accept
+   an optional `country_code` parameter that restricts resolution, linking,
+   and display to only the country-configured levels.
+5. **Server backstop**: `geo_doc_events.auto_fill_hierarchy` detects the
+   selected country and restricts auto-fill to country-configured levels.
+
+### Unknown Countries
+
+When a country code is not in `COUNTRY_ADMIN_CONFIG`, the system returns a
+**country-only fallback** — only the `country` level is processed. The system
+never silently applies the full existing hierarchy to an unconfigured country.
+This prevents fabricating administrative divisions that don't exist in the
+country's real structure.
+
+### Extending the Config
+
+To add a new country, add an entry to `COUNTRY_ADMIN_CONFIG` in
+`siraj_research/country_admin_config.py`. The configuration is validated by
+`test_country_admin_config.py` (structural consistency) and
+`test_country_resolution_chain.py` (behavioral chain filtering). No JS
+`if` statements are needed — the data-driven config is consumed by both
+client and server.
+
 ## Configuration Source of Truth
 
 The server-side `COORDINATE_DOCS` in `siraj_research/record_icons.py` is the
@@ -140,6 +213,8 @@ This configuration is:
 - **Mirrored** in the client `DEFAULT_COORDS` (`coordinate_map.js`) and
   `COORDINATE_DOCS_FALLBACK` (`siraj-record-meta.js`) for offline/test use.
 - **Validated** by `test_coordinate_config.py` against actual DocType schemas.
+- **Country-filtered** by `COUNTRY_ADMIN_CONFIG` (see above) so only
+  applicable levels are populated for each country.
 
 ## Correcting an Existing Hierarchy
 
