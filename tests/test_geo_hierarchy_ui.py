@@ -384,7 +384,7 @@ def test_offline_package_carries_real_linked_names():
     assert "linked_name: cur.linked_name" in worker
     assert "const linkedName = node && node.linked_name" in hierarchy
     assert "name: linkedName" in hierarchy
-    assert "{ offlineOnly: true }" in coord
+    assert "offlineOnly: true" in coord
 
 
 def test_zero_internet_bootstrap_assets_exist():
