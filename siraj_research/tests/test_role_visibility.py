@@ -280,7 +280,7 @@ class TestRoleVisibility(FrappeTestCase):
 
 	def test_personal_identifiers_require_reviewer_level(self):
 		person = frappe.get_doc("Person", self.person)
-		fields = ("personal_id_number", "phone_numbers", "current_residence")
+		fields = ("personal_id_number", "phone_table", "current_residence")
 		for role in ("SIRAJ Viewer", "SIRAJ Researcher"):
 			with RoleUser(role):
 				for field in fields:

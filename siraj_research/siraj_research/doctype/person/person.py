@@ -8,11 +8,44 @@ from frappe.utils import getdate
 from siraj_research.utils.display_name import set_display_name
 from siraj_research.utils.family import build_family_summary, derive_is_grandparent
 from siraj_research.utils.military import SERVICE_STATUS_TRANSITIONS, check_transition
+from siraj_research.utils.name_parts import compose_full_name
+from siraj_research.utils.phone import (
+	find_duplicate_normalized,
+	normalize_phone,
+	validate_single_primary,
+)
 
 
 class Person(Document):
 	def before_validate(self):
-		set_display_name(self, "name_en", "name_ar")
+		self.build_full_names()
+		set_display_name(
+			self,
+			"full_name_en",
+			"full_name_ar",
+			"name_en",
+			"name_ar",
+		)
+
+	def build_full_names(self):
+		"""Compose the English and Arabic full names from name components.
+
+		Skips blank parts, joins with single spaces, and writes the result to
+		the read-only full-name fields. The stored text stays as typed; this
+		only produces the searchable, display-ready composed form.
+		"""
+		self.full_name_en = compose_full_name(
+			self.get("first_name_en"),
+			self.get("second_name_en"),
+			self.get("third_name_en"),
+			self.get("last_name_en"),
+		)
+		self.full_name_ar = compose_full_name(
+			self.get("first_name_ar"),
+			self.get("second_name_ar"),
+			self.get("third_name_ar"),
+			self.get("last_name_ar"),
+		)
 
 	def on_trash(self):
 		from siraj_research.utils.relationship_delete import block_delete_if_referenced
@@ -20,11 +53,47 @@ class Person(Document):
 		block_delete_if_referenced(self.doctype, self.name)
 
 	def validate(self):
+		self.validate_phone_table()
 		self.validate_military()
 		self.validate_service_status()
 		self.validate_leadership_assessments()
 		self.validate_family()
 		self.validate_additional_fields()
+
+	def validate_phone_table(self):
+		"""Normalize each phone row, reject blanks/duplicates, one primary.
+
+		The pure helpers do the arithmetic; this only applies the rules to the
+		child-table rows and surfaces them in the form's language.
+		"""
+		rows = self.get("phone_table") or []
+		if not rows:
+			return
+
+		for row in rows:
+			normalized = normalize_phone(row.phone_number or "")
+			if normalized is None:
+				frappe.throw(
+					_("Row {0}: the phone number is empty or contains letters.").format(row.idx),
+					title=_("Invalid phone number"),
+				)
+			row.normalized_number = normalized
+
+		duplicates = find_duplicate_normalized(rows)
+		if duplicates:
+			frappe.throw(
+				_("Duplicate phone number(s) on this Person: {0}.").format(
+					", ".join(sorted(duplicates))
+				),
+				title=_("Duplicate phone number"),
+			)
+
+		ok, message = validate_single_primary(rows)
+		if not ok:
+			frappe.throw(
+				_("At most one primary phone number is allowed: {0}.").format(message),
+				title=_("Primary phone number"),
+			)
 
 	def validate_military(self):
 		"""The six military attributes only apply to a military person (migration 020)."""

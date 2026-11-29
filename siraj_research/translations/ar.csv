@@ -1837,6 +1837,12 @@ Enter one phone number per line. Include the country code when known.,أدخل �
 Accounts,الحسابات
 ID number,رقم الهوية
 Mobile number(s),أرقام الهاتف المحمول
+Phone number,رقم الهاتف
+Normalized number,رقم الهاتف المُوحَّد
+Telecom provider,مزوّد الاتصالات
+Geographic location,الموقع الجغرافي
+Phone type,نوع الهاتف
+Is system,نظامي
 Spouse ID number,رقم هوية الزوج/الزوجة
 Spouse mobile number(s),أرقام الهاتف المحمول للزوج/الزوجة
 Father ID number,رقم هوية الأب
@@ -2013,3 +2019,45 @@ Source feature id,معرّف خاصية المصدر
 "Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability.",معرّف ثابت لخاصية المصدر (NE adm1_code/ne_id أو Admin Boundary source_id) يُستخدم لإمكانية التتبع.
 Antimeridian crossing,عبور خط العرض 180
 Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E.,يُضبط عندما تتجاوز الهندسة المصدر خط العرض 180؛ ويُحفظ المستطيل في الإطار المستمر بحيث يكون الغرب ≤ الشرق.
+Mobile,محمول
+Landline,أرضي
+Fax,فاكس
+Person Phone Number,رقم هاتف الشخص
+Telecom Provider,مزوّد الاتصالات
+"The number exactly as recorded. Any numeric format is accepted: +970 59 123 4567, 0591234567, 970591234567.",الرقم بالضبط كما سجِّل. يُقبل أي صيغة رقمية: +970 59 123 4567، 0591234567، 970591234567.
+"Computed on save: spaces, dashes and parentheses removed, leading + kept, leading 00 converted to +. Used for duplicate detection and search matching.",يُحسب عند الحفظ: تُزال المسافات والشرطات والأقواس، ويُحتفظ بعلامة + البادئة، وتُحوَّل البادئة 00 إلى +. يُستخدم لاكتشاف التكرارات ومطابقة البحث.
+"The mobile/landline operator this number belongs to, if known.",مشغل المحمول أو الخط الأرضي الذي يتبع له هذا الرقم، إن عُرف.
+The country whose numbering plan this number belongs to.,الدولة التي يتبع لها خطة ترقيم هذا الرقم.
+At most one primary number per Person.,رقم أساسي واحد فقط لكل شخص.
+"One phone number for a Person, with its normalised form and telecom provider. Whole table is permlevel 1.",رقم هاتف واحد للشخص، مع صيغته المُوحَّدة ومزوّد الاتصالات. الجدول بأكمله بمستوى صلاحية 1.
+"A mobile or landline telecommunications operator a Phone number can belong to. Master vocabulary, unscoped.",مشغل اتصالات محمول أو أرضي يمكن لرقم الهاتف أن يتبع له. مفردات أساسية غير مقيدة.
+Operator name used as the record name. Enter the operator exactly as it is commonly written.,اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة.
+"English display label, shown in English lists and filters.",التسمية الإنجليزية المعروضة، تُظهر في القوائم والفلاتر الإنجليزية.
+Arabic display label.,التسمية العربية المعروضة.
+Stable machine code used by data imports. Values are never reused.,رمز آلي ثابت يُستخدم في استيراد البيانات. لا تُعاد استخدام القيم مطلقاً.
+Lower values appear first in list and grid pickers.,القيم الأقل تظهر أولاً في قوائم الاختيار والشبكات.
+Disabled providers are hidden from pickers but their numbers remain readable.,المزوّدون المُعطَّلون مخفُون من قوائم الاختيار لكن أرقامهم تبقى قابلة للقراءة.
+Seeded reference value; not removable by a normal save.,قيمة مرجعية مُبذرة؛ لا يمكن إزالتها بحفظ عادي.
+Phone numbers,أرقام الهواتف
+First name (English),الاسم الأول (بالإنجليزية)
+First name (Arabic),الاسم الأول (بالعربية)
+Second name (English),الاسم الثاني (بالإنجليزية)
+Second name (Arabic),الاسم الثاني (بالعربية)
+Third name (English),الاسم الثالث (بالإنجليزية)
+Third name (Arabic),الاسم الثالث (بالعربية)
+Last name / surname (English),الاسم الأخير / العائلة (بالإنجليزية)
+Last name / surname (Arabic),الاسم الأخير / العائلة (بالعربية)
+Full name (English),الاسم الكامل (بالإنجليزية)
+Full name (Arabic),الاسم الكامل (بالعربية)
+Computed full name,الاسم الكامل المحسوب
+First name component in English. Searchable so name-part searches hit it.,مكوّن الاسم الأول بالإنجليزية. قابل للبحث حتى توصله بحثات أجزاء الاسم.
+First name component in Arabic. Searchable.,مكوّن الاسم الأول بالعربية. قابل للبحث.
+"Computed on save from the English name components, in order, skipping blanks.",يُحسب عند الحفظ من مكونات الاسم الإنجليزية بالترتيب مع تجاوز الفراغات.
+"Computed on save from the Arabic name components, in order, skipping blanks.",يُحسب عند الحفظ من مكونات الاسم العربية بالترتيب مع تجاوز الفراغات.
+"One row per phone number. Any numeric format is accepted (+970 59 123 4567, 0591234567, 970591234567); the normalized form, duplicate check and single-primary rule are enforced on save. Whole table is permlevel 1.",صف واحد لكل رقم هاتف. يُقبل أي صيغة رقمية (+970 59 123 4567، 0591234567، 970591234567)؛ تُطبَّق صيغة التوحيد وفحص التكرارات وقاعدة الرقم الأساسي الواحد عند الحفظ. الجدول بأكمله بمستوى صلاحية 1.
+Row {0}: the phone number is empty or contains letters.,الصف {0}: رقم الهاتف فارغ أو يحتوي على أحرف.
+Duplicate phone number(s) on this Person: {0}.,أرقام هواتف مكررة على هذا الشخص: {0}.
+Duplicate phone number,رقم هاتف مكرر
+At most one primary phone number is allowed: {0}.,يُسمح برقم هاتف أساسي واحد فقط: {0}.
+Primary phone number,رقم الهاتف الأساسي
+Invalid phone number,رقم هاتف غير صالح

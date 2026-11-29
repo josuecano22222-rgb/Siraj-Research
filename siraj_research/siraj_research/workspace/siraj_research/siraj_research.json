@@ -931,6 +931,26 @@
    "type": "Link",
    "link_to": "Relationship Type Allowed Pair",
    "link_type": "DocType"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Person Phone Number",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "link_to": "Person Phone Number",
+   "link_type": "DocType"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Telecom Provider",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "link_to": "Telecom Provider",
+   "link_type": "DocType"
   }
  ],
  "modified": "2026-11-18 12:00:00.000000",

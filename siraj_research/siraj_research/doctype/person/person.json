@@ -16,8 +16,19 @@
   "name_original_lang",
   "name_transliteration",
   "name_variants",
+  "first_name_en",
+  "first_name_ar",
+  "second_name_en",
+  "second_name_ar",
+  "third_name_en",
+  "third_name_ar",
+  "last_name_en",
+  "last_name_ar",
+  "cb_name_components",
+  "full_name_en",
+  "full_name_ar",
   "personal_id_number",
-  "phone_numbers",
+  "phone_table",
   "cb_media",
   "image",
   "image_url",
@@ -221,6 +232,117 @@
    "description": "Spellings met in sources that are not the preferred form. Searchable, so 'Mosul' finds 'Mūṣil'."
   },
   {
+   "fieldname": "first_name_en",
+   "fieldtype": "Data",
+   "label": "First name (English)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140,
+   "description": "First name component in English. Searchable so name-part searches hit it."
+  },
+  {
+   "fieldname": "first_name_ar",
+   "fieldtype": "Data",
+   "label": "First name (Arabic)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140,
+   "description": "First name component in Arabic. Searchable."
+  },
+  {
+   "fieldname": "second_name_en",
+   "fieldtype": "Data",
+   "label": "Second name (English)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "second_name_ar",
+   "fieldtype": "Data",
+   "label": "Second name (Arabic)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "third_name_en",
+   "fieldtype": "Data",
+   "label": "Third name (English)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "third_name_ar",
+   "fieldtype": "Data",
+   "label": "Third name (Arabic)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "last_name_en",
+   "fieldtype": "Data",
+   "label": "Last name / surname (English)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "last_name_ar",
+   "fieldtype": "Data",
+   "label": "Last name / surname (Arabic)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "cb_name_components",
+   "fieldtype": "Section Break",
+   "label": "Computed full name"
+  },
+  {
+   "fieldname": "full_name_en",
+   "fieldtype": "Data",
+   "label": "Full name (English)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 160,
+   "description": "Computed on save from the English name components, in order, skipping blanks."
+  },
+  {
+   "fieldname": "full_name_ar",
+   "fieldtype": "Data",
+   "label": "Full name (Arabic)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 160,
+   "description": "Computed on save from the Arabic name components, in order, skipping blanks."
+  },
+  {
    "fieldname": "personal_id_number",
    "fieldtype": "Data",
    "label": "ID number",
@@ -228,11 +350,13 @@
    "description": "Personal identifier as recorded in the source; preserve its original format."
   },
   {
-   "fieldname": "phone_numbers",
-   "fieldtype": "Small Text",
-   "label": "Mobile number(s)",
+   "fieldname": "phone_table",
+   "fieldtype": "Table",
+   "label": "Phone numbers",
+   "options": "Person Phone Number",
    "permlevel": 1,
-   "description": "Enter one mobile number per line. Include the country code when known."
+   "no_copy": 1,
+   "description": "One row per phone number. Any numeric format is accepted (+970 59 123 4567, 0591234567, 970591234567); the normalized form, duplicate check and single-primary rule are enforced on save. Whole table is permlevel 1."
   },
   {
    "fieldname": "cb_media",
@@ -1208,7 +1332,7 @@
  "in_create": 0,
  "title_field": "display_name",
  "image_field": "image",
- "search_fields": "display_name,name_ar,name_en,name_original,name_transliteration,family_summary",
+ "search_fields": "display_name,name_ar,name_en,name_original,name_transliteration,family_summary,full_name_en,full_name_ar",
  "icon": "user",
  "description": "Researchers, scholars, officials and other individuals.",
  "istable": 0,
