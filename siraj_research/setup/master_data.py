@@ -257,6 +257,43 @@ def _seed_geography(data, report):
 	_seed_geo_level("Community", "village", communities, village_map, report)
 
 
+# Telecom Provider master vocabulary. Only real, verifiable Palestinian
+# operators are seeded; nothing is invented. Jawwal and Ooredoo Palestine
+# are the two licensed mobile network operators serving the West Bank and
+# Gaza Strip.
+TELECOM_PROVIDERS = (
+    ("jawwal", "Jawwal", "\u062c\u0648\u0627\u0644", 1,
+     "The largest Palestinian mobile operator, launched 1999; a Paltel Group subsidiary operating across the West Bank and Gaza.",
+     "أكبر مشغل اتصالات محمول فلسطيني، أُطلق عام 1999، وهو شركة تابعة لمجموعة فلسطين للاتصالات وتعمل في الضفة الغربية وغزة."),
+    ("ooredoo_palestine", "Ooredoo Palestine", "\u0623\u0648\u0631\u0649\u062f\u0648 \u0641\u0644\u0627\u0633\u0628\u0629", 2,
+     "The second Palestinian mobile operator, formerly Wataniya Mobile (rebranded 2018); a Qatari Ooredoo Group company operating in the West Bank and Gaza.",
+     "ثاني مشغل اتصالات محمول فلسطيني، عُرف سابقاً باسم وطنية (أعيدت تسميته عام 2018)، وهو شركة تابعة لمجموعة أوريدو القطرية وتعمل في الضفة الغربية وغزة."),
+)
+
+
+def _seed_telecom_providers(report):
+    """Ensure the two verifiable Palestinian mobile operators exist."""
+    for code, name, label_ar, order, desc_en, desc_ar in TELECOM_PROVIDERS:
+        if frappe.db.exists("Telecom Provider", {"code": code}):
+            report.existing["Telecom Provider"] += 1
+            continue
+        if frappe.db.exists("Telecom Provider", name):
+            # Keep a site-created provider that happens to share the label.
+            report.skip("Telecom Provider", code, "name belongs to an existing provider")
+            continue
+        _insert("Telecom Provider", {
+            "name": name,
+            "label_en": name,
+            "label_ar": label_ar,
+            "code": code,
+            "description_en": desc_en,
+            "description_ar": desc_ar,
+            "sort_order": order,
+            "disabled": 0,
+            "is_system": 1,
+        }, report)
+
+
 def seed_master_data():
 	"""Add missing original reference values; return a report for operators.
 
@@ -267,6 +304,7 @@ def seed_master_data():
 	report = SeedReport()
 	_seed_workflow_states(report)
 	_seed_lookups(data, report)
+	_seed_telecom_providers(report)
 	_seed_geography(data, report)
 	result = report.result()
 	if result["skipped"]:

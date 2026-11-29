@@ -1,0 +1,186 @@
+{
+ "doctype": "DocType",
+ "module": "Siraj Research",
+ "custom": 0,
+ "engine": "InnoDB",
+ "permissions": [
+  {
+   "role": "SIRAJ Viewer",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 0,
+   "share": 0,
+   "select": 1,
+   "import": 0
+  },
+  {
+   "role": "SIRAJ Researcher",
+   "read": 1,
+   "write": 0,
+   "create": 1,
+   "delete": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "select": 1,
+   "import": 0
+  },
+  {
+   "role": "SIRAJ Reviewer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "select": 1,
+   "import": 1
+  },
+  {
+   "role": "SIRAJ Administrator",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "select": 1,
+   "import": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "select": 1,
+   "import": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "sort_order",
+ "sort_order": "ASC",
+ "row_format": "Dynamic",
+ "autoname": "field:name",
+ "naming_rule": "By fieldname",
+ "editable_grid": 1,
+ "quick_entry": 1,
+ "allow_rename": 1,
+ "allow_import": 1,
+ "in_create": 0,
+ "search_fields": "name,label_en,label_ar,code",
+ "default_view": "List",
+ "istable": 0,
+ "issingle": 0,
+ "creation": "2026-11-29 00:00:00.000000",
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "name": "Telecom Provider",
+ "description": "A mobile or landline telecommunications operator a Phone number can belong to (e.g. Jawwal, Ooredoo Palestine). Master vocabulary, unscoped.",
+ "fields": [
+  {
+   "fieldname": "name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140,
+   "description": "Operator name used as the record name. Enter the operator exactly as it is commonly written (e.g. Jawwal, Ooredoo Palestine)."
+  },
+  {
+   "fieldname": "label_en",
+   "fieldtype": "Data",
+   "label": "English label",
+   "in_list_view": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140,
+   "description": "English display label, shown in English lists and filters."
+  },
+  {
+   "fieldname": "label_ar",
+   "fieldtype": "Data",
+   "label": "Arabic label",
+   "in_list_view": 1,
+   "search_index": 1,
+   "in_global_search": 1,
+   "length": 140,
+   "description": "Arabic display label."
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "unique": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "length": 64,
+   "description": "Stable machine code used by data imports. Values are never reused."
+  },
+  {
+   "fieldname": "description_en",
+   "fieldtype": "Small Text",
+   "label": "Description (EN)"
+  },
+  {
+   "fieldname": "description_ar",
+   "fieldtype": "Small Text",
+   "label": "Description (Arabic)"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort order",
+   "description": "Lower values appear first in list and grid pickers."
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "description": "Disabled providers are hidden from pickers but their numbers remain readable."
+  },
+  {
+   "fieldname": "is_system",
+   "fieldtype": "Check",
+   "label": "Is system",
+   "description": "Seeded reference value; not removable by a normal save."
+  }
+ ],
+ "field_order": [
+  "name",
+  "label_en",
+  "label_ar",
+  "code",
+  "description_en",
+  "description_ar",
+  "sort_order",
+  "disabled",
+  "is_system"
+ ]
+}

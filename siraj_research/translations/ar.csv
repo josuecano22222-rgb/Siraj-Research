@@ -1837,6 +1837,12 @@ Enter one phone number per line. Include the country code when known.,أدخل �
 Accounts,الحسابات
 ID number,رقم الهوية
 Mobile number(s),أرقام الهاتف المحمول
+Phone number,رقم الهاتف
+Normalized number,رقم الهاتف المُوحَّد
+Telecom provider,مزوّد الاتصالات
+Geographic location,الموقع الجغرافي
+Phone type,نوع الهاتف
+Is system,نظامي
 Spouse ID number,رقم هوية الزوج/الزوجة
 Spouse mobile number(s),أرقام الهاتف المحمول للزوج/الزوجة
 Father ID number,رقم هوية الأب
@@ -2013,3 +2019,22 @@ Source feature id,معرّف خاصية المصدر
 "Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability.",معرّف ثابت لخاصية المصدر (NE adm1_code/ne_id أو Admin Boundary source_id) يُستخدم لإمكانية التتبع.
 Antimeridian crossing,عبور خط العرض 180
 Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E.,يُضبط عندما تتجاوز الهندسة المصدر خط العرض 180؛ ويُحفظ المستطيل في الإطار المستمر بحيث يكون الغرب ≤ الشرق.
+Mobile,محمول
+Landline,أرضي
+Fax,فاكس
+Person Phone Number,رقم هاتف الشخص
+Telecom Provider,مزوّد الاتصالات
+"The number exactly as recorded. Any numeric format is accepted: +970 59 123 4567, 0591234567, 970591234567.",الرقم بالضبط كما سجِّل. يُقبل أي صيغة رقمية: +970 59 123 4567، 0591234567، 970591234567.
+"Computed on save: spaces, dashes and parentheses removed, leading + kept, leading 00 converted to +. Used for duplicate detection and search matching.",يُحسب عند الحفظ: تُزال المسافات والشرطات والأقواس، ويُحتفظ بعلامة + البادئة، وتُحوَّل البادئة 00 إلى +. يُستخدم لاكتشاف التكرارات ومطابقة البحث.
+"The mobile/landline operator this number belongs to, if known.",مشغل المحمول أو الخط الأرضي الذي يتبع له هذا الرقم، إن عُرف.
+The country whose numbering plan this number belongs to.,الدولة التي يتبع لها خطة ترقيم هذا الرقم.
+At most one primary number per Person.,رقم أساسي واحد فقط لكل شخص.
+"One phone number for a Person, with its normalised form and telecom provider. Whole table is permlevel 1.",رقم هاتف واحد للشخص، مع صيغته المُوحَّدة ومزوّد الاتصالات. الجدول بأكمله بمستوى صلاحية 1.
+"A mobile or landline telecommunications operator a Phone number can belong to (e.g. Jawwal, Ooredoo Palestine). Master vocabulary, unscoped.",مشغل اتصالات محمول أو أرضي يمكن لرقم الهاتف أن يتبع له (مثل جوال أو أوريدو فلسطين). مفردات أساسية غير مقيدة.
+"Operator name used as the record name. Enter the operator exactly as it is commonly written (e.g. Jawwal, Ooredoo Palestine).",اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة (مثل جوال أو أوريدو فلسطين).
+"English display label, shown in English lists and filters.",التسمية الإنجليزية المعروضة، تُظهر في القوائم والفلاتر الإنجليزية.
+Arabic display label.,التسمية العربية المعروضة.
+Stable machine code used by data imports. Values are never reused.,رمز آلي ثابت يُستخدم في استيراد البيانات. لا تُعاد استخدام القيم مطلقاً.
+Lower values appear first in list and grid pickers.,القيم الأقل تظهر أولاً في قوائم الاختيار والشبكات.
+Disabled providers are hidden from pickers but their numbers remain readable.,المزوّدون المُعطَّلون مخفُون من قوائم الاختيار لكن أرقامهم تبقى قابلة للقراءة.
+Seeded reference value; not removable by a normal save.,قيمة مرجعية مُبذرة؛ لا يمكن إزالتها بحفظ عادي.

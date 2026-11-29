@@ -1,0 +1,102 @@
+{
+ "doctype": "DocType",
+ "module": "Siraj Research",
+ "custom": 0,
+ "engine": "InnoDB",
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "modified",
+ "sort_order": "ASC",
+ "row_format": "Dynamic",
+ "autoname": "hash",
+ "istable": 1,
+ "editable_grid": 1,
+ "in_create": 0,
+ "issingle": 0,
+ "no_copy": 1,
+ "creation": "2026-11-29 00:00:00.000000",
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "name": "Person Phone Number",
+ "description": "One phone number for a Person, with its normalised form and telecom provider. Whole table is permlevel 1.",
+ "fields": [
+  {
+   "fieldname": "phone_number",
+   "fieldtype": "Data",
+   "label": "Phone number",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3,
+   "permlevel": 1,
+   "description": "The number exactly as recorded. Any numeric format is accepted: +970 59 123 4567, 0591234567, 970591234567."
+  },
+  {
+   "fieldname": "normalized_number",
+   "fieldtype": "Data",
+   "label": "Normalized number",
+   "in_list_view": 1,
+   "columns": 3,
+   "read_only": 1,
+   "permlevel": 1,
+   "description": "Computed on save: spaces, dashes and parentheses removed, leading + kept, leading 00 converted to +. Used for duplicate detection and search matching."
+  },
+  {
+   "fieldname": "cb_phone",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "telecom_provider",
+   "fieldtype": "Link",
+   "label": "Telecom provider",
+   "options": "Telecom Provider",
+   "permlevel": 1,
+   "description": "The mobile/landline operator this number belongs to, if known."
+  },
+  {
+   "fieldname": "geographic_location",
+   "fieldtype": "Link",
+   "label": "Geographic location",
+   "options": "Country",
+   "permlevel": 1,
+   "description": "The country whose numbering plan this number belongs to."
+  },
+  {
+   "fieldname": "cb_phone_2",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "is_primary",
+   "fieldtype": "Check",
+   "label": "Is primary",
+   "permlevel": 1,
+   "description": "At most one primary number per Person."
+  },
+  {
+   "fieldname": "phone_type",
+   "fieldtype": "Select",
+   "label": "Phone type",
+   "options": "\nMobile\nLandline\nFax\nOther",
+   "default": "Mobile",
+   "permlevel": 1,
+   "in_list_view": 1,
+   "columns": 1
+  }
+ ],
+ "field_order": [
+  "phone_number",
+  "normalized_number",
+  "cb_phone",
+  "telecom_provider",
+  "geographic_location",
+  "cb_phone_2",
+  "is_primary",
+  "phone_type"
+ ]
+}
