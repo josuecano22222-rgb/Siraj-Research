@@ -858,15 +858,21 @@ def setup_region(dataset_code: str, source_path: str, *, level: int = 0,
 # ---------------------------------------------------------------------------
 
 def link_coordinates(points: list[list[float]], *, create_missing: bool = True,
-                     use_online: bool = False, batch_size: int = 50) -> list[dict]:
-    """Resolve and link many coordinates, committing once per batch."""
+                     use_online: bool = False, batch_size: int = 50,
+                     country_code: str | None = None) -> list[dict]:
+    """Resolve and link many coordinates, committing once per batch.
+
+    ``country_code`` (optional) restricts resolution and linking to only
+    the administrative levels configured for that country.
+    """
     from siraj_research.geo_hierarchy import resolve_and_link
     results = []
     for index, pair in enumerate(points, start=1):
         try:
             results.append(resolve_and_link(pair[0], pair[1],
                                             create_missing=create_missing,
-                                            use_online=use_online))
+                                            use_online=use_online,
+                                            country_code=country_code))
         except Exception as exc:  # one bad point must not abort the batch
             results.append({"error": f"{type(exc).__name__}: {exc}", "point": pair})
         if frappe and index % batch_size == 0:
