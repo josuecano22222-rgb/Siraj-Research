@@ -132,6 +132,53 @@ assert.strictEqual(chains.on_land, true);
 assert.strictEqual(search.coordinateChains(null), null);
 assert.strictEqual(search.coordinateChains({ error: 'out_of_range' }), null);
 
+// ---------- Filter Builder: parseList / toggleInList ----------
+assert.deepStrictEqual(search.parseList(''), []);
+assert.deepStrictEqual(search.parseList(null), []);
+assert.deepStrictEqual(search.parseList('1,2,3'), ['1', '2', '3']);
+assert.deepStrictEqual(search.parseList(' 1 , 2 , , 3 '), ['1', '2', '3']);
+assert.deepStrictEqual(search.parseList(['Person', 'Place']), ['Person', 'Place']);
+assert.deepStrictEqual(search.parseList('Person,Place'), ['Person', 'Place']);
+
+assert.strictEqual(search.toggleInList('', '1'), '1');
+assert.strictEqual(search.toggleInList('1', '1'), '');
+assert.strictEqual(search.toggleInList('1,2', '3'), '1,2,3');
+assert.strictEqual(search.toggleInList('1,2,3', '2'), '1,3');
+// toggling an array input still yields a canonical comma-string
+assert.strictEqual(search.toggleInList(['1', '2'], '3'), '1,2,3');
+
+// ---------- buildParams: array levels/types normalise to comma-string ----------
+assert.deepStrictEqual(
+  search.buildParams({ query: 'x', scope: 'regions', levels: ['1', '2'], types: ['Person', 'Place'] }),
+  { query: 'x', scope: 'regions', limit: 8, levels: '1,2', types: 'Person,Place' },
+);
+// a comma-string passes through unchanged
+assert.deepStrictEqual(
+  search.buildParams({ query: 'x', levels: '1,2', types: 'Person,Place' }),
+  { query: 'x', scope: 'all', limit: 8, levels: '1,2', types: 'Person,Place' },
+);
+
+// ---------- PRESETS + applyPreset ----------
+assert.deepStrictEqual(search.PRESETS.map((p) => p.id), ['all', 'regions', 'places', 'records']);
+const applied = search.applyPreset(search.PRESETS[2], { scope: 'all', levels: '1' });
+assert.strictEqual(applied.scope, 'places');
+assert.strictEqual(applied.levels, '1'); // preset only changes scope
+assert.strictEqual(search.applyPreset(null, { scope: 'all' }).scope, 'all');
+
+// ---------- activeFilters: structured summary ----------
+assert.deepStrictEqual(search.activeFilters({}), []);
+assert.deepStrictEqual(search.activeFilters({ scope: 'all' }), []);
+assert.deepStrictEqual(
+  search.activeFilters({ scope: 'regions', levels: '1,2', types: 'Person' }),
+  [{ key: 'scope', value: 'regions' }, { key: 'levels', value: '1,2' }, { key: 'types', value: 'Person' }],
+);
+// array inputs are summarised the same as comma-strings
+assert.deepStrictEqual(
+  search.activeFilters({ scope: 'records', levels: ['1'], types: ['Person', 'Place'] }),
+  [{ key: 'scope', value: 'records' }, { key: 'levels', value: '1' }, { key: 'types', value: 'Person,Place' }],
+);
+
+
 console.log('Map search widget helpers: params, exact coordinate display, grouping, bbox, cascade and chains passed (Node only).');
 
 // ---------- GEO_TYPES contract (server: visualization.py) ----------
@@ -158,3 +205,4 @@ assert.ok(order('const cascade') < order('wrap.appendChild(cascade)'),
   'cascade must be created before wrap.appendChild(cascade)');
 assert.ok(order('const applyScopeChrome') < order('applyScopeChrome();'),
   'applyScopeChrome must be defined before it is invoked');
+
