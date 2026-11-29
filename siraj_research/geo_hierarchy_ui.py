@@ -87,8 +87,8 @@ def _build_levels(linked: dict, country_code: str | None = None) -> list[dict]:
 			if meta["field"] in configured_ids:
 				entry = dict(meta)
 				if meta["field"] in country_labels:
-					entry["label"] = country_labels[meta["field"]]["en"]
-					entry["label_ar"] = country_labels[meta["field"]]["ar"]
+					entry["label"] = country_labels[meta["field"]]["label_en"]
+					entry["label_ar"] = country_labels[meta["field"]]["label_ar"]
 				applicable_meta.append(entry)
 	else:
 		applicable_meta = list(LEVEL_META)

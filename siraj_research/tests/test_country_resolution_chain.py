@@ -252,5 +252,83 @@ class TestApplicableFieldsIntegration(unittest.TestCase):
         self.assertNotIn("community", result)
 
 
+class TestBuildLevelsLabelLookup(unittest.TestCase):
+    """_build_levels must not crash on label lookup for configured countries.
+
+    Regression test for a KeyError that occurred when get_level_labels
+    returned {"label_en": ..., "label_ar": ...} but _build_levels tried
+    to access keys ["en"] and ["ar"].
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        import types
+        fake = types.ModuleType("frappe")
+        fake.whitelist = lambda *a, **kw: (lambda f: f)
+        sys.modules.setdefault("frappe", fake)
+
+    def _make_linked(self, country_code):
+        """Build a minimal linked dict with hierarchy rows."""
+        levels = []
+        for l in get_country_levels(country_code):
+            levels.append({
+                "field": l["id"],
+                "name_en": f"{l['id']}-en",
+                "name_ar": f"{l['id']}-ar",
+                "pcode": f"{l['id']}-pc",
+                "confidence": "high",
+                "source": "test",
+                "status": "resolved",
+            })
+        return {"hierarchy": levels, "gaps": []}
+
+    def test_build_levels_il_no_crash(self):
+        """IL (6 levels) must produce rows with correct labels."""
+        from siraj_research.geo_hierarchy_ui import _build_levels
+        linked = self._make_linked("IL")
+        levels = _build_levels(linked, country_code="IL")
+        # Should return 6 rows (all IL levels are configured)
+        self.assertEqual(len(levels), 6)
+        # Check that labels are strings (not missing)
+        for row in levels:
+            self.assertIn("label", row)
+            self.assertIsInstance(row["label"], str)
+            self.assertTrue(len(row["label"]) > 0)
+
+    def test_build_levels_nl_filters_and_labels(self):
+        """NL (3 levels) must filter to 3 rows with correct labels."""
+        from siraj_research.geo_hierarchy_ui import _build_levels
+        linked = self._make_linked("NL")
+        levels = _build_levels(linked, country_code="NL")
+        # NL has 3 levels: country, governorate, municipality
+        self.assertEqual(len(levels), 3)
+        fields = [r["field"] for r in levels]
+        self.assertEqual(fields, ["country", "governorate", "municipality"])
+        for row in levels:
+            self.assertIn("label", row)
+            self.assertIsInstance(row["label"], str)
+
+    def test_build_levels_unknown_country_no_crash(self):
+        """Unknown country must return country-only row without crashing."""
+        from siraj_research.geo_hierarchy_ui import _build_levels
+        linked = self._make_linked("ZZ")
+        levels = _build_levels(linked, country_code="ZZ")
+        # Fallback: country only
+        self.assertEqual(len(levels), 1)
+        self.assertEqual(levels[0]["field"], "country")
+        self.assertIn("label", levels[0])
+
+    def test_build_levels_no_country_code(self):
+        """No country_code must return all LEVEL_META rows without crashing."""
+        from siraj_research.geo_hierarchy_ui import _build_levels
+        linked = self._make_linked("IL")
+        levels = _build_levels(linked, country_code=None)
+        # No country_code → all default levels
+        self.assertGreater(len(levels), 1)
+        for row in levels:
+            self.assertIn("label", row)
+
+
 if __name__ == "__main__":
     unittest.main()
