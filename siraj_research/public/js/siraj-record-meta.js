@@ -191,6 +191,103 @@
 	window.sirajRecordMeta = boot;
 	window.sirajColours = colours;
 	window.sirajCoordinateDocs = coordinateDocs;
+
+	// Country-driven administrative geography configuration.
+	// The server injects this at boot via record_icons.boot_session().
+	// Each country declares its own ordered administrative levels with
+	// stable internal ids, display labels, DocType mapping, Link field
+	// mapping, parent relationships, and resolution availability.
+	// Unknown countries get a country-only fallback.
+	const COUNTRY_ADMIN_CONFIG_FALLBACK = {
+		countries: {},
+	};
+	const countryAdminConfig = (boot && boot.country_admin_config) || COUNTRY_ADMIN_CONFIG_FALLBACK;
+
+	/**
+	 * Get the full admin config for a country code (e.g. "IL", "EG").
+	 * Returns a country-only fallback for unconfigured countries — never
+	 * the full existing hierarchy.
+	 */
+	function getCountryConfig(code) {
+		const countries = (countryAdminConfig && countryAdminConfig.countries) || {};
+		if (code && countries[code]) {
+			return countries[code];
+		}
+		// Fallback: country-only — no fabricated hierarchy.
+		return {
+			code: code || null,
+			name_en: code || 'Unknown',
+			name_ar: null,
+			levels: [{
+				id: 'country', label_en: 'Country', label_ar: null,
+				doctype: 'Country', field: 'country', parent: null,
+				resolvable: false, boundary_level: false,
+			}],
+			configured: false,
+		};
+	}
+
+	/**
+	 * Get the ordered list of level ids for a country.
+	 */
+	function getCountryLevels(code) {
+		return getCountryConfig(code).levels.map(l => l.id);
+	}
+
+	/**
+	 * Get the display labels for a country's levels.
+	 */
+	function getLevelLabels(code) {
+		const cfg = getCountryConfig(code);
+		const labels = {};
+		for (const l of cfg.levels) {
+			labels[l.id] = { en: l.label_en, ar: l.label_ar };
+		}
+		return labels;
+	}
+
+	/**
+	 * Get the resolvable (boundary-mapped) levels for a country.
+	 */
+	function getResolvableLevels(code) {
+		return getCountryConfig(code).levels
+			.filter(l => l.resolvable)
+			.map(l => l.id);
+	}
+
+	/**
+	 * Filter an admin_fields mapping to only the levels applicable to
+	 * the given country. Always includes 'country'.
+	 */
+	function getApplicableFields(code, adminFields) {
+		const levels = getCountryLevels(code);
+		const applicable = {};
+		for (const [key, field] of Object.entries(adminFields || {})) {
+			if (key === 'country' || levels.includes(key)) {
+				applicable[key] = field;
+			}
+		}
+		return applicable;
+	}
+
+	/**
+	 * Check whether a country code has a configured admin hierarchy.
+	 */
+	function isCountryConfigured(code) {
+		const countries = (countryAdminConfig && countryAdminConfig.countries) || {};
+		return Boolean(code && countries[code]);
+	}
+
+	window.sirajCountryAdmin = {
+		config: countryAdminConfig,
+		getCountryConfig,
+		getCountryLevels,
+		getLevelLabels,
+		getResolvableLevels,
+		getApplicableFields,
+		isCountryConfigured,
+	};
+
 	window.sirajIcons = { types: GLYPHS, tools: TOOLS, svg: (n,o)=>svg(GLYPHS,n,o), toolSvg: (n,o)=>svg(TOOLS,n,o), pin, swatch, colour, coordinateDocs };
 })();
 

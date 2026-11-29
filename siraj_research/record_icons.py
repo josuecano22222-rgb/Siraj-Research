@@ -393,6 +393,10 @@ def boot_session(bootinfo):
 	sole positional argument) so every Desk page, Explorer view and print
 	format can rely on ``frappe.boot.siraj_record_meta`` existing.
 	"""
+	from siraj_research.country_admin_config import (
+		COUNTRY_ADMIN_CONFIG,
+		get_country_config,
+	)
 	bootinfo.siraj_record_meta = {
 		"colours": COLOURS,
 		"glyphs": GLYPHS,
@@ -400,4 +404,7 @@ def boot_session(bootinfo):
 		"records": {dt: {"colour": v["colour"], "category": v["category"]} for dt, v in RECORDS.items()},
 		"coordinate_docs": COORDINATE_DOCS,
 		"build": SIRAJ_BUILD,
+		"country_admin_config": {
+			"countries": COUNTRY_ADMIN_CONFIG,
+		},
 	}

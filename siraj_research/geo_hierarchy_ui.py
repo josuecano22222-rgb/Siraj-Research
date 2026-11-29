@@ -64,11 +64,35 @@ def _level_row(meta: dict, entry: dict | None, gap: dict | None,
 	}
 
 
-def _build_levels(linked: dict) -> list[dict]:
+def _build_levels(linked: dict, country_code: str | None = None) -> list[dict]:
+	"""Build the display-level rows, filtered to country-configured levels.
+
+	When ``country_code`` is provided, only levels configured for that
+	country are returned. ``LEVEL_META`` is still the fallback for
+	unconfigured countries (country-only via the resolver).
+	"""
+	from siraj_research.country_admin_config import (
+		get_country_levels,
+		get_level_labels,
+	)
 	hierarchy = {str(row.get("field")): row for row in linked.get("hierarchy") or []}
 	gaps = {str(row.get("field")): row for row in linked.get("gaps") or []}
 	levels: list[dict] = []
-	for index, meta in enumerate(LEVEL_META):
+	# Determine which level field names to include.
+	if country_code:
+		country_labels = get_level_labels(country_code)
+		configured_ids = get_country_levels(country_code)
+		applicable_meta = []
+		for meta in LEVEL_META:
+			if meta["field"] in configured_ids:
+				entry = dict(meta)
+				if meta["field"] in country_labels:
+					entry["label"] = country_labels[meta["field"]]["en"]
+					entry["label_ar"] = country_labels[meta["field"]]["ar"]
+				applicable_meta.append(entry)
+	else:
+		applicable_meta = list(LEVEL_META)
+	for index, meta in enumerate(applicable_meta):
 		field = meta["field"]
 		row = dict(meta, level=index)
 		if field == "country":
@@ -90,8 +114,13 @@ def _build_levels(linked: dict) -> list[dict]:
 
 
 def display_resolution(latitude, longitude, *, create_missing: bool = True,
-                       use_online: bool = False) -> dict:
-    """Resolve a point and return a display-ready hierarchical result."""
+                       use_online: bool = False,
+                       country_code: str | None = None) -> dict:
+    """Resolve a point and return a display-ready hierarchical result.
+
+    ``country_code`` (optional) restricts the resolved chain to only the
+    administrative levels configured for that country.
+    """
     from siraj_research.geo_hierarchy import resolve_and_link
 
     lat, lon = _as_number(latitude, 90), _as_number(longitude, 180)
@@ -99,9 +128,10 @@ def display_resolution(latitude, longitude, *, create_missing: bool = True,
         return {"error": "Invalid coordinates", "levels": [], "by_field": {},
                 "warnings": ["invalid_coordinates"]}
     linked = resolve_and_link(lat, lon, create_missing=create_missing,
-                              use_online=bool(use_online))
+                              use_online=bool(use_online),
+                              country_code=country_code)
     raw = dict(linked.get("raw") or {})
-    levels = _build_levels(linked)
+    levels = _build_levels(linked, country_code=country_code)
     by_field = {row["field"]: row for row in levels}
     place = dict(raw.get("nearest_place") or {})
     nearest = place.get("name_ar") or place.get("name_en") or None
@@ -137,10 +167,18 @@ def format_chain(result: dict, *, language: str = "en") -> str:
     return " › ".join(parts)
 
 
-def field_values(doctype: str, result: dict) -> dict[str, Any]:
-    """Map a resolved chain onto the configured fields of any DocType."""
+def field_values(doctype: str, result: dict,
+                 country_code: str | None = None) -> dict[str, Any]:
+    """Map a resolved chain onto the configured fields of any DocType.
+
+    When ``country_code`` is provided, only fields whose chain keys are
+    configured for that country are returned.
+    """
+    from siraj_research.country_admin_config import get_applicable_fields
     cfg = dict(COORDINATE_DOCS.get(doctype) or {})
     mapping = dict(cfg.get("admin_fields") or {})
+    if country_code:
+        mapping = get_applicable_fields(country_code, mapping)
     if not mapping:
         # Graceful fallback for custom DocTypes using conventional names.
         mapping = {meta["field"]: meta["field"] for meta in LEVEL_META}
@@ -217,8 +255,13 @@ def build_cfg_from_meta(doctype: str) -> dict:
 
 
 def apply_to_doc(doc, *, result: dict | None = None, create_missing: bool = True,
-                 use_online: bool = False) -> dict:
-    """Fill only empty hierarchy fields on ``doc``; never overwrite research."""
+                 use_online: bool = False,
+                 country_code: str | None = None) -> dict:
+    """Fill only empty hierarchy fields on ``doc``; never overwrite research.
+
+    ``country_code`` (optional) restricts both resolution and field mapping
+    to only the administrative levels configured for that country.
+    """
     if doc is None:
         return {"updated": [], "result": result or {}}
     doctype = getattr(doc, "doctype", None)
@@ -231,12 +274,13 @@ def apply_to_doc(doc, *, result: dict | None = None, create_missing: bool = True
         if lat in (None, "") or lon in (None, ""):
             return {"updated": [], "skipped": "no_coordinates"}
         result = display_resolution(lat, lon, create_missing=create_missing,
-                                    use_online=use_online)
+                                    use_online=use_online,
+                                    country_code=country_code)
     if result.get("error"):
         return {"updated": [], "result": result}
     meta = frappe.get_meta(doctype) if frappe is not None else None
     updated: list[str] = []
-    for fieldname, value in field_values(doctype, result).items():
+    for fieldname, value in field_values(doctype, result, country_code=country_code).items():
         if meta is not None and not meta.has_field(fieldname):
             continue
         if getattr(doc, fieldname, None) in (None, ""):
@@ -253,12 +297,18 @@ def apply_to_doc(doc, *, result: dict | None = None, create_missing: bool = True
 
 if frappe is not None:  # pragma: no cover - bench only
 	@frappe.whitelist()
-	def hierarchy_for_point(latitude, longitude, create_missing=1, use_online=0):
-		"""Full bilingual hierarchy for map clicks, manual entry and Explorer."""
+	def hierarchy_for_point(latitude, longitude, create_missing=1, use_online=0,
+	                         country_code=None):
+		"""Full bilingual hierarchy for map clicks, manual entry and Explorer.
+
+		``country_code`` (optional) restricts the resolved chain to only
+		the administrative levels configured for that country.
+		"""
 		if not frappe.has_permission("Place", "read"):
 			frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
 		return display_resolution(
 			latitude, longitude,
 			create_missing=str(create_missing) in ("1", "true", "True"),
 			use_online=str(use_online) in ("1", "true", "True"),
+			country_code=country_code,
 		)

@@ -11,6 +11,7 @@ stays empty instead of inheriting a global default).
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -156,10 +157,26 @@ def auto_fill_hierarchy(doc, method=None):
 			cfg = {}
 	if not cfg:
 		return
+	# Detect the selected country to filter admin_fields and restrict
+	# resolution/linking to only country-configured levels.
+	country_code = None
+	country_field = (cfg.get("admin_fields") or {}).get("country")
+	if country_field:
+		country_code = getattr(doc, country_field, None)
+	if country_code and not re.fullmatch(r"[A-Za-z]{2,3}", str(country_code)):
+		# Skip non-ISO values (e.g. full country names) — they can't be
+		# used as a config key.
+		country_code = None
+	# Filter level_fields to only country-configured levels.
 	level_fields = [
 		fieldname for key, fieldname in (cfg.get("admin_fields") or {}).items()
 		if key != "place_name" and fieldname
 	]
+	if country_code:
+		from siraj_research.country_admin_config import get_applicable_fields
+		applicable = get_applicable_fields(country_code, cfg.get("admin_fields") or {})
+		level_fields = [fieldname for key, fieldname in applicable.items()
+		               if key != "place_name" and fieldname]
 	lat = getattr(doc, cfg.get("lat_field") or "latitude", None)
 	lon = getattr(doc, cfg.get("lon_field") or "longitude", None)
 	# Place-selection cascade: a linked Place was selected but its coordinates
@@ -201,7 +218,8 @@ def auto_fill_hierarchy(doc, method=None):
 	try:
 		from siraj_research.geo_hierarchy_ui import apply_to_doc
 
-		result = apply_to_doc(doc, create_missing=True, use_online=False)
+		result = apply_to_doc(doc, create_missing=True, use_online=False,
+		                      country_code=country_code)
 		_apply_natural_earth_country_fallback(doc, cfg, latitude, longitude)
 		if result.get("updated"):
 			doc.flags.siraj_hierarchy_resolved = True
