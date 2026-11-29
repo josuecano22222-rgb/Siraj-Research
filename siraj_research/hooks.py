@@ -258,6 +258,8 @@ doc_events = {
 	for dt in (
 		"Person", "Institution", "Place", "Siraj Event",
 		"Military Unit", "Operational Deployment",
+		"Governorate", "District", "Municipality", "Village",
+		"Community", "Gazetteer Place",
 	)
 }
 for _scoped_doctype in SCOPED_DOCTYPES:
