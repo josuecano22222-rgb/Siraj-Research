@@ -1187,8 +1187,7 @@ Reports & Analytics,التقارير والتحليلات
 Require a source before publishing,اشتراط مصدر قبل النشر
 Required by Nominatim. Include a contact address; a generic browser agent may be blocked.,مطلوب في Nominatim. أدرج عنوان اتصال؛ قد يُحظر وكيل المتصفح العام.
 Research,الأبحاث
-Research Event,حدث بحثي
-Research events,الأحداث البحثية
+Siraj events,أحداث سراج
 Research significance,الأهمية البحثية
 "Research-documented historical events that connect persons, places and institutions. Distinct from the Frappe calendar Event.",أحداث تاريخية موثّقة بحثيًا تربط الأشخاص والأماكن والمؤسسات. تختلف عن حدث التقويم في Frappe.
 Researcher's notes,ملاحظات الباحث
@@ -1244,6 +1243,7 @@ Seat,المقر
 Secondary,ثانوي
 Section,القسم
 Seeded by the application; cannot be renamed or deleted.,مبذور بواسطة التطبيق؛ لا يمكن إعادة تسميته أو حذفه.
+At least one of Title (Arabic) or Title (English) is required.,مطلوب إدخال العنوان (بالعربية) أو العنوان (بالإنجليزية) على الأقل.
 Select a local pack and enter valid bounds and zooms.,اختر حزمة محلية وأدخل نطاقات وتكبيرات صالحة.
 Select a mapped record first.,اختر سجلًا موضّعًا أولًا.
 Select a marker to inspect its record. Clusters show the number of nearby points. Online tiles are optional.,اختر علامة لفحص سجلها. التجميعات تُظهر عدد النقاط القريبة.
@@ -1526,7 +1526,6 @@ Total Persons,إجمالي الأشخاص
 Total Places,إجمالي الأماكن
 Total Records,إجمالي السجلات
 Total Relationships,إجمالي العلاقات
-Total Research Events,إجمالي الأحداث البحثية
 Total Sources,إجمالي المصادر
 Total: {0},المجموع: {0}
 Training,تدريب
@@ -1838,6 +1837,12 @@ Enter one phone number per line. Include the country code when known.,أدخل �
 Accounts,الحسابات
 ID number,رقم الهوية
 Mobile number(s),أرقام الهاتف المحمول
+Phone number,رقم الهاتف
+Normalized number,رقم الهاتف المُوحَّد
+Telecom provider,مزوّد الاتصالات
+Geographic location,الموقع الجغرافي
+Phone type,نوع الهاتف
+Is system,نظامي
 Spouse ID number,رقم هوية الزوج/الزوجة
 Spouse mobile number(s),أرقام الهاتف المحمول للزوج/الزوجة
 Father ID number,رقم هوية الأب
@@ -1864,6 +1869,7 @@ Group Name,اسم المجموعة
 Shared Record,سجل مشترك
 A Data Group membership is required.,يلزم الانضمام إلى مجموعة بيانات.
 Data Group cannot be changed after creation.,لا يمكن تغيير مجموعة البيانات بعد الإنشاء.
+Linked records must belong to the same Data Group.,يجب أن تنتمي السجلات المرتبطة إلى مجموعة البيانات نفسها.
 Data Isolation,عزل البيانات
 (all countries — pick a parent to narrow),(كل الدول — اختر أصلاً لتضييق النتائج)
 Administrative auto-fill,الملء التلقائي للتقسيمات الإدارية
@@ -1901,6 +1907,16 @@ Online setup disabled — Run Online Setup will only use local data.,الإعد�
 Online setup disabled: preparation will use local data only.,الإعداد عبر الإنترنت معطل: سيستخدم الإعداد البيانات المحلية فقط.
 Online setup failed,فشل الإعداد عبر الإنترنت
 Online setup finished — see bootstrap_last_status.,اكتمل الإعداد عبر الإنترنت — راجع bootstrap_last_status.
+Online setup queued — polling bootstrap_last_status.,أُدرج الإعداد عبر الإنترنت في قائمة الانتظار — تجري متابعة bootstrap_last_status.
+Local-only preparation queued (online setup disabled).,أُدرج الإعداد المحلي فقط في قائمة الانتظار (الإعداد عبر الإنترنت معطل).
+Administrator role required for offline bootstrap.,يتطلب الإعداد غير المتصل صلاحية المسؤول.
+Offline bootstrap is already running.,الإعداد غير المتصل قيد التشغيل بالفعل.
+Offline bootstrap complete.,اكتمل الإعداد غير المتصل.
+Offline bootstrap failed — check bootstrap_last_status and worker logs.,فشل الإعداد غير المتصل — راجع bootstrap_last_status وسجلات العامل.
+Offline bootstrap stopped by administrator.,أوقف المسؤول الإعداد غير المتصل.
+Offline bootstrap completed with download failures — offline lock skipped.,اكتمل الإعداد غير المتصل مع إخفاق بعض التنزيلات — جرى تخطي قفل الوضع غير المتصل.
+Bootstrap status stale,حالة التهيئة قديمة
+Bootstrap is still marked running after 30 minutes (possibly stale if the worker stopped). Run Online Setup again to recover or reload.,لا تزال التهيئة مُسجلة قيد التشغيل بعد 30 دقيقة (قد تكون عالقة إذا توقف العامل). شغّل الإعداد عبر الإنترنت مجدداً للاستعادة أو أعد تحميل الصفحة.
 Online setup is disabled. Run a local-only preparation (no downloads)?,الإعداد عبر الإنترنت معطل. هل تريد تشغيل إعداد محلي فقط (من دون تنزيلات)؟
 "Online setup may download wheels, tiles and packages.",قد ينزّل الإعداد عبر الإنترنت حزم بايثون والبلاطات والحزم الأخرى.
 Out,تصغير
@@ -1921,3 +1937,140 @@ You do not have write access to these coordinates.,ليست لديك صلاحي�
 "Zero pair (0,0) shown — this often means ""unknown"" in legacy data. Confirm before interpreting.",يظهر الزوج الصفري (0،0) — وغالباً ما يعني «غير معروف» في البيانات القديمة. تحقّق قبل تفسيره.
 offline data,بيانات غير متصلة
 {0} available,{0} متاح
+A relationship '{0}' → '{1}' already exists for this type.,يوجد بالفعل علاقة '{0}' ← '{1}' لهذا النوع.
+A symmetric relationship for '{0}' → '{1}' already exists.,يوجد بالفعل علاقة متناظرة من '{0}' ← '{1}'.
+Relationship type '{0}' does not allow a {1} → {2} link.,نوع العلاقة '{0}' لا يسمح بربط {1} ← {2}.
+A non-hierarchical relationship cannot link a record to itself.,لا يمكن للعلاقات غير الهرمية ربط سجل بنفسه.
+Allowed object endpoint DocType.,نوع المستند المسموح به لطرف الهدف.
+Allowed pairs,الأزواج المسموح بها
+Allowed subject endpoint DocType. One row = one allowed ordered pair.,نوع المستند المسموح به لطرف المفعول. كل صف = زوج مرتب مسموح به.
+Arabic title; paired with Title (English).,العنوان بالعربية؛ مقترن بالعنوان (بالإنجليزية).
+Bilingual title carried over from the consolidated association DocTypes (docs/decisions/relationship-consolidation.md §1.1 Option A). display_name remains the canonical label.,عنوان ثنائي اللغة منقول من أنواع المستندات الموحَّدة للارتباطات (الوثائق/القرارات/توحيد-العلاقات.md §1.1 الخيار أ). يبقى display_name هو التسمية المعيارية.
+Cannot delete {0} {1}: it is referenced by a Relationship.,لا يمكن حذف {0} {1}: فهو مشار إليه بواسطة علاقة.
+Delete blocked,تم منع الحذف
+Display order of the pair within its Relationship Type.,ترتيب عرض الزوج ضمن نوع العلاقة الخاص به.
+Duplicate relationship,علاقة مكررة
+Object doctype,نوع المستند للطرف الهدف
+"One allowed (subject_doctype, object_doctype) pair for a Relationship Type. The full allowed set is the rows of this child table; pair membership is enforced in the Relationship controller (docs/decisions/relationship-consolidation.md §3.1).",زوج مسموح به واحد (subject_doctype، object_doctype) لنوع علاقة. المجموعة المسموح بها الكاملة هي صفوف هذا الجدول الفرعي؛ يتم تطبيق انتماء الزوج في وحدة تحكم العلاقة (الوثائق/القرارات/توحيد-العلاقات.md §3.1).
+"One row per allowed (subject_doctype, object_doctype) pair. Pair membership is enforced in the Relationship controller (docs/decisions/relationship-consolidation.md §3.1). The legacy applies_to_subject/applies_to_object Links are deprecated and unread.",صف واحد لكل زوج مسموح به (subject_doctype، object_doctype). يتم تطبيق انتماء الزوج في وحدة تحكم العلاقة (الوثائق/القرارات/توحيد-العلاقات.md §3.1). روابط applies_to_subject/applies_to_object القديمة أصبحت غير مستخدمة وغير مقروءة.
+Pair not allowed,الزوج غير مسموح به
+Relationship Type Allowed Pair,زوج نوع العلاقة المسموح به
+Self link,ربط ذاتي
+Subject doctype,نوع المستند للطرف الفاعل
+Administrative tool for provisioning the Natural Earth Vector pack (cultural + physical GeoJSON at the 1:10m / 1:50m / 1:110m scales) into site private storage and compiling the offline ZIP archive.,أداة إدارية لتوفير حزمة متجهات الأرض الطبيعية (بيانات جيو JSON ثقافية وطبيعية بمقاييس 1:10م / 1:50م / 1:110م) في مساحة التخزين الخاصة للموقع وتجميع ملف ZIP للاستخدام دون اتصال.
+Available scales,المقاييس المتاحة
+Current provisioning state.,حالة التوفير الحالية.
+Directory containing a local Natural Earth GeoJSON mirror (required for local_mirror). Must live inside the site.,دليل يحتوي على نسخة محلية من بيانات Natural Earth الجيو JSON (مطلوب لـ local_mirror). يجب أن يكون داخل الموقع.
+Empty,فارغ
+Error detail from the last provisioning run.,تفاصيل الخطأ من آخر تشغيل للتوفير.
+Fill full layer list,ملء قائمة الطبقات الكاملة
+Full catalog layer list filled (optional — empty means full catalog).,تم ملء قائمة طبقات الكتالوج الكامل (اختياري — فارغ يعني الكتالوج الكامل).
+Include the 1:10m tier in the pack (~1.1 GB download).,تضمين مستوى 1:10م في الحزمة (تنزيل ~1.1 غيغابايت).
+Include the 1:110m tier in the pack.,تضمين مستوى 1:110م في الحزمة.
+Include the 1:50m tier in the pack.,تضمين مستوى 1:50م في الحزمة.
+Last Provisioned,آخر توفير
+"Layers (JSON, optional)",الطبقات (JSON، اختياري)
+Layers present in the provisioned pack.,الطبقات الموجودة في الحزمة المقدمة.
+Log of the last provisioning run.,سجل آخر تشغيل للتوفير.
+Message,الرسالة
+Mirror Directory,دليل النسخة
+Natural Earth Vector,متجهات الأرض الطبيعية
+Natural Earth Vector Pack,حزمة متجهات الأرض الطبيعية
+Natural Earth Vector basemap (cultural + physical),طبقة الأساس لمتجهات الأرض الطبيعية (ثقافية + طبيعية)
+Nothing to provision,لا يوجد ما يمكن توفيره
+Offline ZIP,ZIP دون اتصال
+Offline ZIP Ready,ZIP دون اتصال جاهز
+Offline ZIP archive compiled from the pack is present.,يوجد ملف ZIP دون اتصال مجمّع من الحزمة.
+Optional explicit layer list (JSON array of catalog file names). Empty means the full catalog for the selected scales.,قائمة طبقات صريحة اختيارية (مصفوفة JSON من أسماء ملفات الكتالوج). فارغ يعني الكتالوج الكامل للمقاييس المختارة.
+Pack Location,موقع الحزمة
+Pack Statistics,إحصائيات الحزمة
+Pack Status,حالة الحزمة
+Packed Bytes,البايتات المعبأة
+Packed Files,الملفات المعبأة
+Packed files,الملفات المعبأة
+Provision Log,سجل التوفير
+Provision Natural Earth Vector pack,توفير حزمة متجهات الأرض الطبيعية
+Provision Source,مصدر التوفير
+Provision pack,توفير الحزمة
+Provision the Natural Earth Vector pack,توفير حزمة متجهات الأرض الطبيعية
+Provisioning,قيد التوفير
+Provisioning complete,اكتمل التوفير
+Provisioning failed. See the Message field.,فشل التوفير. انظر حقل الرسالة.
+Provisioning source for the vector pack.,مصدر التوفير لحزمة المتجهات.
+Ready,جاهز
+Refresh status,تحديث الحالة
+Scales,المقاييس
+Select at least one scale tier.,اختر مستوى مقاييس واحدًا على الأقل.
+Site-local pack location (read-only).,موقع الحزمة المحلي للموقع (للقراءة فقط).
+The 1:10m tier is ~1.1 GB and will take several minutes.,مستوى 1:10م يبلغ ~1.1 غيغابايت وسيستغرق عدة دقائق.
+Timestamp of the last successful provisioning run.,التواريخ الزمنية لآخر تشغيل توفير ناجح.
+Total bytes of the provisioned pack.,إجمالي البايتات للحزمة المقدمة.
+built,تم الإنشاء
+not built,لم يتم الإنشاء
+ready,جاهز
+Quick filters,تصفيات سريعة
+Region levels,مستويات المناطق
+Record types,أنواع السجلات
+Active filters,التصفيات الفعالة
+Clear filters,مسح التصفيات
+Source scale,مقياس المصدر
+"Natural Earth scale tier used (10m/50m/110m), or 'admin-boundary' for imported Admin Boundary geometry.",مستوى دقة مصدر Natural Earth المستخدم (10م/50م/110م)، أو «حدود إدارية» لهندسة حدود إدارية مستوردة.
+Source feature id,معرّف خاصية المصدر
+"Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability.",معرّف ثابت لخاصية المصدر (NE adm1_code/ne_id أو Admin Boundary source_id) يُستخدم لإمكانية التتبع.
+Antimeridian crossing,عبور خط العرض 180
+Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E.,يُضبط عندما تتجاوز الهندسة المصدر خط العرض 180؛ ويُحفظ المستطيل في الإطار المستمر بحيث يكون الغرب ≤ الشرق.
+Mobile,محمول
+Landline,أرضي
+Fax,فاكس
+Person Phone Number,رقم هاتف الشخص
+Telecom Provider,مزوّد الاتصالات
+"The number exactly as recorded. Any numeric format is accepted: +970 59 123 4567, 0591234567, 970591234567.",الرقم بالضبط كما سجِّل. يُقبل أي صيغة رقمية: +970 59 123 4567، 0591234567، 970591234567.
+"Computed on save: spaces, dashes and parentheses removed, leading + kept, leading 00 converted to +. Used for duplicate detection and search matching.",يُحسب عند الحفظ: تُزال المسافات والشرطات والأقواس، ويُحتفظ بعلامة + البادئة، وتُحوَّل البادئة 00 إلى +. يُستخدم لاكتشاف التكرارات ومطابقة البحث.
+"The mobile/landline operator this number belongs to, if known.",مشغل المحمول أو الخط الأرضي الذي يتبع له هذا الرقم، إن عُرف.
+The country whose numbering plan this number belongs to.,الدولة التي يتبع لها خطة ترقيم هذا الرقم.
+At most one primary number per Person.,رقم أساسي واحد فقط لكل شخص.
+"One phone number for a Person, with its normalised form and telecom provider. Whole table is permlevel 1.",رقم هاتف واحد للشخص، مع صيغته المُوحَّدة ومزوّد الاتصالات. الجدول بأكمله بمستوى صلاحية 1.
+"A mobile or landline telecommunications operator a Phone number can belong to. Master vocabulary, unscoped.",مشغل اتصالات محمول أو أرضي يمكن لرقم الهاتف أن يتبع له. مفردات أساسية غير مقيدة.
+Operator name used as the record name. Enter the operator exactly as it is commonly written.,اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة.
+"English display label, shown in English lists and filters.",التسمية الإنجليزية المعروضة، تُظهر في القوائم والفلاتر الإنجليزية.
+Arabic display label.,التسمية العربية المعروضة.
+Stable machine code used by data imports. Values are never reused.,رمز آلي ثابت يُستخدم في استيراد البيانات. لا تُعاد استخدام القيم مطلقاً.
+Lower values appear first in list and grid pickers.,القيم الأقل تظهر أولاً في قوائم الاختيار والشبكات.
+Disabled providers are hidden from pickers but their numbers remain readable.,المزوّدون المُعطَّلون مخفُون من قوائم الاختيار لكن أرقامهم تبقى قابلة للقراءة.
+Seeded reference value; not removable by a normal save.,قيمة مرجعية مُبذرة؛ لا يمكن إزالتها بحفظ عادي.
+Phone numbers,أرقام الهواتف
+First name (English),الاسم الأول (بالإنجليزية)
+First name (Arabic),الاسم الأول (بالعربية)
+Second name (English),الاسم الثاني (بالإنجليزية)
+Second name (Arabic),الاسم الثاني (بالعربية)
+Third name (English),الاسم الثالث (بالإنجليزية)
+Third name (Arabic),الاسم الثالث (بالعربية)
+Last name / surname (English),الاسم الأخير / العائلة (بالإنجليزية)
+Last name / surname (Arabic),الاسم الأخير / العائلة (بالعربية)
+Full name (English),الاسم الكامل (بالإنجليزية)
+Full name (Arabic),الاسم الكامل (بالعربية)
+Computed full name,الاسم الكامل المحسوب
+First name component in English. Searchable so name-part searches hit it.,مكوّن الاسم الأول بالإنجليزية. قابل للبحث حتى توصله بحثات أجزاء الاسم.
+First name component in Arabic. Searchable.,مكوّن الاسم الأول بالعربية. قابل للبحث.
+"Computed on save from the English name components, in order, skipping blanks.",يُحسب عند الحفظ من مكونات الاسم الإنجليزية بالترتيب مع تجاوز الفراغات.
+"Computed on save from the Arabic name components, in order, skipping blanks.",يُحسب عند الحفظ من مكونات الاسم العربية بالترتيب مع تجاوز الفراغات.
+"One row per phone number. Any numeric format is accepted (+970 59 123 4567, 0591234567, 970591234567); the normalized form, duplicate check and single-primary rule are enforced on save. Whole table is permlevel 1.",صف واحد لكل رقم هاتف. يُقبل أي صيغة رقمية (+970 59 123 4567، 0591234567، 970591234567)؛ تُطبَّق صيغة التوحيد وفحص التكرارات وقاعدة الرقم الأساسي الواحد عند الحفظ. الجدول بأكمله بمستوى صلاحية 1.
+Row {0}: the phone number is empty or contains letters.,الصف {0}: رقم الهاتف فارغ أو يحتوي على أحرف.
+Duplicate phone number(s) on this Person: {0}.,أرقام هواتف مكررة على هذا الشخص: {0}.
+Duplicate phone number,رقم هاتف مكرر
+At most one primary phone number is allowed: {0}.,يُسمح برقم هاتف أساسي واحد فقط: {0}.
+Primary phone number,رقم الهاتف الأساسي
+Invalid phone number,رقم هاتف غير صالح
+Decompose full name into components,تفكيك الاسم الكامل إلى مكوّناته
+Distribution strategy,استراتيجية التوزيع
+"Edges — first & last tokens, middle fills the rest",الأطراف — الكلمة الأولى والأخيرة، واملأ الوسط الباقي
+"Sequential — tokens fill first, second, third, last",تسلسلي — تملأ الكلمات الأول ثم الثاني ثم الثالث ثم الأخير
+Replace existing name-component fields? Choose No to keep current values and only fill blanks.,استبدال حقول مكوّنات الاسم الحالية؟ اختر لا للإبقاء على القيم الحالية وملء الفراغات فقط.
+Decompose full name,تفكيك الاسم الكامل
+"Enter a full name in the English name field first, then run this action.",أدخل اسماً كاملاً في حقل الاسم الإنجليزي أولاً، ثم شغل هذا الإجراء.
+No full name to decompose,لا يوجد اسم كامل لتفكيكه
+"Split into: first '{0}', second '{1}', third '{2}', last '{3}'.",قُسِّم إلى: الاسم الأول '{0}'، الثاني '{1}'، الثالث '{2}'، الأخير '{3}'.
+lang must be 'en' or 'ar'.,يجب أن تكون اللغة 'en' أو 'ar'.
+Invalid language,لغة غير صحيحة
+strategy must be 'edges' or 'sequential'.,يجب أن تكون الاستراتيجية 'edges' أو 'sequential'.
+Invalid strategy,استراتيجية غير صحيحة

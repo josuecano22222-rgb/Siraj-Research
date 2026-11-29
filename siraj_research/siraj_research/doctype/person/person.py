@@ -8,18 +8,159 @@ from frappe.utils import getdate
 from siraj_research.utils.display_name import set_display_name
 from siraj_research.utils.family import build_family_summary, derive_is_grandparent
 from siraj_research.utils.military import SERVICE_STATUS_TRANSITIONS, check_transition
+from siraj_research.utils.name_parts import compose_full_name, decompose_full_name
+from siraj_research.utils.phone import (
+	find_duplicate_normalized,
+	normalize_phone,
+	validate_single_primary,
+)
 
 
 class Person(Document):
 	def before_validate(self):
-		set_display_name(self, "name_en", "name_ar")
+		self.build_full_names()
+		set_display_name(
+			self,
+			"full_name_en",
+			"full_name_ar",
+			"name_en",
+			"name_ar",
+		)
+
+	def build_full_names(self):
+		"""Compose the English and Arabic full names from name components.
+
+		Skips blank parts, joins with single spaces, and writes the result to
+		the read-only full-name fields. The stored text stays as typed; this
+		only produces the searchable, display-ready composed form.
+		"""
+		self.full_name_en = compose_full_name(
+			self.get("first_name_en"),
+			self.get("second_name_en"),
+			self.get("third_name_en"),
+			self.get("last_name_en"),
+		)
+		self.full_name_ar = compose_full_name(
+			self.get("first_name_ar"),
+			self.get("second_name_ar"),
+			self.get("third_name_ar"),
+			self.get("last_name_ar"),
+		)
+
+	@frappe.whitelist()
+	def decompose_name_components(
+		self, full_name=None, lang="en", strategy="edges", overwrite=False
+	):
+		"""Distribute a full-name string across the four name-component fields.
+
+		The reverse of :meth:`build_full_names`: takes a full name and splits
+		it back across first / second / third / last name fields using
+		:func:`siraj_research.utils.name_parts.decompose_full_name`.
+
+		Parameters
+		----------
+		full_name : str, optional
+			The full name to split. If omitted, the user-editable
+			``name_{lang}`` field is used — the full_name_{lang} field is
+			read-only and computed *from* the components, so it is empty
+			until they are filled. The button therefore sources the text the
+			user actually typed.
+		lang : "en" or "ar"
+			Which language's component fields to fill.
+		strategy : "edges" or "sequential"
+			Distribution strategy forwarded to the pure helper.
+		overwrite : bool
+			When False (default), only blank component fields are filled —
+			existing manual edits are preserved. When True, the four fields
+			are replaced wholesale.
+
+		Returns the dict of the four component fields actually written, so the
+		caller (form button / API) can confirm what changed.
+		"""
+		if lang not in ("en", "ar"):
+			frappe.throw(_("lang must be 'en' or 'ar'."), title=_("Invalid language"))
+		if strategy not in ("edges", "sequential"):
+			frappe.throw(
+				_("strategy must be 'edges' or 'sequential'."),
+				title=_("Invalid strategy"),
+			)
+
+		if full_name is None:
+			full_name = self.get(f"name_{lang}") or self.get(f"full_name_{lang}") or ""
+
+		parts = decompose_full_name(full_name, strategy=strategy)
+
+		field_map = {
+			"first_name": f"first_name_{lang}",
+			"second_name": f"second_name_{lang}",
+			"third_name": f"third_name_{lang}",
+			"last_name": f"last_name_{lang}",
+		}
+		written = {}
+		for key, fieldname in field_map.items():
+			value = parts[key]
+			if not overwrite and self.get(fieldname):
+				# Preserve an existing manual value; skip this field.
+				written[key] = self.get(fieldname)
+				continue
+			setattr(self, fieldname, value)
+			written[key] = value
+
+		# Recompose so full_name stays consistent with the (possibly partly
+		# preserved) component fields — the two directions stay in sync.
+		self.build_full_names()
+		set_display_name(
+			self, "full_name_en", "full_name_ar", "name_en", "name_ar"
+		)
+		return written
+
+	def on_trash(self):
+		from siraj_research.utils.relationship_delete import block_delete_if_referenced
+
+		block_delete_if_referenced(self.doctype, self.name)
 
 	def validate(self):
+		self.validate_phone_table()
 		self.validate_military()
 		self.validate_service_status()
 		self.validate_leadership_assessments()
 		self.validate_family()
 		self.validate_additional_fields()
+
+	def validate_phone_table(self):
+		"""Normalize each phone row, reject blanks/duplicates, one primary.
+
+		The pure helpers do the arithmetic; this only applies the rules to the
+		child-table rows and surfaces them in the form's language.
+		"""
+		rows = self.get("phone_table") or []
+		if not rows:
+			return
+
+		for row in rows:
+			normalized = normalize_phone(row.phone_number or "")
+			if normalized is None:
+				frappe.throw(
+					_("Row {0}: the phone number is empty or contains letters.").format(row.idx),
+					title=_("Invalid phone number"),
+				)
+			row.normalized_number = normalized
+
+		duplicates = find_duplicate_normalized(rows)
+		if duplicates:
+			frappe.throw(
+				_("Duplicate phone number(s) on this Person: {0}.").format(
+					", ".join(sorted(duplicates))
+				),
+				title=_("Duplicate phone number"),
+			)
+
+		ok, message = validate_single_primary(rows)
+		if not ok:
+			frappe.throw(
+				_("At most one primary phone number is allowed: {0}.").format(message),
+				title=_("Primary phone number"),
+			)
 
 	def validate_military(self):
 		"""The six military attributes only apply to a military person (migration 020)."""
@@ -161,10 +302,13 @@ class Person(Document):
 					title=_("Family data"),
 				)
 			if not row.sibling_name and row.person:
-				# Convenience only: fill the visible name from the linked Person.
-				row.sibling_name = frappe.db.get_value(
-					"Person", row.person, "display_name"
-				) or frappe.db.get_value("Person", row.person, "name_en") or row.person
+				# Convenience only: fill the visible name from the linked Person when readable.
+				if frappe.has_permission("Person", "read", doc=row.person):
+					row.sibling_name = (
+						frappe.db.get_value("Person", row.person, "display_name")
+						or frappe.db.get_value("Person", row.person, "name_en")
+						or row.person
+					)
 
 		# Derived, recomputed on every save so every surface agrees.
 		self.is_grandparent = derive_is_grandparent(
