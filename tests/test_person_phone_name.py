@@ -212,3 +212,33 @@ class TestSinglePrimary:
         # Exactly one row, none primary -> leave as-is, do not guess.
         ok, _ = validate_single_primary([{"is_primary": 0}])
         assert ok is True
+
+
+# ---------------------------------------------------------------------------
+# Regression: Frappe v15 aborts DocType sync when search_fields exceeds the
+# 140-character property limit (_validate_length in frappe/model/document.py).
+# A too-long string aborts bench migrate mid-sync, so the Person schema never
+# reaches the DB and every Person-touching test fails. Static guard here.
+# ---------------------------------------------------------------------------
+
+import json
+from pathlib import Path
+
+_PERSON_JSON = (
+    Path(__file__).resolve().parent.parent
+    / "siraj_research"
+    / "siraj_research"
+    / "doctype"
+    / "person"
+    / "person.json"
+)
+
+
+class TestPersonSearchFieldsLength:
+    def test_search_fields_is_a_string(self):
+        doc = json.loads(_PERSON_JSON.read_text(encoding="utf-8"))
+        assert isinstance(doc["search_fields"], str)
+
+    def test_search_fields_within_frappe_v15_length_limit(self):
+        doc = json.loads(_PERSON_JSON.read_text(encoding="utf-8"))
+        assert len(doc["search_fields"]) <= 140

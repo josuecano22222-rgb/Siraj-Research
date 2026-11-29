@@ -1332,7 +1332,7 @@
  "in_create": 0,
  "title_field": "display_name",
  "image_field": "image",
- "search_fields": "display_name,name_ar,name_en,name_original,name_transliteration,family_summary,first_name_en,first_name_ar,second_name_en,second_name_ar,third_name_en,third_name_ar,last_name_en,last_name_ar,full_name_en,full_name_ar",
+ "search_fields": "display_name,name_ar,name_en,name_original,name_transliteration,family_summary,full_name_en,full_name_ar",
  "icon": "user",
  "description": "Researchers, scholars, officials and other individuals.",
  "istable": 0,
