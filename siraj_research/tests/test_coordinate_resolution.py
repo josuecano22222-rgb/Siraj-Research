@@ -141,7 +141,7 @@ def _import_ui():
     # geo_hierarchy_ui module can be imported (it guards on `frappe is not None`
     # for whitelist decorators and uses frappe.get_meta in some functions).
     try:
-        import frappe  # noqa: F401
+        import frappe
     except ImportError:
         fake = types.ModuleType("frappe")
         # Provide a no-op whitelist decorator for module-level @frappe.whitelist().
