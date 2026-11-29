@@ -88,12 +88,10 @@ class Person(Document):
 				title=_("Duplicate phone number"),
 			)
 
-		problems = validate_single_primary(rows)
-		if problems:
+		ok, message = validate_single_primary(rows)
+		if not ok:
 			frappe.throw(
-				_("At most one primary phone number is allowed: {0}.").format(
-					"; ".join(problems)
-				),
+				_("At most one primary phone number is allowed: {0}.").format(message),
 				title=_("Primary phone number"),
 			)
 

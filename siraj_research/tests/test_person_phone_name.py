@@ -78,6 +78,14 @@ class TestPersonPhoneName(FrappeTestCase):
 				]
 			)
 
+	def test_single_primary_phone_is_allowed(self):
+		"""Exactly one primary row must save without being rejected."""
+		doc = self.make_person(
+			phone_table=[{"phone_number": "0591111111", "is_primary": 1, "phone_type": "Mobile"}]
+		)
+		doc.reload()
+		self.assertEqual(doc.phone_table[0].is_primary, 1)
+
 	def test_single_row_without_primary_is_allowed(self):
 		"""A lone row with no primary flag must not be rejected or guessed."""
 		doc = self.make_person(
