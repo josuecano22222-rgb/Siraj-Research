@@ -60,6 +60,51 @@ def _coord_str(value):
 		return str(value)
 	return str(value).strip() or None
 
+def _centroid_str(value):
+	"""Centroid coordinate → exact string, treating the unset zero pair as None.
+
+	A Governorate with no derived geometry stores latitude/longitude as the
+	historic 0.0/0.0 unset pair. Returning ``"0.0"`` would make the map fly to
+	null island (0,0) -- out at sea -- so the zero pair is reported as absent.
+	"""
+	if value is None or value == "":
+		return None
+	try:
+		if float(value) == 0.0:
+			return None
+	except (TypeError, ValueError):
+		return _coord_str(value)
+	return _coord_str(value)
+
+
+def _governorate_centroid(row):
+	"""Derive a centroid for a Governorate with no stored coordinates.
+
+	Gaza Governorate (and other Natural-Earth-unmatched governorates) ship no
+	geometry and no representative point, so selecting them used to fall back to
+	the 0/0 unset pair (null island). The gazetteer carries real populated
+	places tagged with ``admin1_pcode`` -- the governorate's own pcode -- so the
+	most populous such place is a faithful, on-land anchor for the region.
+	Returns ``[lat, lon]`` strings or None.
+	"""
+	pcode = row.get("pcode")
+	if not pcode:
+		return None
+	try:
+		rows = frappe.db.sql(
+			"SELECT latitude, longitude FROM `tabGazetteer Place` "
+			"WHERE admin1_pcode = %s AND latitude <> 0 AND longitude <> 0 "
+			"ORDER BY (population IS NULL), population DESC LIMIT 1",
+			(pcode,), as_dict=True)
+	except Exception:
+		return None
+	if not rows:
+		return None
+	g = rows[0]
+	lat = _centroid_str(g.get("latitude"))
+	lon = _centroid_str(g.get("longitude"))
+	return [lat, lon] if lat and lon else None
+
 
 def _rows(doctype, fields, page_size=20000, filters=None):
 	"""One-shot role-permitted list read for the geo tables.
@@ -163,7 +208,7 @@ def _nearby(lat: float, lon: float, radius_m: float, types: list[str], limit: in
 			hit = keep(row.get("latitude"), row.get("longitude"))
 			if hit is None:
 				continue
-			dist, plat, plon = hit
+			dist, _plat, _plon = hit
 			out.append({
 				"kind": "record", "doctype": doctype, "name": row.get("name"),
 				"label": row.get(title) or row.get("name"),
@@ -291,13 +336,22 @@ def _hierarchy_regions(query: str, levels: list[int], limit: int) -> list[dict]:
 		for row in rows:
 			if row.get("disabled"):
 				continue
+			centroid_lat = _centroid_str(row.get("latitude"))
+			centroid_lon = _centroid_str(row.get("longitude"))
+			# A governorate with no geometry (e.g. Gaza, unmatched by Natural
+			# Earth) has no representative point. Derive an on-land anchor from
+			# the gazetteer so selecting the region does not fall back to 0/0.
+			if level == 1 and not (centroid_lat and centroid_lon):
+				derived = _governorate_centroid(row)
+				if derived:
+					centroid_lat, centroid_lon = derived[0], derived[1]
 			item = {"_level": level, "_source": "hierarchy", "doctype": doctype,
 			        "name": row.get("name"),
 			        "name_en": row.get("label_en"), "name_ar": row.get("label_ar"),
 			        "pcode": row.get("pcode"), "parent_pcode": row.get("parent_pcode"),
 			        "label_en": row.get("label_en"), "label_ar": row.get("label_ar"),
-			        "centroid_lat": _coord_str(row.get("latitude")),
-			        "centroid_lon": _coord_str(row.get("longitude"))}
+			        "centroid_lat": centroid_lat,
+			        "centroid_lon": centroid_lon}
 			candidates.append(item)
 			if row.get("pcode"):
 				by_pcode[row["pcode"]] = item
@@ -731,13 +785,18 @@ def region_children(level, parent="", query="", limit=50):
 			except Exception:
 				bbox_by_pcode = {}
 		for row in rows:
+			centroid_lat = _centroid_str(row.get("latitude"))
+			centroid_lon = _centroid_str(row.get("longitude"))
+			if level == 1 and not (centroid_lat and centroid_lon):
+				derived = _governorate_centroid(row)
+				if derived:
+					centroid_lat, centroid_lon = derived[0], derived[1]
 			children.append({
 				"name": row.get("name"),
 				"pcode": row.get("pcode"),
 				"name_en": row.get("label_en"), "name_ar": row.get("label_ar"),
 				"level": level, "level_name": LEVEL_LABELS[level],
-				"centroid": [_coord_str(row.get("latitude")),
-				             _coord_str(row.get("longitude"))],
+				"centroid": [centroid_lat, centroid_lon],
 				"bbox": bbox_by_pcode.get(row.get("pcode")),
 			})
 
