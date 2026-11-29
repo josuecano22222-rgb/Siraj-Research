@@ -81,7 +81,7 @@ def _build_levels(linked: dict, country_code: str | None = None) -> list[dict]:
 	# Determine which level field names to include.
 	if country_code:
 		country_labels = get_level_labels(country_code)
-		configured_ids = get_country_levels(country_code)
+		configured_ids = {l["id"] for l in get_country_levels(country_code)}
 		applicable_meta = []
 		for meta in LEVEL_META:
 			if meta["field"] in configured_ids:

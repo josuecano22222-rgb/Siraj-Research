@@ -226,6 +226,12 @@ def get_applicable_fields(country_code: Any, admin_fields: dict | None = None
     applicable_ids = {level["id"] for level in levels}
     result: dict[str, str] = {}
     for chain_key, fieldname in (admin_fields or {}).items():
+        # "place_name" is a special non-level key (nearest-place label),
+        # always pass it through regardless of country config.
+        if chain_key == "place_name":
+            if fieldname:
+                result[chain_key] = fieldname
+            continue
         if chain_key in applicable_ids and fieldname:
             result[chain_key] = fieldname
     # Always include country.
