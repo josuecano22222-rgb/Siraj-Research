@@ -5,6 +5,94 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-11-24
+
+### Added
+
+- **Person phone-number table** (`Person Phone Number` child DocType,
+  `Telecom Provider` master) — one row per phone number with the number, a
+  normalized form, telecom provider, geographic location, primary flag, and
+  phone type. Whole table is permlevel 1. Phone numbers are normalized on save
+  (spaces/dashes/parentheses removed, `+` kept, leading `00` converted to
+  `+`), empty/duplicate numbers rejected, at most one primary per Person.
+- **Person name components** — separate first / second / third / last name
+  fields in both Arabic and English. The full name is composed from the
+  components via `compose_full_name`; the display name is derived from the
+  full name. Read-only `full_name_en` / `full_name_ar` fields are computed on
+  save.
+- **Name decomposition** — the reverse of composition:
+  `decompose_full_name` splits a full-name string back across the four
+  name-component fields. Two strategies: `edges` (default: first token →
+  first_name, last → last_name, middle fills second then third) and
+  `sequential` (tokens fill first → second → third → last in order).
+  Honorific stripping (English `Mr.`/`Dr.`/`Prof.`, Arabic
+  `الأستاذ`/`الدكتور`/…), Arabic patronymic gluing (`بن`/`ابن`/`بنت`).
+  Exposed via the whitelisted `Person.decompose_name_components` controller
+  method and a Person form button with a strategy/overwrite dialog.
+- **Governorate geo fill with provenance** — auto-populate country and
+  governorate for records in coverage holes; honor
+  `coordinate_origin_confirmed` zero-pair convention; pin Gaza on-land.
+  Geo helpers imported from the package module. See
+  `docs/decisions/governorate-geo-fill-design.md`.
+- **Map Filter Builder** — creative map-search filter UI with presets,
+  multi-select chips, and a summary. See `docs/map-search.md`.
+- **Natural Earth vector layer** — `Natural Earth Vector` DocType, catalog,
+  choropleth, country profile, and offline pack provisioning with bundled
+  110m geoJSON layers.
+- **Hierarchical location cascade** — auto-populate all location tiers
+  (country → governorate → …) with an explicit resolution chain.
+- **Arabic translations** for all new UI strings (phone table, name
+  components, decompose button, strategy labels, governorate fields).
+
+### Changed
+
+- **Version** advanced from 2.1.0 to 2.2.0 (`siraj_research/__init__.py`,
+  `package.json`; `pyproject.toml` takes the version dynamically from the
+  package).
+- **`Person.phone_numbers` replaced by `phone_table`** — the free-text
+  mobile-number field is replaced by the structured `Person Phone Number`
+  child table. Existing phone data must be migrated manually before upgrade.
+- **`Telecom Provider` ships empty** — no seeded providers; add them via the
+  master DocType after upgrade.
+
+### Fixed
+
+- **`search_fields` length** — trimmed to 104 chars (≤ Frappe v15 140-char
+  limit) so `bench migrate` no longer aborts with `CharacterLengthExceededError`
+  before the Person schema syncs.
+- **`decompose_name_components` persistence** — the method now calls
+  `self.save()` so decomposed components (and the recomputed full name /
+  display name) actually persist; previously the in-memory changes were
+  discarded by the form reload.
+- **PR #22 test regressions** — restored `get_entity_profile("Person", …)`
+  two-arg call and `00970591234567` duplicate-phone test input in the
+  bench-side `test_person_phone_name.py`.
+- **`test_display_name.py` mock** — added `frappe.whitelist` stub so
+  controllers exposing `@frappe.whitelist` endpoints import cleanly under
+  the mock.
+
+### Known issues
+
+- `test_api_data_group_isolation.py`: `test_02` and `test_04` error on a
+  local bench with existing data, while CI passes on a fresh site.
+- Governorate geometry fills only 51 of 4006 rows until the 50m/10m admin-1
+  data and the geoBoundaries import are completed.
+- Pre-existing failures listed in `docs/decisions/baseline.md` remain open:
+  `test_master_data`, `test_test_data`, `test_treeview`, `test_visualization`,
+  and the static `test_no_inline_svg` / `test_doctype_integrity` debt.
+
+### Upgrade notes
+
+- Run `bench --site <site> migrate` to sync the new DocTypes
+  (`Person Phone Number`, `Telecom Provider`) and the Person schema
+  (`phone_table`, name-component fields, trimmed `search_fields`).
+- `Person.phone_numbers` (free-text) is replaced by the `phone_table` child
+  table. Existing phone entries must be re-entered into the new table; no
+  automatic migration is shipped.
+- `Telecom Provider` starts empty — add provider records after upgrade.
+- Rebuild assets (`bench build --app siraj_research`), clear cache, and
+  restart the server.
+
 ## [2.1.0] — 2026-11-23
 
 ### Added
