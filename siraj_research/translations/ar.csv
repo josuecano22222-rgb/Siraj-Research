@@ -2007,3 +2007,9 @@ Region levels,مستويات المناطق
 Record types,أنواع السجلات
 Active filters,التصفيات الفعالة
 Clear filters,مسح التصفيات
+Source scale,مقياس المصدر
+"Natural Earth scale tier used (10m/50m/110m), or 'admin-boundary' for imported Admin Boundary geometry.",مستوى دقة مصدر Natural Earth المستخدم (10م/50م/110م)، أو «حدود إدارية» لهندسة حدود إدارية مستوردة.
+Source feature id,معرّف خاصية المصدر
+"Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability.",معرّف ثابت لخاصية المصدر (NE adm1_code/ne_id أو Admin Boundary source_id) يُستخدم لإمكانية التتبع.
+Antimeridian crossing,عبور خط العرض 180
+Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E.,يُضبط عندما تتجاوز الهندسة المصدر خط العرض 180؛ ويُحفظ المستطيل في الإطار المستمر بحيث يكون الغرب ≤ الشرق.
