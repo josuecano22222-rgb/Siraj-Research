@@ -65,7 +65,7 @@ class TestPersonPhoneName(FrappeTestCase):
 			self.make_person(
 				phone_table=[
 					{"phone_number": "+970 59 123 4567", "phone_type": "Mobile"},
-					{"phone_number": "970591234567", "phone_type": "Mobile"},
+					{"phone_number": "00970591234567", "phone_type": "Mobile"},
 				]
 			)
 
@@ -169,7 +169,7 @@ class TestPersonPhoneName(FrappeTestCase):
 			last_name_en="Nasser",
 			phone_table=[{"phone_number": "0591111111", "phone_type": "Mobile"}],
 		)
-		profile = get_entity_profile(doc.name)
+		profile = get_entity_profile("Person", doc.name)
 		# The phone table and name components must appear somewhere in the
 		# profile output (grouped fields or child tables).
 		blob = str(profile)
