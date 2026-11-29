@@ -16,6 +16,17 @@ Matching rule (documented): a query matches a stored ``normalized_number`` when
 The suffix rule lets a local format (``0591234567``), a digits-only form
 (``970591234567``) and an international form (``+970 59 123 4567``) all find
 the same stored ``+970591234567`` row.
+
+**Known limitation (documented, not yet fixed):** the suffix rule matches on
+the last 9 digits of the digit string and ignores the country/region prefix.
+The same 9-digit tail can recur across countries, so a query from one country
+can false-match a stored number from another. For example ``+970591234567``
+(Palestine) and ``+966591234567`` (Saudi Arabia) share the 9-digit suffix
+``591234567`` and would match each other under this rule. This is an accepted
+trade-off of the matching rule — full equality catches the identical form,
+and the suffix rule only broadens the match. The behaviour is intentionally
+left as-is; correcting it (e.g. requiring a country-code agreement before the
+suffix test) would change matching and needs a separate decision.
 """
 
 from __future__ import annotations

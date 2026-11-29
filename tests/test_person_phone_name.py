@@ -10,7 +10,7 @@ DocType or controller is wired in.
 Covers the approved design contract in
 ``docs/decisions/person-phone-and-name-design.md``:
 A. phone normalization, duplicate detection, single-primary, suffix matching.
-B. name composition, display-name precedence, Arabic search normalization.
+B. name composition, Arabic search normalization.
 """
 
 from __future__ import annotations
@@ -150,6 +150,25 @@ class TestPhoneMatches:
 
     def test_empty_stored_no_match(self):
         assert phone_matches("970591234567", "") is False
+
+    def test_known_cross_country_collision(self):
+        """Documented false match: the last-9-digit suffix ignores the country
+        prefix, so a number from one country can match a different country's
+        number that happens to share the same 9-digit tail.
+
+        ``+970591234567`` (Palestine) and ``+966591234567`` (Saudi Arabia)
+        share the suffix ``591234567`` and therefore match each other under
+        the suffix rule, even though they are different numbers in different
+        countries. This is the documented, accepted trade-off — behaviour is
+        intentionally unchanged.
+        """
+        stored_ps = "+970591234567"
+        query_sa = "+966591234567"
+        assert phone_matches(query_sa, stored_ps) is True
+        assert normalize_phone(query_sa) == "+966591234567"
+        assert normalize_phone(stored_ps) == "+970591234567"
+        # Full equality does NOT match (they are genuinely different numbers).
+        assert (normalize_phone(query_sa) == stored_ps) is False
 
 
 class TestDuplicateDetection:
