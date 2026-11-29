@@ -8,7 +8,7 @@ from frappe.utils import getdate
 from siraj_research.utils.display_name import set_display_name
 from siraj_research.utils.family import build_family_summary, derive_is_grandparent
 from siraj_research.utils.military import SERVICE_STATUS_TRANSITIONS, check_transition
-from siraj_research.utils.name_parts import compose_full_name
+from siraj_research.utils.name_parts import compose_full_name, decompose_full_name
 from siraj_research.utils.phone import (
 	find_duplicate_normalized,
 	normalize_phone,
@@ -46,6 +46,79 @@ class Person(Document):
 			self.get("third_name_ar"),
 			self.get("last_name_ar"),
 		)
+
+	@frappe.whitelist()
+	def decompose_name_components(
+		self, full_name=None, lang="en", strategy="edges", overwrite=False
+	):
+		"""Distribute a full-name string across the four name-component fields.
+
+		The reverse of :meth:`build_full_names`: takes a full name and splits
+		it back across first / second / third / last name fields using
+		:func:`siraj_research.utils.name_parts.decompose_full_name`.
+
+		Parameters
+		----------
+		full_name : str, optional
+			The full name to split. If omitted, the user-editable
+			``name_{lang}`` field is used — the full_name_{lang} field is
+			read-only and computed *from* the components, so it is empty
+			until they are filled. The button therefore sources the text the
+			user actually typed.
+		lang : "en" or "ar"
+			Which language's component fields to fill.
+		strategy : "edges" or "sequential"
+			Distribution strategy forwarded to the pure helper.
+		overwrite : bool
+			When False (default), only blank component fields are filled —
+			existing manual edits are preserved. When True, the four fields
+			are replaced wholesale.
+
+		Returns the dict of the four component fields actually written, so the
+		caller (form button / API) can confirm what changed.
+		"""
+		if lang not in ("en", "ar"):
+			frappe.throw(_("lang must be 'en' or 'ar'."), title=_("Invalid language"))
+		if strategy not in ("edges", "sequential"):
+			frappe.throw(
+				_("strategy must be 'edges' or 'sequential'."),
+				title=_("Invalid strategy"),
+			)
+
+		if full_name is None:
+			full_name = self.get(f"name_{lang}") or self.get(f"full_name_{lang}") or ""
+
+		parts = decompose_full_name(full_name, strategy=strategy)
+
+		field_map = {
+			"first_name": f"first_name_{lang}",
+			"second_name": f"second_name_{lang}",
+			"third_name": f"third_name_{lang}",
+			"last_name": f"last_name_{lang}",
+		}
+		written = {}
+		for key, fieldname in field_map.items():
+			value = parts[key]
+			if not overwrite and self.get(fieldname):
+				# Preserve an existing manual value; skip this field.
+				written[key] = self.get(fieldname)
+				continue
+			setattr(self, fieldname, value)
+			written[key] = value
+
+		# Recompose so full_name stays consistent with the (possibly partly
+		# preserved) component fields — the two directions stay in sync.
+		self.build_full_names()
+		set_display_name(
+			self, "full_name_en", "full_name_ar", "name_en", "name_ar"
+		)
+		# Persist the decomposed components (and the recomputed full name /
+		# display name). Without this save the in-memory attribute changes
+		# are lost — the form reload reloads from the DB, showing empty
+		# fields. self.save() runs the standard validation hooks and
+		# respects the caller's write permissions.
+		self.save()
+		return written
 
 	def on_trash(self):
 		from siraj_research.utils.relationship_delete import block_delete_if_referenced

@@ -21,6 +21,9 @@ class DisplayNameTest(unittest.TestCase):
 		document.Document = Document
 		frappe = types.ModuleType("frappe")
 		frappe._ = lambda x: x
+		# Stub the whitelist decorator so controllers that expose
+		# @frappe.whitelist endpoints can be imported under the mock.
+		frappe.whitelist = lambda *args, **kwargs: (lambda fn: fn)
 		frappe.utils = types.ModuleType("frappe.utils")
 		frappe.utils.getdate = lambda *args: None
 		modules = {

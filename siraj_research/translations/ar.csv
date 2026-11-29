@@ -2061,3 +2061,16 @@ Duplicate phone number,رقم هاتف مكرر
 At most one primary phone number is allowed: {0}.,يُسمح برقم هاتف أساسي واحد فقط: {0}.
 Primary phone number,رقم الهاتف الأساسي
 Invalid phone number,رقم هاتف غير صالح
+Decompose full name into components,تفكيك الاسم الكامل إلى مكوّناته
+Distribution strategy,استراتيجية التوزيع
+"Edges — first & last tokens, middle fills the rest",الأطراف — الكلمة الأولى والأخيرة، واملأ الوسط الباقي
+"Sequential — tokens fill first, second, third, last",تسلسلي — تملأ الكلمات الأول ثم الثاني ثم الثالث ثم الأخير
+Replace existing name-component fields? Choose No to keep current values and only fill blanks.,استبدال حقول مكوّنات الاسم الحالية؟ اختر لا للإبقاء على القيم الحالية وملء الفراغات فقط.
+Decompose full name,تفكيك الاسم الكامل
+"Enter a full name in the English name field first, then run this action.",أدخل اسماً كاملاً في حقل الاسم الإنجليزي أولاً، ثم شغل هذا الإجراء.
+No full name to decompose,لا يوجد اسم كامل لتفكيكه
+"Split into: first '{0}', second '{1}', third '{2}', last '{3}'.",قُسِّم إلى: الاسم الأول '{0}'، الثاني '{1}'، الثالث '{2}'، الأخير '{3}'.
+lang must be 'en' or 'ar'.,يجب أن تكون اللغة 'en' أو 'ar'.
+Invalid language,لغة غير صحيحة
+strategy must be 'edges' or 'sequential'.,يجب أن تكون الاستراتيجية 'edges' أو 'sequential'.
+Invalid strategy,استراتيجية غير صحيحة

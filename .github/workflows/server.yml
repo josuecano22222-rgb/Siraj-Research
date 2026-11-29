@@ -136,6 +136,7 @@ jobs:
             test_map_search_api \
             test_person_family \
             test_person_phone_name \
+            test_person_name_decompose \
             test_natural_earth_vector \
             siraj_research.siraj_research.doctype.shared_record.test_shared_record \
             siraj_research.siraj_research.doctype.siraj_event.test_siraj_event \

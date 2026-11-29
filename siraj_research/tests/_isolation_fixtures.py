@@ -164,6 +164,7 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.offline_bootstrap", "clear_stop"),
 	("siraj_research.offline_bootstrap", "run_online_setup"),
 	("siraj_research.siraj_research.doctype.military_unit.military_unit", "MilitaryUnit.get_descendants"),
+	("siraj_research.siraj_research.doctype.person.person", "Person.decompose_name_components"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "get_catalog_layers"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "refresh_status"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "run_provision"),

@@ -1087,6 +1087,41 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			frappe.set_user("Administrator")
 			frappe.db.set_value("Person", gd["person"], "category", None, update_modified=False)
 
+	def test_20b_person_decompose_name_components_endpoint(self):
+		"""Exercise the whitelisted decompose_name_components endpoint.
+
+		The reverse of build_full_names: a full name is split back across
+		the four name-component fields via the whitelisted method.
+		"""
+		frappe.set_user("Administrator")
+		doc = frappe.get_doc(
+			{
+				"doctype": "Person",
+				"name_en": "Ahmed Kamil Riad Nasser",
+				"data_group": "GD",
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		try:
+			doc.reload()
+			result = doc.decompose_name_components(
+				full_name="Ahmed Kamil Riad Nasser",
+				lang="en",
+				overwrite=True,
+			)
+			doc.reload()
+			self.assertEqual(doc.first_name_en, "Ahmed")
+			self.assertEqual(doc.second_name_en, "Kamil")
+			self.assertEqual(doc.third_name_en, "Riad")
+			self.assertEqual(doc.last_name_en, "Nasser")
+			self.assertEqual(result["first_name"], "Ahmed")
+			self.assertEqual(result["last_name"], "Nasser")
+			# Round-trip: recomposing reproduces the input.
+			self.assertEqual(doc.full_name_en, "Ahmed Kamil Riad Nasser")
+		finally:
+			frappe.set_user("Administrator")
+			frappe.delete_doc("Person", doc.name, force=True, ignore_permissions=True)
+
 	def test_21_geo_quality_report_non_located_doctype_returns_empty(self):
 		"""C-01: quality_report('<non-located doctype>') returns empty totals and samples."""
 		frappe.set_user(VIEWER_GD_USER)

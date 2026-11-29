@@ -1277,6 +1277,14 @@
    "action": "siraj-explorer",
    "hidden": 0,
    "custom": 0
+  },
+  {
+   "label": "Decompose full name into components",
+   "group": "Name",
+   "action_type": "Custom",
+   "action": "decompose_full_name",
+   "hidden": 0,
+   "custom": 1
   }
  ],
  "states": [
