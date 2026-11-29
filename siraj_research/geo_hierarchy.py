@@ -230,21 +230,45 @@ def normalise_chain(raw_chain: Any, nearest_place: Any = None,
 	return entries, gaps
 
 
-def chain_rows(entries: dict[str, dict]) -> list[dict]:
-	"""Return entries in parent-first order with deterministic codes attached."""
+def chain_rows(entries: dict[str, dict],
+               country_code: str | None = None) -> list[dict]:
+	"""Return entries in parent-first order with deterministic codes attached.
+
+	When ``country_code`` is provided, the ``parent_field`` for each row
+	is derived from the country's own level configuration (so e.g. an NL
+	municipality's parent is ``governorate``, not ``district``). Without
+	a country code, the fixed ``LEVELS`` chain is used (legacy behaviour).
+	"""
+	from siraj_research.country_admin_config import (
+		get_country_levels,
+		get_level_doctype,
+	)
+	# Determine the applicable spec list and parent-field mapping.
+	if country_code:
+		country_levels = get_country_levels(country_code)
+		# Build a mapping from level id → parent id for this country.
+		parent_map = {l["id"]: l.get("parent") for l in country_levels}
+		# Only include levels that exist in the entries.
+		applicable_fields = [l["id"] for l in country_levels
+		                     if l["id"] != "country" and l["id"] in entries]
+	else:
+		parent_map = {spec["field"]: spec["parent"] for spec in LEVELS}
+		applicable_fields = [spec["field"] for spec in LEVELS[1:]]
 	rows: list[dict] = []
 	parent_code: str | None = None
-	for spec in LEVELS[1:]:
-		field = str(spec["field"])
+	for field in applicable_fields:
 		entry = entries.get(field)
 		if not entry:
 			continue
-		code = make_code(entry.get("pcode"), entry.get("label_en"), parent_code, spec["level"])
+		spec = next((s for s in LEVELS if s["field"] == field), None)
+		level_num = spec["level"] if spec else len(rows) + 1
+		parent_field = parent_map.get(field, "country")
+		code = make_code(entry.get("pcode"), entry.get("label_en"), parent_code, level_num)
 		rows.append({
 			**entry,
 			"code": code,
 			"parent_code": parent_code,
-			"parent_field": spec["parent"],
+			"parent_field": parent_field,
 			"ancestor_codes": {row["field"]: row["code"] for row in rows},
 		})
 		parent_code = code
@@ -571,7 +595,7 @@ def link_resolved_chain(resolution: dict, *, create_missing: bool = True,
 				geo = frappe.db.get_value("Admin Boundary", boundary, "bbox")
 				if geo and not entry.get("bbox"):
 					entry["bbox"] = geo
-	rows = chain_rows(entries)
+	rows = chain_rows(entries, country_code=country_code)
 	dataset = resolution.get("dataset")
 	lat = resolution.get("lat")
 	lon = resolution.get("lon")

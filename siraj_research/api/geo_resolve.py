@@ -432,21 +432,21 @@ def build_admin_chain(best_by_level: dict, by_pcode: dict,
 	they are not errors, they simply don't apply to that country's
 	administrative structure.
 	"""
-	from siraj_research.country_admin_config import (
-		get_country_levels,
-		get_boundary_levels,
-	)
+	from siraj_research.country_admin_config import get_country_levels
 
-	# Determine which boundary levels are configured for the country.
+	# Determine which chain keys are configured for the country. We filter
+	# by the level field name (the key in DEFAULT_LEVELS), not by the
+	# boundary_level integer, because different countries map different
+	# boundary levels to different field names.
 	if country_code:
-		configured_boundary_levels = set(get_boundary_levels(country_code))
+		configured_level_ids = {l["id"] for l in get_country_levels(country_code)}
 	else:
 		# No country filter: include all levels (legacy behaviour).
-		configured_boundary_levels = None
+		configured_level_ids = None
 
 	chain: dict = {}
 	for lvl, key, _label in DEFAULT_LEVELS:
-		if configured_boundary_levels is not None and lvl not in configured_boundary_levels:
+		if configured_level_ids is not None and key not in configured_level_ids:
 			continue
 		rec = best_by_level.get(lvl)
 		if rec is not None:
@@ -460,7 +460,7 @@ def build_admin_chain(best_by_level: dict, by_pcode: dict,
 			seen.add(id(cur))
 			key = next((k for lvl, k, _l in DEFAULT_LEVELS if lvl == cur["level"]), None)
 			if key and key not in chain:
-				if configured_boundary_levels is not None and cur["level"] not in configured_boundary_levels:
+				if configured_level_ids is not None and key not in configured_level_ids:
 					# Level not configured for this country — skip but
 					# continue walking up the parent chain.
 					cur = by_pcode.get(cur["parent_pcode"]) if cur.get("parent_pcode") else None
