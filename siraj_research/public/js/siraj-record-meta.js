@@ -178,6 +178,12 @@
 		'Siraj Event':        { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'place',                  silhouette:'star' },
 		'Military Unit':         { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place',           silhouette:'shield' },
 		'Operational Deployment':{ lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'crosshair' },
+		'Governorate':           { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'shield' },
+		'District':              { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'star' },
+		'Municipality':          { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'building' },
+		'Village':               { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'pin' },
+		'Community':             { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'bust' },
+		'Gazetteer Place':       { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place',           silhouette:'pin' },
 	};
 	const coordinateDocs = Object.assign({}, COORDINATE_DOCS_FALLBACK,
 		(boot && boot.coordinate_docs) || {});

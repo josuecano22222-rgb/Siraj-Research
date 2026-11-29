@@ -38,9 +38,23 @@
 		'Siraj Event':         { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'place',         silhouette:'star',
 			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community', place_name:'place_name' } },
 		'Military Unit':          { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place',  silhouette:'shield',
-			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community' } },
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community', place_name:'place_name' } },
 		'Operational Deployment': { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,            silhouette:'crosshair',
-			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', place_name:'location' } },
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community', place_name:'location' } },
+		// Hierarchy-master DocTypes: ancestor Link fields only; the record's
+		// own administrative level is never assigned as a parent.
+		'Governorate':           { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'shield',
+			admin_fields: { country:'country' } },
+		'District':              { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'star',
+			admin_fields: { country:'country', governorate:'governorate' } },
+		'Municipality':          { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'building',
+			admin_fields: { country:'country', governorate:'governorate', district:'district' } },
+		'Village':               { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'pin',
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality' } },
+		'Community':             { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'bust',
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village' } },
+		'Gazetteer Place':       { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place', silhouette:'pin',
+			admin_fields: { country:'country' } },
 	};
 	function docConfig(doctype) {
 		const fromBoot = (window.sirajCoordinateDocs && window.sirajCoordinateDocs[doctype]) || {};
