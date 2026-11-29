@@ -408,8 +408,9 @@ def _validate(lat, lon):
 	return (lat, lon), warnings
 
 
-def build_admin_chain(best_by_level: dict, by_pcode: dict) -> dict:
-	"""Assemble the six-level ``admin_chain`` from containment results.
+def build_admin_chain(best_by_level: dict, by_pcode: dict,
+                      country_code: str | None = None) -> dict:
+	"""Assemble the ``admin_chain`` from containment results.
 
 	``best_by_level`` maps each level to the smallest containing polygon
 	(level 0 = country). The chain is built from those polygons directly —
@@ -423,9 +424,30 @@ def build_admin_chain(best_by_level: dict, by_pcode: dict) -> dict:
 	fallback for datasets without level-0 polygons (populated-place
 	layers). Keys are the lowercase chain fields expected by
 	:func:`siraj_research.geo_hierarchy.normalise_chain`.
+
+	When ``country_code`` is provided, the returned chain is filtered to
+	only include levels configured for that country (via
+	``country_admin_config.get_country_levels``). Levels that are present
+	in the boundary data but not configured for the country are omitted —
+	they are not errors, they simply don't apply to that country's
+	administrative structure.
 	"""
+	from siraj_research.country_admin_config import (
+		get_country_levels,
+		get_boundary_levels,
+	)
+
+	# Determine which boundary levels are configured for the country.
+	if country_code:
+		configured_boundary_levels = set(get_boundary_levels(country_code))
+	else:
+		# No country filter: include all levels (legacy behaviour).
+		configured_boundary_levels = None
+
 	chain: dict = {}
 	for lvl, key, _label in DEFAULT_LEVELS:
+		if configured_boundary_levels is not None and lvl not in configured_boundary_levels:
+			continue
 		rec = best_by_level.get(lvl)
 		if rec is not None:
 			chain[key] = {"pcode": rec["pcode"], "name_en": rec["name_en"],
@@ -438,6 +460,11 @@ def build_admin_chain(best_by_level: dict, by_pcode: dict) -> dict:
 			seen.add(id(cur))
 			key = next((k for lvl, k, _l in DEFAULT_LEVELS if lvl == cur["level"]), None)
 			if key and key not in chain:
+				if configured_boundary_levels is not None and cur["level"] not in configured_boundary_levels:
+					# Level not configured for this country — skip but
+					# continue walking up the parent chain.
+					cur = by_pcode.get(cur["parent_pcode"]) if cur.get("parent_pcode") else None
+					continue
 				chain[key] = {"pcode": cur["pcode"], "name_en": cur["name_en"],
 				              "name_ar": cur["name_ar"]}
 			cur = by_pcode.get(cur["parent_pcode"]) if cur.get("parent_pcode") else None
@@ -617,7 +644,7 @@ def _coverage_hole_chain(lat, lon, cfg):
 	return None, None, []
 
 
-def _resolve_one(lat, lon):
+def _resolve_one(lat, lon, country_code=None):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
 	result = {
@@ -728,7 +755,8 @@ def _resolve_one(lat, lon):
 		result["ambiguous"] = True
 		result["warnings"].append("boundary_ambiguity")
 
-	result["admin_chain"] = build_admin_chain(best_by_level, cache["by_pcode"])
+	result["admin_chain"] = build_admin_chain(best_by_level, cache["by_pcode"],
+		                                        country_code=country_code)
 	result["provenance"].append("polygon_containment")
 
 	# Gazetteer: nearest place within radius, treated as village/settlement.
@@ -859,13 +887,17 @@ def _with_fallback(result: dict, lat: float, lon: float, use_online: bool) -> di
 
 
 @frappe.whitelist()
-def resolve_point(latitude, longitude, use_online=0):
+def resolve_point(latitude, longitude, use_online=0, country_code=None):
 	"""Resolve a single (lat, lon) to an admin chain + nearest place.
 
 	Used by the client coordinate picker to auto-fill fields when the
 	user clicks the map or drags the pin. ``use_online=1`` additionally
 	consults the configured external reverse geocoder when local data is
 	incomplete; the setting itself can disable that request entirely.
+
+	``country_code`` (optional, e.g. ``"IL"``, ``"EG"``) filters the
+	returned ``admin_chain`` to only include levels configured for that
+	country. When omitted, all levels are returned (legacy behaviour).
 	"""
 	if not frappe.has_permission("Place", "read"):
 		frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
@@ -875,13 +907,16 @@ def resolve_point(latitude, longitude, use_online=0):
 	except Exception:
 		frappe.throw("latitude and longitude must be numbers")
 	use_online = str(use_online) in ("1", "true", "True")
-	# Rounded-coordinate LRU, keyed by fallback mode so an offline result is
-	# never mistaken for a fallback-enriched one.
-	key = (round(lat, 4), round(lon, 4), use_online)
+	# Rounded-coordinate LRU, keyed by fallback mode + country code so a
+	# resolution for one country's level filter is never reused for another.
+	key = (round(lat, 4), round(lon, 4), use_online, country_code)
 	if key in _COORD_CACHE:
 		_COORD_CACHE.move_to_end(key)
 		return _COORD_CACHE[key]
-	result = _with_fallback(_resolve_one(lat, lon), lat, lon, use_online)
+	result = _with_fallback(
+		_resolve_one(lat, lon, country_code=country_code),
+		lat, lon, use_online,
+	)
 	_COORD_CACHE[key] = result
 	_COORD_CACHE.move_to_end(key)
 	while len(_COORD_CACHE) > _COORD_CACHE_MAX:
@@ -890,10 +925,13 @@ def resolve_point(latitude, longitude, use_online=0):
 
 
 @frappe.whitelist()
-def resolve_area(geojson):
+def resolve_area(geojson, country_code=None):
 	"""Resolve a GeoJSON geometry (Polygon/MultiPolygon) to the admin chain
 	at its centroid, plus list of any Admin Boundaries that intersect the
 	area at each level. Used by bulk-entry / radius drawing.
+
+	``country_code`` (optional) filters the returned ``admin_chain`` to
+	only include levels configured for that country.
 	"""
 	if not frappe.has_permission("Place", "read"):
 		frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
@@ -905,7 +943,7 @@ def resolve_area(geojson):
 	except Exception as e:
 		frappe.throw("Invalid GeoJSON: " + str(e))
 	c = g.representative_point()
-	centroid = _resolve_one(c.y, c.x)
+	centroid = _resolve_one(c.y, c.x, country_code=country_code)
 	# Bbox check for intersecting boundaries.
 	cfg = _settings()
 	intersecting = []
@@ -922,8 +960,12 @@ def resolve_area(geojson):
 
 
 @frappe.whitelist()
-def resolve_batch(points, use_online=0):
-	"""Resolve an array of [lat, lon] pairs (used by batch import wizard)."""
+def resolve_batch(points, use_online=0, country_code=None):
+	"""Resolve an array of [lat, lon] pairs (used by batch import wizard).
+
+	``country_code`` (optional) filters each resolution's ``admin_chain``
+	to only include levels configured for that country.
+	"""
 	if not frappe.has_permission("Place", "read"):
 		frappe.throw("Not permitted.", frappe.PermissionError)
 	import json as _json
@@ -933,7 +975,10 @@ def resolve_batch(points, use_online=0):
 	for p in pts[:500]:
 		try:
 			lat, lon = float(p[0]), float(p[1])
-			out.append(_with_fallback(_resolve_one(lat, lon), lat, lon, use_online))
+			out.append(_with_fallback(
+				_resolve_one(lat, lon, country_code=country_code),
+				lat, lon, use_online,
+			))
 		except Exception as e:
 			out.append({"error": str(e)})
 	return out

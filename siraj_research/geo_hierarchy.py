@@ -134,18 +134,39 @@ def _entry_value(entry: Any) -> tuple[str, str | None, str | None, str | None]:
 	)
 
 
-def normalise_chain(raw_chain: Any, nearest_place: Any = None) -> tuple[dict[str, dict], list[dict]]:
-	"""Map a resolver payload onto the six-level SIRAJ hierarchy.
+def normalise_chain(raw_chain: Any, nearest_place: Any = None,
+                    country_code: str | None = None) -> tuple[dict[str, dict], list[dict]]:
+	"""Map a resolver payload onto the SIRAJ hierarchy.
 
 	Returns ``(entries, gaps)`` where ``entries`` is keyed by level field and
 	``gaps`` lists levels that could not be populated. Missing intermediate
 	levels are *reported*, never fabricated. A gazetteer place is kept as a
 	low-confidence village candidate only when no polygon-derived village or
 	community exists.
+
+	When ``country_code`` is provided, only levels configured for that
+	country are processed. Levels not applicable to the country are neither
+	added to ``entries`` nor reported as ``gaps`` — they simply don't exist
+	in that country's administrative structure.
 	"""
+	from siraj_research.country_admin_config import (
+		get_country_levels,
+		is_country_configured,
+	)
+
 	chain = dict(raw_chain or {})
 	entries: dict[str, dict] = {}
 	gaps: list[dict] = []
+
+	# Determine which level field names to process. For unconfigured
+	# countries, ``get_country_levels`` returns a country-only fallback —
+	# never the full existing hierarchy.
+	if country_code:
+		configured_levels = get_country_levels(country_code)
+		configured_level_ids = {l["id"] for l in configured_levels}
+		applicable_specs = [s for s in LEVELS if s["field"] in configured_level_ids]
+	else:
+		applicable_specs = list(LEVELS)
 
 	# Historic resolver payloads used ``community`` for level 4. Move that
 	# alias to village so the six DocTypes keep their documented order.
@@ -160,7 +181,7 @@ def normalise_chain(raw_chain: Any, nearest_place: Any = None) -> tuple[dict[str
 					or legacy.get("name_en") == current.get("name_en"):
 				chain.pop("community")
 
-	for spec in LEVELS:
+	for spec in applicable_specs:
 		field = str(spec["field"])
 		entry = chain.get(field)
 		if entry:
@@ -507,18 +528,35 @@ def hierarchy_settings() -> dict:
 		return defaults
 
 
-def link_resolved_chain(resolution: dict, *, create_missing: bool = True) -> dict:
+def link_resolved_chain(resolution: dict, *, create_missing: bool = True,
+                        country_code: str | None = None) -> dict:
 	"""Turn a resolver result into linked DocType rows.
 
 	``resolution`` is the payload returned by ``geo_resolve._resolve_one``
 	(or ``resolve_point``). The caller is responsible for permission checks;
 	this function never writes a record the caller cannot create.
+
+	``country_code`` (optional, e.g. ``"IL"``, ``"EG"``) restricts linking
+	to only the administrative levels configured for that country. Levels
+	not in the country's config are neither linked nor reported as gaps.
 	"""
 	cfg = hierarchy_settings()
 	create_missing = create_missing and cfg["auto_create_missing"]
 	raw_chain = resolution.get("admin_chain") or {}
-	place = resolution.get("nearest_place") if cfg["link_gazetteer_as_village"] else None
-	entries, gaps = normalise_chain(raw_chain, place)
+	# Gazetteer place is only used when the country has a village level.
+	place = None
+	if cfg["link_gazetteer_as_village"]:
+		from siraj_research.country_admin_config import (
+			get_country_levels,
+			is_country_configured,
+		)
+		if country_code and is_country_configured(country_code):
+			configured_ids = {l["id"] for l in get_country_levels(country_code)}
+			if "village" in configured_ids:
+				place = resolution.get("nearest_place")
+		else:
+			place = resolution.get("nearest_place")
+	entries, gaps = normalise_chain(raw_chain, place, country_code=country_code)
 	if frappe and resolution.get("dataset"):
 		for entry in entries.values():
 			if not entry.get("pcode"):
@@ -580,23 +618,32 @@ def link_resolved_chain(resolution: dict, *, create_missing: bool = True) -> dic
 
 
 def resolve_and_link(latitude, longitude, *, create_missing: bool = True,
-                     use_online: bool = False) -> dict:
-	"""Resolve coordinates locally and link the result to SIRAJ DocTypes."""
+                     use_online: bool = False,
+                     country_code: str | None = None) -> dict:
+	"""Resolve coordinates locally and link the result to SIRAJ DocTypes.
+
+	``country_code`` (optional) restricts both resolution and linking to
+	only the administrative levels configured for that country.
+	"""
 	from siraj_research.api.geo_resolve import resolve_point  # type: ignore[import-not-found]
-	resolution = resolve_point(latitude, longitude, use_online=int(bool(use_online)))
-	return link_resolved_chain(resolution, create_missing=create_missing)
+	resolution = resolve_point(latitude, longitude, use_online=int(bool(use_online)),
+	                            country_code=country_code)
+	return link_resolved_chain(resolution, create_missing=create_missing,
+	                            country_code=country_code)
 
 
 if frappe is not None:  # pragma: no cover - bench only
 	@frappe.whitelist()
-	def resolve_and_link_point(latitude, longitude, create_missing=1, use_online=0):
+	def resolve_and_link_point(latitude, longitude, create_missing=1, use_online=0,
+	                            country_code=None):
 		"""Whitelisted entry point for map clicks and bulk coordinate imports."""
 		if not frappe.has_permission("Place", "read"):
 			frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
 		can_create = str(create_missing) in ("1", "true", "True") \
 			and frappe.has_permission("Place", "create")
 		return resolve_and_link(latitude, longitude, create_missing=can_create,
-		                        use_online=str(use_online) in ("1", "true", "True"))
+		                        use_online=str(use_online) in ("1", "true", "True"),
+		                        country_code=country_code)
 
 
 def ancestors(doctype: str, name: str) -> list[dict]:
