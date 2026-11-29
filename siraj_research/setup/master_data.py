@@ -257,22 +257,22 @@ def _seed_geography(data, report):
 	_seed_geo_level("Community", "village", communities, village_map, report)
 
 
-# Telecom Provider master vocabulary. Only real, verifiable Palestinian
-# operators are seeded; nothing is invented. Jawwal and Ooredoo Palestine
-# are the two licensed mobile network operators serving the West Bank and
-# Gaza Strip.
-TELECOM_PROVIDERS = (
-    ("jawwal", "Jawwal", "\u062c\u0648\u0627\u0644", 1,
-     "The largest Palestinian mobile operator, launched 1999; a Paltel Group subsidiary operating across the West Bank and Gaza.",
-     "أكبر مشغل اتصالات محمول فلسطيني، أُطلق عام 1999، وهو شركة تابعة لمجموعة فلسطين للاتصالات وتعمل في الضفة الغربية وغزة."),
-    ("ooredoo_palestine", "Ooredoo Palestine", "\u0623\u0648\u0631\u0649\u062f\u0648 \u0641\u0644\u0627\u0633\u0628\u0629", 2,
-     "The second Palestinian mobile operator, formerly Wataniya Mobile (rebranded 2018); a Qatari Ooredoo Group company operating in the West Bank and Gaza.",
-     "ثاني مشغل اتصالات محمول فلسطيني، عُرف سابقاً باسم وطنية (أعيدت تسميته عام 2018)، وهو شركة تابعة لمجموعة أوريدو القطرية وتعمل في الضفة الغربية وغزة."),
-)
+# Telecom Provider master vocabulary. The list is intentionally empty: no
+# carrier list is guessed or seeded for a region. Values are supplied by the
+# operator (via the list view, an import, or the seeder below) so the
+# vocabulary matches the deployment's actual region. The seeder mechanism is
+# kept so an operator can drop a sourced list here and it will be added
+# idempotently on the next master-data run.
+TELECOM_PROVIDERS = ()
 
 
 def _seed_telecom_providers(report):
-    """Ensure the two verifiable Palestinian mobile operators exist."""
+    """Ensure the operator-supplied telecom providers exist (idempotent).
+
+    With an empty TELECOM_PROVIDERS this is a no-op. Populate the list with
+    sourced carrier names to seed them; each entry is
+    (code, name, label_ar, sort_order, description_en, description_ar).
+    """
     for code, name, label_ar, order, desc_en, desc_ar in TELECOM_PROVIDERS:
         if frappe.db.exists("Telecom Provider", {"code": code}):
             report.existing["Telecom Provider"] += 1

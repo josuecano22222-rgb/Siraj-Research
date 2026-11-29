@@ -2030,8 +2030,8 @@ Telecom Provider,مزوّد الاتصالات
 The country whose numbering plan this number belongs to.,الدولة التي يتبع لها خطة ترقيم هذا الرقم.
 At most one primary number per Person.,رقم أساسي واحد فقط لكل شخص.
 "One phone number for a Person, with its normalised form and telecom provider. Whole table is permlevel 1.",رقم هاتف واحد للشخص، مع صيغته المُوحَّدة ومزوّد الاتصالات. الجدول بأكمله بمستوى صلاحية 1.
-"A mobile or landline telecommunications operator a Phone number can belong to (e.g. Jawwal, Ooredoo Palestine). Master vocabulary, unscoped.",مشغل اتصالات محمول أو أرضي يمكن لرقم الهاتف أن يتبع له (مثل جوال أو أوريدو فلسطين). مفردات أساسية غير مقيدة.
-"Operator name used as the record name. Enter the operator exactly as it is commonly written (e.g. Jawwal, Ooredoo Palestine).",اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة (مثل جوال أو أوريدو فلسطين).
+"A mobile or landline telecommunications operator a Phone number can belong to. Master vocabulary, unscoped.",مشغل اتصالات محمول أو أرضي يمكن لرقم الهاتف أن يتبع له. مفردات أساسية غير مقيدة.
+Operator name used as the record name. Enter the operator exactly as it is commonly written.,اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة.
 "English display label, shown in English lists and filters.",التسمية الإنجليزية المعروضة، تُظهر في القوائم والفلاتر الإنجليزية.
 Arabic display label.,التسمية العربية المعروضة.
 Stable machine code used by data imports. Values are never reused.,رمز آلي ثابت يُستخدم في استيراد البيانات. لا تُعاد استخدام القيم مطلقاً.

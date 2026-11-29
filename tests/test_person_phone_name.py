@@ -18,7 +18,6 @@ from __future__ import annotations
 import pytest
 
 from siraj_research.utils.name_parts import (
-    build_display_name,
     compose_full_name,
     normalise_arabic,
 )
@@ -58,28 +57,6 @@ class TestComposeFullName:
         assert compose_full_name("Ahmed", "Ali") == "Ahmed Ali"
         # Mixed scripts in one call still join correctly.
         assert compose_full_name("أحمد", "Ahmed") == "أحمد Ahmed"
-
-
-class TestBuildDisplayName:
-    def test_full_name_en_wins(self):
-        assert build_display_name("Full EN", "Full AR", "name_en", "name_ar") == "Full EN"
-
-    def test_full_name_ar_second(self):
-        assert build_display_name("", "Full AR", "name_en", "name_ar") == "Full AR"
-
-    def test_name_en_third(self):
-        assert build_display_name("", "", "Name EN", "name_ar") == "Name EN"
-
-    def test_name_ar_fourth(self):
-        assert build_display_name("", "", "", "Name AR") == "Name AR"
-
-    def test_all_blank_returns_none(self):
-        assert build_display_name("", "", "", "") is None
-        assert build_display_name(None, None, None, None) is None
-
-    def test_precedence_skips_blanks(self):
-        # A blank full_name_en must not block the Arabic full name.
-        assert build_display_name("  ", "Full AR", "X", "Y") == "Full AR"
 
 
 class TestNormaliseArabic:

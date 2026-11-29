@@ -99,7 +99,7 @@
  "docstatus": 0,
  "idx": 0,
  "name": "Telecom Provider",
- "description": "A mobile or landline telecommunications operator a Phone number can belong to (e.g. Jawwal, Ooredoo Palestine). Master vocabulary, unscoped.",
+ "description": "A mobile or landline telecommunications operator a Phone number can belong to. Master vocabulary, unscoped.",
  "fields": [
   {
    "fieldname": "name",
@@ -110,7 +110,7 @@
    "search_index": 1,
    "in_global_search": 1,
    "length": 140,
-   "description": "Operator name used as the record name. Enter the operator exactly as it is commonly written (e.g. Jawwal, Ooredoo Palestine)."
+   "description": "Operator name used as the record name. Enter the operator exactly as it is commonly written."
   },
   {
    "fieldname": "label_en",

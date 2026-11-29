@@ -37,18 +37,6 @@ def compose_full_name(*parts):
     return " ".join(pieces)
 
 
-def build_display_name(full_name_en, full_name_ar, name_en, name_ar):
-    """Derive ``display_name`` by precedence: full EN, full AR, name EN, name AR.
-
-    The first non-blank value wins; ``None`` if all are blank. The Person
-    controller truncates to the field length (140) after this.
-    """
-    for value in (full_name_en, full_name_ar, name_en, name_ar):
-        if value and str(value).strip():
-            return str(value).strip()
-    return None
-
-
 def normalise_arabic(text):
     """Fold Arabic text for matching only. Never used for storage or display.
 
