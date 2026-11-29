@@ -112,6 +112,12 @@ class Person(Document):
 		set_display_name(
 			self, "full_name_en", "full_name_ar", "name_en", "name_ar"
 		)
+		# Persist the decomposed components (and the recomputed full name /
+		# display name). Without this save the in-memory attribute changes
+		# are lost — the form reload reloads from the DB, showing empty
+		# fields. self.save() runs the standard validation hooks and
+		# respects the caller's write permissions.
+		self.save()
 		return written
 
 	def on_trash(self):
