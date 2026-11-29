@@ -65,7 +65,13 @@
 		if (!frm || !frm.fields_dict || !frm.fields_dict['country']) return null;
 		const doc = frm.doc || {};
 		const name = (doc['country'] || '').trim();
-		return name || null;
+		if (!name) return null;
+		// Normalize full country names (e.g. "Israel") to ISO 2-letter
+		// codes (e.g. "IL") so the config lookup matches correctly.
+		if (window.sirajCountryAdmin && window.sirajCountryAdmin.normalizeCountryCode) {
+			return window.sirajCountryAdmin.normalizeCountryCode(name);
+		}
+		return name.toUpperCase().slice(0, 2);
 	}
 
 	/**

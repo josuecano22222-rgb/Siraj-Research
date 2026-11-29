@@ -172,9 +172,53 @@ COUNTRY_ADMIN_CONFIG: dict[str, dict[str, Any]] = {
 # ---------------------------------------------------------------------------
 
 
+# Country name → ISO 3166-1 alpha-2 code mapping.
+# Frappe's Country DocType stores full names (e.g. "Israel"), not codes.
+# This lets the resolver and client correctly resolve a country selected
+# by name to its configured hierarchy.
+COUNTRY_NAME_TO_CODE: dict[str, str] = {
+    # Israel / Palestine
+    "israel": "IL",
+    "israel/palestine": "IL",
+    "palestine": "IL",
+    "palestinian territory, occupied": "IL",
+    "state of palestine": "IL",
+    # Egypt
+    "egypt": "EG",
+    "arab republic of egypt": "EG",
+    # Iraq
+    "iraq": "IQ",
+    "republic of iraq": "IQ",
+    # Lebanon
+    "lebanon": "LB",
+    "republic of lebanon": "LB",
+    # Netherlands
+    "netherlands": "NL",
+    "the netherlands": "NL",
+    "holland": "NL",
+}
+
+
 def _normalize_code(code: Any) -> str:
-    """Normalize a country code to uppercase alpha-2."""
-    return str(code or "").strip().upper()[:2]
+    """Normalize a country code or name to uppercase alpha-2 ISO code.
+
+    First checks ``COUNTRY_NAME_TO_CODE`` for known country names.
+    If no name match, truncates to the first 2 uppercase characters
+    (handles raw 2-letter codes and 3-letter codes).
+    """
+    raw = str(code or "").strip().lower()
+    if not raw:
+        return ""
+    # Exact name match.
+    if raw in COUNTRY_NAME_TO_CODE:
+        return COUNTRY_NAME_TO_CODE[raw]
+    # Try matching without diacritics / extra punctuation by checking
+    # if any configured name is a substring of the input.
+    for name, iso in COUNTRY_NAME_TO_CODE.items():
+        if name in raw:
+            return iso
+    # Fallback: assume it's already a code (IL, EG, IQ, LB, NL, US, etc.)
+    return raw.upper()[:2]
 
 
 def get_country_config(country_code: Any) -> dict[str, Any]:

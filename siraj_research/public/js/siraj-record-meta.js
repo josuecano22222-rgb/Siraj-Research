@@ -203,6 +203,31 @@
 	};
 	const countryAdminConfig = (boot && boot.country_admin_config) || COUNTRY_ADMIN_CONFIG_FALLBACK;
 
+	// Country name → ISO 3166-1 alpha-2 code mapping.
+	// Frappe's Country DocType stores full names (e.g. "Israel"), not codes.
+	const COUNTRY_NAME_TO_CODE = {
+		'israel': 'IL', 'israel/palestine': 'IL', 'palestine': 'IL',
+		'palestinian territory, occupied': 'IL', 'state of palestine': 'IL',
+		'egypt': 'EG', 'arab republic of egypt': 'EG',
+		'iraq': 'IQ', 'republic of iraq': 'IQ',
+		'lebanon': 'LB', 'republic of lebanon': 'LB',
+		'netherlands': 'NL', 'the netherlands': 'NL', 'holland': 'NL',
+	};
+
+	/**
+	 * Normalize a country code or name to uppercase alpha-2 ISO code.
+	 * Checks the name-to-code map first, then falls back to 2-char truncation.
+	 */
+	function normalizeCountryCode(code) {
+		const raw = (code || '').trim().toLowerCase();
+		if (!raw) return '';
+		if (COUNTRY_NAME_TO_CODE[raw]) return COUNTRY_NAME_TO_CODE[raw];
+		for (const [name, iso] of Object.entries(COUNTRY_NAME_TO_CODE)) {
+			if (raw.includes(name)) return iso;
+		}
+		return raw.toUpperCase().slice(0, 2);
+	}
+
 	/**
 	 * Get the full admin config for a country code (e.g. "IL", "EG").
 	 * Returns a country-only fallback for unconfigured countries — never
@@ -210,8 +235,9 @@
 	 */
 	function getCountryConfig(code) {
 		const countries = (countryAdminConfig && countryAdminConfig.countries) || {};
-		if (code && countries[code]) {
-			return countries[code];
+		const normalized = normalizeCountryCode(code);
+		if (normalized && countries[normalized]) {
+			return countries[normalized];
 		}
 		// Fallback: country-only — no fabricated hierarchy.
 		return {
@@ -280,6 +306,7 @@
 
 	window.sirajCountryAdmin = {
 		config: countryAdminConfig,
+		normalizeCountryCode,
 		getCountryConfig,
 		getCountryLevels,
 		getLevelLabels,

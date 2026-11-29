@@ -68,6 +68,26 @@ const moduleWrap = `
   var frappe = { ui: { form: { on: function() {} } } };
   var document = { readyState: 'complete', addEventListener: function() {} };
   var window = {};
+  // Set up sirajCountryAdmin with normalizeCountryCode, matching the
+  // real siraj-record-meta.js boot payload.
+  var COUNTRY_NAME_TO_CODE = {
+    'israel': 'IL', 'israel/palestine': 'IL', 'palestine': 'IL',
+    'palestinian territory, occupied': 'IL', 'state of palestine': 'IL',
+    'egypt': 'EG', 'arab republic of egypt': 'EG',
+    'iraq': 'IQ', 'republic of iraq': 'IQ',
+    'lebanon': 'LB', 'republic of lebanon': 'LB',
+    'netherlands': 'NL', 'the netherlands': 'NL', 'holland': 'NL',
+  };
+  function normalizeCountryCode(code) {
+    var raw = (code || '').trim().toLowerCase();
+    if (!raw) return '';
+    if (COUNTRY_NAME_TO_CODE[raw]) return COUNTRY_NAME_TO_CODE[raw];
+    for (var name in COUNTRY_NAME_TO_CODE) {
+      if (raw.indexOf(name) !== -1) return COUNTRY_NAME_TO_CODE[name];
+    }
+    return raw.toUpperCase().slice(0, 2);
+  }
+  window.sirajCountryAdmin = { normalizeCountryCode: normalizeCountryCode };
   ${source}
   return { visibility: window.SirajCountryVisibility, window: window };
 })();
@@ -80,6 +100,18 @@ let passed = 0, failed = 0;
 
 function resetAdmin() {
   window.sirajCountryAdmin = {
+    normalizeCountryCode: (code) => {
+      var raw = (code || '').trim().toLowerCase();
+      if (!raw) return '';
+      var map = {
+        'israel': 'IL', 'palestinian territory, occupied': 'IL',
+        'netherlands': 'NL', 'egypt': 'EG', 'iraq': 'IQ',
+        'lebanon': 'LB',
+      };
+      if (map[raw]) return map[raw];
+      for (var name in map) { if (raw.indexOf(name) !== -1) return map[name]; }
+      return raw.toUpperCase().slice(0, 2);
+    },
     getCountryLevels: (code) => {
       if (code === 'NL') return ['country', 'governorate', 'municipality'];
       if (code === 'IL') return ['country', 'governorate', 'district', 'municipality', 'village', 'community'];
@@ -216,6 +248,11 @@ assert(fallback === 'Governorate', 'returns default label for unknown country');
 console.log('Test: detectCountryCode');
 assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'NL' }, fields_dict: { country: {} } }) === 'NL', 'detects NL');
 assert(SirajCountryVisibility.detectCountryCode({ doc: {}, fields_dict: {} }) === null, 'returns null for no country');
+
+// Full country names should normalize to ISO codes
+assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Israel' }, fields_dict: { country: {} } }) === 'IL', 'normalizes Israel to IL');
+assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Netherlands' }, fields_dict: { country: {} } }) === 'NL', 'normalizes Netherlands to NL');
+assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Palestinian Territory, Occupied' }, fields_dict: { country: {} } }) === 'IL', 'normalizes Palestinian Territory to IL');
 
 // --- Summary ---
 console.log('');

@@ -319,5 +319,70 @@ class TestConfigCompleteness(unittest.TestCase):
                             f"{code} should be configured")
 
 
+class TestCountryNameNormalization(unittest.TestCase):
+    """Country names from the Country DocType must normalize to ISO codes.
+
+    Regression test for a defect where full country names (e.g. "Israel")
+    were truncated to the first 2 characters, producing wrong codes
+    ("IS" instead of "IL") and causing config lookups to fail silently.
+    """
+
+    def test_israel_name_maps_to_il(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("Israel"), "IL")
+
+    def test_palestine_name_maps_to_il(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(
+            _normalize_code("Palestinian Territory, Occupied"), "IL")
+
+    def test_egypt_name_maps_to_eg(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("Egypt"), "EG")
+
+    def test_iraq_name_maps_to_iq(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("Iraq"), "IQ")
+
+    def test_lebanon_name_maps_to_lb(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("Lebanon"), "LB")
+
+    def test_netherlands_name_maps_to_nl(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("Netherlands"), "NL")
+
+    def test_raw_code_still_works(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("IL"), "IL")
+        self.assertEqual(_normalize_code("il"), "IL")
+        self.assertEqual(_normalize_code("EG"), "EG")
+
+    def test_unknown_country_falls_back(self):
+        from siraj_research.country_admin_config import _normalize_code
+        self.assertEqual(_normalize_code("United States"), "UN")
+        self.assertEqual(_normalize_code(""), "")
+
+    def test_name_maps_to_correct_config(self):
+        from siraj_research.country_admin_config import (
+            _normalize_code,
+            get_country_config,
+        )
+        # Full name should resolve to the correct configured hierarchy.
+        for name, expected_code, expected_levels in [
+            ("Israel", "IL", 6),
+            ("Palestinian Territory, Occupied", "IL", 6),
+            ("Egypt", "EG", 5),
+            ("Iraq", "IQ", 5),
+            ("Lebanon", "LB", 4),
+            ("Netherlands", "NL", 3),
+        ]:
+            code = _normalize_code(name)
+            self.assertEqual(code, expected_code)
+            cfg = get_country_config(name)
+            self.assertEqual(len(cfg["levels"]), expected_levels,
+                             f"{name} should resolve to {expected_levels} levels")
+
+
 if __name__ == "__main__":
     unittest.main()
