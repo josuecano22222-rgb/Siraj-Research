@@ -53,7 +53,7 @@ class TestPersonFamily(FrappeTestCase):
 		self.assertFalse(doc.nationality)
 		self.assertFalse(doc.gender)
 		self.assertFalse(doc.personal_id_number)
-		self.assertFalse(doc.phone_numbers)
+		self.assertFalse(doc.phone_table)
 
 	def test_custom_fields_allow_labelled_rows_without_values(self):
 		doc = self.make_person(

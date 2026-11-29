@@ -1,4 +1,5 @@
 [pre_model_sync]
+siraj_research.patches.v2_2.migrate_phone_text_to_table
 siraj_research.patches.v1_1.add_pcode_and_admin_boundary_fields
 siraj_research.patches.v1_0.fix_doctype_cleanup
 siraj_research.patches.v1_0.remove_duplicate_custom_fields
