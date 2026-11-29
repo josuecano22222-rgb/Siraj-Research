@@ -205,4 +205,3 @@ assert.ok(order('const cascade') < order('wrap.appendChild(cascade)'),
   'cascade must be created before wrap.appendChild(cascade)');
 assert.ok(order('const applyScopeChrome') < order('applyScopeChrome();'),
   'applyScopeChrome must be defined before it is invoked');
-
