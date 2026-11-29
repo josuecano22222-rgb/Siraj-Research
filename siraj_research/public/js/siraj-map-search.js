@@ -28,7 +28,7 @@
 	// broaden a filter instead of applying it.
 	const RECORD_TYPES = [
 		['', 'All types'], ['Person', 'Person'], ['Institution', 'Institution'],
-		['Place', 'Place'], ['Research Event', 'Research Event'],
+		['Place', 'Place'], ['Siraj Event', 'Siraj Event'],
 		['Military Unit', 'Military Unit'], ['Operational Deployment', 'Operational Deployment'],
 	];
 
@@ -48,6 +48,55 @@
 	function shouldSearch(query) {
 		return String(query || '').trim().length >= MIN_CHARS;
 	}
+
+	/* ---------- Filter Builder (pure, node-testable) ----------
+	 * Creative map filtering: the researcher toggles multiple region levels
+	 * and record types as chips (the server already accepts comma-separated
+	 * levels/types), applies one-click scope presets, and always sees an
+	 * active-filter summary so the narrowing is transparent.
+	 */
+
+	function parseList(value) {
+		if (!value) return [];
+		if (Array.isArray(value)) return value.filter(Boolean).map(String);
+		return String(value).split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+	function toggleInList(list, value) {
+		const arr = parseList(list);
+		const i = arr.indexOf(value);
+		if (i >= 0) arr.splice(i, 1);
+		else arr.push(value);
+		return arr.join(',');
+}
+
+	// One-click presets: each sets the scope and leaves the sub-filters ready.
+	const PRESETS = [
+		{ id: 'all', label: 'Everything', scope: 'all' },
+		{ id: 'regions', label: 'Regions', scope: 'regions' },
+		{ id: 'places', label: 'Places', scope: 'places' },
+		{ id: 'records', label: 'Records', scope: 'records' },
+	];
+
+	function applyPreset(preset, state) {
+		if (!preset) return state;
+		const next = Object.assign({}, state || {});
+		next.scope = preset.scope || 'all';
+		return next;
+}
+
+	// Structured active filters — the widget renders these as a summary.
+	function activeFilters(state) {
+		const s = state || {};
+		const out = [];
+		if (s.scope && s.scope !== 'all') out.push({ key: 'scope', value: s.scope });
+		const levels = parseList(s.levels);
+		if (levels.length) out.push({ key: 'levels', value: levels.join(',') });
+		const types = parseList(s.types);
+		if (types.length) out.push({ key: 'types', value: types.join(',') });
+		return out;
+}
+
 
 	/* Exact coordinate rendering: strings only, no float round-trip. */
 	function coordinateDisplay(coord) {
@@ -208,33 +257,63 @@
 		row.appendChild(input);
 		row.appendChild(scopeSel);
 
+		/* ---------- Filter Builder UI ----------
+		 * One-click scope presets, multi-select level/type chips, and an
+		 * active-filter summary that makes every narrowing step visible and
+		 * removable. The server already accepts comma-separated levels/types,
+		 * so the chips map straight onto the search contract.
+		 */
+		const presetRow = document.createElement('div');
+		presetRow.className = 'sms-row sms-preset-row';
+		presetRow.setAttribute('role', 'group');
+		presetRow.setAttribute('aria-label', __('Quick filters'));
+		PRESETS.forEach((preset) => {
+			const chip = document.createElement('button');
+			chip.type = 'button';
+			chip.className = 'sms-chip sms-preset-chip';
+			chip.dataset.preset = preset.id;
+			chip.textContent = __(preset.label);
+			chip.setAttribute('aria-pressed', 'false');
+			presetRow.appendChild(chip);
+		});
+
 		const row2 = document.createElement('div');
-		row2.className = 'sms-row sms-level-row';
+		row2.className = 'sms-row sms-filter-row';
 		row2.hidden = true;
-		const typeSel = document.createElement('select');
-		typeSel.className = 'form-control input-sm sms-types';
-		typeSel.setAttribute('aria-label', __('Record type'));
-		RECORD_TYPES.forEach(([value, label]) => {
-			const opt = document.createElement('option');
-			opt.value = value;
-			opt.textContent = __(label);
-			typeSel.appendChild(opt);
+		row2.setAttribute('role', 'group');
+		const levelWrap = document.createElement('div');
+		levelWrap.className = 'sms-chip-group';
+		levelWrap.setAttribute('aria-label', __('Region levels'));
+		[['0', 'Country'], ['1', 'Governorate'], ['2', 'District'],
+			['3', 'Municipality'], ['4', 'Village'], ['5', 'Community']]
+			.forEach(([value, label]) => {
+				const chip = document.createElement('button');
+				chip.type = 'button';
+				chip.className = 'sms-chip sms-level-chip';
+				chip.dataset.level = value;
+				chip.textContent = __(label);
+				chip.setAttribute('aria-pressed', 'false');
+				levelWrap.appendChild(chip);
+			});
+		row2.appendChild(levelWrap);
+		const typeWrap = document.createElement('div');
+		typeWrap.className = 'sms-chip-group';
+		typeWrap.setAttribute('aria-label', __('Record types'));
+		RECORD_TYPES.filter(([value]) => value).forEach(([value, label]) => {
+			const chip = document.createElement('button');
+			chip.type = 'button';
+			chip.className = 'sms-chip sms-type-chip';
+			chip.dataset.type = value;
+			chip.textContent = __(label);
+			chip.setAttribute('aria-pressed', 'false');
+			typeWrap.appendChild(chip);
 		});
-		const levelSel = document.createElement('select');
-		levelSel.className = 'form-control input-sm sms-levels';
-		levelSel.setAttribute('aria-label', __('Region level'));
-		const levelOptions = [
-			['', 'All levels'], ['0', 'Country'], ['1', 'Governorate'], ['2', 'District'],
-			['3', 'Municipality'], ['4', 'Village'], ['5', 'Community'],
-		];
-		levelOptions.forEach(([value, label]) => {
-			const opt = document.createElement('option');
-			opt.value = value;
-			opt.textContent = __(label);
-			levelSel.appendChild(opt);
-		});
-		row2.appendChild(levelSel);
-		row2.appendChild(typeSel);
+		row2.appendChild(typeWrap);
+
+		const filterBar = document.createElement('div');
+		filterBar.className = 'sms-filter-bar';
+		filterBar.setAttribute('aria-label', __('Active filters'));
+		filterBar.hidden = true;
 
 		const cascade = document.createElement('div');
 		cascade.className = 'sms-cascade';
@@ -260,7 +339,9 @@
 		status.setAttribute('aria-live', 'polite');
 
 		wrap.appendChild(row);
+		wrap.appendChild(presetRow);
 		wrap.appendChild(row2);
+		wrap.appendChild(filterBar);
 		wrap.appendChild(cascade);
 		wrap.appendChild(menu);
 		wrap.appendChild(status);
@@ -275,6 +356,10 @@
 		const selected = {};
 		const children = {};
 		let cascadeSeq = 0;
+		// Filter Builder state: the selected region levels and record types
+		// (comma-strings the server's parse_levels/parse_types consume).
+		let levelFilter = '';
+		let typeFilter = '';
 
 		const closeMenu = () => {
 			menu.hidden = true;
@@ -441,8 +526,8 @@
 			const args = buildParams({
 				query,
 				scope: scopeSel.value,
-				levels: scopeSel.value === 'regions' || scopeSel.value === 'all' ? levelSel.value : '',
-				types: typeSel.value,
+				levels: (scopeSel.value === 'regions' || scopeSel.value === 'all') ? levelFilter : '',
+				types: typeFilter,
 				limit: 8,
 			});
 			status.textContent = __('Searching…');
@@ -538,7 +623,7 @@
 			status.textContent = __('Searching this area…');
 			frappeRef.call({
 				method: BBOX_METHOD,
-				args: buildBboxParams(bounds, { types: typeSel.value, limit: 25 }),
+				args: buildBboxParams(bounds, { types: typeFilter, limit: 25 }),
 				callback(r) {
 					if (mySeq !== seq) return;
 					const resp = (r && r.message) || {};
@@ -561,15 +646,61 @@
 			});
 		});
 
-		/* ----- scope chrome (level / type / cascade visibility) ----- */
+		/* ----- Filter Builder: render + chip handlers -----
+		 * Re-paint the chip pressed-states and the active-filter summary so the
+		 * researcher always sees exactly what is narrowing the search.
+		 */
+		const renderFilters = () => {
+			const lvls = parseList(levelFilter);
+			levelWrap.querySelectorAll('.sms-level-chip').forEach((chip) => {
+				const on = lvls.indexOf(chip.dataset.level) >= 0;
+				chip.classList.toggle('is-on', on);
+				chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			const types = parseList(typeFilter);
+			typeWrap.querySelectorAll('.sms-type-chip').forEach((chip) => {
+				const on = types.indexOf(chip.dataset.type) >= 0;
+				chip.classList.toggle('is-on', on);
+				chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			const active = activeFilters({ scope: scopeSel.value, levels: levelFilter, types: typeFilter });
+			filterBar.innerHTML = '';
+			if (!active.length) {
+				filterBar.hidden = true;
+				return;
+			}
+			filterBar.hidden = false;
+			active.forEach((f) => {
+				const chip = document.createElement('span');
+				chip.className = 'sms-active-chip';
+				chip.textContent = f.value;
+				filterBar.appendChild(chip);
+			});
+			const clearBtn = document.createElement('button');
+			clearBtn.type = 'button';
+			clearBtn.className = 'btn btn-link btn-xs sms-clear';
+			clearBtn.textContent = __('Clear filters');
+			clearBtn.addEventListener('click', clearFilters);
+			filterBar.appendChild(clearBtn);
+		};
+		const clearFilters = () => {
+			levelFilter = '';
+			typeFilter = '';
+			renderFilters();
+			if (input.value.trim().length >= MIN_CHARS) runSearch();
+		};
+
+		/* ----- scope chrome (filter row / cascade visibility) ----- */
 		const applyScopeChrome = () => {
 			const s = scopeSel.value;
 			row2.hidden = !(s === 'all' || s === 'regions' || s === 'records');
-			levelSel.hidden = !(s === 'all' || s === 'regions');
-			typeSel.hidden = !(s === 'all' || s === 'records');
+			// Show level chips for region-bearing scopes, type chips for records.
+			levelWrap.hidden = !(s === 'all' || s === 'regions');
+			typeWrap.hidden = !(s === 'all' || s === 'records');
 			const showCascade = (s === 'all' || s === 'regions');
 			cascade.hidden = !showCascade;
 			if (showCascade && !children[0] && !selected[0]) loadChildren(0);
+			renderFilters();
 		};
 
 		input.addEventListener('input', () => {
@@ -591,10 +722,26 @@
 			applyScopeChrome();
 			if (input.value.trim().length >= MIN_CHARS) runSearch();
 		});
-		levelSel.addEventListener('change', () => {
+		levelWrap.addEventListener('click', (e) => {
+			const chip = e.target.closest('.sms-level-chip');
+			if (!chip) return;
+			levelFilter = toggleInList(levelFilter, chip.dataset.level);
+			renderFilters();
 			if (scopeSel.value === 'regions' || scopeSel.value === 'all') runSearch();
 		});
-		typeSel.addEventListener('change', () => {
+		typeWrap.addEventListener('click', (e) => {
+			const chip = e.target.closest('.sms-type-chip');
+			if (!chip) return;
+			typeFilter = toggleInList(typeFilter, chip.dataset.type);
+			renderFilters();
+			if (input.value.trim().length >= MIN_CHARS) runSearch();
+		});
+		presetRow.addEventListener('click', (e) => {
+			const chip = e.target.closest('.sms-preset-chip');
+			if (!chip) return;
+			const preset = PRESETS.find((p) => p.id === chip.dataset.preset);
+			scopeSel.value = preset.scope;
+			applyScopeChrome();
 			if (input.value.trim().length >= MIN_CHARS) runSearch();
 		});
 		applyScopeChrome();
@@ -603,14 +750,19 @@
 		menu.addEventListener('mousedown', (e) => e.preventDefault());
 		input.addEventListener('blur', () => setTimeout(closeMenu, 150));
 
-		return { input, scopeSel, levelSel, runSearch, closeMenu };
+		return { input, scopeSel, runSearch, closeMenu };
 	}
 
 	const api = {
 		MIN_CHARS,
 		RECORD_TYPES,
+		PRESETS,
 		buildParams,
 		buildBboxParams,
+		parseList,
+		toggleInList,
+		applyPreset,
+		activeFilters,
 		cascadePayload,
 		coordinateChains,
 		shouldSearch,

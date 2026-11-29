@@ -14,6 +14,7 @@ after_install = "siraj_research.setup.install.after_install"
 after_migrate = [
 	"siraj_research.setup.install.ensure_default_workflow_state",
 	"siraj_research.setup.install.sync_insight_widgets",
+	"siraj_research.setup.install.ensure_hierarchy_autoname",
 ]
 
 fixtures = [
@@ -112,6 +113,7 @@ boot_session = "siraj_research.record_icons.boot_session"
 doctype_js = {
 	"Boundary Dataset": "public/js/boundary_dataset.js",
 	"Geo Settings": "public/js/geo_settings.js",
+	"Natural Earth Vector Pack": "public/js/natural_earth_vector_pack.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # Standard per-DocType tree scripts live beside their DocType JSON files.
@@ -223,7 +225,6 @@ SCOPED_DOCTYPES = [
 	"Person Position",
 	"Place",
 	"Relationship",
-	"Research Event",
 	"Shared Record",
 	"Siraj Event",
 	"Siraj Event Institution",
@@ -253,16 +254,25 @@ doctype_js.update({dt: "public/js/data_group_scope.js" for dt in SCOPED_DOCTYPES
 # Hook on document methods and events
 
 doc_events = {
-	dt: {"validate": "siraj_research.geo_doc_events.auto_fill_hierarchy"}
+	dt: {"validate": ["siraj_research.geo_doc_events.auto_fill_hierarchy"]}
 	for dt in (
-		"Person", "Institution", "Place", "Research Event", "Siraj Event",
+		"Person", "Institution", "Place", "Siraj Event",
 		"Military Unit", "Operational Deployment",
 	)
 }
 for _scoped_doctype in SCOPED_DOCTYPES:
-	doc_events.setdefault(_scoped_doctype, {})["before_validate"] = (
-		"siraj_research.permissions.stamp_and_lock_data_group"
-	)
+	_events = doc_events.setdefault(_scoped_doctype, {})
+	_events["before_validate"] = "siraj_research.permissions.stamp_and_lock_data_group"
+	_validate_hooks = _events.get("validate")
+	if _validate_hooks is None:
+		_events["validate"] = "siraj_research.permissions.validate_same_data_group_links"
+	elif isinstance(_validate_hooks, list):
+		_validate_hooks.append("siraj_research.permissions.validate_same_data_group_links")
+	else:
+		_events["validate"] = [
+			_validate_hooks,
+			"siraj_research.permissions.validate_same_data_group_links",
+		]
 
 # Scheduled Tasks
 # ---------------

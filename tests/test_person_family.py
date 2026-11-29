@@ -100,11 +100,11 @@ class TestPersonFamilyTab:
 	def test_personal_identifiers_and_phone_lists_cover_related_people(self):
 		doc = self.person()
 		fields = {f["fieldname"]: f for f in doc["fields"]}
-		for name in ("personal_id_number", "phone_numbers"):
+		for name in ("personal_id_number", "phone_table"):
 			assert fields[name]["permlevel"] == 1
 		assert fields["personal_id_number"]["fieldtype"] == "Data"
-		assert fields["phone_numbers"]["fieldtype"] == "Small Text"
-		assert "one mobile number per line" in fields["phone_numbers"]["description"]
+		assert fields["phone_table"]["fieldtype"] == "Table"
+		assert fields["phone_table"]["options"] == "Person Phone Number"
 
 		for name in (
 			"spouse_personal_id_number", "spouse_phone_numbers",
@@ -127,7 +127,7 @@ class TestPersonFamilyTab:
 		optional_fields = (
 			"name_ar", "name_en", "birth_date_as_stated", "birthplace",
 			"birthplace_as_stated", "current_residence", "marital_status",
-			"nationality", "gender", "personal_id_number", "phone_numbers",
+			"nationality", "gender", "personal_id_number", "phone_table",
 			"social_accounts",
 		)
 		for name in optional_fields:

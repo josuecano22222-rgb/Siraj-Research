@@ -153,3 +153,61 @@
 .sms-types {
 	max-width: 150px;
 }
+
+/* --- v3: Filter Builder (presets, multi-select chips, summary) --- */
+.sms-preset-row {
+	flex-wrap: wrap;
+}
+.sms-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 2px 8px;
+	border: 1px solid var(--border-color, #d1d8dd);
+	border-radius: 999px;
+	background: var(--bg-light-gray, #f5f5f5);
+	color: var(--text-muted, #6c767a);
+	font-size: 11px;
+	cursor: pointer;
+	white-space: nowrap;
+	line-height: 1.4;
+}
+.sms-chip:hover {
+	background: var(--control-bg, #f0f4f5);
+}
+.sms-chip.is-on {
+	background: var(--primary-color, #2e7d32);
+	border-color: var(--primary-color, #2e7d32);
+	color: #fff;
+}
+.sms-preset-chip {
+	font-weight: 600;
+}
+.sms-chip-group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+	flex: 1 1 auto;
+}
+.sms-filter-row {
+	align-items: flex-start;
+}
+.sms-filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+	margin-top: 2px;
+	font-size: 11px;
+}
+.sms-active-chip {
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--primary-soft, #e8f0e9);
+	color: var(--primary-color, #2e7d32);
+	border: 1px solid var(--primary-soft-border, #cfe3d0);
+}
+.sms-clear {
+	margin-inline-start: auto;
+	padding: 1px 4px;
+}

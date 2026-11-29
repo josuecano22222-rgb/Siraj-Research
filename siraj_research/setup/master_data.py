@@ -257,6 +257,43 @@ def _seed_geography(data, report):
 	_seed_geo_level("Community", "village", communities, village_map, report)
 
 
+# Telecom Provider master vocabulary. The list is intentionally empty: no
+# carrier list is guessed or seeded for a region. Values are supplied by the
+# operator (via the list view, an import, or the seeder below) so the
+# vocabulary matches the deployment's actual region. The seeder mechanism is
+# kept so an operator can drop a sourced list here and it will be added
+# idempotently on the next master-data run.
+TELECOM_PROVIDERS = ()
+
+
+def _seed_telecom_providers(report):
+    """Ensure the operator-supplied telecom providers exist (idempotent).
+
+    With an empty TELECOM_PROVIDERS this is a no-op. Populate the list with
+    sourced carrier names to seed them; each entry is
+    (code, name, label_ar, sort_order, description_en, description_ar).
+    """
+    for code, name, label_ar, order, desc_en, desc_ar in TELECOM_PROVIDERS:
+        if frappe.db.exists("Telecom Provider", {"code": code}):
+            report.existing["Telecom Provider"] += 1
+            continue
+        if frappe.db.exists("Telecom Provider", name):
+            # Keep a site-created provider that happens to share the label.
+            report.skip("Telecom Provider", code, "name belongs to an existing provider")
+            continue
+        _insert("Telecom Provider", {
+            "name": name,
+            "label_en": name,
+            "label_ar": label_ar,
+            "code": code,
+            "description_en": desc_en,
+            "description_ar": desc_ar,
+            "sort_order": order,
+            "disabled": 0,
+            "is_system": 1,
+        }, report)
+
+
 def seed_master_data():
 	"""Add missing original reference values; return a report for operators.
 
@@ -267,6 +304,7 @@ def seed_master_data():
 	report = SeedReport()
 	_seed_workflow_states(report)
 	_seed_lookups(data, report)
+	_seed_telecom_providers(report)
 	_seed_geography(data, report)
 	result = report.result()
 	if result["skipped"]:

@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import functools
 import math
+import re
 from collections import OrderedDict
 from typing import Optional
 
@@ -449,6 +450,173 @@ def build_admin_chain(best_by_level: dict, by_pcode: dict) -> dict:
 	return chain
 
 
+def _iso_prefix(pcode):
+	"""ISO2 country code from a governorate pcode prefix (``PS-GZA`` -> ``PS``)."""
+	text = str(pcode or "").strip().upper()
+	if not text:
+		return None
+	match = re.match(r"^([A-Z]{2})[-:_.\s]", text)
+	if match:
+		return match.group(1)
+	if len(text) >= 2 and text[:2].isalpha():
+		return text[:2]
+	return None
+
+
+def _parse_bbox(text):
+	"""Parse a ``W,S,E,N`` bbox string into a shapely box, or None."""
+	if not text:
+		return None
+	try:
+		parts = [float(x) for x in str(text).split(",")]
+	except (TypeError, ValueError):
+		return None
+	if len(parts) != 4:
+		return None
+	w, s, e, n = parts
+	if w == 0 and s == 0 and e == 0 and n == 0:
+		return None
+	if not (-180 <= w <= 180 and -180 <= e <= 180 and -90 <= s <= 90 and -90 <= n <= 90):
+		return None
+	if w > e or s > n:
+		return None
+	return shapely.geometry.box(w, s, e, n)
+
+
+def _governorate_bbox_tree():
+	"""STRtree of Governorate bbox rectangles, built once and cached.
+
+	The Governorate registry ships a ``bbox`` for every matched governorate
+	(the core-data fixture). When the active boundary dataset has no polygon
+	for an area, these rectangles are the coarsest on-land signal that still
+	pins country + governorate -- far better than reporting the point as sea.
+	"""
+	key = "governorate_bbox"
+	if key in _CACHE:
+		return _CACHE[key]
+	if frappe is None or not shapely:
+		return None
+	try:
+		rows = frappe.db.sql(
+			"SELECT name, pcode, label_en, label_ar, country, bbox "
+			"FROM tabGovernorate "
+			"WHERE bbox IS NOT NULL AND bbox <> '' AND bbox <> '0,0,0,0'",
+			as_dict=True,
+		)
+	except Exception:
+		return None
+	recs = []
+	geoms = []
+	for r in rows:
+		g = _parse_bbox(r.get("bbox"))
+		if g is None:
+			continue
+		recs.append({
+			"name": r.get("name"), "pcode": r.get("pcode"),
+			"name_en": r.get("label_en"), "name_ar": r.get("label_ar"),
+			"country": r.get("country"),
+		})
+		geoms.append(g)
+	tree = shapely.strtree.STRtree(geoms) if geoms else None
+	entry = {"tree": tree, "records": recs, "geoms": geoms}
+	_CACHE[key] = entry
+	return entry
+
+
+def _governorate_bbox_hit(pt):
+	"""Smallest Governorate bbox containing ``pt``, or None."""
+	entry = _governorate_bbox_tree()
+	if not entry or entry["tree"] is None:
+		return None
+	# ``tree.query`` returns indices into the geoms list built with the tree.
+	hit_idx = entry["tree"].query(pt) if entry["tree"] else []
+	best = None
+	best_area = None
+	for i in hit_idx:
+		g = entry["geoms"][i]
+		if g is None or not g.contains(pt):
+			continue
+		area = float(g.area or 0)
+		if best_area is None or area < best_area:
+			best_area = area
+			best = entry["records"][i]
+	return best
+
+
+def _chain_from_governorate(gov):
+	"""Build a {country, governorate} chain from a Governorate registry row."""
+	chain = {}
+	country_code = _iso_prefix(gov.get("pcode"))
+	country_name = gov.get("country")
+	if country_code:
+		chain["country"] = {"pcode": country_code, "name_en": country_name,
+							"name_ar": None}
+	elif country_name:
+		chain["country"] = {"pcode": None, "name_en": country_name, "name_ar": None}
+	chain["governorate"] = {
+		"pcode": gov.get("pcode"),
+		"name_en": gov.get("name_en") or gov.get("pcode"),
+		"name_ar": gov.get("name_ar"),
+	}
+	return chain or None
+
+
+def _chain_from_gazetteer(place):
+	"""Build a {country, governorate} chain from a gazetteer place's pcodes."""
+	admin1 = place.get("admin1_pcode")
+	if not admin1:
+		return None
+	# Look up the Governorate name for a well-labelled chain (one query).
+	name_en = name_ar = None
+	try:
+		gov = frappe.db.get_value(
+			"Governorate", {"pcode": admin1},
+			["label_en", "label_ar"], as_dict=True)
+		if gov:
+			name_en = gov.get("label_en")
+			name_ar = gov.get("label_ar")
+	except Exception:
+		pass
+	chain = {}
+	country_code = _iso_prefix(admin1)
+	country_name = place.get("country")
+	if country_code:
+		chain["country"] = {"pcode": country_code, "name_en": country_name,
+							"name_ar": None}
+	elif country_name:
+		chain["country"] = {"pcode": None, "name_en": country_name, "name_ar": None}
+	chain["governorate"] = {
+		"pcode": admin1,
+		"name_en": name_en or admin1,
+		"name_ar": name_ar,
+	}
+	return chain or None
+
+
+def _coverage_hole_chain(lat, lon, cfg):
+	"""Populate country + governorate for a coverage hole (no boundary polygon).
+
+	Returns ``(chain, nearest_place, provenance)`` or ``(None, None, [])``.
+	Tries the nearest gazetteer place first (a reliable on-land signal that
+	carries ``admin1_pcode``), then the Governorate bbox registry.
+	"""
+	# 1. Gazetteer nearest -- precise for points near a known settlement.
+	place = _nearest_gazetteer(lat, lon, cfg["gazetteer_dataset"],
+							   cfg["reverse_max_m"])
+	if place:
+		chain = _chain_from_gazetteer(place)
+		if chain:
+			return chain, place, ["gazetteer_chain"]
+	# 2. Governorate bbox -- coarse but covers the whole matched registry.
+	pt = shapely.geometry.Point(lon, lat)
+	gov = _governorate_bbox_hit(pt)
+	if gov:
+		chain = _chain_from_governorate(gov)
+		if chain:
+			return chain, None, ["governorate_bbox"]
+	return None, None, []
+
+
 def _resolve_one(lat, lon):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
@@ -501,8 +669,7 @@ def _resolve_one(lat, lon):
 			})
 
 	if not containing:
-		result["on_land"] = False
-		# Compute gap distance to any polygon to decide "sea vs unknown".
+		# Compute gap distance to any polygon (useful diagnostic either way).
 		nearest_geom = None
 		nearest_d = float("inf")
 		for g in cache["geoms"]:
@@ -511,6 +678,30 @@ def _resolve_one(lat, lon):
 				nearest_d = d
 				nearest_geom = g
 		result["nearest_boundary_m"] = round(nearest_d, 1) if nearest_geom else None
+		# Coverage-hole fallback: the active boundary dataset has no polygon
+		# here, but the point may still sit inside a known Governorate bbox or
+		# near a gazetteer place. Populate country + governorate from those so
+		# the chain is not empty and the point is not falsely reported as sea.
+		hole_chain, hole_place, hole_prov = _coverage_hole_chain(lat, lon, cfg)
+		if hole_chain:
+			result["admin_chain"] = hole_chain
+			result["on_land"] = True
+			if hole_place:
+				result["nearest_place"] = hole_place
+				result["provenance"].append("gazetteer_nearest")
+			result["provenance"].extend(hole_prov)
+			result["warnings"].append("coverage_hole_fallback")
+			# Cover the same lower levels the on-land path would (municipality
+			# / village / community) from the nearest records + gazetteer.
+			for tag in _fill_chain_gaps(lat, lon, result["admin_chain"],
+			                          result, cfg):
+				if tag not in result["provenance"]:
+					result["provenance"].append(tag)
+			if nearest_d > cfg["sea_gap_m"]:
+				result["warnings"].append("far_from_boundary_polygon")
+			return result
+		# True sea / no data: no polygon, no governorate bbox, no gazetteer.
+		result["on_land"] = False
 		if nearest_d > cfg["sea_gap_m"]:
 			result["warnings"].append("over_water_or_no_data")
 		else:
@@ -567,9 +758,39 @@ def sweep_points(points):
     provenance tags and the nearest place — so coverage holes are visible
     at a glance instead of one verbose payload at a time.
     """
+    if not frappe.has_permission("Place", "read"):
+        frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
+    import json as _json
+    if isinstance(points, str):
+        try:
+            pts = _json.loads(points)
+        except Exception as e:
+            frappe.throw("Invalid points JSON: " + str(e), frappe.ValidationError)
+    else:
+        pts = points or []
+    if not isinstance(pts, list | tuple):
+        frappe.throw("points must be a list of [name, lat, lon] triples.", frappe.ValidationError)
     rows = []
-    for item in points or []:
-        name, lat, lon = str(item[0]), float(item[1]), float(item[2])
+    for item in pts[:500]:
+        if not isinstance(item, list | tuple) or len(item) != 3:
+            frappe.throw(
+                "Each entry in points must be a [name, lat, lon] triple.",
+                frappe.ValidationError,
+            )
+        try:
+            name = str(item[0])
+            lat = float(item[1])
+            lon = float(item[2])
+        except (TypeError, ValueError) as e:
+            frappe.throw(
+                "Invalid point coordinates in sweep_points: " + str(e),
+                frappe.ValidationError,
+            )
+        if not (math.isfinite(lat) and math.isfinite(lon)):
+            frappe.throw(
+                "Point latitude and longitude must be finite numbers.",
+                frappe.ValidationError,
+            )
         result = _resolve_one(lat, lon)
         chain = result.get("admin_chain") or {}
         row = {"point": name, "lat": lat, "lon": lon,

@@ -72,6 +72,16 @@ SECTION_BLUEPRINTS: tuple[dict[str, Any], ...] = (
 			"display_name",
 			"name_ar",
 			"name_en",
+			"first_name_en",
+			"first_name_ar",
+			"second_name_en",
+			"second_name_ar",
+			"third_name_en",
+			"third_name_ar",
+			"last_name_en",
+			"last_name_ar",
+			"full_name_en",
+			"full_name_ar",
 			"name_original",
 			"name_original_lang",
 			"name_transliteration",
@@ -84,6 +94,14 @@ SECTION_BLUEPRINTS: tuple[dict[str, Any], ...] = (
 			"acronym",
 		),
 		"keywords": ("name", "series", "transliter", "alias", "portrait"),
+	},
+	{
+		"id": "phone",
+		"heading": "Phone numbers",
+		"order": 20,
+		"headings": ("Phone numbers", "Phone"),
+		"fields": ("phone_table",),
+		"keywords": ("phone", "mobile", "tel", "contact"),
 	},
 	{
 		"id": "life",
@@ -493,13 +511,17 @@ def normalise_field(field: dict[str, Any], doctype: str | None = None) -> dict[s
 	out["value_kind"] = kind
 
 	if isinstance(raw, dict) and raw.get("type") == "link":
-		out["value"] = {
+		restricted = bool(raw.get("restricted"))
+		link_val = {
 			"type": "link",
 			"doctype": raw.get("doctype", ""),
-			"name": raw.get("name", ""),
-			"title": raw.get("title", raw.get("name", "")),
+			"name": None if restricted else raw.get("name", ""),
+			"title": raw.get("title", "" if restricted else raw.get("name", "")),
 		}
-		out["value_source"] = str(raw.get("title") or raw.get("name") or "")
+		if "restricted" in raw:
+			link_val["restricted"] = restricted
+		out["value"] = link_val
+		out["value_source"] = str(link_val.get("title") or link_val.get("name") or "")
 		out["translatable_value"] = False
 	elif isinstance(raw, dict) and raw.get("type") == "attach":
 		out["value"] = {"type": "attach", "url": raw.get("url", "")}
@@ -514,7 +536,7 @@ def normalise_field(field: dict[str, Any], doctype: str | None = None) -> dict[s
 
 	clean_label, label_is_demo = strip_demo_tag(label_source)
 	out["label_demo"] = label_is_demo
-	clean_value, value_is_demo = strip_demo_tag(out["value_source"])
+	_clean_value, value_is_demo = strip_demo_tag(out["value_source"])
 	out["value_demo"] = value_is_demo
 	if label_is_demo:
 		out["label"] = clean_label
