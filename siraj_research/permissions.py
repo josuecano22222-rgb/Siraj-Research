@@ -63,18 +63,21 @@ def has_permission(
 ):
 	"""Deny cross-group/scope-less documents; defer positive role checks to Frappe.
 
-	Returning ``None`` is deny-only hook semantics. Frappe evaluates native User
-	Permissions before ``before_validate`` during insert, so the create check also
-	rewrites any client-supplied group before native Link permission evaluation.
-	The doc event remains the authoritative stamp and immutable-group guard.
+	Frappe v16 treats a falsey controller-hook result as a denial before it
+	evaluates the user's ordinary role permissions. Return ``True`` only for
+	rows that pass the SIRAJ scope check; this does not grant a permission the
+	user's roles do not already have. New section members are server-stamped
+	before native User Permission checks, and officials must choose a Data
+	Group when creating a scoped row. The document event remains the
+	authoritative immutable-group guard.
 	"""
 	user = _user(user)
 	if user == "Administrator":
-		return None
+		return True
 	if is_official(user):
-		if doc.is_new() and (permission_type or ptype) == "create":
-			return None
-		return None if doc.get(DATA_GROUP_FIELD) else False
+		# A scoped record without a Data Group is Administrator-only. Officials
+		# may create across sections, but must explicitly select one section.
+		return bool(doc.get(DATA_GROUP_FIELD))
 	data_group = get_user_data_group(user)
 	if not data_group:
 		return False
@@ -82,10 +85,10 @@ def has_permission(
 	permission_type = permission_type or ptype
 	if doc.is_new() and permission_type == "create":
 		doc.set(DATA_GROUP_FIELD, data_group)
-		return None
+		return True
 	if doc.get(DATA_GROUP_FIELD) != data_group:
 		return False
-	return None
+	return True
 
 
 def stamp_and_lock_data_group(doc, method: str | None = None) -> None:

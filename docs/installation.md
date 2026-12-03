@@ -1,9 +1,22 @@
 # The Installation Odyssey
 
-> **Fresh wipe / full session log:** see
-> [`from-scratch-runbook.md`](from-scratch-runbook.md) for the complete
-> chronological procedure (reinstall → feature branch → import → bootstrap →
-> verify → merge), written against real bench output.
+> **Scope and safety — disposable fresh installs only.** This is a fresh-install
+> walkthrough, not an upgrade, migration, or deployment runbook. Its Frappe v16
+> commands have **not** been validated on a target Bench. Commands such as
+> `install-app`, `bench migrate`, site `execute`, imports, and cleanup can write
+> database state or run patches; `bench migrate` is not a dry run and is not
+> inherently safe. Do not run this document against production, staging, or any
+> existing-data site. For local/source and disposable Bench tests, use
+> [`../V16_LOCAL_VALIDATION.md`](../V16_LOCAL_VALIDATION.md). For an existing
+> site, stop here and use the gates in [`../V16_MIGRATION_PLAN.md`](../V16_MIGRATION_PLAN.md),
+> [`../V16_DEPLOYMENT_GUIDE.md`](../V16_DEPLOYMENT_GUIDE.md), and
+> [`../V16_ROLLBACK_GUIDE.md`](../V16_ROLLBACK_GUIDE.md); no migration is
+> authorized by this guide.
+
+> **Archived session log (not a current procedure):**
+> [`from-scratch-runbook.md`](from-scratch-runbook.md) records an earlier
+> reinstall → feature branch → import → bootstrap sequence for historical
+> context; it includes state-changing commands and is not target-v16 evidence.
 
 > A complete system has just been reformatted. Nothing exists yet — no bench,
 > no apps, no geography, no memory of the hierarchy. This guide walks the whole
@@ -30,15 +43,34 @@ required during preparation.
 
 ## Act I — Foundations
 
-### 1. System packages
+### 1. Runtime prerequisites and system packages
+
+Frappe v16 requires Python `>=3.14,<3.15`, Node.js `>=24`, Redis `>=6`, and
+MariaDB `>=10.6`. The Frappe v16.62.2 source baseline declares Python
+`>=3.14,<3.15` and Node `>=24`; the CI integration job uses MariaDB 10.11.
+Some OS repositories still provide older Python/Node versions, so install the
+required runtimes from an approved package source. Install system packages:
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y \
-  git python3-dev python3-pip python3-venv \
+  git python3.14-dev python3.14-venv python3-pip \
   mariadb-server redis-server nodejs npm yarn \
   cron curl wget software-properties-common
 ```
+
+Verify the installed versions before creating the bench:
+
+```bash
+python3.14 --version
+node --version
+redis-server --version
+mariadb --version
+```
+
+Do not continue if Python is outside `>=3.14,<3.15` or Node is below 24.
+Verify the MariaDB and Redis versions against the Frappe v16 installation
+requirements before using a production or staging site.
 
 Enable and start services:
 
@@ -52,35 +84,35 @@ sudo systemctl enable --now mariadb redis-server cron
 sudo mysql_secure_installation
 ```
 
-Or set a known root password for local development:
-
-```bash
-sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED BY 'root'; FLUSH PRIVILEGES;"
-```
+Use an approved, unique local credential and enter it interactively when the
+installer prompts. Do not set a shared/hard-coded password such as `root`, put
+credentials in shell history, or reuse a production credential.
 
 ### 3. Bench CLI
 
 ```bash
-pip install frappe-bench
+python3.14 -m pip install frappe-bench
 bench --version
 ```
 
-### 4. Initialise the bench
+### 4. Initialise the v16 bench
 
 ```bash
 cd ~
-bench init frappe-bench --frappe-branch version-15
+bench init frappe-bench --frappe-branch v16.62.2 --python python3.14
 cd frappe-bench
+bench get-app erpnext --branch version-16
 ```
 
-### 5. Create the site
+### 5. Create a disposable test site
+
+Only on a dedicated, empty test Bench (never a production or existing-data
+site), create a new site. Enter unique credentials at the interactive prompts;
+do not put passwords in the command line, a script, or shell history.
 
 ```bash
-bench new-site frappe.com \
-  --db-root-password root \
-  --admin-password admin
-bench --site frappe.com install-app frappe
-bench --site frappe.com install-app erpnext
+bench new-site siraj-v16-test.local
+bench --site siraj-v16-test.local install-app erpnext
 ```
 
 ---
@@ -116,62 +148,28 @@ This guide updates **only** `siraj_research`. Other apps on the bench are left a
 ```bash
 cd ~/frappe-bench
 bench get-app ./apps/siraj_research
-bench --site frappe.com install-app siraj_research
+bench --site siraj-v16-test.local install-app siraj_research
 ```
 
 ---
 
-## Act III — First breath (schema, assets, cache)
+## Act III — Updates and migrations (not a runbook)
 
-Every time code changes on `main`, this is the ritual. Run it in order —
-never out of sequence.
+Earlier versions of this guide gave a generic `git reset --hard origin/main`
+plus `bench migrate` update recipe. That recipe is withdrawn; no command
+sequence here authorizes a site migration. `git reset --hard` discards local
+app changes. `bench migrate` applies schema changes and pending patches, which
+may mutate or delete data; it is not a dry run or inherently safe.
 
-Updates touch **only** `siraj_research`. Do **not** run `bench update --reset`
-here — that pulls Frappe/ERPNext/HRMS/themes and is unrelated to this app.
+For repository checks and disposable Bench test commands, use
+`../V16_LOCAL_VALIDATION.md`; it intentionally does not run `bench migrate`.
+A fresh `install-app` is still a database operation and may run app setup or
+patch code, so use only the disposable fresh site described in that guide.
 
-**Legacy servers — remove demo data first.** If this site ever ran a
-pre-v2 demo build (records without the `siraj_demo_manifest.json`
-manifest, or tagged only via legacy sweeps), run the cleanup **once,
-before step 1**, so old demo rows cannot block migrations or mix with
-fresh content:
-
-```bash
-bench --site frappe.com siraj-research remove-demo-data
-```
-
-Sites that never loaded demo data skip this and start at step 1.
-
-```bash
-cd ~/frappe-bench
-
-# 1. pull latest main for siraj_research only
-git -C apps/siraj_research fetch origin main
-git -C apps/siraj_research reset --hard origin/main
-
-# 2. migrate this app's DocTypes/patches (site migrate is safe; it only
-#    applies pending changes — it does not upgrade other apps' code)
-bench --site frappe.com migrate
-
-# 3. rebuild this app's JS/CSS bundle
-bench build --app siraj_research
-
-# 4. clear caches and restart workers
-bench --site frappe.com clear-cache
-bench restart
-```
-
-**Verify Act III:**
-
-```bash
-grep -n SIRAJ_BUILD apps/siraj_research/siraj_research/record_icons.py
-# expect: SIRAJ_BUILD = "2026-11-20.hierarchy-ui.d.19" (or newer)
-```
-
-Reload the browser once. DevTools console should show:
-
-```text
-offline geo index ready: OSM-IL-PS:2.2 ...
-```
+For any existing site, stop and follow the exact-target, backup, clone-rehearsal
+and explicit-authorization gates in `../V16_MIGRATION_PLAN.md`,
+`../V16_DEPLOYMENT_GUIDE.md`, and `../V16_ROLLBACK_GUIDE.md`. Do not run the
+legacy demo-data cleanup or a code reset based on this historical narrative.
 
 ---
 
@@ -190,7 +188,7 @@ From CLI, the equivalent:
 `Geo Settings` is a **Single**, so `frappe.client.set_value` requires `name`:
 
 ```bash
-bench --site frappe.com execute frappe.client.set_value \
+bench --site siraj-v16-test.local execute frappe.client.set_value \
   --kwargs '{"doctype":"Geo Settings","name":"Geo Settings","fieldname":"active_boundary_dataset","value":"OSM-IL-PS"}'
 ```
 
@@ -199,7 +197,7 @@ Or set it from Desk: **Geo Settings → Active boundary dataset**.
 Verify:
 
 ```bash
-bench --site frappe.com execute frappe.client.get_value \
+bench --site siraj-v16-test.local execute frappe.client.get_value \
   --kwargs '{"doctype":"Geo Settings","fieldname":"active_boundary_dataset"}'
 ```
 
@@ -212,7 +210,7 @@ If the dataset row already shows **Complete**, skip to step 10.
 To (re)build hierarchy from an already-imported boundary dataset:
 
 ```bash
-bench --site frappe.com execute siraj_research.geo_bulk.sync_boundary_hierarchy \
+bench --site siraj-v16-test.local execute siraj_research.geo_bulk.sync_boundary_hierarchy \
   --kwargs '{"dataset_code":"OSM-IL-PS","create_missing":True}'
 ```
 
@@ -222,11 +220,11 @@ never JSON `true` / `false`.
 To convert a raw Geofabrik PBF first (requires `osmium-tool`):
 
 ```bash
-bench --site frappe.com execute siraj_research.geo_bulk.prepare_osm \
+bench --site siraj-v16-test.local execute siraj_research.geo_bulk.prepare_osm \
   --kwargs '{"input_path":"/home/frappe/frappe-bench/geodata/osm/ile-rus.osm.pbf","output_dir":"/home/frappe/frappe-bench/geodata/osm","run":True}'
 
 # then import the GeoJSON that prepare_osm printed as "output"
-bench --site frappe.com execute siraj_research.geo_bulk.import_osm \
+bench --site siraj-v16-test.local execute siraj_research.geo_bulk.import_osm \
   --kwargs '{"dataset_code":"OSM-IL-PS","file_path":"/home/frappe/frappe-bench/geodata/osm/ile-rus-boundaries.geojson","level":0}'
 ```
 
@@ -236,7 +234,7 @@ Expected status on Boundary Dataset: **Complete** with a non-zero boundary count
 A `Failed / 0` row means the PBF was missing — do not leave it behind:
 
 ```bash
-bench --site frappe.com execute \
+bench --site siraj-v16-test.local execute \
   frappe.delete_doc \
   --args '["Boundary Dataset", "OSM-LB"]'
 ```
@@ -244,7 +242,7 @@ bench --site frappe.com execute \
 ### 10. Export the offline geo package
 
 ```bash
-bench --site frappe.com execute \
+bench --site siraj-v16-test.local execute \
   siraj_research.api.geo_package.export_offline_package
 ```
 
@@ -258,7 +256,7 @@ Expected JSON:
 ### 11. Bootstrap wheels, tiles, hierarchy — then lock offline
 
 ```bash
-bench --site frappe.com execute \
+bench --site siraj-v16-test.local execute \
   siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 11}'
 ```
@@ -328,7 +326,7 @@ command:
 
 ```bash
 # examples — put PBFs under ~/frappe-bench/geodata/osm/
-bench --site frappe.com execute siraj_research.geo_bulk.setup_region \
+bench --site siraj-v16-test.local execute siraj_research.geo_bulk.setup_region \
   --kwargs '{
     "dataset_code": "OSM-LB",
     "source_path": "/home/frappe/frappe-bench/geodata/osm/lbn-latest.osm.pbf",
@@ -356,66 +354,39 @@ rows behind.
 After every new region, re-run **Act V** verification with the new active
 dataset etag.
 
-### CLI rules for `siraj_research` (avoid these failures)
+### CLI rules for `siraj_research` (historical examples; disposable site only)
 
-| Wrong | Right |
+| Avoid | Guidance |
 | --- | --- |
-| `--kwargs '{... "true"}'` | Python: `"True"` (`--kwargs` is `eval`, not JSON) |
-| `frappe.client.set_value` without `name` on Geo Settings | Include `"name":"Geo Settings"` (Singles need it) |
-| `prepare_osm --kwargs '{"dataset": ...}'` | `input_path`, `output_dir`, `run` — or use `setup_region` |
-| `bench update --reset` to refresh this app | Only `git -C apps/siraj_research …` + `migrate` + `build --app siraj_research` |
-| Running `setup_region` before it exists on the bench | Merge the open PR that adds it, then siraj-only update (Act III) |
+| `--kwargs '{... "true"}'` | Python: `"True"` (`--kwargs` is `eval`, not JSON). |
+| `frappe.client.set_value` without `name` on Geo Settings | Include `"name":"Geo Settings"` (Singles need it). |
+| `prepare_osm --kwargs '{"dataset": ...}'` | Use the actual API parameters (`input_path`, `output_dir`, `run`) or review `setup_region`. |
+| `bench update --reset` to refresh this app | Do not use it for app-only work. Follow release-specific, authorized steps. `bench migrate` still changes site state and runs patches; it is not a safe default. |
+| Running `setup_region` before it exists on the bench | Verify the exact app revision and available APIs first; older release-specific notes may be stale. |
 
-`setup_region` ships with the release PR; until it is merged on `main`, the
-bench only has the older import helpers (`prepare_osm` + `import_osm` +
-`sync_boundary_hierarchy`).
+The following `setup_region` note is release-history from an older checkout;
+verify the actual API against the exact app revision before using it.
 
-## Epilogue — The ongoing ritual
+## Epilogue — no generic update ritual
 
-After each PR merges to `main`, update **only** `siraj_research`.
-Never run `bench update --reset` as part of this ritual — it upgrades
-Frappe and every other app and is out of scope.
+The previous generic `git reset --hard origin/main` plus `bench migrate`
+recipe is withdrawn. A reset discards local app changes; `bench migrate`
+executes schema changes and pending patches, and may alter or delete data. It
+is not a dry run or an automatically safe app-only update. Do not use a generic
+copy/paste update sequence on an existing site.
 
-```bash
-git -C ~/frappe-bench/apps/siraj_research fetch origin main
-git -C ~/frappe-bench/apps/siraj_research reset --hard origin/main
+For an existing site, follow `../V16_MIGRATION_PLAN.md`,
+`../V16_DEPLOYMENT_GUIDE.md`, and `../V16_ROLLBACK_GUIDE.md` only after the
+exact-target test gates pass, the site-specific effects have been reviewed, a
+complete database-plus-files backup has been restored and verified on an
+isolated clone, and the release owner explicitly authorizes the rehearsal.
 
-cd ~/frappe-bench
-bench --site frappe.com migrate
-bench build --app siraj_research
-bench --site frappe.com clear-cache
-bench --site frappe.com execute siraj_research.api.geo_package.export_offline_package
-bench restart
-```
+For repository checks and disposable Bench test commands, use
+`../V16_LOCAL_VALIDATION.md`. It explicitly excludes site migration. The
+older V2.0.0 migration recipe previously in this section is removed; those
+historical release notes are not evidence of Frappe v16 compatibility.
 
-Then run **Act V** again. If DNS is down, use the offline installers instead
-of git (`deploy_all_d18.py` and friends restore the tree without network).
-
-### Upgrading to V2.0.0
-
-```bash
-# 1. Move the app to the release (after the release PR is on main)
-git -C apps/siraj_research fetch origin main
-git -C apps/siraj_research reset --hard origin/main   # or: git checkout V2.0.0
-
-# 2. Schema + patches (only new patch = derived family-column backfill)
-cd ~/frappe-bench
-bench --site frappe.com migrate
-
-# 3. Assets + caches
-bench build --app siraj_research
-bench --site frappe.com clear-cache
-bench restart
-
-# 4. Optional: demo data → onboarding walk → map search → cleanup
-bench --site frappe.com execute siraj_research.demo_data.load
-#    walk siraj_research/docs/onboarding/README.md, try the Explorer map search
-bench --site frappe.com execute siraj_research.demo_data.remove
-```
-
-Full verification (migration safety, fresh-install integration,
-permissions): `docs/qa/v2.0.0-runbooks.md`. Release notes:
-`RELEASE_NOTES_V2.0.0.md`.
+Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 ### Release tags
 
@@ -433,12 +404,14 @@ permissions): `docs/qa/v2.0.0-runbooks.md`. Release notes:
 
 1. Branch from latest `main`.
 2. One feature per PR, tests included.
-3. Green required checks: **Pure-Python**, **Node Unit Tests**, **Static
-   Validation**, **Ruff (changed files)**.
+3. Review actual results for **Pure-Python**, **Node Unit Tests**, **Static
+   Validation**, **Ruff (changed files)**, and the configured Frappe v16
+   integration workflow; confirm branch-protection requirements separately.
 4. Merge to `main` only through the PR.
 5. Tag if it ships.
-6. Run the Epilogue ritual on the bench.
-7. Smoke-test Act V.
+6. For an existing site, do not run a generic migration command. Follow the
+   authorized clone rehearsal and release gates in `../V16_MIGRATION_PLAN.md`.
+7. Perform browser/behavior smoke tests only on the disposable target site.
 
 ---
 

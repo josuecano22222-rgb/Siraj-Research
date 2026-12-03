@@ -41,9 +41,9 @@ fixtures = [
 ]
 
 # Ship Number Cards / Dashboard Charts as module JSON (the workspace's live
-# insights widgets). Without this hook the module walk never visits
-# number_card/ or dashboard_chart/ for a non-frappe app, so the JSON files
-# sit unimported and the workspace widgets reference missing documents.
+# insights widgets). Frappe v16 consumes this hook during module sync. The
+# after_migrate force-import remains a separate compatibility path and must be
+# reviewed against site customizations before it is changed or removed.
 importable_doctypes = [
 	"Number Card",
 	"Dashboard Chart",

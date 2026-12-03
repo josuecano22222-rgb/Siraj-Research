@@ -106,7 +106,7 @@ class MilitaryUnit(Document):
 	def after_delete(self):
 		self.update_ancestor_totals(self.get("parent_unit"))
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["GET", "POST"])
 	def get_descendants(self):
 		self.check_permission("read")
 		names = descendants(self.doctype, self.name)

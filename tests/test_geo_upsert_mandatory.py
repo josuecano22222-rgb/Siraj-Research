@@ -38,6 +38,15 @@ class FakeDB:
             return "Iraq"
         return None
 
+    def savepoint(self, name):
+        self.savepoint_name = name
+
+    def rollback(self, *, save_point=None):
+        raise AssertionError("successful inserts must not roll back")
+
+    def release_savepoint(self, name):
+        assert name == self.savepoint_name
+
 
 def test_upsert_level_supplies_arabic_fallback(monkeypatch):
     created = []

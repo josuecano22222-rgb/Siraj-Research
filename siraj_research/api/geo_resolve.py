@@ -773,7 +773,7 @@ def _resolve_one(lat, lon, country_code=None):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def sweep_points(points):
     """Resolve many ``[name, lat, lon]`` points into compact completeness rows.
 
@@ -886,7 +886,7 @@ def _with_fallback(result: dict, lat: float, lon: float, use_online: bool) -> di
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_point(latitude, longitude, use_online=0, country_code=None):
 	"""Resolve a single (lat, lon) to an admin chain + nearest place.
 
@@ -924,7 +924,7 @@ def resolve_point(latitude, longitude, use_online=0, country_code=None):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_area(geojson, country_code=None):
 	"""Resolve a GeoJSON geometry (Polygon/MultiPolygon) to the admin chain
 	at its centroid, plus list of any Admin Boundaries that intersect the
@@ -959,7 +959,7 @@ def resolve_area(geojson, country_code=None):
 	return centroid
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_batch(points, use_online=0, country_code=None):
 	"""Resolve an array of [lat, lon] pairs (used by batch import wizard).
 
@@ -984,7 +984,7 @@ def resolve_batch(points, use_online=0, country_code=None):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def invalidate_cache():
 	"""Clear the in-worker STRtree and coord caches. Called by the
 	Boundary Dataset import job after index_version is bumped (defensive;

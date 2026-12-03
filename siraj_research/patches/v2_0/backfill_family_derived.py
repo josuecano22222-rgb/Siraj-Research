@@ -44,6 +44,6 @@ def execute():
 			# Derived columns only; keep the record's modified timestamp.
 			frappe.db.set_value("Person", name, updates, update_modified=False)
 			changed += 1
-	frappe.db.commit()
+	# The patch runner commits this patch atomically after execute() returns.
 	print(f"SIRAJ family derived backfill: {changed} person(s) updated")
 	return changed

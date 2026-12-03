@@ -131,7 +131,7 @@ def _valid_point(lat, lon):
 	return lat is not None and lon is not None and (lat != 0 or lon != 0)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def geographic_data():
 	"""Only record-owned coordinates are shown; linked Place coordinates are never copied.
 
@@ -161,7 +161,7 @@ def geographic_data():
 	return {"points": points, "truncated": truncated}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def relationship_data(include_evidence=0):
 	"""Only expose edges whose relationship and both endpoint records are visible.
 
@@ -231,7 +231,7 @@ def relationship_data(include_evidence=0):
 	return {"nodes": nodes, "edges": edges, "truncated": truncated}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def record_detail(doctype, name):
 	"""Return a small permission-filtered dossier for a structure record leaf."""
 	if doctype not in DETAIL_FIELDS or not isinstance(name, str) or not name:
@@ -494,7 +494,7 @@ def _composite(source):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def structure_data(source="people"):
 	"""Count every readable record; fold wide branches without losing counts.
 

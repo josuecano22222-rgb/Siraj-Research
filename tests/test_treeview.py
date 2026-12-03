@@ -31,7 +31,7 @@ class FrappeStub(types.SimpleNamespace):
 			exists=lambda dt, name: any(row["name"] == name for row in self.rows.get(dt, []))
 		)
 
-	def whitelist(self):
+	def whitelist(self, *args, **kwargs):
 		return lambda fn: fn
 
 	def has_permission(
@@ -126,15 +126,15 @@ class TreeTest(unittest.TestCase):
 			self.tree.get_children("Place", "P")
 		with self.assertRaises(ValueError):
 			self.tree.get_children("User")
-		self.frappe.denied.add("Command Region")
-		with self.assertRaises(PermissionError):
+		self.assertNotIn("Command Region", self.tree.TREE_FIELDS)
+		with self.assertRaises(ValueError):
 			self.tree.get_children("Command Region")
 
-	def test_pagination_is_not_limited_to_twenty(self):
-		self.frappe.rows["Command Region"] = [
-			{"name": str(i).zfill(3), "region_name": str(i)} for i in range(230)
+	def test_place_tree_pagination_is_not_limited_to_twenty(self):
+		self.frappe.rows["Place"] = [
+			{"name": str(i).zfill(3), "display_name": str(i)} for i in range(230)
 		]
-		self.assertEqual(len(self.tree.get_children("Command Region")), 230)
+		self.assertEqual(len(self.tree.get_children("Place")), 230)
 
 
 if __name__ == "__main__":

@@ -99,7 +99,7 @@ def _resolve_endpoint(doctype, name):
 	return {"doctype": doctype, "name": name, "title": title, "readable": readable}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_relationship_profile(name, **kwargs):
 	"""Return a rich profile dict for a single Relationship record.
 

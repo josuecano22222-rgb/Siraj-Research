@@ -37,7 +37,7 @@ class FakeFrappe(types.SimpleNamespace):
 		self.PermissionError = PermissionError
 		self.hidden_fields = set()
 
-	def whitelist(self):
+	def whitelist(self, *args, **kwargs):
 		return lambda fn: fn
 
 	def has_permission(
@@ -285,49 +285,69 @@ class VisualizationTest(unittest.TestCase):
 		self.assertNotIn("secret", nodes)
 		self.assertTrue(nodes["a"]["target"])
 
-	def test_region_hierarchy_respects_parent_and_permissions(self):
+	def test_places_represent_command_areas_and_retired_region_sources_are_rejected(self):
 		rows = [
-			{"name": "root", "region_name": "Region", "parent_region": None},
-			{"name": "child", "region_name": "Area", "parent_region": "root"},
+			{
+				"name": "root",
+				"display_name": "Northern Command Area",
+				"country": "Iraq",
+				"place_type": "Command Region",
+				"geo_precision": "approximate",
+			},
+			{
+				"name": "child",
+				"display_name": "Northern Sub-area",
+				"country": "Iraq",
+				"place_type": "Command Region",
+				"geo_precision": "exact",
+			},
 		]
-		result = load_visualization(FakeFrappe({"Command Region": rows})).structure_data("regions")
+		viz = load_visualization(FakeFrappe({"Place": rows}))
+		result = viz.structure_data("places")
+		self.assertEqual(result["doctype"], "Place")
 		self.assertEqual(result["count"], 2)
-		self.assertEqual(result["children"][0]["count"], 2)
-		self.assertEqual(result["children"][0]["children"][0]["name"], "child")
+		self.assertEqual(result["children"][0]["label"], "Iraq")
+		command_areas = result["children"][0]["children"][0]
+		self.assertEqual(command_areas["label"], "Command Region")
+		self.assertEqual(command_areas["count"], 2)
+		for retired_source in ("regions", "regions-units"):
+			with self.subTest(source=retired_source), self.assertRaises(ValueError):
+				viz.structure_data(retired_source)
 
-	def test_regions_units_composite_counts_and_does_not_expose_private_parents(self):
+	def test_units_operations_keep_inaccessible_parents_anonymous(self):
 		f = FakeFrappe(
 			{
-				"Command Region": [
-					{"name": "r1", "region_name": "Region One", "parent_region": None},
-					{"name": "secret-region", "region_name": "Private", "parent_region": None},
-				],
 				"Military Unit": [
-					{"name": "u1", "unit_name": "Unit One", "parent_unit": None, "region": "r1"},
-					{"name": "u2", "unit_name": "Unit Two", "parent_unit": "u1", "region": "r1"},
-					{"name": "u3", "unit_name": "Unit Three", "parent_unit": None, "region": "secret-region"},
-					{"name": "u4", "unit_name": "Unit Four", "parent_unit": "u1", "region": None},
-					{"name": "hidden-unit", "unit_name": "Hidden", "parent_unit": None, "region": "r1"},
-				],
-			},
-			denied={("Command Region", "secret-region"), ("Military Unit", "hidden-unit")},
+					{"name": "u1", "unit_name": "Unit One", "parent_unit": None, "linked_place": "p1"},
+					{"name": "u2", "unit_name": "Unit Two", "parent_unit": "u1", "linked_place": None},
+					{
+						"name": "secret-unit",
+					"unit_name": "Private Unit",
+					"parent_unit": None,
+					"linked_place": None,
+				},
+			],
+			"Operational Deployment": [
+				{"name": "d1", "deployment_name": "Attached Deployment", "unit": "u1"},
+				{"name": "d2", "deployment_name": "Private Parent Deployment", "unit": "secret-unit"},
+				{"name": "d3", "deployment_name": "Unassigned Deployment", "unit": None},
+			],
+			"Mission": [{"name": "m1", "mission_name": "Mission", "unit": "u1"}],
+			"Training Exercise": [{"name": "t1", "exercise_name": "Training", "unit": "u1"}],
+		},
+			denied={("Military Unit", "secret-unit")},
 		)
-		v = load_visualization(f)
-		result = v.structure_data("regions-units")
-		self.assertEqual(result["count"], 5)
-		self.assertEqual(sum(node["count"] for node in result["children"]), 5)
-		region = next(node for node in result["children"] if node.get("name") == "r1")
-		self.assertEqual(region["count"], 3)
-		self.assertEqual(region["children"][0]["target_doctype"], "Military Unit")
-		self.assertEqual(region["children"][0]["children"][0]["name"], "u2")
-		orphan = next(node for node in result["children"] if not node.get("target"))
-		self.assertEqual(orphan["count"], 2)
-		self.assertNotIn("secret-region", str(result))
-		self.assertNotIn("hidden-unit", str(result))
-		f.denied.add("Military Unit")
-		result = v.structure_data("regions-units")
-		self.assertEqual(result["count"], 1)
-		self.assertEqual(result["unavailable_types"], ["Military Unit"])
+		result = load_visualization(f).structure_data("units-ops")
+		self.assertEqual(result["count"], 7)
+		self.assertEqual(sum(node["count"] for node in result["children"]), 7)
+		unit = next(node for node in result["children"] if node.get("name") == "u1")
+		self.assertEqual(unit["count"], 5)
+		self.assertIn("d1", {node.get("name") for node in unit["children"]})
+		unassigned = next(node for node in result["children"] if not node.get("target"))
+		self.assertEqual(unassigned["count"], 2)
+		self.assertEqual({node["name"] for node in unassigned["children"]}, {"d2", "d3"})
+		self.assertNotIn("secret-unit", str(result))
+		self.assertNotIn("Private Unit", str(result))
 
 	def test_units_operations_composite_counts_and_field_permissions(self):
 		f = FakeFrappe(
@@ -487,8 +507,7 @@ class VisualizationTest(unittest.TestCase):
 					self.assertIn(field, specs[dt])
 					self.assertFalse(specs[dt][field].get("permlevel"))
 		for dt, fields in {
-			"Military Unit": ("parent_unit", "region"),
-			"Command Region": ("parent_region",),
+			"Military Unit": ("parent_unit", "linked_place"),
 			"Operational Deployment": ("unit",),
 			"Mission": ("unit",),
 			"Training Exercise": ("unit",),

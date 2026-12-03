@@ -92,7 +92,7 @@ def _fmt_value(doc, f):
     return val
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_entity_profile(doctype, name, **kwargs):
     """Return the full profile dict for a record.
 

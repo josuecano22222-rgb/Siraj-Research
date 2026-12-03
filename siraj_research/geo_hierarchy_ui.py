@@ -296,7 +296,7 @@ def apply_to_doc(doc, *, result: dict | None = None, create_missing: bool = True
 
 
 if frappe is not None:  # pragma: no cover - bench only
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def hierarchy_for_point(latitude, longitude, create_missing=1, use_online=0,
 	                         country_code=None):
 		"""Full bilingual hierarchy for map clicks, manual entry and Explorer.

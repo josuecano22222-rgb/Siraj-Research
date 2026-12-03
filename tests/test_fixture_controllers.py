@@ -56,7 +56,7 @@ class ControllerFixtureTest(unittest.TestCase):
 		f.ValidationError = ValueError
 		f.throw = lambda message, *args, **kwargs: (_ for _ in ()).throw(ValueError(message))
 		f.msgprint = lambda *args, **kwargs: None
-		f.whitelist = lambda: lambda fn: fn
+		f.whitelist = lambda *args, **kwargs: lambda fn: fn
 		utils = types.ModuleType("frappe.utils")
 		utils.getdate = lambda value=None: (
 			datetime.date.fromisoformat(str(value)) if value else datetime.date.today()
@@ -108,14 +108,24 @@ class ControllerFixtureTest(unittest.TestCase):
 					rows.append(row)
 			if pluck:
 				return [row[pluck] for row in rows]
-			if fields == ["sum(direct_personnel) as total"]:
-				return [types.SimpleNamespace(total=sum(row.get("direct_personnel") or 0 for row in rows))]
 			return [types.SimpleNamespace(**row) for row in rows]
+
+		def qb_sum(doctype, fieldname, filters=None, **kwargs):
+			name_filter = (filters or {}).get("name") or ("in", [])
+			if not isinstance(name_filter, list | tuple) or len(name_filter) != 2 or name_filter[0] != "in":
+				raise AssertionError("unexpected aggregate filter: " + repr(filters))
+			names = set(name_filter[1])
+			return sum(
+				(doc.values.get(fieldname) or 0)
+				for name, doc in f.records.get(doctype, {}).items()
+				if name in names and isinstance(doc, FakeDoc)
+			)
 
 		f.db.get_value = get_value
 		f.db.set_value = set_value
 		f.get_all = get_all
 		f.get_list = get_all
+		f.qb = types.SimpleNamespace(sum=qb_sum)
 		modules = {
 			"frappe": f,
 			"frappe.model": types.ModuleType("frappe.model"),

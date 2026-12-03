@@ -25,8 +25,18 @@ class FakeFrappe(types.ModuleType):
 		self.rows = {}
 		self.denied = set()
 		self.db = types.SimpleNamespace(get_value=self.get_value, set_value=self.set_value)
+		self.qb = types.SimpleNamespace(sum=self.sum)
 
-	def whitelist(self):
+	def sum(self, doctype, fieldname, filters=None, **kwargs):
+		assert doctype == "Military Unit"
+		assert fieldname == "direct_personnel"
+		values = filters["name"][1]
+		return sum(
+			self.rows.get(name, {}).get(fieldname, 0) or 0
+			for name in values
+		)
+
+	def whitelist(self, *args, **kwargs):
 		return lambda fn: fn
 
 	def throw(self, message, exception=None, **kwargs):
@@ -50,7 +60,7 @@ class FakeFrappe(types.ModuleType):
 		]
 		if pluck:
 			return [row[pluck] for row in rows]
-		return [types.SimpleNamespace(total=sum(row.get("direct_personnel", 0) or 0 for row in rows))]
+		return [types.SimpleNamespace(**row) for row in rows]
 
 
 class Document:
@@ -121,6 +131,7 @@ class MilitaryUnitTest(unittest.TestCase):
 		unit.direct_personnel = 0
 		unit.validate()
 		self.assertEqual(unit.subtree_personnel, 0)
+		self.assertEqual(self.helpers.subtree_personnel("Military Unit", "MISSING"), 0)
 		unit.on_update()
 
 	def test_edit_and_reparent_recalculate_both_chains(self):

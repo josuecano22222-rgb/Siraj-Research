@@ -46,10 +46,12 @@ runs and take a backup before populating an existing site.
   transition permissions. Existing states are not edited.
 * Geographic parents are matched to Frappe's existing `Country` records by
   case-insensitive ISO code. Missing or ambiguous countries are not fabricated.
-  The installer adds the original 4,011 governorates, 1,416 distinct districts
-  (including legacy districts), 8 municipalities, 69 villages and 3 communities,
-  where their parents resolve, carrying English and Arabic labels and direct
-  and inherited parent links. No coordinates are assigned or copied to entities.
+  The bundled data contains 4,006 governorates and 1,411 current districts;
+  six legacy district entries are merged by distinct code (one overlaps a
+  current entry), yielding 1,416 distinct districts. The installer also adds 8
+  municipalities, 69 villages and 3 communities where their parent chains
+  resolve. Rows carry English and Arabic labels and direct/inherited parent
+  links; no coordinates are assigned or copied to entities.
   Counts are source counts, not a guarantee that every row can be inserted on a
   customised site.
 
@@ -81,8 +83,4 @@ runs and take a backup before populating an existing site.
   here rather than asserting an unverified license. Confirm redistribution rights
   for the source data before distributing it independently.
 
-Tests: `python3 -m unittest discover -s tests -p 'test_master_data.py' -v`.
-Mocks cover the full reference set, idempotence, conflicting parents, existing
-records and relationship links. An actual fresh installation and existing-site
-run must still be verified on Frappe v15, including install duration and the
-operator's returned skip report.
+Run the focused tests with `python3 -m unittest discover -s tests -p 'test_master_data.py' -v` (or the repository's pytest gate). The fake `frappe` module models `new_doc` and verifies the generated Boundary Dataset as well as reference values, idempotence, conflicting parents, existing records and links. This module passes as part of the full local root suite (Python 3.11.2; see `V16_TEST_REPORT.md`). No fresh installation or existing-site run has been executed on Frappe v16.62.2. Verify install duration, Country resolution, parent links and the returned skip report on a disposable target Bench before use on an existing site.

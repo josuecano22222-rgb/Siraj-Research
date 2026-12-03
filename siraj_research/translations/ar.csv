@@ -2074,3 +2074,9 @@ lang must be 'en' or 'ar'.,يجب أن تكون اللغة 'en' أو 'ar'.
 Invalid language,لغة غير صحيحة
 strategy must be 'edges' or 'sequential'.,يجب أن تكون الاستراتيجية 'edges' أو 'sequential'.
 Invalid strategy,استراتيجية غير صحيحة
+Birth and Death,الميلاد والوفاة
+From (subject) and To (object),من (الفاعل) وإلى (المفعول به)
+Left,يسار
+Old Parent,العنصر الأب السابق
+Parent Military Unit,الوحدة العسكرية الأم
+Right,يمين

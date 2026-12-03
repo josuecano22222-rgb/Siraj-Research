@@ -65,7 +65,7 @@ MAX_NODES_HARD = 1000
 MAX_EDGES_HARD = 2000
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_entity_network(doctype: str, name: str, depth: int = 1, types: str | None = None,
 					   limit_nodes: int = DEFAULT_NODES_CAP, limit_edges: int = DEFAULT_EDGES_CAP):
 	"""Return {nodes, edges, unmapped, truncated, total} for the ego network.

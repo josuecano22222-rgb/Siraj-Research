@@ -179,6 +179,50 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.visualization", "structure_data"),
 )
 
+# HTTP-method contract for every registered endpoint. Read-only legacy clients
+# may use GET or POST; state-changing handlers are POST-only; existing cacheable
+# routes remain GET-only.
+GET_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
+	("siraj_research.api.geo_package", "current"),
+	("siraj_research.api.natural_earth_vector", "catalog"),
+	("siraj_research.api.natural_earth_vector", "manifest"),
+	("siraj_research.api.natural_earth_vector", "index"),
+	("siraj_research.api.natural_earth_vector", "layer"),
+	("siraj_research.api.natural_earth_vector", "status"),
+	("siraj_research.api.natural_earth_vector", "country_profile"),
+	("siraj_research.api.natural_earth_vector", "country_choropleth"),
+	("siraj_research.local_maps", "available_packs"),
+	("siraj_research.local_maps", "tile"),
+	("siraj_research.tile_cache", "active_layer"),
+	("siraj_research.tile_cache", "cache_stats"),
+	("siraj_research.tile_cache", "tile"),
+)
+
+POST_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
+	("siraj_research.api.boundary_import", "upload_file"),
+	("siraj_research.api.boundary_import", "start_import"),
+	("siraj_research.api.geo_resolve", "invalidate_cache"),
+	("siraj_research.api.natural_earth_vector", "provision"),
+	("siraj_research.geo_hierarchy", "resolve_and_link_point"),
+	("siraj_research.geo_hierarchy_ui", "hierarchy_for_point"),
+	("siraj_research.offline_bootstrap", "request_stop"),
+	("siraj_research.offline_bootstrap", "clear_stop"),
+	("siraj_research.offline_bootstrap", "run_online_setup"),
+	(
+		"siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack",
+		"refresh_status",
+	),
+	(
+		"siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack",
+		"run_provision",
+	),
+	(
+		"siraj_research.siraj_research.doctype.person.person",
+		"Person.decompose_name_components",
+	),
+	("siraj_research.tile_cache", "cache_purge"),
+)
+
 SAMPLE_POLYGON_GEOJSON = json.dumps(
 	{
 		"type": "Polygon",

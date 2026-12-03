@@ -47,7 +47,7 @@ class Person(Document):
 			self.get("last_name_ar"),
 		)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def decompose_name_components(
 		self, full_name=None, lang="en", strategy="edges", overwrite=False
 	):

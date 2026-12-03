@@ -7,10 +7,11 @@ either **coordinates** (location data entered) or a **selected Place record**
 (a location selected), so any DocType with the location field group can
 auto-populate its country/province/city fields from one call.
 
-- ``GET /api/method/siraj_research.api.location_cascade.resolve_location_chain``
-  resolve by ``latitude``/``longitude`` **or** by ``place_doctype`` +
-  ``place_name``. Optional ``doctype`` returns the resolved values mapped onto
-  that DocType's fields (via ``geo_hierarchy_ui.field_values``).
+- ``GET`` resolves by ``latitude``/``longitude`` or ``place_doctype`` +
+  ``place_name`` without creating missing hierarchy rows.
+- ``POST`` may additionally set ``create_missing=1`` to create permitted rows.
+  Optional ``doctype`` returns values mapped onto that DocType's fields (via
+  ``geo_hierarchy_ui.field_values``).
 
 The country level is enriched (and globally fallback-resolved) from the
 bundled Natural Earth pack: when a coordinate falls outside Siraj's scoped
@@ -80,7 +81,7 @@ def resolve_for_place(place_doctype: str, place_name: str, *,
     return result
 
 
-@frappe.whitelist(methods=["GET"])
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
                            place_name=None, doctype=None, create_missing=1,
                            use_online=0, country_code=None):
@@ -91,7 +92,8 @@ def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
     - ``place_doctype`` + ``place_name``: a selected Place record.
     - ``doctype``: optional target DocType; the response includes
       ``field_values`` mapped onto that DocType's location fields.
-    - ``create_missing`` / ``use_online``: forwarded to the resolver.
+    - ``create_missing`` / ``use_online``: forwarded to the resolver. GET
+      requests are always read-only; use POST to create missing hierarchy rows.
 
     Returns the bilingual chain (``levels``, ``by_field``, ``gaps``), the
     Natural Earth ``country_enrichment``, and (when ``doctype`` is given)
@@ -101,17 +103,22 @@ def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
         frappe.throw("Not permitted to resolve locations.",
                      frappe.PermissionError)
 
+    create_missing = _as_bool(create_missing)
+    request_method = str(getattr(getattr(frappe, "request", None), "method", "")).upper()
+    if request_method == "GET":
+        create_missing = False
+
     if place_doctype and place_name:
         result = resolve_for_place(
             place_doctype, place_name,
-            create_missing=_as_bool(create_missing),
+            create_missing=create_missing,
             use_online=_as_bool(use_online),
             country_code=country_code,
         )
     elif latitude is not None and longitude is not None:
         result = resolve_chain(
             latitude, longitude,
-            create_missing=_as_bool(create_missing),
+            create_missing=create_missing,
             use_online=_as_bool(use_online),
             country_code=country_code,
         )
