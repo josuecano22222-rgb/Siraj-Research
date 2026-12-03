@@ -834,7 +834,7 @@
    "description": "Enter one mobile number per line. Include the country code when known."
   },
   {
-   "fieldname": "cb_origin",
+   "fieldname": "cb_family_origin",
    "fieldtype": "Column Break",
    "label": ""
   },
@@ -1281,7 +1281,7 @@
   {
    "label": "Decompose full name into components",
    "group": "Name",
-   "action_type": "Custom",
+   "action_type": "Server Action",
    "action": "decompose_full_name",
    "hidden": 0,
    "custom": 1
