@@ -30,7 +30,9 @@ cd "$APP_ROOT"
 ```
 
 Keep the exported variables in the same shell session for the later steps. If
-you open a new shell, re-export `APP_ROOT` and `RESULTS_DIR` before continuing.
+you open a new shell, re-export `APP_ROOT`, `RESULTS_DIR`, and (for Bench
+steps) `BENCH_ROOT`, `BENCH_CLI_VENV`, and `TEST_SITE`; activate the CLI venv
+before using the `bench` command.
 
 ```bash
 python3.14 --version
@@ -127,13 +129,68 @@ Expected baseline: the `test:js` script passes. If Node is not v24, record the v
 
 ## 4. Frappe-backed tests — disposable target Bench only
 
-The configured `.github/workflows/server.yml` uses Python 3.14, Node 24, MariaDB 10.11 and the exact Frappe SHA above. A local Bench result is comparable only if its runtime, Frappe commit, app checkout and database engine are recorded and compatible. Do **not** point these commands at a live or production-backed site.
+The configured `.github/workflows/server.yml` uses Python 3.14, Node 24, MariaDB 10.11 and Frappe SHA `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`. Do **not** point these commands at a live or production-backed site. The setup below creates a new local Bench and site, and `install-app` writes database state and runs app setup/patch code; use only a separate disposable environment. Do not run `bench migrate` as part of this validation.
 
-Set paths to an already provisioned **test-only** Bench and site. Check versions and code before any site operation:
+### Create a new disposable Bench and site
+
+These commands assume a dedicated Linux test machine with the Frappe prerequisites already installed and a disposable MariaDB instance running. Do not point them at a database service or Redis instance that holds production data. Keep the Bench path new and empty; do not reuse an existing Bench or data directory.
 
 ```bash
-export BENCH_ROOT="$HOME/path/to/disposable-v16-bench"  # replace with actual path
-export TEST_SITE="your-disposable-test-site"             # test site only
+set -Eeuo pipefail
+export BENCH_ROOT="$HOME/frappe-v16-test-bench"           # new disposable Bench path
+export BENCH_CLI_VENV="$HOME/.venvs/frappe-bench-cli-v16"  # isolated Bench CLI environment
+export TEST_SITE="siraj-v16-test.local"                    # new disposable site
+
+python3.14 --version
+node --version
+yarn --version
+mariadb --version
+mariadb --host 127.0.0.1 --user root --password \
+  -e "SELECT VERSION(), @@character_set_server, @@collation_server;"
+redis-server --version
+test -f "$APP_ROOT/siraj_research/hooks.py"
+test ! -e "$BENCH_ROOT" || { echo "Bench path already exists; choose a new disposable path." >&2; exit 1; }
+test ! -e "$BENCH_CLI_VENV" || { echo "CLI venv already exists; choose a new path." >&2; exit 1; }
+
+mkdir -p "$HOME/.venvs"
+python3.14 -m venv "$BENCH_CLI_VENV"
+source "$BENCH_CLI_VENV/bin/activate"
+python -m pip install --upgrade pip
+python -m pip install frappe-bench
+bench --version
+
+bench init --skip-assets --frappe-branch v16.62.2 \
+  --python "$(command -v python3.14)" "$BENCH_ROOT"
+test "$(git -C "$BENCH_ROOT/apps/frappe" rev-parse HEAD)" = \
+  "5cd95b920cbf849abe4064a8f83b882d2f9f4ff2"
+
+cd "$BENCH_ROOT"
+bench get-app siraj_research "$APP_ROOT"
+bench setup requirements --dev
+bench new-site "$TEST_SITE"                  # enter disposable credentials interactively
+bench --site "$TEST_SITE" install-app siraj_research
+bench build --app siraj_research
+bench --site "$TEST_SITE" set-config allow_tests true
+```
+
+Proceed only if the **server** reports MariaDB 10.11 and the expected `utf8mb4` charset/collation used by CI. If it does not, stop and use a dedicated test instance with the matching configuration; do not change global settings on a shared database service. Keep MariaDB credentials local and enter them at the prompt; do not use production credentials or put passwords in shell history. This site must contain no operational data and must not route integrations to production. For a local development Bench, open a second terminal, activate the Bench CLI environment, and start the Bench-managed Redis/workers before testing:
+
+```bash
+export BENCH_ROOT="$HOME/frappe-v16-test-bench"
+source "$HOME/.venvs/frappe-bench-cli-v16/bin/activate"
+cd "$BENCH_ROOT"
+bench start
+```
+
+Leave that terminal running while the tests run; stop it with Ctrl-C when finished. If your isolated Bench uses separately managed Redis services, ensure those exact services are running instead of starting duplicates.
+
+### If you already have a disposable target Bench
+
+Do not run `bench init`, `bench new-site`, or `install-app` again if the test site already exists and the app is installed. Verify the existing environment first:
+
+```bash
+export BENCH_ROOT="$HOME/path/to/disposable-v16-bench"  # actual test-only Bench path
+export TEST_SITE="your-disposable-test-site"             # disposable site only
 
 cd "$BENCH_ROOT"
 bench version
@@ -144,19 +201,7 @@ git -C apps/siraj_research rev-parse HEAD
 bench --site "$TEST_SITE" list-apps
 ```
 
-The Frappe SHA must be `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`; Python must be 3.14 and Node 24. Confirm `apps/siraj_research` is the exact delivered app checkout. If it is not, or if the site is not disposable, stop. Do not reset/overwrite a dirty app checkout or install the app into an existing site as a shortcut.
-
-If you already have an isolated, disposable **fresh** site on this target Bench and the app is installed, skip directly to test execution. Only if you deliberately choose to create a fresh disposable site on that Bench, the install sequence is:
-
-```bash
-cd "$BENCH_ROOT"
-bench new-site "$TEST_SITE"                    # enter credentials interactively; never put passwords in shell history
-bench --site "$TEST_SITE" install-app siraj_research
-bench build --app siraj_research
-bench --site "$TEST_SITE" set-config allow_tests true
-```
-
-These commands create/write a database and site configuration and run app installation hooks. The new site must contain no operational data and must not route integrations to production. If you have only an existing v15 site, do not run this block or `bench migrate`; report the versions and stop.
+The Frappe SHA must be `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`; Python must be 3.14 and Node 24. Confirm the app checkout is the pushed branch under test and the site is disposable. If anything differs, stop and report it. Do not reset/overwrite a dirty app checkout or install the app into an existing-data site as a shortcut.
 
 Run the exact curated server-test module set from `.github/workflows/server.yml`. The loop records one log per module, continues after a failure so the full matrix is visible, and exits nonzero if any module fails:
 
