@@ -186,7 +186,32 @@ bench start
 
 Leave that terminal running while the tests run; stop it with Ctrl-C when finished. If your isolated Bench uses separately managed Redis services, ensure those exact services are running instead of starting duplicates.
 
-### If you already have a disposable target Bench
+### Known hazard: sites that also have ERPNext/HRMS installed
+
+A site carrying `erpnext` and `hrms` cannot run this gate as-is. Frappe's deprecated test-record preload walks link fields from the app's DocTypes, reaches `Company`, imports `erpnext/.../company/test_company.py`, and that import executes ERPNext's `BootStrapTestData()`. ERPNext inserts a `_Test Employee` without `employee_number`, which HRMS v16 requires, so the run aborts with `MandatoryError: [Employee, _Test Employee]: employee_number` before any `siraj_research` test module loads. The CI job avoids this because its site installs only `siraj_research`.
+
+Use a site with `frappe` + `siraj_research` only. Do not relax HRMS mandatory fields, patch ERPNext test utilities, or drop apps from a site that holds real data to get past it. Test runs also insert and commit `_Test …` records, so never point them at a site you intend to keep.
+
+### If you already have an existing Bench
+
+You do not need `bench init` again. Adding the app to an existing Bench is fine, but the site you test on must be **new** and must have only `frappe` + `siraj_research` installed (see the hazard note above):
+
+```bash
+cd ~/frappe-bench
+bench get-app siraj_research https://github.com/josuecano22222-rgb/Siraj-Research.git \
+  --branch arena/528970d5-siraj-research
+git -C apps/siraj_research rev-parse HEAD     # expect 347cce86ef5348b66407ecc96aa2be110787e65d
+bench setup requirements --dev
+bench new-site siraj-v16-test.local
+bench --site siraj-v16-test.local install-app siraj_research
+bench build --app siraj_research
+bench --site siraj-v16-test.local set-config allow_tests true
+bench restart
+```
+
+Installing the app into a site that already holds data (`install-app` on, for example, `site1.local`) is a separate state-changing action: run `bench --site <site> backup --with-files` first, and treat any follow-up `bench migrate` as the authorized migration gate rather than part of this validation.
+
+If a test site with the app already exists, do not recreate it.
 
 Do not run `bench init`, `bench new-site`, or `install-app` again if the test site already exists and the app is installed. Verify the existing environment first:
 
