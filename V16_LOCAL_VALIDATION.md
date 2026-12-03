@@ -13,7 +13,14 @@
 
 ## 1. Verify the source and local tools
 
-Download the delivered working-tree snapshot, or otherwise make sure your checkout contains all of these saved changes. A plain clone of the branch's remote `HEAD` may be missing the uncommitted remediation files. The working tree may contain tracked edits and new, untracked files rather than a commit at `HEAD`; test the complete delivered checkout and do not reset/clean it. If `V16_LOCAL_VALIDATION.md` or the changed source/tests are missing, stop and tell me. If you downloaded a ZIP rather than a Git checkout, skip Git-only commands and report that.
+Use the pushed branch `arena/528970d5-siraj-research`, not `main`. For a fresh clone:
+
+```bash
+git clone --branch arena/528970d5-siraj-research --single-branch https://github.com/josuecano22222-rgb/Siraj-Research.git
+cd Siraj-Research
+```
+
+If you already have a clean clone, fetch and check out that branch without discarding local work. Do not reset/clean a dirty checkout. Confirm `V16_LOCAL_VALIDATION.md` and the migration changes are present before testing. If you downloaded a ZIP instead, skip Git-only commands and report that.
 
 ```bash
 export APP_ROOT="$HOME/path/to/Siraj-Research"   # replace with the actual checkout path
@@ -39,7 +46,7 @@ git rev-parse HEAD
 git status --short
 ```
 
-`HEAD` alone may not include the delivered working-tree edits or new files. Do not reset/clean them. If the branch, source files or versions do not match the delivered checkout, stop and report them rather than silently testing an older `main` tree.
+A fresh clone should be on `arena/528970d5-siraj-research`; `git status --short` should show no unexpected edits. If the branch is different or the expected migration files are absent, fetch/check out the pushed branch and report any mismatch rather than testing an older `main` tree. Do not reset or clean local changes you have not reviewed.
 
 ## 2. Run the pure-Python suite in an isolated environment
 
