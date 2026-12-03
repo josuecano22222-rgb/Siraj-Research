@@ -190,6 +190,17 @@ Leave that terminal running while the tests run; stop it with Ctrl-C when finish
 
 A site carrying `erpnext` and `hrms` cannot run this gate as-is. Frappe's deprecated test-record preload walks link fields from the app's DocTypes, reaches `Company`, imports `erpnext/.../company/test_company.py`, and that import executes ERPNext's `BootStrapTestData()`. ERPNext inserts a `_Test Employee` without `employee_number`, which HRMS v16 requires, so the run aborts with `MandatoryError: [Employee, _Test Employee]: employee_number` before any `siraj_research` test module loads. The CI job avoids this because its site installs only `siraj_research`.
 
+Confirmed on 2026-12-03: running the full 17-module loop against `site1.local` (which has ERPNext/HRMS) failed **all 17 modules with this identical traceback, before any app test executed**. `test_api_static` printed only its start line and produced no test result. That run is therefore no evidence about the app, positive or negative.
+
+ERPNext's bootstrap inserts records while it runs, so treat any site where a test attempt was made as dirty. Check for leftovers read-only and restore a backup rather than hand-deleting rows:
+
+```bash
+bench --site site1.local mariadb -e "SELECT COUNT(*) FROM tabEmployee WHERE LEFT(name, 5) = '_Test';"
+bench --site site1.local mariadb -e "SELECT COUNT(*) FROM tabCompany WHERE LEFT(name, 5) = '_Test';"
+```
+
+If `bench restart` reports `frappe-bench-node-socketio: ERROR (spawn error)`, web service is partially down and the site may be unreachable; inspect `sudo supervisorctl status` and the socketio log before continuing.
+
 Use a site with `frappe` + `siraj_research` only. Do not relax HRMS mandatory fields, patch ERPNext test utilities, or drop apps from a site that holds real data to get past it. Test runs also insert and commit `_Test …` records, so never point them at a site you intend to keep.
 
 ### If you already have an existing Bench
