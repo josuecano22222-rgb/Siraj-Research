@@ -166,6 +166,8 @@ test "$(git -C "$BENCH_ROOT/apps/frappe" rev-parse HEAD)" = \
 
 cd "$BENCH_ROOT"
 bench get-app siraj_research "$APP_ROOT"
+# Fail fast if the Bench clone is not the exact checkout under test.
+test "$(git -C apps/siraj_research rev-parse HEAD)" = "$(git -C "$APP_ROOT" rev-parse HEAD)"
 bench setup requirements --dev
 bench new-site "$TEST_SITE"                  # enter disposable credentials interactively
 bench --site "$TEST_SITE" install-app siraj_research
@@ -209,6 +211,8 @@ Run the exact curated server-test module set from `.github/workflows/server.yml`
 cd "$BENCH_ROOT"
 mkdir -p "$RESULTS_DIR/bench-modules"
 bench --site "$TEST_SITE" set-config allow_tests true
+# Keep iterating after a failed module even if the setup shell used `set -e`.
+set +e
 modules=(
   test_api_data_group_isolation
   test_api_static
