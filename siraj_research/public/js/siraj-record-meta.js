@@ -178,6 +178,12 @@
 		'Siraj Event':        { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'place',                  silhouette:'star' },
 		'Military Unit':         { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place',           silhouette:'shield' },
 		'Operational Deployment':{ lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'crosshair' },
+		'Governorate':           { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'shield' },
+		'District':              { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'star' },
+		'Municipality':          { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'building' },
+		'Village':               { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'pin' },
+		'Community':             { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,                     silhouette:'bust' },
+		'Gazetteer Place':       { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place',           silhouette:'pin' },
 	};
 	const coordinateDocs = Object.assign({}, COORDINATE_DOCS_FALLBACK,
 		(boot && boot.coordinate_docs) || {});
@@ -185,6 +191,130 @@
 	window.sirajRecordMeta = boot;
 	window.sirajColours = colours;
 	window.sirajCoordinateDocs = coordinateDocs;
+
+	// Country-driven administrative geography configuration.
+	// The server injects this at boot via record_icons.boot_session().
+	// Each country declares its own ordered administrative levels with
+	// stable internal ids, display labels, DocType mapping, Link field
+	// mapping, parent relationships, and resolution availability.
+	// Unknown countries get a country-only fallback.
+	const COUNTRY_ADMIN_CONFIG_FALLBACK = {
+		countries: {},
+	};
+	const countryAdminConfig = (boot && boot.country_admin_config) || COUNTRY_ADMIN_CONFIG_FALLBACK;
+
+	// Country name → ISO 3166-1 alpha-2 code mapping.
+	// Frappe's Country DocType stores full names (e.g. "Israel"), not codes.
+	const COUNTRY_NAME_TO_CODE = {
+		'israel': 'IL', 'israel/palestine': 'IL', 'palestine': 'IL',
+		'palestinian territory, occupied': 'IL', 'state of palestine': 'IL',
+		'egypt': 'EG', 'arab republic of egypt': 'EG',
+		'iraq': 'IQ', 'republic of iraq': 'IQ',
+		'lebanon': 'LB', 'republic of lebanon': 'LB',
+		'netherlands': 'NL', 'the netherlands': 'NL', 'holland': 'NL',
+	};
+
+	/**
+	 * Normalize a country code or name to uppercase alpha-2 ISO code.
+	 * Checks the name-to-code map first, then falls back to 2-char truncation.
+	 */
+	function normalizeCountryCode(code) {
+		const raw = (code || '').trim().toLowerCase();
+		if (!raw) return '';
+		if (COUNTRY_NAME_TO_CODE[raw]) return COUNTRY_NAME_TO_CODE[raw];
+		for (const [name, iso] of Object.entries(COUNTRY_NAME_TO_CODE)) {
+			if (raw.includes(name)) return iso;
+		}
+		return raw.toUpperCase().slice(0, 2);
+	}
+
+	/**
+	 * Get the full admin config for a country code (e.g. "IL", "EG").
+	 * Returns a country-only fallback for unconfigured countries — never
+	 * the full existing hierarchy.
+	 */
+	function getCountryConfig(code) {
+		const countries = (countryAdminConfig && countryAdminConfig.countries) || {};
+		const normalized = normalizeCountryCode(code);
+		if (normalized && countries[normalized]) {
+			return countries[normalized];
+		}
+		// Fallback: country-only — no fabricated hierarchy.
+		return {
+			code: code || null,
+			name_en: code || 'Unknown',
+			name_ar: null,
+			levels: [{
+				id: 'country', label_en: 'Country', label_ar: null,
+				doctype: 'Country', field: 'country', parent: null,
+				resolvable: false, boundary_level: false,
+			}],
+			configured: false,
+		};
+	}
+
+	/**
+	 * Get the ordered list of level ids for a country.
+	 */
+	function getCountryLevels(code) {
+		return getCountryConfig(code).levels.map(l => l.id);
+	}
+
+	/**
+	 * Get the display labels for a country's levels.
+	 */
+	function getLevelLabels(code) {
+		const cfg = getCountryConfig(code);
+		const labels = {};
+		for (const l of cfg.levels) {
+			labels[l.id] = { en: l.label_en, ar: l.label_ar };
+		}
+		return labels;
+	}
+
+	/**
+	 * Get the resolvable (boundary-mapped) levels for a country.
+	 */
+	function getResolvableLevels(code) {
+		return getCountryConfig(code).levels
+			.filter(l => l.resolvable)
+			.map(l => l.id);
+	}
+
+	/**
+	 * Filter an admin_fields mapping to only the levels applicable to
+	 * the given country. Always includes 'country'.
+	 */
+	function getApplicableFields(code, adminFields) {
+		const levels = getCountryLevels(code);
+		const applicable = {};
+		for (const [key, field] of Object.entries(adminFields || {})) {
+			if (key === 'country' || levels.includes(key)) {
+				applicable[key] = field;
+			}
+		}
+		return applicable;
+	}
+
+	/**
+	 * Check whether a country code has a configured admin hierarchy.
+	 */
+	function isCountryConfigured(code) {
+		const countries = (countryAdminConfig && countryAdminConfig.countries) || {};
+		return Boolean(code && countries[code]);
+	}
+
+	window.sirajCountryAdmin = {
+		config: countryAdminConfig,
+		normalizeCountryCode,
+		getCountryConfig,
+		getCountryLevels,
+		getLevelLabels,
+		getResolvableLevels,
+		getApplicableFields,
+		isCountryConfigured,
+	};
+
 	window.sirajIcons = { types: GLYPHS, tools: TOOLS, svg: (n,o)=>svg(GLYPHS,n,o), toolSvg: (n,o)=>svg(TOOLS,n,o), pin, swatch, colour, coordinateDocs };
 })();
 

@@ -25,8 +25,8 @@
    "label": "Places by Feature Code"
   }
  ],
- "content": "[\n {\n  \"id\": \"hdr-title\",\n  \"type\": \"header\",\n  \"data\": {\n   \"text\": \"<span class=\\\"h4\\\"><b>SIRAJ Research — Registry, Geography &amp; Insights<br/>سراج للبحوث — السجل والجغرافيا والرؤى</b></span>\",\n   \"col\": 12\n  }\n },\n {\n  \"id\": \"p-welcome\",\n  \"type\": \"paragraph\",\n  \"data\": {\n   \"text\": \"People, institutions, events and sources — linked to a six-level bilingual administrative geography (Country → Governorate → District → Municipality → Village → Community), offline-first. Work through the setup checklist, watch the live counts and distributions below, then explore every DocType by section.\\n\\nأشخاص ومؤسسات وأحداث ومصادر — مرتبطة بجغرافيا إدارية ثنائية اللغة من ستة مستويات (دولة ← محافظة ← منطقة ← بلدية ← قرية ← مجتمع)، أولوية دون الاتصال. ابدأ من قائمة الإعداد، وراقب العدّادات والتوزيعات أدناه، ثم استكشف كل نوع مستند حسب القسم.\",\n   \"col\": 12\n  }\n },\n {\n  \"id\": \"ob-setup\",\n  \"type\": \"onboarding\",\n  \"data\": {\n   \"onboarding_name\": \"SIRAJ Research Setup\",\n   \"col\": 12\n  }\n },\n {\n  \"id\": \"sp-1\",\n  \"type\": \"spacer\",\n  \"data\": {}\n },\n {\n  \"id\": \"hdr-quicknav\",\n  \"type\": \"header\",\n  \"data\": {\n   \"text\": \"<span class=\\\"h4\\\"><b>Quick navigation · التنقل السريع</b></span>\",\n   \"col\": 12\n  }\n },\n {\n  \"id\": \"sc-0\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Person\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-1\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Institution\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-2\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Place\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-3\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Siraj Event\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-4\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Relationship\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-5\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Source\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-6\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Military Unit\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-7\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"SIRAJ Settings\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-8\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"SIRAJ Explorer\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-9\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Governorate\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-10\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Boundary Dataset\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sc-11\",\n  \"type\": \"shortcut\",\n  \"data\": {\n   \"shortcut_name\": \"Geo Settings\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"sp-2\",\n  \"type\": \"spacer\",\n  \"data\": {}\n },\n {\n  \"id\": \"hdr-insights\",\n  \"type\": \"header\",\n  \"data\": {\n   \"text\": \"<span class=\\\"h4\\\"><b>Live insights · رؤى حية</b></span>\",\n   \"col\": 12\n  }\n },\n {\n  \"id\": \"nc-0\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Persons\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-1\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Institutions\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-2\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Places\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-3\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Events\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-4\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Relationships\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-5\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Sources\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-6\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Military Units\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-7\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Admin Boundaries\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-8\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Gazetteer Places\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"nc-9\",\n  \"type\": \"number_card\",\n  \"data\": {\n   \"number_card_name\": \"Total Boundary Datasets\",\n   \"col\": 3\n  }\n },\n {\n  \"id\": \"ch-0\",\n  \"type\": \"chart\",\n  \"data\": {\n   \"chart_name\": \"Events by Type\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"ch-1\",\n  \"type\": \"chart\",\n  \"data\": {\n   \"chart_name\": \"Relationships by Type\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"ch-2\",\n  \"type\": \"chart\",\n  \"data\": {\n   \"chart_name\": \"Datasets by Import Status\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"ch-3\",\n  \"type\": \"chart\",\n  \"data\": {\n   \"chart_name\": \"Governorates by Country\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"ch-4\",\n  \"type\": \"chart\",\n  \"data\": {\n   \"chart_name\": \"Boundaries by Level\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"ch-5\",\n  \"type\": \"chart\",\n  \"data\": {\n   \"chart_name\": \"Places by Feature Code\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"sp-3\",\n  \"type\": \"spacer\",\n  \"data\": {}\n },\n {\n  \"id\": \"hdr-explore\",\n  \"type\": \"header\",\n  \"data\": {\n   \"text\": \"<span class=\\\"h4\\\"><b>Explore — every DocType, by section · استكشف — كل نوع مستند حسب القسم</b></span>\",\n   \"col\": 12\n  }\n },\n {\n  \"id\": \"crd-0\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Core Research Registry\",\n   \"col\": 4\n  }\n },\n {\n  \"id\": \"crd-1\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"People & Expertise\",\n   \"col\": 4\n  }\n },\n {\n  \"id\": \"crd-2\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Events & Evidence\",\n   \"col\": 4\n  }\n },\n {\n  \"id\": \"crd-3\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Associations & Link Tables\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"crd-4\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Institutions & Leadership\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"crd-5\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Military & Operations\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"crd-6\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Geographic Administration\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"crd-7\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Spatial Data & Imports\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"crd-8\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Sources & Taxonomies\",\n   \"col\": 6\n  }\n },\n {\n  \"id\": \"crd-9\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Settings & Setup\",\n   \"col\": 4\n  }\n },\n {\n  \"id\": \"crd-10\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Data Model — Sub-tables\",\n   \"col\": 4\n  }\n },\n {\n  \"id\": \"crd-11\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Reports & Analytics\",\n   \"col\": 4\n  }\n },\n {\n  \"id\": \"crd-data-isolation\",\n  \"type\": \"card\",\n  \"data\": {\n   \"card_name\": \"Data Isolation\",\n   \"col\": 4\n  }\n }\n]",
- "creation": "2026-11-15 10:00:00.000000",
+ "content": "[{\"id\":\"hdr-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>SIRAJ Research \u2014 Registry, Geography &amp; Insights<br>\u0633\u0631\u0627\u062c \u0644\u0644\u0628\u062d\u0648\u062b \u2014 \u0627\u0644\u0633\u062c\u0644 \u0648\u0627\u0644\u062c\u063a\u0631\u0627\u0641\u064a\u0627 \u0648\u0627\u0644\u0631\u0624\u0649</b></span>\",\"col\":12}},{\"id\":\"p-welcome\",\"type\":\"paragraph\",\"data\":{\"text\":\"People, institutions, events and sources \u2014 linked to a six-level bilingual administrative geography (Country \u2192 Governorate \u2192 District \u2192 Municipality \u2192 Village \u2192 Community), offline-first. Work through the setup checklist, watch the live counts and distributions below, then explore every DocType by section.\\n\\n\u0623\u0634\u062e\u0627\u0635 \u0648\u0645\u0624\u0633\u0633\u0627\u062a \u0648\u0623\u062d\u062f\u0627\u062b \u0648\u0645\u0635\u0627\u062f\u0631 \u2014 \u0645\u0631\u062a\u0628\u0637\u0629 \u0628\u062c\u063a\u0631\u0627\u0641\u064a\u0627 \u0625\u062f\u0627\u0631\u064a\u0629 \u062b\u0646\u0627\u0626\u064a\u0629 \u0627\u0644\u0644\u063a\u0629 \u0645\u0646 \u0633\u062a\u0629 \u0645\u0633\u062a\u0648\u064a\u0627\u062a (\u062f\u0648\u0644\u0629 \u2190 \u0645\u062d\u0627\u0641\u0638\u0629 \u2190 \u0645\u0646\u0637\u0642\u0629 \u2190 \u0628\u0644\u062f\u064a\u0629 \u2190 \u0642\u0631\u064a\u0629 \u2190 \u0645\u062c\u062a\u0645\u0639)\u060c \u0623\u0648\u0644\u0648\u064a\u0629 \u062f\u0648\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644. \u0627\u0628\u062f\u0623 \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u060c \u0648\u0631\u0627\u0642\u0628 \u0627\u0644\u0639\u062f\u0651\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u062a\u0648\u0632\u064a\u0639\u0627\u062a \u0623\u062f\u0646\u0627\u0647\u060c \u062b\u0645 \u0627\u0633\u062a\u0643\u0634\u0641 \u0643\u0644 \u0646\u0648\u0639 \u0645\u0633\u062a\u0646\u062f \u062d\u0633\u0628 \u0627\u0644\u0642\u0633\u0645.\",\"col\":12}},{\"id\":\"ob-setup\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"SIRAJ Research Setup\",\"col\":12}},{\"id\":\"sp-1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-quicknav\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick navigation \u00b7 \u0627\u0644\u062a\u0646\u0642\u0644 \u0627\u0644\u0633\u0631\u064a\u0639</b></span>\",\"col\":12}},{\"id\":\"sc-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person\",\"col\":3}},{\"id\":\"sc-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Institution\",\"col\":3}},{\"id\":\"sc-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Place\",\"col\":3}},{\"id\":\"sc-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Siraj Event\",\"col\":3}},{\"id\":\"sc-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Relationship\",\"col\":3}},{\"id\":\"sc-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Source\",\"col\":3}},{\"id\":\"sc-6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Military Unit\",\"col\":3}},{\"id\":\"sc-7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SIRAJ Settings\",\"col\":3}},{\"id\":\"sc-8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SIRAJ Explorer\",\"col\":3}},{\"id\":\"sc-9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Governorate\",\"col\":3}},{\"id\":\"sc-10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Boundary Dataset\",\"col\":3}},{\"id\":\"sc-11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Settings\",\"col\":3}},{\"id\":\"sp-2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-insights\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Live insights \u00b7 \u0631\u0624\u0649 \u062d\u064a\u0629</b></span>\",\"col\":12}},{\"id\":\"nc-0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Persons\",\"col\":3}},{\"id\":\"nc-1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Institutions\",\"col\":3}},{\"id\":\"nc-2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Places\",\"col\":3}},{\"id\":\"nc-3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Events\",\"col\":3}},{\"id\":\"nc-4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Relationships\",\"col\":3}},{\"id\":\"nc-5\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Sources\",\"col\":3}},{\"id\":\"nc-6\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Military Units\",\"col\":3}},{\"id\":\"nc-7\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Admin Boundaries\",\"col\":3}},{\"id\":\"nc-8\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Gazetteer Places\",\"col\":6}},{\"id\":\"nc-9\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Boundary Datasets\",\"col\":6}},{\"id\":\"ch-1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Relationships by Type\",\"col\":6}},{\"id\":\"ch-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Events by Type\",\"col\":6}},{\"id\":\"ch-2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Datasets by Import Status\",\"col\":6}},{\"id\":\"ch-3\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Governorates by Country\",\"col\":6}},{\"id\":\"ch-4\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Boundaries by Level\",\"col\":6}},{\"id\":\"ch-5\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Places by Feature Code\",\"col\":6}},{\"id\":\"sp-3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-explore\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Explore \u2014 every DocType, by section \u00b7 \u0627\u0633\u062a\u0643\u0634\u0641 \u2014 \u0643\u0644 \u0646\u0648\u0639 \u0645\u0633\u062a\u0646\u062f \u062d\u0633\u0628 \u0627\u0644\u0642\u0633\u0645</b></span>\",\"col\":12}},{\"id\":\"crd-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Core Research Registry\",\"col\":3}},{\"id\":\"crd-1\",\"type\":\"card\",\"data\":{\"card_name\":\"People & Expertise\",\"col\":3}},{\"id\":\"crd-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Events & Evidence\",\"col\":3}},{\"id\":\"crd-3\",\"type\":\"card\",\"data\":{\"card_name\":\"Associations & Link Tables\",\"col\":3}},{\"id\":\"crd-4\",\"type\":\"card\",\"data\":{\"card_name\":\"Institutions & Leadership\",\"col\":3}},{\"id\":\"crd-5\",\"type\":\"card\",\"data\":{\"card_name\":\"Military & Operations\",\"col\":3}},{\"id\":\"crd-6\",\"type\":\"card\",\"data\":{\"card_name\":\"Geographic Administration\",\"col\":3}},{\"id\":\"crd-7\",\"type\":\"card\",\"data\":{\"card_name\":\"Spatial Data & Imports\",\"col\":3}},{\"id\":\"crd-8\",\"type\":\"card\",\"data\":{\"card_name\":\"Sources & Taxonomies\",\"col\":3}},{\"id\":\"crd-9\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Setup\",\"col\":3}},{\"id\":\"crd-11\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports & Analytics\",\"col\":3}},{\"id\":\"crd-data-isolation\",\"type\":\"card\",\"data\":{\"card_name\":\"Data Isolation\",\"col\":3}}]",
+ "creation": "2026-11-15 10:00:00",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
@@ -51,60 +51,60 @@
    "is_query_report": 0,
    "label": "Person",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Person",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Institution",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Institution",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Place",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Place",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Siraj Event",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Siraj Event",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Relationship",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Relationship",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Source",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Source",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -119,70 +119,70 @@
    "is_query_report": 0,
    "label": "Person Category",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Category",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Person Classification",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Classification",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Person Status",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Status",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Person Position",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Position",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Command Appointment",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Command Appointment",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Expertise Area",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Expertise Area",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Specialization",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Specialization",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -197,50 +197,50 @@
    "is_query_report": 0,
    "label": "Event Type",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Event Type",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Siraj Event Person",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Siraj Event Person",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Siraj Event Institution",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Siraj Event Institution",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Siraj Event Location",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Siraj Event Location",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Siraj Event Military Unit",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Siraj Event Military Unit",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -255,100 +255,100 @@
    "is_query_report": 0,
    "label": "Person Event",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Event",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Person Institution",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Institution",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Person Location",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Location",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Person Military Unit",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Person Military Unit",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Institution Event",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Institution Event",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Institution Location",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Institution Location",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Institution Military Unit",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Institution Military Unit",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Military Unit Event",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Unit Event",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Military Unit Institution",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Unit Institution",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Military Unit Location",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Unit Location",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -363,50 +363,50 @@
    "is_query_report": 0,
    "label": "Institution Type",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Institution Type",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Institution Subcategory",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Institution Subcategory",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Governance System",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Governance System",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Leadership Level",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Leadership Level",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Leadership Quality",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Leadership Quality",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -421,80 +421,80 @@
    "is_query_report": 0,
    "label": "Military Unit",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Unit",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Military Branch",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Branch",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Military Service Status",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Service Status",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Unit Classification",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Unit Classification",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Armament",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Armament",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Mission",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Mission",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Operational Deployment",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Operational Deployment",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Training Exercise",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Training Exercise",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -509,60 +509,60 @@
    "is_query_report": 0,
    "label": "Country",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Country",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Governorate",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Governorate",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "District",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "District",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Municipality",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Municipality",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Village",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Village",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Community",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Community",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -577,50 +577,50 @@
    "is_query_report": 0,
    "label": "Admin Boundary",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Admin Boundary",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Boundary Dataset",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Boundary Dataset",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Natural Earth Vector Pack",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "Natural Earth Vector Pack",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Gazetteer Place",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Gazetteer Place",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Geo Settings",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Geo Settings",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -635,80 +635,80 @@
    "is_query_report": 0,
    "label": "Source Type",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Source Type",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Source Reliability",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Source Reliability",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Documentation Level",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Documentation Level",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Authentication Level",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Authentication Level",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "External ID Scheme",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "External ID Scheme",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Place Type",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Place Type",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Relationship Type",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Relationship Type",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Social Platform",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Social Platform",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -723,138 +723,10 @@
    "is_query_report": 0,
    "label": "SIRAJ Settings",
    "link_count": 0,
-   "onboard": 1,
-   "type": "Link",
    "link_to": "SIRAJ Settings",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Data Model — Sub-tables",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Admin Boundary Geom",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Admin Boundary Geom",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Evidence",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Evidence",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Expertise Link",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Expertise Link",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "External Identifier",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "External Identifier",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Leadership Quality Assessment",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Leadership Quality Assessment",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Person Additional Field",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Person Additional Field",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Person Child",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Person Child",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Person Grandchild",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Person Grandchild",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Person Sibling",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Person Sibling",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Social Account",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Social Account",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Specialization Link",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Specialization Link",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Unit Armament Holding",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Unit Armament Holding",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -869,30 +741,30 @@
    "is_query_report": 1,
    "label": "Entity Relationship Graph",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Entity Relationship Graph",
-   "link_type": "Report"
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 1,
    "label": "Data Quality & Verification Summary",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Data Quality & Verification Summary",
-   "link_type": "Report"
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 1,
    "label": "Military Force Structure",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Military Force Structure",
-   "link_type": "Report"
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -907,53 +779,33 @@
    "is_query_report": 0,
    "label": "Shared Record",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Shared Record",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Data Group",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Data Group",
-   "link_type": "DocType"
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
    "is_query_report": 0,
    "label": "Relationship Type Allowed Pair",
    "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
    "link_to": "Relationship Type Allowed Pair",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Person Phone Number",
-   "link_count": 0,
+   "link_type": "DocType",
    "onboard": 0,
-   "type": "Link",
-   "link_to": "Person Phone Number",
-   "link_type": "DocType"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Telecom Provider",
-   "link_count": 0,
-   "onboard": 0,
-   "type": "Link",
-   "link_to": "Telecom Provider",
-   "link_type": "DocType"
+   "type": "Link"
   }
  ],
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-03 13:17:26.718982",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Siraj Research",

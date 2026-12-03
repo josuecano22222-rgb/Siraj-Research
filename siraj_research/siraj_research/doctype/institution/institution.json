@@ -1,24 +1,37 @@
 {
+ "actions": [
+  {
+   "action": "siraj-explorer",
+   "action_type": "Route",
+   "group": "Geography",
+   "label": "Open geographic explorer"
+  }
+ ],
+ "allow_copy": 1,
+ "allow_events_in_timeline": 1,
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-17 00:00:00",
+ "description": "Universities, research centres, ministries, associations and other bodies.",
  "doctype": "DocType",
- "name": "Institution",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "tab_identity",
   "sb_identity",
   "naming_series",
   "display_name",
-  "cb_identity",
   "name_ar",
   "name_en",
   "name_original",
   "name_original_lang",
   "abbreviation",
-  "cb_type",
+  "cb_identity",
   "institution_type",
   "institution_subcategory",
   "governance_system",
+  "cb_type",
   "image",
   "image_url",
   "image_alt",
@@ -27,6 +40,7 @@
   "founded_date_as_stated",
   "founded_date",
   "founded_date_precision",
+  "column_break_hoks",
   "closed_date_as_stated",
   "closed_date",
   "closed_date_precision",
@@ -34,6 +48,7 @@
   "cb_seat",
   "place",
   "city_as_stated",
+  "column_break_whir",
   "address",
   "sb_profile",
   "objectives",
@@ -46,11 +61,16 @@
   "social_accounts",
   "expertise",
   "tab_evidence",
-  "sb_geo",
   "sb_location",
   "latitude",
   "longitude",
   "geo_point",
+  "coordinate_origin_confirmed",
+  "geo_precision",
+  "geocoding_method",
+  "geo_uncertainty_m",
+  "geometry_source",
+  "column_break_sgfj",
   "country",
   "governorate",
   "district",
@@ -58,11 +78,6 @@
   "village",
   "community",
   "place_name",
-  "coordinate_origin_confirmed",
-  "geo_precision",
-  "geocoding_method",
-  "geo_uncertainty_m",
-  "geometry_source",
   "tab_provenance",
   "sb_evidence",
   "primary_source",
@@ -85,54 +100,52 @@
   },
   {
    "fieldname": "sb_identity",
-   "fieldtype": "Section Break",
-   "label": ""
+   "fieldtype": "Section Break"
   },
   {
+   "default": "INS-.####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
    "options": "INS-.####\nINS-.YY.-.####",
-   "reqd": 1,
-   "default": "INS-.####"
+   "reqd": 1
   },
   {
    "fieldname": "display_name",
    "fieldtype": "Data",
-   "label": "Display name",
-   "read_only": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "Display name",
    "length": 140,
-   "in_preview": 1
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "cb_identity",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "name_ar",
    "fieldtype": "Data",
-   "label": "Name (Arabic)",
-   "reqd": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
-   "length": 140,
+   "in_list_view": 1,
    "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "label": "Name (Arabic)",
+   "length": 140,
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "name_en",
    "fieldtype": "Data",
-   "label": "Name (English)",
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "Name (English)",
    "length": 140,
-   "in_preview": 1
+   "search_index": 1
   },
   {
    "fieldname": "name_original",
@@ -149,31 +162,30 @@
   {
    "fieldname": "abbreviation",
    "fieldtype": "Data",
+   "in_list_view": 1,
    "label": "Abbreviation",
-   "length": 64,
-   "in_list_view": 1
+   "length": 64
   },
   {
    "fieldname": "cb_type",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "institution_type",
    "fieldtype": "Link",
+   "in_preview": 1,
+   "in_standard_filter": 1,
    "label": "Type of institution",
    "options": "Institution Type",
-   "reqd": 1,
-   "in_standard_filter": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
    "fieldname": "institution_subcategory",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Subcategory",
-   "options": "Institution Subcategory",
-   "in_standard_filter": 1
+   "options": "Institution Subcategory"
   },
   {
    "fieldname": "governance_system",
@@ -184,8 +196,8 @@
   {
    "fieldname": "image",
    "fieldtype": "Attach Image",
-   "label": "Image",
-   "in_preview": 1
+   "in_preview": 1,
+   "label": "Image"
   },
   {
    "fieldname": "image_url",
@@ -210,61 +222,59 @@
    "label": "History"
   },
   {
+   "description": "Exactly as the source gives it: 1950 \u00b7 1950-05 \u00b7 1950-05-12 \u00b7 1950-05-12T21:45 \u00b7 'c. 1850' \u00b7 '1850s' \u00b7 '1850?'. Authoritative value; the date field beside it is derived from it.",
    "fieldname": "founded_date_as_stated",
    "fieldtype": "Data",
-   "label": "Date of establishment (as stated)",
-   "description": "Exactly as the source gives it: 1950 · 1950-05 · 1950-05-12 · 1950-05-12T21:45 · 'c. 1850' · '1850s' · '1850?'. Authoritative value; the date field beside it is derived from it.",
    "in_global_search": 1,
+   "label": "Date of establishment (as stated)",
    "length": 32
   },
   {
+   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
    "fieldname": "founded_date",
    "fieldtype": "Date",
+   "in_preview": 1,
    "label": "Date of establishment (comparable)",
-   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
-   "search_index": 1,
-   "reqd": 0,
    "no_copy": 1,
    "read_only": 1,
-   "in_preview": 1
+   "search_index": 1
   },
   {
+   "default": "unknown",
+   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day.",
    "fieldname": "founded_date_precision",
    "fieldtype": "Select",
    "label": "Date of establishment precision",
+   "no_copy": 1,
    "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
-   "default": "unknown",
-   "no_copy": 1,
-   "read_only": 1,
-   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day."
-  },
-  {
-   "fieldname": "closed_date_as_stated",
-   "fieldtype": "Data",
-   "label": "Date of closure (as stated)",
-   "description": "Exactly as the source gives it: 1950 · 1950-05 · 1950-05-12 · 1950-05-12T21:45 · 'c. 1850' · '1850s' · '1850?'. Authoritative value; the date field beside it is derived from it.",
-   "in_global_search": 1,
-   "length": 32
-  },
-  {
-   "fieldname": "closed_date",
-   "fieldtype": "Date",
-   "label": "Date of closure (comparable)",
-   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
-   "search_index": 1,
-   "reqd": 0,
-   "no_copy": 1,
    "read_only": 1
   },
   {
+   "description": "Exactly as the source gives it: 1950 \u00b7 1950-05 \u00b7 1950-05-12 \u00b7 1950-05-12T21:45 \u00b7 'c. 1850' \u00b7 '1850s' \u00b7 '1850?'. Authoritative value; the date field beside it is derived from it.",
+   "fieldname": "closed_date_as_stated",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "label": "Date of closure (as stated)",
+   "length": 32
+  },
+  {
+   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
+   "fieldname": "closed_date",
+   "fieldtype": "Date",
+   "label": "Date of closure (comparable)",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "default": "unknown",
+   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day.",
    "fieldname": "closed_date_precision",
    "fieldtype": "Select",
    "label": "Date of closure precision",
-   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
-   "default": "unknown",
    "no_copy": 1,
-   "read_only": 1,
-   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day."
+   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
+   "read_only": 1
   },
   {
    "fieldname": "sb_seat",
@@ -273,16 +283,15 @@
   },
   {
    "fieldname": "cb_seat",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "description": "The named settlement or building; association only, never a source of coordinates.",
    "fieldname": "place",
    "fieldtype": "Link",
+   "in_preview": 1,
    "label": "Place (record)",
-   "options": "Place",
-   "description": "The named settlement or building; association only, never a source of coordinates.",
-   "in_preview": 1
+   "options": "Place"
   },
   {
    "fieldname": "city_as_stated",
@@ -317,20 +326,19 @@
   },
   {
    "fieldname": "cb_profile",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "description": "Free text as recorded. Named office-holders with dates belong in Relationship rows of type 'Director of' / 'Board member of'.",
    "fieldname": "leadership_as_stated",
    "fieldtype": "Small Text",
-   "label": "Current leadership (as stated)",
-   "description": "Free text as recorded. Named office-holders with dates belong in Relationship rows of type 'Director of' / 'Board member of'."
+   "label": "Current leadership (as stated)"
   },
   {
+   "description": "As recorded in the source. Structured founder links are Relationship rows of type 'Founded by'.",
    "fieldname": "founders_as_stated",
    "fieldtype": "Small Text",
-   "label": "Founders (as stated)",
-   "description": "As recorded in the source. Structured founder links are Relationship rows of type 'Founded by'."
+   "label": "Founders (as stated)"
   },
   {
    "fieldname": "website",
@@ -342,15 +350,15 @@
    "fieldname": "social_accounts",
    "fieldtype": "Table",
    "label": "Official accounts",
-   "options": "Social Account",
-   "no_copy": 1
+   "no_copy": 1,
+   "options": "Social Account"
   },
   {
    "fieldname": "expertise",
    "fieldtype": "Table MultiSelect",
    "label": "Areas of expertise",
-   "options": "Expertise Link",
-   "no_copy": 1
+   "no_copy": 1,
+   "options": "Expertise Link"
   },
   {
    "fieldname": "tab_evidence",
@@ -358,129 +366,115 @@
    "label": "Position & evidence"
   },
   {
-   "fieldname": "sb_geo",
-   "fieldtype": "Section Break",
-   "label": "Position (this record's own)",
-   "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.latitude && doc.longitude"
-  },
-  {
    "fieldname": "sb_location",
-   "label": "Location",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Location"
   },
   {
+   "description": "This record's own latitude, independent of any linked place.",
    "fieldname": "latitude",
    "fieldtype": "Float",
    "label": "Latitude",
-   "precision": "6",
-   "description": "This record's own latitude, independent of any linked place.",
-   "in_standard_filter": 0,
-   "insert_after": "sb_location"
+   "precision": "6"
   },
   {
+   "description": "This record's own longitude, independent of any linked place.",
    "fieldname": "longitude",
    "fieldtype": "Float",
    "label": "Longitude",
-   "precision": "6",
-   "description": "This record's own longitude, independent of any linked place.",
-   "insert_after": "latitude"
+   "precision": "6"
   },
   {
+   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy.",
    "fieldname": "geo_point",
-   "label": "Geolocation",
    "fieldtype": "Geolocation",
-   "insert_after": "longitude",
-   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy."
+   "label": "Geolocation"
   },
   {
+   "fetch_from": "governorate.country",
    "fieldname": "country",
    "fieldtype": "Link",
    "label": "Country",
-   "options": "Country",
-   "insert_after": "geo_point"
+   "options": "Country"
   },
   {
+   "fetch_from": "district.governorate",
    "fieldname": "governorate",
    "fieldtype": "Link",
    "label": "Governorate",
-   "options": "Governorate",
-   "insert_after": "country"
+   "options": "Governorate"
   },
   {
+   "fetch_from": "municipality.district",
    "fieldname": "district",
    "fieldtype": "Link",
    "label": "District",
-   "options": "District",
-   "insert_after": "governorate"
+   "options": "District"
   },
   {
+   "fetch_from": "village.municipality",
    "fieldname": "municipality",
    "fieldtype": "Link",
    "label": "Municipality",
-   "options": "Municipality",
-   "insert_after": "district"
+   "options": "Municipality"
   },
   {
+   "fetch_from": "community.village",
    "fieldname": "village",
    "fieldtype": "Link",
    "label": "Village / locality",
-   "options": "Village",
-   "insert_after": "municipality"
+   "options": "Village"
   },
   {
    "fieldname": "community",
    "fieldtype": "Link",
    "label": "Community / cluster",
-   "options": "Community",
-   "insert_after": "village"
+   "options": "Community"
   },
   {
+   "description": "Nearest named place (village/town); auto-filled by reverse-geocoding.",
    "fieldname": "place_name",
    "fieldtype": "Data",
-   "label": "Locality / place name",
-   "description": "Nearest named place (village/town); auto-filled by reverse-geocoding.",
-   "insert_after": "community"
+   "label": "Locality / place name"
   },
   {
-   "fieldname": "coordinate_origin_confirmed",
-   "label": "0,0 is an actual point",
-   "fieldtype": "Check",
    "default": "0",
-   "insert_after": "longitude",
-   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset."
+   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset.",
+   "fieldname": "coordinate_origin_confirmed",
+   "fieldtype": "Check",
+   "label": "0,0 is an actual point"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "How close the point is to the true position.",
    "fieldname": "geo_precision",
    "fieldtype": "Select",
    "label": "Coordinate precision",
-   "options": "exact\napproximate\ncentroid\nuncertain",
-   "description": "How close the point is to the true position.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "exact\napproximate\ncentroid\nuncertain"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
    "fieldname": "geocoding_method",
    "fieldtype": "Select",
    "label": "How the point was obtained",
-   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited",
-   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The radius the true position could lie within.",
    "fieldname": "geo_uncertainty_m",
    "fieldtype": "Float",
    "label": "Uncertainty radius (m)",
-   "precision": "1",
-   "description": "The radius the true position could lie within.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "precision": "1"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The map, survey or gazetteer the coordinates came from.",
    "fieldname": "geometry_source",
    "fieldtype": "Data",
    "label": "Point source",
-   "length": 140,
-   "description": "The map, survey or gazetteer the coordinates came from.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "length": 140
   },
   {
    "fieldname": "tab_provenance",
@@ -493,11 +487,11 @@
    "label": "Source & verification"
   },
   {
+   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",
    "fieldname": "primary_source",
    "fieldtype": "Link",
    "label": "Primary source",
-   "options": "Source",
-   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row."
+   "options": "Source"
   },
   {
    "fieldname": "documentation_level",
@@ -506,35 +500,34 @@
    "options": "Documentation Level"
   },
   {
+   "description": "How strongly the record's content is verified.",
    "fieldname": "authentication_level",
    "fieldtype": "Link",
    "label": "Authentication level",
-   "options": "Authentication Level",
-   "description": "How strongly the record's content is verified."
+   "options": "Authentication Level"
   },
   {
    "fieldname": "cb_provenance",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
-   "label": "Record status",
-   "options": "Workflow State",
-   "default": "Draft",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Record status",
    "no_copy": 1,
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected)."
+   "options": "Workflow State",
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead.",
    "fieldname": "researcher_notes",
    "fieldtype": "Text",
    "label": "Researcher's notes",
-   "permlevel": 1,
-   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead."
+   "permlevel": 1
   },
   {
    "fieldname": "sb_evidence_table",
@@ -542,13 +535,13 @@
    "label": "Evidence (claims this record makes)"
   },
   {
+   "columns": 9,
+   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record.",
    "fieldname": "evidence",
    "fieldtype": "Table",
    "label": "Evidence",
-   "options": "Evidence",
    "no_copy": 1,
-   "columns": 9,
-   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record."
+   "options": "Evidence"
   },
   {
    "fieldname": "sb_identifiers",
@@ -556,238 +549,214 @@
    "label": "External identifiers"
   },
   {
+   "columns": 8,
+   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record.",
    "fieldname": "external_identifiers",
    "fieldtype": "Table",
    "label": "External identifiers",
-   "options": "External Identifier",
    "no_copy": 1,
-   "columns": 8,
-   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record."
+   "options": "External Identifier"
   },
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
-   "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_hoks",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_whir",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_sgfj",
+   "fieldtype": "Column Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "report": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 0,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  }
- ],
+ "icon": "building",
+ "image_field": "image",
  "links": [
   {
+   "group": "Positions",
    "link_doctype": "Person Position",
-   "link_fieldname": "institution",
-   "group": "Positions"
+   "link_fieldname": "institution"
   },
   {
+   "group": "Institutions",
    "link_doctype": "Person Institution",
-   "link_fieldname": "institution",
-   "group": "Institutions"
+   "link_fieldname": "institution"
   },
   {
+   "group": "Events",
    "link_doctype": "Institution Event",
-   "link_fieldname": "institution",
-   "group": "Events"
+   "link_fieldname": "institution"
   },
   {
+   "group": "Military units",
    "link_doctype": "Institution Military Unit",
-   "link_fieldname": "institution",
-   "group": "Military units"
+   "link_fieldname": "institution"
   },
   {
+   "group": "Locations",
    "link_doctype": "Institution Location",
-   "link_fieldname": "institution",
-   "group": "Locations"
+   "link_fieldname": "institution"
   },
   {
+   "group": "Institutions",
    "link_doctype": "Military Unit Institution",
-   "link_fieldname": "institution",
-   "group": "Institutions"
+   "link_fieldname": "institution"
   },
   {
+   "group": "Institutions",
    "link_doctype": "Siraj Event Institution",
-   "link_fieldname": "institution",
-   "group": "Institutions"
+   "link_fieldname": "institution"
   }
  ],
- "actions": [
+ "modified": "2026-12-03 14:18:40.059379",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Institution",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
   {
-   "label": "Open geographic explorer",
-   "group": "Geography",
-   "action_type": "Route",
-   "action": "siraj-explorer",
-   "hidden": 0,
-   "custom": 0
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "role": "SIRAJ Administrator",
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
   }
  ],
- "states": [
-  {
-   "title": "Draft",
-   "color": "Gray"
-  },
-  {
-   "title": "In Review",
-   "color": "Orange"
-  },
-  {
-   "title": "Verified",
-   "color": "Light Blue"
-  },
-  {
-   "title": "Published",
-   "color": "Green"
-  },
-  {
-   "title": "Needs Update",
-   "color": "Yellow"
-  },
-  {
-   "title": "Disputed",
-   "color": "Red"
-  },
-  {
-   "title": "Archived",
-   "color": "Purple"
-  },
-  {
-   "title": "Rejected",
-   "color": "Red"
-  }
- ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "display_name,name_ar,name_en,abbreviation,name_original",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "row_format": "Dynamic",
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "editable_grid": 1,
+ "states": [
+  {
+   "color": "Gray",
+   "title": "Draft"
+  },
+  {
+   "color": "Orange",
+   "title": "In Review"
+  },
+  {
+   "color": "Light Blue",
+   "title": "Verified"
+  },
+  {
+   "color": "Green",
+   "title": "Published"
+  },
+  {
+   "color": "Yellow",
+   "title": "Needs Update"
+  },
+  {
+   "color": "Red",
+   "title": "Disputed"
+  },
+  {
+   "color": "Purple",
+   "title": "Archived"
+  },
+  {
+   "color": "Red",
+   "title": "Rejected"
+  }
+ ],
+ "title_field": "display_name",
  "track_changes": 1,
  "track_seen": 1,
- "track_views": 1,
- "quick_entry": 1,
- "allow_rename": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "show_preview_popup": 1,
- "allow_copy": 1,
- "allow_events_in_timeline": 1,
- "in_create": 0,
- "title_field": "display_name",
- "image_field": "image",
- "search_fields": "display_name,name_ar,name_en,abbreviation,name_original",
- "icon": "building",
- "description": "Universities, research centres, ministries, associations and other bodies.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "track_views": 1
 }

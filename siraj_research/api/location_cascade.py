@@ -35,11 +35,13 @@ def _as_bool(value) -> bool:
 
 
 def resolve_chain(latitude, longitude, *, create_missing: bool = True,
-                  use_online: bool = False) -> dict:
+                  use_online: bool = False,
+                  country_code: str | None = None) -> dict:
     """Resolve a coordinate to the full chain, with country enrichment."""
     result = display_resolution(
         latitude, longitude,
         create_missing=create_missing, use_online=use_online,
+        country_code=country_code,
     )
     if result.get("error"):
         return result
@@ -49,7 +51,8 @@ def resolve_chain(latitude, longitude, *, create_missing: bool = True,
 
 def resolve_for_place(place_doctype: str, place_name: str, *,
                       create_missing: bool = True,
-                      use_online: bool = False) -> dict:
+                      use_online: bool = False,
+                      country_code: str | None = None) -> dict:
     """Resolve a selected Place record to the full chain.
 
     Fetches the Place's own coordinates and resolves from them, so picking a
@@ -69,7 +72,7 @@ def resolve_for_place(place_doctype: str, place_name: str, *,
         return {"error": "Place has no coordinates", "levels": [],
                 "by_field": {}, "gaps": [], "warnings": ["place_no_coordinates"]}
     result = resolve_chain(lat, lon, create_missing=create_missing,
-                           use_online=use_online)
+                           use_online=use_online, country_code=country_code)
     result["place"] = {
         "doctype": place_doctype, "name": place_name,
         "latitude": lat, "longitude": lon,
@@ -80,7 +83,7 @@ def resolve_for_place(place_doctype: str, place_name: str, *,
 @frappe.whitelist(methods=["GET"])
 def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
                            place_name=None, doctype=None, create_missing=1,
-                           use_online=0):
+                           use_online=0, country_code=None):
     """Resolve a location (coordinates or a selected Place) to the full chain.
 
     Parameters (form dict):
@@ -103,12 +106,14 @@ def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
             place_doctype, place_name,
             create_missing=_as_bool(create_missing),
             use_online=_as_bool(use_online),
+            country_code=country_code,
         )
     elif latitude is not None and longitude is not None:
         result = resolve_chain(
             latitude, longitude,
             create_missing=_as_bool(create_missing),
             use_online=_as_bool(use_online),
+            country_code=country_code,
         )
     else:
         frappe.throw(
@@ -123,6 +128,6 @@ def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
     response["source"] = "place" if (place_doctype and place_name) else "coordinate"
     if doctype:
         cfg = build_cfg_from_meta(doctype)
-        response["field_values"] = field_values(doctype, result)
+        response["field_values"] = field_values(doctype, result, country_code=country_code)
         response["cfg"] = cfg
     return response

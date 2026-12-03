@@ -40,6 +40,34 @@
 		}, fromBoot);
 	}
 
+	/**
+	 * Detect the selected country code from the form's `country` field.
+	 * Returns the ISO code string or null.
+	 */
+	function detectCountry(frm) {
+		if (!frm || !frm.fields_dict || !frm.fields_dict['country']) return null;
+		const doc = frm.doc || {};
+		const name = (doc['country'] || '').trim();
+		return name || null;
+	}
+
+	/**
+	 * Filter cfg.admin_fields to only the levels applicable to the given
+	 * country, using the authoritative server-side config exposed via
+	 * window.sirajCountryAdmin.
+	 */
+	function filteredConfig(frm, cfg) {
+		const countryCode = detectCountry(frm);
+		if (!countryCode || !cfg.admin_fields) return cfg;
+		if (window.sirajCountryAdmin && window.sirajCountryAdmin.getApplicableFields) {
+			return Object.assign({}, cfg, {
+				admin_fields: window.sirajCountryAdmin.getApplicableFields(
+					countryCode, cfg.admin_fields),
+			});
+		}
+		return cfg;
+	}
+
 	function field(frm, name) {
 		return frm && frm.fields_dict && frm.fields_dict[name];
 	}
@@ -73,17 +101,21 @@
 	}
 
 	async function showHierarchy(frm, cfg, lat, lon) {
+		// Filter admin_fields to only the country-configured levels before
+		// resolving, so fields that don't apply to the selected country
+		// are never populated.
+		const countryCfg = filteredConfig(frm, cfg);
 		// Old path still fills empty Link/Data fields with a diff-aware
 		// Keep/Replace dialog; the shared UI renders the complete chain and
 		// provenance below the fields.
 		try {
 			if (window.SirajCoordinateMap && window.SirajCoordinateMap.resolveAndApply) {
-				window.SirajCoordinateMap.resolveAndApply(frm, cfg, lat, lon);
+				window.SirajCoordinateMap.resolveAndApply(frm, countryCfg, lat, lon);
 			}
 		} catch (_) { /* hierarchy is an enhancement, never a save blocker */ }
 		try {
 			if (window.SirajHierarchy && window.SirajHierarchy.refreshForm) {
-				await window.SirajHierarchy.refreshForm(frm, cfg, lat, lon, { force: true });
+				await window.SirajHierarchy.refreshForm(frm, countryCfg, lat, lon, { force: true });
 			}
 		} catch (_) { /* display failure must not undo coordinates */ }
 	}
@@ -241,6 +273,7 @@
 
 	window.SirajGeoPoint = {
 		configFor, fromMap, toMap, attach, resolveFromPlace,
+		filteredConfig, detectCountry,
 		firstPoint: () => core() && core().firstPoint,
 	};
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });

@@ -73,7 +73,8 @@ jobs:
             tests/test_siraj_cascade_core.js \
             tests/test_siraj_geopoint_core.js \
             tests/test_geo_settings_polling.js \
-            tests/test_data_group_scope.js
+            tests/test_data_group_scope.js \
+            tests/test_country_visibility.js
           do
             echo "::group::node $f"
             node "$f"

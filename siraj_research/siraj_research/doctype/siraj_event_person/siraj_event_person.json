@@ -5,23 +5,23 @@
  "allow_import": 1,
  "allow_rename": 1,
  "autoname": "hash",
- "creation": "2026-11-17 00:00:00.000000",
- "custom": 0,
+ "creation": "2026-11-17 00:00:00",
  "description": "A person attending or involved in an event.",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "title_en",
   "title_ar",
+  "column_break_beko",
+  "title_en",
   "title_as_stated",
   "sb_relation",
   "event",
   "person",
   "cb_1",
   "role",
-  "start_date",
   "cb_dates",
+  "start_date",
   "end_date",
   "sb_evidence",
   "primary_source",
@@ -29,24 +29,25 @@
   "authentication_level",
   "cb_prov",
   "workflow_state",
+  "data_group",
+  "section_break_zike",
   "evidence",
-  "external_identifiers",
-  "data_group"
+  "external_identifiers"
  ],
  "fields": [
   {
    "fieldname": "title_en",
    "fieldtype": "Data",
-   "label": "Title (English)",
    "in_list_view": 1,
    "in_standard_filter": 1,
+   "label": "Title (English)",
    "translatable": 1
   },
   {
    "fieldname": "title_ar",
    "fieldtype": "Data",
-   "label": "العنوان (Arabic)",
    "in_list_view": 1,
+   "label": "Title (Arabic)",
    "translatable": 1
   },
   {
@@ -61,55 +62,53 @@
    "label": "Relation"
   },
   {
+   "columns": 2,
    "fieldname": "event",
    "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Event",
    "options": "Siraj Event",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "columns": 2
+   "reqd": 1
   },
   {
+   "columns": 2,
    "fieldname": "person",
    "fieldtype": "Link",
-   "label": "Person",
-   "options": "Person",
-   "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "columns": 2
+   "label": "Person",
+   "options": "Person",
+   "reqd": 1
   },
   {
    "fieldname": "cb_1",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "columns": 2,
    "fieldname": "role",
    "fieldtype": "Data",
-   "label": "Role / relation",
    "in_list_view": 1,
-   "columns": 2
+   "label": "Role / relation"
   },
   {
+   "columns": 1,
    "fieldname": "start_date",
    "fieldtype": "Date",
-   "label": "Start date",
    "in_list_view": 1,
-   "columns": 1
+   "label": "Start date"
   },
   {
    "fieldname": "cb_dates",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "columns": 1,
    "fieldname": "end_date",
    "fieldtype": "Date",
-   "label": "End date",
    "in_list_view": 1,
-   "columns": 1
+   "label": "End date"
   },
   {
    "fieldname": "sb_evidence",
@@ -136,16 +135,15 @@
   },
   {
    "fieldname": "cb_prov",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
    "label": "Workflow state",
-   "options": "Workflow State",
    "no_copy": 1,
-   "default": "Draft"
+   "options": "Workflow State"
   },
   {
    "fieldname": "evidence",
@@ -162,85 +160,83 @@
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
-   "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_beko",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_zike",
+   "fieldtype": "Section Break"
   }
  ],
- "in_create": 0,
  "links": [],
- "modified": "2026-11-17 00:00:00.000000",
+ "modified": "2026-12-03 12:45:43.629171",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Siraj Event Person",
  "owner": "Administrator",
  "permissions": [
   {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
    "role": "SIRAJ Administrator",
-   "read": 1,
-   "write": 1,
+   "write": 1
+  },
+  {
    "create": 1,
    "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "print": 1,
-   "select": 1,
-   "export": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "print": 1,
-   "select": 1,
    "export": 1,
    "import": 1,
-   "email": 1,
-   "share": 1
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
   },
   {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
    "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
    "select": 1,
-   "export": 1
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
   }
  ],
  "quick_entry": 1,
@@ -252,44 +248,40 @@
  "sort_order": "DESC",
  "states": [
   {
-   "title": "Draft",
-   "color": "Gray"
+   "color": "Gray",
+   "title": "Draft"
   },
   {
-   "title": "In Review",
-   "color": "Orange"
+   "color": "Orange",
+   "title": "In Review"
   },
   {
-   "title": "Verified",
-   "color": "Light Blue"
+   "color": "Light Blue",
+   "title": "Verified"
   },
   {
-   "title": "Published",
-   "color": "Green"
+   "color": "Green",
+   "title": "Published"
   },
   {
-   "title": "Needs Update",
-   "color": "Yellow"
+   "color": "Yellow",
+   "title": "Needs Update"
   },
   {
-   "title": "Disputed",
-   "color": "Red"
+   "color": "Red",
+   "title": "Disputed"
   },
   {
-   "title": "Archived",
-   "color": "Purple"
+   "color": "Purple",
+   "title": "Archived"
   },
   {
-   "title": "Rejected",
-   "color": "Red"
+   "color": "Red",
+   "title": "Rejected"
   }
  ],
  "title_field": "title_en",
  "track_changes": 1,
  "track_seen": 1,
- "track_views": 1,
- "docstatus": 0,
- "idx": 0,
- "istable": 0,
- "issingle": 0
+ "track_views": 1
 }

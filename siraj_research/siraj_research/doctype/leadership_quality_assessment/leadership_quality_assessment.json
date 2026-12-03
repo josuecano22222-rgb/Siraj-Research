@@ -1,77 +1,77 @@
 {
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00",
+ "description": "One leadership judgement about a person, with its basis. The source keeps these in `commander_trait` and then `person_trait` (migrations 019/020); a judgement about a person is owned by that person, so it is a child table of Person here.",
  "doctype": "DocType",
- "name": "Leadership Quality Assessment",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "quality",
   "level",
+  "source",
+  "column_break_qsvi",
   "assessed_by",
   "assessed_at",
-  "evidence_note",
-  "source"
+  "evidence_note"
  ],
  "fields": [
   {
+   "description": "What is being judged \u2014 one quality per row, from the governed list (migration 019).",
    "fieldname": "quality",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "Quality",
    "options": "Leadership Quality",
-   "reqd": 1,
-   "in_list_view": 1,
-   "description": "What is being judged \u2014 one quality per row, from the governed list (migration 019)."
+   "reqd": 1
   },
   {
    "fieldname": "level",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "Level",
-   "options": "Leadership Level",
-   "in_list_view": 1
+   "options": "Leadership Level"
   },
   {
    "fieldname": "assessed_by",
    "fieldtype": "Data",
-   "label": "Assessed by",
    "in_list_view": 1,
+   "label": "Assessed by",
    "length": 140
   },
   {
    "fieldname": "assessed_at",
    "fieldtype": "Date",
-   "label": "Assessed on",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "label": "Assessed on"
   },
   {
+   "description": "What the assessment rests on. At least one of assessor, date or evidence is required.",
    "fieldname": "evidence_note",
    "fieldtype": "Small Text",
-   "label": "Basis / evidence",
-   "description": "What the assessment rests on. At least one of assessor, date or evidence is required."
+   "label": "Basis / evidence"
   },
   {
    "fieldname": "source",
    "fieldtype": "Data",
    "label": "Source (as stated)",
    "length": 140
+  },
+  {
+   "fieldname": "column_break_qsvi",
+   "fieldtype": "Column Break"
   }
  ],
- "permissions": [],
+ "istable": 1,
  "links": [],
- "actions": [],
- "states": [],
+ "modified": "2026-12-03 14:34:06.475998",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Leadership Quality Assessment",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "ASC",
- "row_format": "Dynamic",
- "autoname": "hash",
- "istable": 1,
- "editable_grid": 1,
- "in_create": 0,
- "description": "One leadership judgement about a person, with its basis. The source keeps these in `commander_trait` and then `person_trait` (migrations 019/020); a judgement about a person is owned by that person, so it is a child table of Person here.",
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "states": []
 }
