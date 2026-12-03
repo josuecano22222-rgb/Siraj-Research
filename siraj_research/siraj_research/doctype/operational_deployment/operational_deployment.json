@@ -1,29 +1,39 @@
 {
+ "actions": [],
+ "allow_copy": 1,
+ "allow_import": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-17 00:00:00",
+ "description": "Operational deployments of a unit, with their own area and coordinates. The source's `operational_deployment` table; its status machine becomes a native Workflow.",
  "doctype": "DocType",
- "name": "Operational Deployment",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "tab_deployment",
   "sb_identity",
   "naming_series",
   "deployment_name",
-  "unit",
   "cb_deployment_type",
+  "unit",
   "deployment_type",
   "is_current",
   "sb_deployment_dates",
   "start_date",
   "end_date",
+  "column_break_tfny",
   "status",
   "sb_deployment_area",
   "area_of_operations",
-  "sb_geo",
   "sb_location",
   "latitude",
   "longitude",
   "geo_point",
+  "coordinate_origin_confirmed",
+  "geo_precision",
+  "geocoding_method",
+  "geo_uncertainty_m",
+  "geometry_source",
+  "column_break_qmjh",
   "country",
   "governorate",
   "district",
@@ -31,11 +41,7 @@
   "village",
   "community",
   "location",
-  "coordinate_origin_confirmed",
-  "geo_precision",
-  "geocoding_method",
-  "geo_uncertainty_m",
-  "geometry_source",
+  "section_break_ghio",
   "geo_description",
   "sb_deployment_notes",
   "notes",
@@ -65,52 +71,51 @@
    "label": "Identity"
   },
   {
+   "default": "MIL-DEP-.YYYY-.####",
+   "description": "Year-partitioned by default (`MIL-DEP-.YYYY.-`), so each year starts its own sequence \u2014 the source's `year_token` behaviour, which is the `.YYYY.` token in a native Naming Series. The unpartitioned option is available per record.",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
    "options": "MIL-DEP-.YYYY-.####\nMIL-DEP-.####",
-   "default": "MIL-DEP-.YYYY-.####",
-   "reqd": 1,
-   "description": "Year-partitioned by default (`MIL-DEP-.YYYY.-`), so each year starts its own sequence — the source's `year_token` behaviour, which is the `.YYYY.` token in a native Naming Series. The unpartitioned option is available per record."
+   "reqd": 1
   },
   {
    "fieldname": "deployment_name",
    "fieldtype": "Data",
-   "label": "Deployment name",
-   "reqd": 1,
    "in_list_view": 1,
-   "length": 140
+   "label": "Deployment name",
+   "length": 140,
+   "reqd": 1
   },
   {
    "fieldname": "unit",
    "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Unit",
    "options": "Military Unit",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "reqd": 1
   },
   {
    "fieldname": "cb_deployment_type",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "deployment_type",
    "fieldtype": "Select",
-   "label": "Type",
-   "options": "Operational\nTraining\nHumanitarian\nPeacekeeping\nReserve",
-   "in_list_view": 1,
-   "in_standard_filter": 1
-  },
-  {
-   "fieldname": "is_current",
-   "fieldtype": "Check",
-   "label": "Current deployment",
-   "default": "0",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "At most one current deployment per unit (`rules.check_deployment`); the unit's read-only pointer is updated from it."
+   "label": "Type",
+   "options": "Operational\nTraining\nHumanitarian\nPeacekeeping\nReserve"
+  },
+  {
+   "default": "0",
+   "description": "At most one current deployment per unit (`rules.check_deployment`); the unit's read-only pointer is updated from it.",
+   "fieldname": "is_current",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Current deployment"
   },
   {
    "fieldname": "sb_deployment_dates",
@@ -120,28 +125,28 @@
   {
    "fieldname": "start_date",
    "fieldtype": "Date",
+   "in_list_view": 1,
    "label": "Start date",
-   "reqd": 1,
-   "in_list_view": 1
+   "reqd": 1
   },
   {
+   "description": "Mandatory by rule once the deployment is Completed, which is the kind of condition metadata cannot express.",
    "fieldname": "end_date",
    "fieldtype": "Date",
-   "label": "End date",
    "in_list_view": 1,
-   "description": "Mandatory by rule once the deployment is Completed, which is the kind of condition metadata cannot express."
+   "label": "End date"
   },
   {
+   "default": "Planned",
+   "description": "Planned \u2192 Active / Suspended \u2192 Completed, Completed terminal (source `DEPLOYMENT_TRANSITIONS`). A Select with a controller-enforced transition table rather than a native Workflow: Frappe runs ONE workflow per DocType, and that one is taken by the editorial SIRAJ Review workflow on `workflow_state`. Two independent state machines on one record need two fields, not one workflow \u2014 see Del. 12 \u00a75.",
    "fieldname": "status",
    "fieldtype": "Select",
-   "label": "Status",
-   "options": "Planned\nActive\nCompleted\nSuspended",
-   "default": "Planned",
-   "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
-   "description": "Planned → Active / Suspended → Completed, Completed terminal (source `DEPLOYMENT_TRANSITIONS`). A Select with a controller-enforced transition table rather than a native Workflow: Frappe runs ONE workflow per DocType, and that one is taken by the editorial SIRAJ Review workflow on `workflow_state`. Two independent state machines on one record need two fields, not one workflow — see Del. 12 §5."
+   "label": "Status",
+   "options": "Planned\nActive\nCompleted\nSuspended",
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "sb_deployment_area",
@@ -154,136 +159,117 @@
    "label": "Area of operations"
   },
   {
-   "fieldname": "sb_geo",
-   "fieldtype": "Section Break",
-   "label": "Position (this record's own)",
-   "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.latitude && doc.longitude"
-  },
-  {
    "fieldname": "sb_location",
-   "label": "Location",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Location"
   },
   {
+   "description": "This record's own latitude, independent of any linked place.",
    "fieldname": "latitude",
    "fieldtype": "Float",
    "label": "Latitude",
-   "precision": "6",
-   "description": "This record's own latitude, independent of any linked place.",
-   "in_standard_filter": 0,
-   "insert_after": "sb_location"
+   "precision": "6"
   },
   {
+   "description": "This record's own longitude, independent of any linked place.",
    "fieldname": "longitude",
    "fieldtype": "Float",
    "label": "Longitude",
-   "precision": "6",
-   "description": "This record's own longitude, independent of any linked place.",
-   "insert_after": "latitude"
+   "precision": "6"
   },
   {
+   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy.",
    "fieldname": "geo_point",
-   "label": "Geolocation",
    "fieldtype": "Geolocation",
-   "insert_after": "longitude",
-   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy."
+   "label": "Geolocation"
   },
   {
    "fieldname": "country",
    "fieldtype": "Link",
    "label": "Country",
-   "options": "Country",
-   "insert_after": "geo_point"
+   "options": "Country"
   },
   {
    "fieldname": "governorate",
    "fieldtype": "Link",
    "label": "Governorate",
-   "options": "Governorate",
-   "insert_after": "country"
+   "options": "Governorate"
   },
   {
    "fieldname": "district",
    "fieldtype": "Link",
    "label": "District",
-   "options": "District",
-   "insert_after": "governorate"
+   "options": "District"
   },
   {
    "fieldname": "municipality",
    "fieldtype": "Link",
    "label": "Municipality",
-   "options": "Municipality",
-   "insert_after": "district"
+   "options": "Municipality"
   },
   {
    "fieldname": "village",
    "fieldtype": "Link",
    "label": "Village / locality",
-   "options": "Village",
-   "insert_after": "municipality"
+   "options": "Village"
   },
   {
    "fieldname": "community",
    "fieldtype": "Link",
    "label": "Community / cluster",
-   "options": "Community",
-   "insert_after": "village"
+   "options": "Community"
   },
   {
    "fieldname": "location",
    "fieldtype": "Data",
    "label": "Location (as stated)",
-   "length": 140,
-   "insert_after": "community"
+   "length": 140
   },
   {
-   "fieldname": "coordinate_origin_confirmed",
-   "label": "0,0 is an actual point",
-   "fieldtype": "Check",
    "default": "0",
-   "insert_after": "longitude",
-   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset."
+   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset.",
+   "fieldname": "coordinate_origin_confirmed",
+   "fieldtype": "Check",
+   "label": "0,0 is an actual point"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "How close the point is to the true position.",
    "fieldname": "geo_precision",
    "fieldtype": "Select",
    "label": "Coordinate precision",
-   "options": "exact\napproximate\ncentroid\nuncertain",
-   "description": "How close the point is to the true position.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "exact\napproximate\ncentroid\nuncertain"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
    "fieldname": "geocoding_method",
    "fieldtype": "Select",
    "label": "How the point was obtained",
-   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited",
-   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The radius the true position could lie within.",
    "fieldname": "geo_uncertainty_m",
    "fieldtype": "Float",
    "label": "Uncertainty radius (m)",
-   "precision": "1",
-   "description": "The radius the true position could lie within.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "precision": "1"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The map, survey or gazetteer the coordinates came from.",
    "fieldname": "geometry_source",
    "fieldtype": "Data",
    "label": "Point source",
-   "length": 140,
-   "description": "The map, survey or gazetteer the coordinates came from.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "length": 140
   },
   {
+   "collapsible": 1,
+   "description": "The deployed area's own coordinates \u2014 a deployment has a position of its own, independent of the unit's home station (migration 018).",
    "fieldname": "geo_description",
    "fieldtype": "Text Editor",
-   "label": "Geographic description",
-   "collapsible": 1,
-   "description": "The deployed area's own coordinates — a deployment has a position of its own, independent of the unit's home station (migration 018)."
+   "label": "Geographic description"
   },
   {
    "fieldname": "sb_deployment_notes",
@@ -306,11 +292,11 @@
    "label": "Source & verification"
   },
   {
+   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",
    "fieldname": "primary_source",
    "fieldtype": "Link",
    "label": "Primary source",
-   "options": "Source",
-   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row."
+   "options": "Source"
   },
   {
    "fieldname": "documentation_level",
@@ -319,35 +305,34 @@
    "options": "Documentation Level"
   },
   {
+   "description": "How strongly the record's content is verified.",
    "fieldname": "authentication_level",
    "fieldtype": "Link",
    "label": "Authentication level",
-   "options": "Authentication Level",
-   "description": "How strongly the record's content is verified."
+   "options": "Authentication Level"
   },
   {
    "fieldname": "cb_provenance",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
-   "label": "Record status",
-   "options": "Workflow State",
-   "default": "Draft",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Record status",
    "no_copy": 1,
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected)."
+   "options": "Workflow State",
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead.",
    "fieldname": "researcher_notes",
    "fieldtype": "Text",
    "label": "Researcher's notes",
-   "permlevel": 1,
-   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead."
+   "permlevel": 1
   },
   {
    "fieldname": "sb_evidence_table",
@@ -355,13 +340,13 @@
    "label": "Evidence (claims this record makes)"
   },
   {
+   "columns": 9,
+   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record.",
    "fieldname": "evidence",
    "fieldtype": "Table",
    "label": "Evidence",
-   "options": "Evidence",
    "no_copy": 1,
-   "columns": 9,
-   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record."
+   "options": "Evidence"
   },
   {
    "fieldname": "sb_identifiers",
@@ -369,166 +354,153 @@
    "label": "External identifiers"
   },
   {
+   "columns": 8,
+   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record.",
    "fieldname": "external_identifiers",
    "fieldtype": "Table",
    "label": "External identifiers",
-   "options": "External Identifier",
    "no_copy": 1,
-   "columns": 8,
-   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record."
+   "options": "External Identifier"
   },
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
-   "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_tfny",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_qmjh",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_ghio",
+   "fieldtype": "Section Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "report": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 0,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  }
- ],
+ "icon": "send",
  "links": [
   {
+   "group": "Missions",
    "link_doctype": "Mission",
-   "link_fieldname": "deployment",
-   "group": "Missions"
+   "link_fieldname": "deployment"
   },
   {
+   "group": "Current deployment of",
    "link_doctype": "Military Unit",
-   "link_fieldname": "current_deployment",
-   "group": "Current deployment of"
+   "link_fieldname": "current_deployment"
   }
  ],
- "actions": [],
- "states": [],
+ "modified": "2026-12-03 13:27:16.014758",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Operational Deployment",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "role": "SIRAJ Administrator",
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "deployment_name,deployment_type",
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "row_format": "Dynamic",
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "editable_grid": 1,
- "track_changes": 1,
- "track_views": 1,
- "quick_entry": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "allow_copy": 1,
- "in_create": 0,
+ "states": [],
  "title_field": "deployment_name",
- "search_fields": "deployment_name,deployment_type",
- "icon": "send",
- "description": "Operational deployments of a unit, with their own area and coordinates. The source's `operational_deployment` table; its status machine becomes a native Workflow.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "track_changes": 1,
+ "track_views": 1
 }

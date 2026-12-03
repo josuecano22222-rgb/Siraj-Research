@@ -205,8 +205,21 @@ SIRAJ_BUILD = "2026-11-24.siraj-event.hd1.1"
 #: DocTypes that carry coordinate fields and a per-form map editor.
 #: Each entry declares the latitude/longitude/uncertainty fields (overridable
 #: if a DocType uses non-default names), the linked Place field whose
-#: coordinates the editor can copy via "use linked place", and the glyph
-#: silhouette used for the editor pin. Keys are exact DocType names.
+#: coordinates the editor can copy via "use linked place", the glyph
+#: silhouette used for the editor pin, and the ``admin_fields`` mapping that
+#: controls which administrative Link fields are populated when a map point
+#: or manually entered coordinates are resolved.
+#:
+#: ``admin_fields`` maps a hierarchy chain key (``country``, ``governorate``,
+#: ``district``, ``municipality``, ``village``, ``community``, ``place_name``)
+#: to the DocType's fieldname.  For content DocTypes every applicable level
+#: is mapped.  For hierarchy-master DocTypes (Governorate, District,
+#: Municipality, Village, Community, Gazetteer Place) only *ancestor* fields
+#: are mapped — the record's own administrative level is never assigned as a
+#: parent, preventing circular or self-referential links.  ``place_name`` is
+#: mapped only where the DocType schema defines such a field (Data field),
+#: or to an equivalent free-text field (Operational Deployment's ``location``).
+#: Keys are exact DocType names.
 COORDINATE_DOCS: dict[str, dict] = {
 	"Person": {
 		"map_field": "geo_point",
@@ -291,6 +304,85 @@ COORDINATE_DOCS: dict[str, dict] = {
 			"place_name": "location",
 		},
 	},
+	# --- Hierarchy-master DocTypes -----------------------------------------
+	# These records ARE an administrative division.  Map clicks and manual
+	# coordinate entry resolve the point against available boundaries and
+	# populate only *ancestor* Link fields (Country, and higher governorates
+	# / districts).  The record's own level is never assigned as a parent.
+	"Governorate": {
+		"map_field": "geo_point",
+		"origin_confirmed_field": "coordinate_origin_confirmed",
+		"lat_field": "latitude",
+		"lon_field": "longitude",
+		"uncertainty_field": "geo_uncertainty_m",
+		"linked_place_field": None,
+		"silhouette": "shield",
+		"admin_fields": {
+			"country": "country",
+		},
+	},
+	"District": {
+		"map_field": "geo_point",
+		"origin_confirmed_field": "coordinate_origin_confirmed",
+		"lat_field": "latitude",
+		"lon_field": "longitude",
+		"uncertainty_field": "geo_uncertainty_m",
+		"linked_place_field": None,
+		"silhouette": "star",
+		"admin_fields": {
+			"country": "country", "governorate": "governorate",
+		},
+	},
+	"Municipality": {
+		"map_field": "geo_point",
+		"origin_confirmed_field": "coordinate_origin_confirmed",
+		"lat_field": "latitude",
+		"lon_field": "longitude",
+		"uncertainty_field": "geo_uncertainty_m",
+		"linked_place_field": None,
+		"silhouette": "building",
+		"admin_fields": {
+			"country": "country", "governorate": "governorate", "district": "district",
+		},
+	},
+	"Village": {
+		"map_field": "geo_point",
+		"origin_confirmed_field": "coordinate_origin_confirmed",
+		"lat_field": "latitude",
+		"lon_field": "longitude",
+		"uncertainty_field": "geo_uncertainty_m",
+		"linked_place_field": None,
+		"silhouette": "pin",
+		"admin_fields": {
+			"country": "country", "governorate": "governorate", "district": "district",
+			"municipality": "municipality",
+		},
+	},
+	"Community": {
+		"map_field": "geo_point",
+		"origin_confirmed_field": "coordinate_origin_confirmed",
+		"lat_field": "latitude",
+		"lon_field": "longitude",
+		"uncertainty_field": "geo_uncertainty_m",
+		"linked_place_field": None,
+		"silhouette": "bust",
+		"admin_fields": {
+			"country": "country", "governorate": "governorate", "district": "district",
+			"municipality": "municipality", "village": "village",
+		},
+	},
+	"Gazetteer Place": {
+		"map_field": "geo_point",
+		"origin_confirmed_field": "coordinate_origin_confirmed",
+		"lat_field": "latitude",
+		"lon_field": "longitude",
+		"uncertainty_field": "geo_uncertainty_m",
+		"linked_place_field": "linked_place",
+		"silhouette": "pin",
+		"admin_fields": {
+			"country": "country",
+		},
+	},
 }
 
 
@@ -301,6 +393,10 @@ def boot_session(bootinfo):
 	sole positional argument) so every Desk page, Explorer view and print
 	format can rely on ``frappe.boot.siraj_record_meta`` existing.
 	"""
+	from siraj_research.country_admin_config import (
+		COUNTRY_ADMIN_CONFIG,
+		get_country_config,
+	)
 	bootinfo.siraj_record_meta = {
 		"colours": COLOURS,
 		"glyphs": GLYPHS,
@@ -308,4 +404,7 @@ def boot_session(bootinfo):
 		"records": {dt: {"colour": v["colour"], "category": v["category"]} for dt, v in RECORDS.items()},
 		"coordinate_docs": COORDINATE_DOCS,
 		"build": SIRAJ_BUILD,
+		"country_admin_config": {
+			"countries": COUNTRY_ADMIN_CONFIG,
+		},
 	}

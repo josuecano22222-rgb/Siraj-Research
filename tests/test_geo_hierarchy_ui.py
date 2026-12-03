@@ -106,10 +106,26 @@ def test_additive_hierarchy_fields_exist_on_all_geo_doctypes(doctype, expected):
 def test_coordinate_registry_covers_every_geo_doctype():
     from siraj_research.record_icons import COORDINATE_DOCS
 
+    # All 12 map-enabled DocTypes must be registered.
+    for doctype in ("Person", "Institution", "Place", "Siraj Event",
+                    "Military Unit", "Operational Deployment",
+                    "Governorate", "District", "Municipality",
+                    "Village", "Community", "Gazetteer Place"):
+        assert doctype in COORDINATE_DOCS
+    # Content DocTypes map the community level.
     for doctype in ("Person", "Institution", "Place", "Siraj Event",
                     "Military Unit", "Operational Deployment"):
-        assert doctype in COORDINATE_DOCS
         assert COORDINATE_DOCS[doctype]["admin_fields"]["community"] == "community"
+    # Hierarchy masters never map their own level (no circular self-reference).
+    hierarchy_masters = {
+        "Governorate": "governorate",
+        "District": "district",
+        "Municipality": "municipality",
+        "Village": "village",
+        "Community": "community",
+    }
+    for doctype, self_level in hierarchy_masters.items():
+        assert self_level not in COORDINATE_DOCS[doctype]["admin_fields"], doctype
 
 
 def test_doc_event_hook_fills_empty_hierarchy_fields(monkeypatch):
@@ -368,7 +384,7 @@ def test_offline_package_carries_real_linked_names():
     assert "linked_name: cur.linked_name" in worker
     assert "const linkedName = node && node.linked_name" in hierarchy
     assert "name: linkedName" in hierarchy
-    assert "{ offlineOnly: true }" in coord
+    assert "offlineOnly: true" in coord
 
 
 def test_zero_internet_bootstrap_assets_exist():

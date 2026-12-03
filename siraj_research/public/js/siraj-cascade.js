@@ -107,6 +107,13 @@
 				setValues(frm, values);
 				d.hide();
 			},
+			secondary_action() {
+				// "Keep existing": apply the safe updates only, discard the
+				// proposed higher-level changes and close. A bare set_route
+				// ('#close') would throw "Page #close not found".
+				setValues(frm, values);
+				d.hide();
+			},
 		});
 		let html = '<p>' + t('The selected place implies different higher-level values:') + '</p><ul>';
 		diffs.forEach(x => {

@@ -38,9 +38,23 @@
 		'Siraj Event':         { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'place',         silhouette:'star',
 			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community', place_name:'place_name' } },
 		'Military Unit':          { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place',  silhouette:'shield',
-			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community' } },
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community', place_name:'place_name' } },
 		'Operational Deployment': { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,            silhouette:'crosshair',
-			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', place_name:'location' } },
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village', community:'community', place_name:'location' } },
+		// Hierarchy-master DocTypes: ancestor Link fields only; the record's
+		// own administrative level is never assigned as a parent.
+		'Governorate':           { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'shield',
+			admin_fields: { country:'country' } },
+		'District':              { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'star',
+			admin_fields: { country:'country', governorate:'governorate' } },
+		'Municipality':          { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'building',
+			admin_fields: { country:'country', governorate:'governorate', district:'district' } },
+		'Village':               { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'pin',
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality' } },
+		'Community':             { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:null,  silhouette:'bust',
+			admin_fields: { country:'country', governorate:'governorate', district:'district', municipality:'municipality', village:'village' } },
+		'Gazetteer Place':       { lat_field:'latitude', lon_field:'longitude', uncertainty_field:'geo_uncertainty_m', linked_place_field:'linked_place', silhouette:'pin',
+			admin_fields: { country:'country' } },
 	};
 	function docConfig(doctype) {
 		const fromBoot = (window.sirajCoordinateDocs && window.sirajCoordinateDocs[doctype]) || {};
@@ -50,6 +64,37 @@
 			uncertainty_field: 'geo_uncertainty_m', linked_place_field: null,
 			silhouette: 'pin',
 		}, DEFAULT_COORDS[doctype] || {}, fromBoot);
+	}
+
+	/**
+	 * Detect the ISO country code selected on the form.
+	 * Looks for a `country` Link field and resolves the linked Country
+	 * document's code. Returns null when no country is selected or the
+	 * code is unavailable.
+	 */
+	function detectCountryCode(frm) {
+		if (!frm || !frm.fields_dict) return null;
+		const countryField = frm.fields_dict['country'];
+		if (!countryField) return null;
+		const doc = frm.doc || {};
+		const countryName = (doc['country'] || (countryField.$input && countryField.$input.val()) || '').trim();
+		if (!countryName) return null;
+		return countryName;
+	}
+
+	/**
+	 * Filter a cfg's admin_fields to only the levels applicable to the
+	 * given country code. Uses the authoritative server-side config
+	 * exposed via window.sirajCountryAdmin. Falls back to the full
+	 * admin_fields when the country-admin module is not loaded.
+	 */
+	function filteredAdminFields(cfg, countryCode) {
+		if (!cfg.admin_fields) return cfg.admin_fields;
+		if (!countryCode) return cfg.admin_fields;
+		if (window.sirajCountryAdmin && window.sirajCountryAdmin.getApplicableFields) {
+			return window.sirajCountryAdmin.getApplicableFields(countryCode, cfg.admin_fields);
+		}
+		return cfg.admin_fields;
 	}
 
 	// Incrementing id so multiple forms on one page (e.g. quick-entry dialog
@@ -451,6 +496,12 @@
 		if (!frm.fields_dict || !frm.fields_dict[cfg.lat_field]) return;
 		// An unconfirmed zero pair is legacy "unset" data, not a location.
 		if (lat === 0 && lon === 0 && !originConfirmed(frm, cfg)) return;
+		// Detect the selected country to filter admin_fields and pass to
+		// the resolver so only country-configured levels are resolved/linked.
+		const countryCode = detectCountryCode(frm);
+		const countryFilteredCfg = Object.assign({}, cfg, {
+			admin_fields: filteredAdminFields(cfg, countryCode),
+		});
 		const controller = new AbortController();
 		resolveAbort = controller;
 		setTimeout(async () => {
@@ -466,6 +517,7 @@
 					try {
 						r = await window.SirajHierarchy.resolve(lat, lon, {
 							createMissing: true, useOnline: true,
+							countryCode: countryCode,
 						});
 					} catch (_) { r = null; }
 				}
@@ -473,7 +525,7 @@
 					if (window.SirajHierarchy && window.SirajHierarchy.resolve) {
 						// Force the worker path but still use the shared
 						// normaliser, so offline rows carry real linked names.
-						try { r = await window.SirajHierarchy.resolve(lat, lon, { offlineOnly: true }); }
+						try { r = await window.SirajHierarchy.resolve(lat, lon, { offlineOnly: true, countryCode: countryCode }); }
 						catch (_) { r = null; }
 					}
 				}
@@ -486,12 +538,12 @@
 					if (!r || !r.on_land) {
 						try {
 							r = await frappe.xcall('siraj_research.api.geo_resolve.resolve_point',
-								{ latitude: lat, longitude: lon, use_online: 1 });
+								{ latitude: lat, longitude: lon, use_online: 1, country_code: countryCode });
 						} catch (_) { /* keep worker result or null */ }
 					}
 				}
 				if (controller.signal.aborted) return;
-				applyAdminChain(frm, cfg, r);
+				applyAdminChain(frm, countryFilteredCfg, r);
 				if (window.SirajHierarchy && window.SirajHierarchy.refreshForm) {
 					window.SirajHierarchy.refreshForm(frm, cfg, lat, lon).then(h => {
 						if (!h || controller.signal.aborted) return;
@@ -1163,5 +1215,6 @@
 	window.SIRAJ_COORDINATE_DOCS_ACTIVE = DEFAULT_COORDS;
 	window.SirajCoordinateMap = {
 		docConfig, parseCoordinate, resolveAndApply, applyAdminChain,
+		detectCountryCode, filteredAdminFields,
 	};
 })();

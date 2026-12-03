@@ -1,56 +1,62 @@
 {
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "field:label_en",
+ "creation": "2026-11-17 00:00:00",
+ "default_view": "List",
+ "description": "The `person_status` domain: living, retired, deceased, whereabouts unknown. Drives the 'living persons' filters and the biography report.",
  "doctype": "DocType",
- "name": "Person Status",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "label_en",
   "label_ar",
   "code",
+  "disabled",
+  "is_system",
+  "column_break_jriy",
   "description_en",
   "description_ar",
   "color",
   "icon",
-  "sort_order",
-  "disabled",
-  "is_system"
+  "sort_order"
  ],
  "fields": [
   {
+   "description": "The label shown in English lists, filters and exports.",
    "fieldname": "label_en",
    "fieldtype": "Data",
-   "label": "English label",
-   "reqd": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "English label",
    "length": 140,
-   "description": "The label shown in English lists, filters and exports."
+   "reqd": 1,
+   "search_index": 1,
+   "unique": 1
   },
   {
+   "description": "The Arabic label printed in Arabic exports and reports.",
    "fieldname": "label_ar",
    "fieldtype": "Data",
-   "label": "Arabic label",
-   "reqd": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Arabic label",
    "length": 140,
-   "description": "The Arabic label printed in Arabic exports and reports."
+   "reqd": 1,
+   "search_index": 1
   },
   {
+   "description": "Stable machine code used by data imports, report filters and the migration. Values are never reused.",
    "fieldname": "code",
    "fieldtype": "Data",
-   "label": "Code",
-   "reqd": 1,
-   "unique": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Code",
    "length": 64,
+   "reqd": 1,
    "set_only_once": 1,
-   "description": "Stable machine code used by data imports, report filters and the migration. Values are never reused."
+   "unique": 1
   },
   {
    "fieldname": "description_en",
@@ -63,141 +69,125 @@
    "label": "Description (AR)"
   },
   {
+   "description": "Badge colour used on cards, list indicators and reports.",
    "fieldname": "color",
    "fieldtype": "Color",
-   "label": "Colour",
-   "description": "Badge colour used on cards, list indicators and reports."
+   "label": "Colour"
   },
   {
+   "description": "Frappe icon name (e.g. 'building', 'map-pin').",
    "fieldname": "icon",
    "fieldtype": "Icon",
-   "label": "Icon",
-   "description": "Frappe icon name (e.g. 'building', 'map-pin')."
+   "label": "Icon"
   },
   {
+   "default": "100",
+   "description": "Position within its own list; lower comes first.",
    "fieldname": "sort_order",
    "fieldtype": "Int",
-   "label": "Sort order",
-   "default": "100",
    "in_list_view": 1,
-   "description": "Position within its own list; lower comes first."
+   "label": "Sort order"
   },
   {
+   "default": "0",
+   "description": "Disabled values stay on existing records but are not offered for new ones.",
    "fieldname": "disabled",
    "fieldtype": "Check",
-   "label": "Disabled",
-   "description": "Disabled values stay on existing records but are not offered for new ones."
+   "label": "Disabled"
   },
   {
+   "default": "0",
+   "description": "Seeded by the application; cannot be renamed or deleted.",
    "fieldname": "is_system",
    "fieldtype": "Check",
    "label": "System value",
-   "read_only": 1,
-   "default": "0",
-   "description": "Seeded by the application; cannot be renamed or deleted."
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_jriy",
+   "fieldtype": "Column Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 0,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  }
- ],
+ "icon": "activity",
  "links": [
   {
+   "group": "Person",
    "link_doctype": "Person",
-   "link_fieldname": "person_status",
-   "group": "Person"
+   "link_fieldname": "person_status"
   }
  ],
- "actions": [],
- "states": [],
+ "modified": "2026-12-03 12:41:39.464366",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Person Status",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "label_en,label_ar,code",
  "sort_field": "sort_order",
  "sort_order": "ASC",
- "row_format": "Dynamic",
- "autoname": "field:label_en",
- "naming_rule": "By fieldname",
- "editable_grid": 1,
- "quick_entry": 1,
- "allow_rename": 1,
- "allow_import": 1,
- "in_create": 0,
- "search_fields": "label_en,label_ar,code",
- "default_view": "List",
- "icon": "activity",
- "description": "The `person_status` domain: living, retired, deceased, whereabouts unknown. Drives the 'living persons' filters and the biography report.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "states": []
 }

@@ -16,18 +16,25 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-  function key(lat, lon, createMissing, useOnline) {
-    return [Number(lat).toFixed(5), Number(lon).toFixed(5), !!createMissing, !!useOnline].join('|');
+  function key(lat, lon, createMissing, useOnline, countryCode) {
+    return [Number(lat).toFixed(5), Number(lon).toFixed(5), !!createMissing, !!useOnline, countryCode || ''].join('|');
   }
 
-  async function fromWorker(lat, lon) {
+  async function fromWorker(lat, lon, countryCode) {
     if (!window.SirajGeo || !window.SirajGeo.resolve) return null;
-    try { return await window.SirajGeo.resolve(lat, lon); } catch (_) { return null; }
+    try { return await window.SirajGeo.resolve(lat, lon, { countryCode }); } catch (_) { return null; }
   }
 
   // Convert an offline resolver payload to the same shape as hierarchy_for_point.
-  function normaliseOffline(raw, lat, lon) {
-    const levels = CHAIN.map((field, level) => {
+  function normaliseOffline(raw, lat, lon, countryCode) {
+    // Determine which chain levels to include based on country config.
+    let applicableChain = CHAIN;
+    if (countryCode && window.sirajCountryAdmin && window.sirajCountryAdmin.getCountryLevels) {
+      applicableChain = window.sirajCountryAdmin.getCountryLevels(countryCode);
+      // Always ensure country is first.
+      if (!applicableChain.includes('country')) applicableChain = ['country', ...applicableChain];
+    }
+    const levels = applicableChain.map((field, level) => {
       const node = raw && raw.admin_chain && raw.admin_chain[field];
       const label = node && (node.name_ar || node.name_en);
       // The offline package carries the real DocType name when a hierarchy
@@ -77,7 +84,8 @@
   async function resolve(lat, lon, opts = {}) {
     const createMissing = opts.createMissing !== false;
     const useOnline = !!opts.useOnline;
-    const k = key(lat, lon, createMissing, useOnline);
+    const countryCode = opts.countryCode || null;
+    const k = key(lat, lon, createMissing, useOnline, countryCode);
     // A pin move or a corrected coordinate must re-check the authoritative
     // server result instead of replaying a stale negative cache entry.
     if (opts.force) { cache.delete(k); inflight.delete(k); }
@@ -90,12 +98,13 @@
           result = await frappe.xcall('siraj_research.geo_hierarchy_ui.hierarchy_for_point', {
             latitude: Number(lat), longitude: Number(lon),
             create_missing: createMissing ? 1 : 0, use_online: useOnline ? 1 : 0,
+            country_code: countryCode,
           });
         } catch (_) { result = null; }
       }
       if (!result || result.error) {
-        const offline = await fromWorker(lat, lon);
-        if (offline) result = normaliseOffline(offline, lat, lon);
+        const offline = await fromWorker(lat, lon, countryCode);
+        if (offline) result = normaliseOffline(offline, lat, lon, countryCode);
       }
       if (!result || result.error) {
         result = {

@@ -1,20 +1,33 @@
 {
+ "actions": [
+  {
+   "action": "siraj-explorer",
+   "action_type": "Route",
+   "group": "Geography",
+   "label": "Open geographic explorer"
+  }
+ ],
+ "allow_copy": 1,
+ "allow_events_in_timeline": 1,
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-17 00:00:00",
+ "default_view": "Tree",
+ "description": "Cities, districts, sites and buildings of research interest.",
  "doctype": "DocType",
- "name": "Place",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "tab_identity",
   "sb_identity",
   "naming_series",
-  "display_name",
-  "cb_identity",
   "name_ar",
   "name_en",
   "name_original",
   "name_original_lang",
-  "cb_hierarchy",
+  "cb_identity",
+  "display_name",
   "is_group",
   "parent_place",
   "place_type",
@@ -22,26 +35,28 @@
   "sb_admin",
   "cb_admin",
   "locality_as_stated",
+  "column_break_ebxn",
   "image",
   "image_url",
   "image_alt",
   "tab_evidence",
-  "sb_geo",
   "sb_location",
   "latitude",
   "longitude",
   "geo_point",
+  "coordinate_origin_confirmed",
+  "geo_precision",
+  "geocoding_method",
+  "geo_uncertainty_m",
+  "geometry_source",
+  "column_break_uker",
   "country",
   "governorate",
   "district",
   "municipality",
   "village",
   "community",
-  "coordinate_origin_confirmed",
-  "geo_precision",
-  "geocoding_method",
-  "geo_uncertainty_m",
-  "geometry_source",
+  "geographic_description_section",
   "geo_description",
   "sb_research",
   "research_significance",
@@ -57,7 +72,10 @@
   "evidence",
   "sb_identifiers",
   "external_identifiers",
-  "data_group"
+  "data_group",
+  "lft",
+  "rgt",
+  "old_parent"
  ],
  "fields": [
   {
@@ -67,55 +85,53 @@
   },
   {
    "fieldname": "sb_identity",
-   "fieldtype": "Section Break",
-   "label": ""
+   "fieldtype": "Section Break"
   },
   {
+   "default": "PLC-.####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
    "options": "PLC-.####\nPLC-.YY.-.####",
-   "reqd": 1,
-   "default": "PLC-.####"
+   "reqd": 1
   },
   {
    "fieldname": "display_name",
    "fieldtype": "Data",
-   "label": "Display name",
-   "read_only": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "Display name",
    "length": 140,
-   "in_preview": 1
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "cb_identity",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "name_ar",
    "fieldtype": "Data",
-   "label": "Name (Arabic)",
-   "reqd": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
-   "length": 140,
+   "in_list_view": 1,
    "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "label": "Name (Arabic)",
+   "length": 140,
+   "reqd": 1,
+   "search_index": 1
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "name_en",
    "fieldtype": "Data",
-   "label": "Name (English)",
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
-   "length": 140,
+   "in_list_view": 1,
    "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "label": "Name (English)",
+   "length": 140,
+   "search_index": 1
   },
   {
    "fieldname": "name_original",
@@ -130,34 +146,29 @@
    "options": "Language"
   },
   {
-   "fieldname": "cb_hierarchy",
-   "fieldtype": "Column Break",
-   "label": ""
-  },
-  {
+   "default": "0",
+   "description": "Nested-set grouping node (a country or governorate that contains other places). Frappe's standard tree flag.",
    "fieldname": "is_group",
    "fieldtype": "Check",
-   "label": "Is group",
-   "default": "0",
-   "description": "Nested-set grouping node (a country or governorate that contains other places). Frappe's standard tree flag."
+   "label": "Is group"
   },
   {
+   "description": "Builds the geographic hierarchy: country \u2192 governorate \u2192 city \u2192 quarter. Cycles are rejected by the NestedSet.",
    "fieldname": "parent_place",
    "fieldtype": "Link",
    "label": "Part of (parent place)",
-   "options": "Place",
-   "description": "Builds the geographic hierarchy: country → governorate → city → quarter. Cycles are rejected by the NestedSet.",
-   "link_filters": "[[\"Place\", \"name\", \"!=\", \"eval:doc.name\"]]"
+   "link_filters": "[[\"Place\", \"name\", \"!=\", \"eval:doc.name\"]]",
+   "options": "Place"
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "place_type",
    "fieldtype": "Link",
+   "in_preview": 1,
+   "in_standard_filter": 1,
    "label": "Place type",
    "options": "Place Type",
-   "reqd": 1,
-   "in_standard_filter": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
    "fieldname": "tab_administration",
@@ -171,21 +182,20 @@
   },
   {
    "fieldname": "cb_admin",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "description": "Free-text locality from an older import that could not be matched to a Governorate or District. Nothing is guessed.",
    "fieldname": "locality_as_stated",
    "fieldtype": "Data",
    "label": "Locality (as stated)",
-   "length": 140,
-   "description": "Free-text locality from an older import that could not be matched to a Governorate or District. Nothing is guessed."
+   "length": 140
   },
   {
    "fieldname": "image",
    "fieldtype": "Attach Image",
-   "label": "Image",
-   "in_preview": 1
+   "in_preview": 1,
+   "label": "Image"
   },
   {
    "fieldname": "image_url",
@@ -205,148 +215,135 @@
    "label": "Position & evidence"
   },
   {
-   "fieldname": "sb_geo",
-   "fieldtype": "Section Break",
-   "label": "Position (this record's own)",
-   "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.latitude && doc.longitude"
-  },
-  {
    "fieldname": "sb_location",
-   "label": "Location",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Location"
   },
   {
+   "description": "This record's own latitude, independent of any linked place.",
    "fieldname": "latitude",
    "fieldtype": "Float",
-   "label": "Latitude",
-   "precision": "6",
-   "description": "This record's own latitude, independent of any linked place.",
-   "in_standard_filter": 0,
    "in_preview": 1,
-   "insert_after": "sb_location"
+   "label": "Latitude",
+   "precision": "6"
   },
   {
+   "description": "This record's own longitude, independent of any linked place.",
    "fieldname": "longitude",
    "fieldtype": "Float",
-   "label": "Longitude",
-   "precision": "6",
-   "description": "This record's own longitude, independent of any linked place.",
    "in_preview": 1,
-   "insert_after": "latitude"
+   "label": "Longitude",
+   "precision": "6"
   },
   {
+   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy.",
    "fieldname": "geo_point",
-   "label": "Geolocation",
    "fieldtype": "Geolocation",
-   "insert_after": "longitude",
-   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy."
+   "label": "Geolocation"
   },
   {
+   "allow_in_quick_entry": 1,
+   "fetch_from": "governorate.country",
    "fieldname": "country",
    "fieldtype": "Link",
+   "in_preview": 1,
+   "in_standard_filter": 1,
    "label": "Country",
    "options": "Country",
-   "in_standard_filter": 1,
-   "remember_last_selected_value": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1,
-   "insert_after": "geo_point"
+   "remember_last_selected_value": 1
   },
   {
+   "allow_in_quick_entry": 1,
+   "description": "Only governorates of the chosen country are offered.",
+   "fetch_from": "district.governorate",
    "fieldname": "governorate",
    "fieldtype": "Link",
-   "label": "Governorate",
-   "options": "Governorate",
-   "description": "Only governorates of the chosen country are offered.",
-   "remember_last_selected_value": 1,
    "in_preview": 1,
-   "allow_in_quick_entry": 1,
+   "label": "Governorate",
    "link_filters": "[[\"Governorate\", \"country\", \"=\", \"eval:doc.country\"]]",
-   "insert_after": "country"
+   "options": "Governorate",
+   "remember_last_selected_value": 1
   },
   {
+   "description": "Third level of the six-level chain. Only districts of the chosen governorate are offered.",
+   "fetch_from": "municipality.district",
    "fieldname": "district",
    "fieldtype": "Link",
    "label": "District",
-   "options": "District",
-   "description": "Third level of the six-level chain. Only districts of the chosen governorate are offered.",
    "link_filters": "[[\"District\", \"governorate\", \"=\", \"eval:doc.governorate\"]]",
-   "insert_after": "governorate"
+   "options": "District"
   },
   {
+   "description": "Third level of the administrative chain (country \u2192 governorate \u2192 district \u2192 municipality \u2192 village \u2192 community); only municipalities of the chosen district are offered.",
+   "fetch_from": "village.municipality",
    "fieldname": "municipality",
    "fieldtype": "Link",
    "label": "Municipality",
-   "options": "Municipality",
-   "description": "Third level of the administrative chain (country → governorate → district → municipality → village → community); only municipalities of the chosen district are offered.",
    "link_filters": "[[\"Municipality\", \"district\", \"=\", \"eval:doc.district\"]]",
-   "insert_after": "district"
+   "options": "Municipality"
   },
   {
+   "description": "Fourth level: only villages of the chosen municipality.",
+   "fetch_from": "community.village",
    "fieldname": "village",
    "fieldtype": "Link",
    "label": "Village / locality",
-   "options": "Village",
-   "description": "Fourth level: only villages of the chosen municipality.",
    "link_filters": "[[\"Village\", \"municipality\", \"=\", \"eval:doc.municipality\"]]",
-   "insert_after": "municipality"
+   "options": "Village"
   },
   {
+   "description": "Fifth level: only communities of the chosen village.",
    "fieldname": "community",
    "fieldtype": "Link",
    "label": "Community / cluster",
-   "options": "Community",
-   "description": "Fifth level: only communities of the chosen village.",
    "link_filters": "[[\"Community\", \"village\", \"=\", \"eval:doc.village\"]]",
-   "insert_after": "village"
+   "options": "Community"
   },
   {
-   "fieldname": "coordinate_origin_confirmed",
-   "label": "0,0 is an actual point",
-   "fieldtype": "Check",
    "default": "0",
-   "insert_after": "longitude",
-   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset."
+   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset.",
+   "fieldname": "coordinate_origin_confirmed",
+   "fieldtype": "Check",
+   "label": "0,0 is an actual point"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "How close the point is to the true position.",
    "fieldname": "geo_precision",
    "fieldtype": "Select",
    "label": "Coordinate precision",
-   "options": "exact\napproximate\ncentroid\nuncertain",
-   "description": "How close the point is to the true position.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "exact\napproximate\ncentroid\nuncertain"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
    "fieldname": "geocoding_method",
    "fieldtype": "Select",
    "label": "How the point was obtained",
-   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited",
-   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The radius the true position could lie within.",
    "fieldname": "geo_uncertainty_m",
    "fieldtype": "Float",
    "label": "Uncertainty radius (m)",
-   "precision": "1",
-   "description": "The radius the true position could lie within.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "precision": "1"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The map, survey or gazetteer the coordinates came from.",
    "fieldname": "geometry_source",
    "fieldtype": "Data",
    "label": "Point source",
-   "length": 140,
-   "description": "The map, survey or gazetteer the coordinates came from.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "length": 140
   },
   {
+   "collapsible": 1,
+   "description": "How the place sits in the landscape, its boundaries, and what is near it.",
    "fieldname": "geo_description",
    "fieldtype": "Text Editor",
-   "label": "Geographic description",
-   "collapsible": 1,
-   "description": "How the place sits in the landscape, its boundaries, and what is near it."
+   "label": "Geographic description"
   },
   {
    "fieldname": "sb_research",
@@ -369,11 +366,11 @@
    "label": "Source & verification"
   },
   {
+   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",
    "fieldname": "primary_source",
    "fieldtype": "Link",
    "label": "Primary source",
-   "options": "Source",
-   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row."
+   "options": "Source"
   },
   {
    "fieldname": "documentation_level",
@@ -382,35 +379,34 @@
    "options": "Documentation Level"
   },
   {
+   "description": "How strongly the record's content is verified.",
    "fieldname": "authentication_level",
    "fieldtype": "Link",
    "label": "Authentication level",
-   "options": "Authentication Level",
-   "description": "How strongly the record's content is verified."
+   "options": "Authentication Level"
   },
   {
    "fieldname": "cb_provenance",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
-   "label": "Record status",
-   "options": "Workflow State",
-   "default": "Draft",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Record status",
    "no_copy": 1,
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected)."
+   "options": "Workflow State",
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead.",
    "fieldname": "researcher_notes",
    "fieldtype": "Text",
    "label": "Researcher's notes",
-   "permlevel": 1,
-   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead."
+   "permlevel": 1
   },
   {
    "fieldname": "sb_evidence_table",
@@ -418,13 +414,13 @@
    "label": "Evidence (claims this record makes)"
   },
   {
+   "columns": 9,
+   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record.",
    "fieldname": "evidence",
    "fieldtype": "Table",
    "label": "Evidence",
-   "options": "Evidence",
    "no_copy": 1,
-   "columns": 9,
-   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record."
+   "options": "Evidence"
   },
   {
    "fieldname": "sb_identifiers",
@@ -432,246 +428,259 @@
    "label": "External identifiers"
   },
   {
+   "columns": 8,
+   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record.",
    "fieldname": "external_identifiers",
    "fieldtype": "Table",
    "label": "External identifiers",
-   "options": "External Identifier",
    "no_copy": 1,
-   "columns": 8,
-   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record."
+   "options": "External Identifier"
   },
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_ebxn",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_uker",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "geographic_description_section",
+   "fieldtype": "Section Break",
+   "label": "Geographic description"
+  },
+  {
+   "fieldname": "lft",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Left",
    "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "read_only": 1
+  },
+  {
+   "fieldname": "rgt",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Right",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Nested-set grouping node (a country or governorate that contains other places). Frappe's standard tree flag.",
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is group"
+  },
+  {
+   "fieldname": "old_parent",
+   "fieldtype": "Link",
+   "label": "Old Parent",
+   "options": "Place"
+  },
+  {
+   "description": "Builds the geographic hierarchy: country \u2192 governorate \u2192 city \u2192 quarter. Cycles are rejected by the NestedSet.",
+   "fieldname": "parent_place",
+   "fieldtype": "Link",
+   "label": "Part of (parent place)",
+   "link_filters": "[[\"Place\", \"name\", \"!=\", \"eval:doc.name\"]]",
+   "options": "Place"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "report": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 0,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  }
- ],
+ "icon": "map-pin",
+ "image_field": "image",
+ "is_tree": 1,
  "links": [
   {
+   "group": "Institution",
    "link_doctype": "Institution",
-   "link_fieldname": "place",
-   "group": "Institution"
+   "link_fieldname": "place"
   },
   {
+   "group": "Person",
    "link_doctype": "Person",
-   "link_fieldname": "birthplace",
-   "group": "Person"
+   "link_fieldname": "birthplace"
   },
   {
+   "group": "Contained places",
    "link_doctype": "Place",
-   "link_fieldname": "parent_place",
-   "group": "Contained places"
+   "link_fieldname": "parent_place"
   },
   {
+   "group": "Positions",
    "link_doctype": "Person Position",
-   "link_fieldname": "place",
-   "group": "Positions"
+   "link_fieldname": "place"
   },
   {
+   "group": "Locations",
    "link_doctype": "Person Location",
-   "link_fieldname": "place",
-   "group": "Locations"
+   "link_fieldname": "place"
   },
   {
+   "group": "Locations",
    "link_doctype": "Institution Location",
-   "link_fieldname": "place",
-   "group": "Locations"
+   "link_fieldname": "place"
   },
   {
+   "group": "Locations",
    "link_doctype": "Military Unit Location",
-   "link_fieldname": "place",
-   "group": "Locations"
+   "link_fieldname": "place"
   },
   {
+   "group": "Locations",
    "link_doctype": "Siraj Event Location",
-   "link_fieldname": "place",
-   "group": "Locations"
+   "link_fieldname": "place"
   }
  ],
- "actions": [
+ "modified": "2026-12-03 14:22:42.433786",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Place",
+ "naming_rule": "By \"Naming Series\" field",
+ "nsm_parent_field": "parent_place",
+ "owner": "Administrator",
+ "permissions": [
   {
-   "label": "Open geographic explorer",
-   "group": "Geography",
-   "action_type": "Route",
-   "action": "siraj-explorer",
-   "hidden": 0,
-   "custom": 0
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "role": "SIRAJ Administrator",
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
   }
  ],
- "states": [
-  {
-   "title": "Draft",
-   "color": "Gray"
-  },
-  {
-   "title": "In Review",
-   "color": "Orange"
-  },
-  {
-   "title": "Verified",
-   "color": "Light Blue"
-  },
-  {
-   "title": "Published",
-   "color": "Green"
-  },
-  {
-   "title": "Needs Update",
-   "color": "Yellow"
-  },
-  {
-   "title": "Disputed",
-   "color": "Red"
-  },
-  {
-   "title": "Archived",
-   "color": "Purple"
-  },
-  {
-   "title": "Rejected",
-   "color": "Red"
-  }
- ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "display_name,name_ar,name_en,name_original",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "row_format": "Dynamic",
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "is_tree": 1,
- "editable_grid": 1,
+ "states": [
+  {
+   "color": "Gray",
+   "title": "Draft"
+  },
+  {
+   "color": "Orange",
+   "title": "In Review"
+  },
+  {
+   "color": "Light Blue",
+   "title": "Verified"
+  },
+  {
+   "color": "Green",
+   "title": "Published"
+  },
+  {
+   "color": "Yellow",
+   "title": "Needs Update"
+  },
+  {
+   "color": "Red",
+   "title": "Disputed"
+  },
+  {
+   "color": "Purple",
+   "title": "Archived"
+  },
+  {
+   "color": "Red",
+   "title": "Rejected"
+  }
+ ],
+ "title_field": "display_name",
  "track_changes": 1,
  "track_seen": 1,
- "track_views": 1,
- "quick_entry": 1,
- "allow_rename": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "show_preview_popup": 1,
- "allow_copy": 1,
- "allow_events_in_timeline": 1,
- "in_create": 0,
- "nsm_parent_field": "parent_place",
- "title_field": "display_name",
- "image_field": "image",
- "search_fields": "display_name,name_ar,name_en,name_original",
- "default_view": "Tree",
- "icon": "map-pin",
- "description": "Cities, districts, sites and buildings of research interest.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "track_views": 1
 }

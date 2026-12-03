@@ -6,6 +6,7 @@
  * code that touches Leaflet.
  */
 import './siraj-record-meta.js';
+import './siraj-country-visibility.js';
 import './siraj-map/siraj-map.js';
 import './siraj-map/siraj-graph.js';
 import './siraj-map/siraj-filters.js';
