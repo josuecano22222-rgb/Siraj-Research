@@ -1,20 +1,25 @@
 {
+ "actions": [],
+ "allow_copy": 1,
+ "allow_events_in_timeline": 1,
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-17 00:00:00",
+ "description": "Documents, archives, interviews and web references.",
  "doctype": "DocType",
- "name": "Source",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "tab_identity",
   "sb_identity",
   "naming_series",
   "display_name",
-  "cb_identity",
   "title",
   "title_ar",
+  "cb_identity",
   "source_type",
   "publisher",
-  "cb_biblio",
   "language",
   "isbn_issn",
   "archive_reference",
@@ -22,12 +27,14 @@
   "tab_dates",
   "sb_dates",
   "publication_date_as_stated",
+  "access_date",
+  "column_break_nhob",
   "publication_date",
   "publication_date_precision",
-  "access_date",
   "tab_assessment",
   "sb_assessment",
   "source_reliability",
+  "column_break_dlgz",
   "verification_notes",
   "tab_files",
   "sb_files",
@@ -53,72 +60,65 @@
   },
   {
    "fieldname": "sb_identity",
-   "fieldtype": "Section Break",
-   "label": ""
+   "fieldtype": "Section Break"
   },
   {
+   "default": "SRC-.####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
    "options": "SRC-.####\nSRC-.YY.-.####",
-   "reqd": 1,
-   "default": "SRC-.####"
+   "reqd": 1
   },
   {
    "fieldname": "display_name",
    "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
    "label": "Display name",
    "read_only": 1,
-   "in_list_view": 1,
-   "search_index": 1,
-   "in_global_search": 1,
-   "in_preview": 1
+   "search_index": 1
   },
   {
    "fieldname": "cb_identity",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "allow_in_quick_entry": 1,
+   "description": "Small Text, not Data: a bibliographic title is often longer than the 140-character Data column, and the global search reads it through `search_fields` rather than a column index.",
    "fieldname": "title",
    "fieldtype": "Small Text",
-   "label": "Source name / title",
-   "reqd": 1,
-   "in_list_view": 1,
    "in_global_search": 1,
-   "description": "Small Text, not Data: a bibliographic title is often longer than the 140-character Data column, and the global search reads it through `search_fields` rather than a column index.",
+   "in_list_view": 1,
    "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "label": "Source name / title",
+   "reqd": 1
   },
   {
    "fieldname": "title_ar",
    "fieldtype": "Small Text",
-   "label": "Title (Arabic)",
-   "in_list_view": 1,
    "in_global_search": 1,
-   "in_preview": 1
+   "in_list_view": 1,
+   "in_preview": 1,
+   "label": "Title (Arabic)"
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "source_type",
    "fieldtype": "Link",
+   "in_preview": 1,
+   "in_standard_filter": 1,
    "label": "Source type",
    "options": "Source Type",
-   "reqd": 1,
-   "in_standard_filter": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
    "fieldname": "publisher",
    "fieldtype": "Data",
+   "in_preview": 1,
    "label": "Publisher",
-   "length": 140,
-   "in_preview": 1
-  },
-  {
-   "fieldname": "cb_biblio",
-   "fieldtype": "Column Break",
-   "label": ""
+   "length": 140
   },
   {
    "fieldname": "language",
@@ -133,11 +133,11 @@
    "length": 64
   },
   {
+   "description": "Shelfmark, fonds, box or register number.",
    "fieldname": "archive_reference",
    "fieldtype": "Data",
    "label": "Archive reference",
-   "length": 140,
-   "description": "Shelfmark, fonds, box or register number."
+   "length": 140
   },
   {
    "fieldname": "url",
@@ -156,41 +156,40 @@
    "label": "Publication & access"
   },
   {
+   "description": "Exactly as the source gives it: 1950 \u00b7 1950-05 \u00b7 1950-05-12 \u00b7 1950-05-12T21:45 \u00b7 'c. 1850' \u00b7 '1850s' \u00b7 '1850?'. Authoritative value; the date field beside it is derived from it.",
    "fieldname": "publication_date_as_stated",
    "fieldtype": "Data",
-   "label": "Publication date (as stated)",
-   "description": "Exactly as the source gives it: 1950 · 1950-05 · 1950-05-12 · 1950-05-12T21:45 · 'c. 1850' · '1850s' · '1850?'. Authoritative value; the date field beside it is derived from it.",
    "in_global_search": 1,
+   "label": "Publication date (as stated)",
    "length": 32
   },
   {
+   "allow_in_quick_entry": 1,
+   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
    "fieldname": "publication_date",
    "fieldtype": "Datetime",
-   "label": "Publication date (comparable)",
-   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
-   "search_index": 1,
-   "reqd": 0,
-   "no_copy": 1,
-   "read_only": 1,
    "hide_seconds": 1,
    "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "label": "Publication date (comparable)",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "default": "unknown",
+   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day.",
    "fieldname": "publication_date_precision",
    "fieldtype": "Select",
    "label": "Publication date precision",
-   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
-   "default": "unknown",
    "no_copy": 1,
-   "read_only": 1,
-   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day."
+   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
+   "read_only": 1
   },
   {
+   "description": "When the researcher consulted it. Always an exact date, so it needs no precision trio.",
    "fieldname": "access_date",
    "fieldtype": "Date",
-   "label": "Access date",
-   "description": "When the researcher consulted it. Always an exact date, so it needs no precision trio."
+   "label": "Access date"
   },
   {
    "fieldname": "tab_assessment",
@@ -205,16 +204,16 @@
   {
    "fieldname": "source_reliability",
    "fieldtype": "Link",
-   "label": "Reliability assessment",
-   "options": "Source Reliability",
+   "in_preview": 1,
    "in_standard_filter": 1,
-   "in_preview": 1
+   "label": "Reliability assessment",
+   "options": "Source Reliability"
   },
   {
+   "description": "How the source was authenticated: who holds the original, what was compared, what remains doubtful.",
    "fieldname": "verification_notes",
    "fieldtype": "Small Text",
-   "label": "Verification notes",
-   "description": "How the source was authenticated: who holds the original, what was compared, what remains doubtful."
+   "label": "Verification notes"
   },
   {
    "fieldname": "tab_files",
@@ -227,10 +226,10 @@
    "label": "Attachments"
   },
   {
+   "description": "Native File; Frappe keeps the file, its size, hash and the permission of the record it hangs from.",
    "fieldname": "scan",
    "fieldtype": "Attach",
-   "label": "Scan / PDF",
-   "description": "Native File; Frappe keeps the file, its size, hash and the permission of the record it hangs from."
+   "label": "Scan / PDF"
   },
   {
    "fieldname": "tab_evidence",
@@ -248,11 +247,11 @@
    "label": "Source & verification"
   },
   {
+   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",
    "fieldname": "primary_source",
    "fieldtype": "Link",
    "label": "Primary source",
-   "options": "Source",
-   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row."
+   "options": "Source"
   },
   {
    "fieldname": "documentation_level",
@@ -261,35 +260,34 @@
    "options": "Documentation Level"
   },
   {
+   "description": "How strongly the record's content is verified.",
    "fieldname": "authentication_level",
    "fieldtype": "Link",
    "label": "Authentication level",
-   "options": "Authentication Level",
-   "description": "How strongly the record's content is verified."
+   "options": "Authentication Level"
   },
   {
    "fieldname": "cb_provenance",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
-   "label": "Record status",
-   "options": "Workflow State",
-   "default": "Draft",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Record status",
    "no_copy": 1,
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected)."
+   "options": "Workflow State",
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead.",
    "fieldname": "researcher_notes",
    "fieldtype": "Text",
    "label": "Researcher's notes",
-   "permlevel": 1,
-   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead."
+   "permlevel": 1
   },
   {
    "fieldname": "sb_identifiers",
@@ -297,233 +295,214 @@
    "label": "External identifiers"
   },
   {
+   "columns": 8,
+   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record.",
    "fieldname": "external_identifiers",
    "fieldtype": "Table",
    "label": "External identifiers",
-   "options": "External Identifier",
    "no_copy": 1,
-   "columns": 8,
-   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record."
+   "options": "External Identifier"
   },
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
-   "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_nhob",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_dlgz",
+   "fieldtype": "Column Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "report": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 0,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  }
- ],
+ "icon": "book",
  "links": [
   {
-   "link_doctype": "Evidence",
-   "link_fieldname": "source",
    "group": "Claims citing this source",
    "is_child_table": 1,
+   "link_doctype": "Evidence",
+   "link_fieldname": "source",
    "parent_doctype": "Person",
    "table_fieldname": "evidence"
   },
   {
-   "link_doctype": "Evidence",
-   "link_fieldname": "source",
    "group": "Claims citing this source",
    "is_child_table": 1,
+   "link_doctype": "Evidence",
+   "link_fieldname": "source",
    "parent_doctype": "Institution",
    "table_fieldname": "evidence"
   },
   {
-   "link_doctype": "Evidence",
-   "link_fieldname": "source",
    "group": "Claims citing this source",
    "is_child_table": 1,
+   "link_doctype": "Evidence",
+   "link_fieldname": "source",
    "parent_doctype": "Place",
    "table_fieldname": "evidence"
   },
   {
-   "link_doctype": "Evidence",
-   "link_fieldname": "source",
    "group": "Events",
    "is_child_table": 1,
+   "link_doctype": "Evidence",
+   "link_fieldname": "source",
    "parent_doctype": "Siraj Event",
    "table_fieldname": "evidence"
   },
   {
-   "link_doctype": "Evidence",
-   "link_fieldname": "source",
    "group": "Claims citing this source",
    "is_child_table": 1,
+   "link_doctype": "Evidence",
+   "link_fieldname": "source",
    "parent_doctype": "Relationship",
    "table_fieldname": "evidence"
   }
  ],
- "actions": [],
- "states": [
+ "modified": "2026-12-03 12:33:52.212772",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Source",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
   {
-   "title": "Draft",
-   "color": "Gray"
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
   },
   {
-   "title": "In Review",
-   "color": "Orange"
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1,
+   "write": 1
   },
   {
-   "title": "Verified",
-   "color": "Light Blue"
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
   },
   {
-   "title": "Published",
-   "color": "Green"
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "write": 1
   },
   {
-   "title": "Needs Update",
-   "color": "Yellow"
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "role": "SIRAJ Administrator",
+   "write": 1
   },
   {
-   "title": "Disputed",
-   "color": "Red"
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "share": 1,
+   "write": 1
   },
   {
-   "title": "Archived",
-   "color": "Purple"
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
   },
   {
-   "title": "Rejected",
-   "color": "Red"
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
   }
  ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "display_name,title,title_ar,publisher,archive_reference,isbn_issn",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "row_format": "Dynamic",
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "editable_grid": 1,
+ "states": [
+  {
+   "color": "Gray",
+   "title": "Draft"
+  },
+  {
+   "color": "Orange",
+   "title": "In Review"
+  },
+  {
+   "color": "Light Blue",
+   "title": "Verified"
+  },
+  {
+   "color": "Green",
+   "title": "Published"
+  },
+  {
+   "color": "Yellow",
+   "title": "Needs Update"
+  },
+  {
+   "color": "Red",
+   "title": "Disputed"
+  },
+  {
+   "color": "Purple",
+   "title": "Archived"
+  },
+  {
+   "color": "Red",
+   "title": "Rejected"
+  }
+ ],
+ "title_field": "display_name",
  "track_changes": 1,
  "track_seen": 1,
- "track_views": 1,
- "quick_entry": 1,
- "allow_rename": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "show_preview_popup": 1,
- "allow_copy": 1,
- "allow_events_in_timeline": 1,
- "in_create": 0,
- "title_field": "display_name",
- "search_fields": "display_name,title,title_ar,publisher,archive_reference,isbn_issn",
- "icon": "book",
- "description": "Documents, archives, interviews and web references.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "track_views": 1
 }

@@ -1,8 +1,13 @@
 {
+ "actions": [],
+ "allow_copy": 1,
+ "allow_import": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-17 00:00:00",
+ "default_view": "Tree",
+ "description": "The military unit tree \u2014 the source's `military_unit` table and the centre of the module. A NestedSet, so the chain of command is traversable rather than merely described.",
  "doctype": "DocType",
- "name": "Military Unit",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "tab_unit",
@@ -11,7 +16,7 @@
   "unit_name",
   "unit_code",
   "cb_unit_structure",
-  "is_group",
+  "is_group_has",
   "parent_unit",
   "echelon",
   "classification",
@@ -25,18 +30,25 @@
   "subtree_personnel",
   "sb_unit_formation",
   "formation_date",
+  "column_break_rlig",
   "headquarters",
+  "section_break_vrzv",
   "armaments",
   "tab_unit_geo",
   "sb_emblem",
   "image",
   "image_url",
   "image_alt",
-  "sb_geo",
   "sb_location",
   "latitude",
   "longitude",
   "geo_point",
+  "coordinate_origin_confirmed",
+  "geo_precision",
+  "geocoding_method",
+  "geo_uncertainty_m",
+  "geometry_source",
+  "cb_admin",
   "country",
   "governorate",
   "district",
@@ -44,12 +56,6 @@
   "village",
   "community",
   "place_name",
-  "coordinate_origin_confirmed",
-  "geo_precision",
-  "geocoding_method",
-  "geo_uncertainty_m",
-  "geometry_source",
-  "cb_admin",
   "geo_description",
   "linked_place",
   "tab_unit_notes",
@@ -67,7 +73,13 @@
   "evidence",
   "sb_identifiers",
   "external_identifiers",
-  "data_group"
+  "data_group",
+  "section_break_lmxh",
+  "lft",
+  "rgt",
+  "is_group",
+  "old_parent",
+  "parent_military_unit"
  ],
  "fields": [
   {
@@ -81,80 +93,77 @@
    "label": "Identity"
   },
   {
+   "default": "MIL-UNIT-.####",
+   "description": "`MIL-UNIT-` by default, or `MIL-BRG-` when the unit is a brigade and the registrar prefers the readable prefix (both patterns are in `naming.SERIES_CATALOG`).",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
    "options": "MIL-UNIT-.####\nMIL-BRG-.####",
-   "default": "MIL-UNIT-.####",
-   "reqd": 1,
-   "description": "`MIL-UNIT-` by default, or `MIL-BRG-` when the unit is a brigade and the registrar prefers the readable prefix (both patterns are in `naming.SERIES_CATALOG`)."
+   "reqd": 1
   },
   {
    "fieldname": "unit_name",
    "fieldtype": "Data",
-   "label": "Unit name",
-   "reqd": 1,
+   "in_global_search": 1,
    "in_list_view": 1,
    "in_preview": 1,
-   "in_global_search": 1,
-   "length": 140
+   "label": "Unit name",
+   "length": 140,
+   "reqd": 1
   },
   {
+   "description": "An optional external code (`military_unit.code UNIQUE`). Kept separate from the document name because a code is reusable business data while `name` is the permanent key.",
    "fieldname": "unit_code",
    "fieldtype": "Data",
-   "label": "Business code",
-   "unique": 1,
    "in_list_view": 1,
+   "label": "Business code",
    "length": 32,
-   "description": "An optional external code (`military_unit.code UNIQUE`). Kept separate from the document name because a code is reusable business data while `name` is the permanent key."
+   "unique": 1
   },
   {
    "fieldname": "cb_unit_structure",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "0",
    "fieldname": "is_group",
    "fieldtype": "Check",
-   "label": "Group (has subordinates)",
-   "default": "0",
-   "in_standard_filter": 1,
-   "description": "Frappe's tree convention, inherited by every unit that has sub-units. Kept as a Check rather than derived, because a formation can legitimately have no subordinates yet."
+   "label": "Is Group"
   },
   {
+   "description": "Native tree. The source maintains `path`/`depth` by hand in `rules.compute_path`; NestedSet gives the same subtree semantics, plus a tree view and `treeview` reports.",
    "fieldname": "parent_unit",
    "fieldtype": "Link",
    "label": "Parent unit",
-   "options": "Military Unit",
-   "description": "Native tree. The source maintains `path`/`depth` by hand in `rules.compute_path`; NestedSet gives the same subtree semantics, plus a tree view and `treeview` reports."
+   "options": "Military Unit"
   },
   {
+   "default": "Brigade",
+   "description": "Brigade \u2026 Detachment (`vocab.UNIT_ECHELONS`); default Brigade, as in the source.",
    "fieldname": "echelon",
    "fieldtype": "Select",
-   "label": "Echelon",
-   "options": "Brigade\nDivision\nRegiment\nBattalion\nCompany\nPlatoon\nSquadron\nDetachment",
-   "default": "Brigade",
-   "reqd": 1,
    "in_list_view": 1,
    "in_preview": 1,
    "in_standard_filter": 1,
-   "description": "Brigade … Detachment (`vocab.UNIT_ECHELONS`); default Brigade, as in the source."
+   "label": "Echelon",
+   "options": "Brigade\nDivision\nRegiment\nBattalion\nCompany\nPlatoon\nSquadron\nDetachment",
+   "reqd": 1
   },
   {
    "fieldname": "classification",
    "fieldtype": "Link",
-   "label": "Classification",
-   "options": "Unit Classification",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "label": "Classification",
+   "options": "Unit Classification"
   },
   {
+   "description": "Free text, exactly as the source has it: `role` is not in `VOCAB_FIELDS`, so no list constrains it and none is invented here.",
    "fieldname": "role",
    "fieldtype": "Data",
-   "label": "Role",
-   "length": 140,
    "in_standard_filter": 1,
-   "description": "Free text, exactly as the source has it: `role` is not in `VOCAB_FIELDS`, so no list constrains it and none is invented here."
+   "label": "Role",
+   "length": 140
   },
   {
    "fieldname": "sb_unit_command",
@@ -162,55 +171,54 @@
    "label": "Command"
   },
   {
+   "description": "Only a person of the military category can hold a command (`rules.check_commander_person`) \u2014 the link filter makes that rule visible before it is enforced.",
    "fieldname": "commander",
    "fieldtype": "Link",
-   "label": "Commander",
-   "options": "Person",
    "in_list_view": 1,
+   "label": "Commander",
    "link_filters": "[[\"Person\", \"category\", \"=\", \"Military\"]]",
-   "description": "Only a person of the military category can hold a command (`rules.check_commander_person`) — the link filter makes that rule visible before it is enforced."
+   "options": "Person"
   },
   {
+   "description": "Maintained by the controller when a deployment's state or `is_current` flag changes: at most one current deployment per unit (`rules.check_deployment`). Read-only because the deployment is the record that owns that fact.",
    "fieldname": "current_deployment",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "Current deployment",
    "options": "Operational Deployment",
-   "read_only": 1,
-   "in_list_view": 1,
-   "description": "Maintained by the controller when a deployment's state or `is_current` flag changes: at most one current deployment per unit (`rules.check_deployment`). Read-only because the deployment is the record that owns that fact."
+   "read_only": 1
   },
   {
    "fieldname": "cb_unit_scope",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Active",
+   "description": "Nine states, from `vocab.UNIT_STATUSES`. Deliberately *set-valued only*: the source treats unit status as owner-reviewable and imposes no transition table.",
    "fieldname": "status",
    "fieldtype": "Select",
-   "label": "Status",
-   "options": "Active\nTraining\nStandby\nMobilized\nAttached\nReserve\nReorganizing\nStand-down\nDisbanded",
-   "default": "Active",
-   "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "Nine states, from `vocab.UNIT_STATUSES`. Deliberately *set-valued only*: the source treats unit status as owner-reviewable and imposes no transition table."
+   "label": "Status",
+   "options": "Active\nTraining\nStandby\nMobilized\nAttached\nReserve\nReorganizing\nStand-down\nDisbanded",
+   "reqd": 1
   },
   {
+   "default": "0",
+   "description": "People posted directly to this unit, not its subordinates. The subtree total is a rollup the controller computes \u2014 the source's `descendant_personnel()` query, answered natively by the NestedSet.",
    "fieldname": "direct_personnel",
    "fieldtype": "Int",
-   "label": "Direct personnel",
-   "default": "0",
-   "reqd": 1,
    "in_list_view": 1,
+   "label": "Direct personnel",
    "non_negative": 1,
-   "description": "People posted directly to this unit, not its subordinates. The subtree total is a rollup the controller computes — the source's `descendant_personnel()` query, answered natively by the NestedSet."
+   "reqd": 1
   },
   {
+   "description": "\u03a3 direct_personnel over the whole subtree. Read-only and recomputed on save: it is the one number a commander asks for, and it must never be typed.",
    "fieldname": "subtree_personnel",
    "fieldtype": "Int",
    "label": "Subtree personnel",
-   "read_only": 1,
-   "description": "Σ direct_personnel over the whole subtree. Read-only and recomputed on save: it is the one number a commander asks for, and it must never be typed."
+   "read_only": 1
   },
   {
    "fieldname": "sb_unit_formation",
@@ -220,8 +228,8 @@
   {
    "fieldname": "formation_date",
    "fieldtype": "Date",
-   "label": "Formation date",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "label": "Formation date"
   },
   {
    "fieldname": "headquarters",
@@ -230,13 +238,13 @@
    "length": 140
   },
   {
+   "columns": 9,
+   "description": "One row per (unit, armament) with quantity and condition \u2014 the source's `unit_armament` table, which is genuinely data a unit owns, so it is a child table here.",
    "fieldname": "armaments",
    "fieldtype": "Table",
    "label": "Armament holdings",
-   "options": "Unit Armament Holding",
    "no_copy": 1,
-   "columns": 9,
-   "description": "One row per (unit, armament) with quantity and condition — the source's `unit_armament` table, which is genuinely data a unit owns, so it is a child table here."
+   "options": "Unit Armament Holding"
   },
   {
    "fieldname": "tab_unit_geo",
@@ -244,15 +252,16 @@
    "label": "Position & emblem"
   },
   {
+   "collapsible": 1,
    "fieldname": "sb_emblem",
    "fieldtype": "Section Break",
    "label": "Emblem"
   },
   {
+   "description": "The unit's own emblem (migration 017). Native File: private by default, permission-checked.",
    "fieldname": "image",
    "fieldtype": "Attach Image",
-   "label": "Emblem",
-   "description": "The unit's own emblem (migration 017). Native File: private by default, permission-checked."
+   "label": "Emblem"
   },
   {
    "fieldname": "image_url",
@@ -267,149 +276,132 @@
    "length": 140
   },
   {
-   "fieldname": "sb_geo",
-   "fieldtype": "Section Break",
-   "label": "Position (this record's own)",
-   "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.latitude && doc.longitude"
-  },
-  {
    "fieldname": "sb_location",
-   "label": "Location",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Location"
   },
   {
+   "description": "This record's own latitude, independent of any linked place.",
    "fieldname": "latitude",
    "fieldtype": "Float",
    "label": "Latitude",
-   "precision": "6",
-   "description": "This record's own latitude, independent of any linked place.",
-   "in_standard_filter": 0,
-   "insert_after": "sb_location"
+   "precision": "6"
   },
   {
+   "description": "This record's own longitude, independent of any linked place.",
    "fieldname": "longitude",
    "fieldtype": "Float",
    "label": "Longitude",
-   "precision": "6",
-   "description": "This record's own longitude, independent of any linked place.",
-   "insert_after": "latitude"
+   "precision": "6"
   },
   {
+   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy.",
    "fieldname": "geo_point",
-   "label": "Geolocation",
    "fieldtype": "Geolocation",
-   "insert_after": "longitude",
-   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy."
+   "label": "Geolocation"
   },
   {
+   "fetch_from": "governorate.country",
    "fieldname": "country",
    "fieldtype": "Link",
    "label": "Country",
-   "options": "Country",
-   "insert_after": "geo_point"
+   "options": "Country"
   },
   {
+   "fetch_from": "district.governorate",
    "fieldname": "governorate",
    "fieldtype": "Link",
    "label": "Governorate",
-   "options": "Governorate",
-   "insert_after": "country"
+   "options": "Governorate"
   },
   {
+   "fetch_from": "municipality.district",
    "fieldname": "district",
    "fieldtype": "Link",
    "label": "District",
-   "options": "District",
-   "insert_after": "governorate"
+   "options": "District"
   },
   {
+   "fetch_from": "village.municipality",
    "fieldname": "municipality",
    "fieldtype": "Link",
    "label": "Municipality",
-   "options": "Municipality",
-   "insert_after": "district"
+   "options": "Municipality"
   },
   {
    "fieldname": "village",
    "fieldtype": "Link",
    "label": "Village / locality",
-   "options": "Village",
-   "insert_after": "municipality"
+   "options": "Village"
   },
   {
    "fieldname": "community",
    "fieldtype": "Link",
    "label": "Community / cluster",
-   "options": "Community",
-   "insert_after": "village"
+   "options": "Community"
   },
   {
+   "description": "Nearest named place (village/town); auto-filled by reverse-geocoding.",
    "fieldname": "place_name",
    "fieldtype": "Data",
-   "label": "Locality / place name",
-   "description": "Nearest named place (village/town); auto-filled by reverse-geocoding.",
-   "insert_after": "community"
+   "label": "Locality / place name"
   },
   {
-   "fieldname": "coordinate_origin_confirmed",
-   "label": "0,0 is an actual point",
-   "fieldtype": "Check",
    "default": "0",
-   "insert_after": "longitude",
-   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset."
+   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset.",
+   "fieldname": "coordinate_origin_confirmed",
+   "fieldtype": "Check",
+   "label": "0,0 is an actual point"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "How close the point is to the true position.",
    "fieldname": "geo_precision",
    "fieldtype": "Select",
    "label": "Coordinate precision",
-   "options": "exact\napproximate\ncentroid\nuncertain",
-   "description": "How close the point is to the true position.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "exact\napproximate\ncentroid\nuncertain"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
    "fieldname": "geocoding_method",
    "fieldtype": "Select",
    "label": "How the point was obtained",
-   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited",
-   "description": "A city centroid is not a street address; recording the method stops a centroid from being read as a verified location.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "options": "manual\nmap_pick\ncoordinate_entry\ngazetteer\nadministrative\ncity_centroid\ngeocoder\nhistorical_map\ninherited"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The radius the true position could lie within.",
    "fieldname": "geo_uncertainty_m",
    "fieldtype": "Float",
    "label": "Uncertainty radius (m)",
-   "precision": "1",
-   "description": "The radius the true position could lie within.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "precision": "1"
   },
   {
+   "depends_on": "eval:doc.latitude && doc.longitude",
+   "description": "The map, survey or gazetteer the coordinates came from.",
    "fieldname": "geometry_source",
    "fieldtype": "Data",
    "label": "Point source",
-   "length": 140,
-   "description": "The map, survey or gazetteer the coordinates came from.",
-   "depends_on": "eval:doc.latitude && doc.longitude"
+   "length": 140
   },
   {
    "fieldname": "cb_admin",
-   "fieldtype": "Column Break",
-   "label": null
+   "fieldtype": "Column Break"
   },
   {
+   "collapsible": 1,
+   "description": "How the unit's position sits relative to its headquarters and the terrain around it.",
    "fieldname": "geo_description",
    "fieldtype": "Text Editor",
-   "label": "Geographic description",
-   "collapsible": 1,
-   "description": "How the unit's position sits relative to its headquarters and the terrain around it."
+   "label": "Geographic description"
   },
   {
+   "description": "Link to a Place record (e.g. base, garrison, command region as a Place) for this unit's position when it has no direct coordinates.",
    "fieldname": "linked_place",
    "fieldtype": "Link",
-   "options": "Place",
    "label": "Place (HQ location)",
-   "description": "Link to a Place record (e.g. base, garrison, command region as a Place) for this unit's position when it has no direct coordinates.",
-   "in_list_view": 0
+   "options": "Place"
   },
   {
    "fieldname": "tab_unit_notes",
@@ -437,11 +429,11 @@
    "label": "Source & verification"
   },
   {
+   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",
    "fieldname": "primary_source",
    "fieldtype": "Link",
    "label": "Primary source",
-   "options": "Source",
-   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row."
+   "options": "Source"
   },
   {
    "fieldname": "documentation_level",
@@ -450,35 +442,34 @@
    "options": "Documentation Level"
   },
   {
+   "description": "How strongly the record's content is verified.",
    "fieldname": "authentication_level",
    "fieldtype": "Link",
    "label": "Authentication level",
-   "options": "Authentication Level",
-   "description": "How strongly the record's content is verified."
+   "options": "Authentication Level"
   },
   {
    "fieldname": "cb_provenance",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
-   "label": "Record status",
-   "options": "Workflow State",
-   "default": "Draft",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Record status",
    "no_copy": 1,
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected)."
+   "options": "Workflow State",
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead.",
    "fieldname": "researcher_notes",
    "fieldtype": "Text",
    "label": "Researcher's notes",
-   "permlevel": 1,
-   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead."
+   "permlevel": 1
   },
   {
    "fieldname": "sb_evidence_table",
@@ -486,13 +477,13 @@
    "label": "Evidence (claims this record makes)"
   },
   {
+   "columns": 9,
+   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record.",
    "fieldname": "evidence",
    "fieldtype": "Table",
    "label": "Evidence",
-   "options": "Evidence",
    "no_copy": 1,
-   "columns": 9,
-   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record."
+   "options": "Evidence"
   },
   {
    "fieldname": "sb_identifiers",
@@ -500,211 +491,240 @@
    "label": "External identifiers"
   },
   {
+   "columns": 8,
+   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record.",
    "fieldname": "external_identifiers",
    "fieldtype": "Table",
    "label": "External identifiers",
-   "options": "External Identifier",
    "no_copy": 1,
-   "columns": 8,
-   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record."
+   "options": "External Identifier"
   },
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_rlig",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_vrzv",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "lft",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Left",
    "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "read_only": 1
+  },
+  {
+   "fieldname": "rgt",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Right",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group"
+  },
+  {
+   "fieldname": "old_parent",
+   "fieldtype": "Link",
+   "label": "Old Parent",
+   "options": "Military Unit"
+  },
+  {
+   "fieldname": "parent_military_unit",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Parent Military Unit",
+   "options": "Military Unit"
+  },
+  {
+   "default": "0",
+   "description": "Frappe's tree convention, inherited by every unit that has sub-units. Kept as a Check rather than derived, because a formation can legitimately have no subordinates yet.",
+   "fieldname": "is_group_has",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Group (has subordinates)"
+  },
+  {
+   "fieldname": "section_break_lmxh",
+   "fieldtype": "Section Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "report": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 0,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  }
- ],
+ "icon": "shield",
+ "image_field": "image",
+ "is_tree": 1,
  "links": [
   {
+   "group": "Deployments",
    "link_doctype": "Operational Deployment",
-   "link_fieldname": "unit",
-   "group": "Deployments"
+   "link_fieldname": "unit"
   },
   {
+   "group": "Missions",
    "link_doctype": "Mission",
-   "link_fieldname": "unit",
-   "group": "Missions"
+   "link_fieldname": "unit"
   },
   {
+   "group": "Training",
    "link_doctype": "Training Exercise",
-   "link_fieldname": "unit",
-   "group": "Training"
+   "link_fieldname": "unit"
   },
   {
+   "group": "Command",
    "link_doctype": "Command Appointment",
-   "link_fieldname": "unit",
-   "group": "Command"
+   "link_fieldname": "unit"
   },
   {
+   "group": "Military units",
    "link_doctype": "Person Military Unit",
-   "link_fieldname": "military_unit",
-   "group": "Military units"
+   "link_fieldname": "military_unit"
   },
   {
+   "group": "Military units",
    "link_doctype": "Institution Military Unit",
-   "link_fieldname": "military_unit",
-   "group": "Military units"
+   "link_fieldname": "military_unit"
   },
   {
+   "group": "Events",
    "link_doctype": "Military Unit Event",
-   "link_fieldname": "military_unit",
-   "group": "Events"
+   "link_fieldname": "military_unit"
   },
   {
+   "group": "Institutions",
    "link_doctype": "Military Unit Institution",
-   "link_fieldname": "military_unit",
-   "group": "Institutions"
+   "link_fieldname": "military_unit"
   },
   {
+   "group": "Locations",
    "link_doctype": "Military Unit Location",
-   "link_fieldname": "military_unit",
-   "group": "Locations"
+   "link_fieldname": "military_unit"
   },
   {
+   "group": "Military units",
    "link_doctype": "Siraj Event Military Unit",
-   "link_fieldname": "military_unit",
-   "group": "Military units"
+   "link_fieldname": "military_unit"
   }
  ],
- "actions": [],
- "states": [],
+ "modified": "2026-12-03 13:48:13.261056",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Military Unit",
+ "naming_rule": "By \"Naming Series\" field",
+ "nsm_parent_field": "parent_military_unit",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "role": "SIRAJ Administrator",
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "unit_name,unit_code,echelon",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "row_format": "Dynamic",
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "is_tree": 1,
- "editable_grid": 1,
- "track_changes": 1,
- "track_views": 1,
- "quick_entry": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "show_preview_popup": 1,
- "allow_copy": 1,
- "in_create": 0,
- "nsm_parent_field": "parent_unit",
+ "states": [],
  "title_field": "unit_name",
- "image_field": "image",
- "search_fields": "unit_name,unit_code,echelon",
- "default_view": "Tree",
- "icon": "shield",
- "description": "The military unit tree — the source's `military_unit` table and the centre of the module. A NestedSet, so the chain of command is traversable rather than merely described.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "track_changes": 1,
+ "track_views": 1
 }

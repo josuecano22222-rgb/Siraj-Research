@@ -1,58 +1,64 @@
 {
+ "actions": [],
+ "allow_copy": 1,
+ "allow_events_in_timeline": 1,
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "field:code",
+ "creation": "2026-11-17 00:00:00",
+ "default_view": "List",
+ "description": "The `entity_external_id.scheme` values as a governed list: VIAF, Wikidata, ORCID, library catalogue, legacy spreadsheet number, plus any scheme a project needs. The optional URL template turns a bare value into a resolvable link.",
  "doctype": "DocType",
- "name": "External ID Scheme",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "code",
   "label_en",
   "label_ar",
-  "description_en",
+  "disabled",
+  "is_system",
+  "column_break_yefi",
   "description_ar",
+  "description_en",
   "color",
   "icon",
   "sort_order",
-  "disabled",
-  "is_system",
   "sb_resolution",
   "url_template"
  ],
  "fields": [
   {
+   "description": "Stable machine code used by data imports, report filters and the migration. Values are never reused.",
    "fieldname": "code",
    "fieldtype": "Data",
-   "label": "Code",
-   "reqd": 1,
-   "unique": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Code",
    "length": 64,
+   "reqd": 1,
    "set_only_once": 1,
-   "description": "Stable machine code used by data imports, report filters and the migration. Values are never reused."
+   "unique": 1
   },
   {
+   "description": "The label shown in English lists, filters and exports.",
    "fieldname": "label_en",
    "fieldtype": "Data",
-   "label": "English label",
-   "reqd": 0,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "English label",
    "length": 140,
-   "description": "The label shown in English lists, filters and exports."
+   "search_index": 1
   },
   {
+   "description": "The Arabic label printed in Arabic exports and reports.",
    "fieldname": "label_ar",
    "fieldtype": "Data",
-   "label": "Arabic label",
-   "reqd": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Arabic label",
    "length": 140,
-   "description": "The Arabic label printed in Arabic exports and reports."
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "description_en",
@@ -65,38 +71,39 @@
    "label": "Description (AR)"
   },
   {
+   "description": "Badge colour used on cards, list indicators and reports.",
    "fieldname": "color",
    "fieldtype": "Color",
-   "label": "Colour",
-   "description": "Badge colour used on cards, list indicators and reports."
+   "label": "Colour"
   },
   {
+   "description": "Frappe icon name (e.g. 'building', 'map-pin').",
    "fieldname": "icon",
    "fieldtype": "Icon",
-   "label": "Icon",
-   "description": "Frappe icon name (e.g. 'building', 'map-pin')."
+   "label": "Icon"
   },
   {
+   "default": "100",
+   "description": "Position within its own list; lower comes first.",
    "fieldname": "sort_order",
    "fieldtype": "Int",
-   "label": "Sort order",
-   "default": "100",
    "in_list_view": 1,
-   "description": "Position within its own list; lower comes first."
+   "label": "Sort order"
   },
   {
+   "default": "0",
+   "description": "Disabled values stay on existing records but are not offered for new ones.",
    "fieldname": "disabled",
    "fieldtype": "Check",
-   "label": "Disabled",
-   "description": "Disabled values stay on existing records but are not offered for new ones."
+   "label": "Disabled"
   },
   {
+   "default": "0",
+   "description": "Seeded by the application; cannot be renamed or deleted.",
    "fieldname": "is_system",
    "fieldtype": "Check",
    "label": "System value",
-   "read_only": 1,
-   "default": "0",
-   "description": "Seeded by the application; cannot be renamed or deleted."
+   "read_only": 1
   },
   {
    "fieldname": "sb_resolution",
@@ -104,146 +111,127 @@
    "label": "Resolution"
   },
   {
+   "description": "Optional, e.g. https://viaf.org/viaf/{value} \u2014 used to build the 'open in the authority file' link from the recorded value.",
    "fieldname": "url_template",
    "fieldtype": "Data",
    "label": "URL template",
-   "length": 140,
-   "description": "Optional, e.g. https://viaf.org/viaf/{value} \u2014 used to build the 'open in the authority file' link from the recorded value."
+   "length": 140
+  },
+  {
+   "fieldname": "column_break_yefi",
+   "fieldtype": "Column Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 0,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  }
- ],
+ "icon": "link",
  "links": [
   {
+   "group": "Identifiers in this scheme",
    "link_doctype": "External Identifier",
-   "link_fieldname": "scheme",
-   "group": "Identifiers in this scheme"
+   "link_fieldname": "scheme"
   },
   {
+   "group": "Identifiers in this scheme",
    "link_doctype": "External Identifier",
-   "link_fieldname": "scheme",
-   "group": "Identifiers in this scheme"
+   "link_fieldname": "scheme"
   },
   {
+   "group": "Identifiers in this scheme",
    "link_doctype": "External Identifier",
-   "link_fieldname": "scheme",
-   "group": "Identifiers in this scheme"
+   "link_fieldname": "scheme"
   },
   {
+   "group": "Events",
    "link_doctype": "External Identifier",
-   "link_fieldname": "scheme",
-   "group": "Events"
+   "link_fieldname": "scheme"
   },
   {
+   "group": "Identifiers in this scheme",
    "link_doctype": "External Identifier",
-   "link_fieldname": "scheme",
-   "group": "Identifiers in this scheme"
+   "link_fieldname": "scheme"
   },
   {
+   "group": "Identifiers in this scheme",
    "link_doctype": "External Identifier",
-   "link_fieldname": "scheme",
-   "group": "Identifiers in this scheme"
+   "link_fieldname": "scheme"
   }
  ],
- "actions": [],
- "states": [],
+ "modified": "2026-12-03 13:14:17.944401",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "External ID Scheme",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "label_en,label_ar,code",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
  "sort_field": "sort_order",
  "sort_order": "ASC",
- "row_format": "Dynamic",
- "autoname": "field:code",
- "naming_rule": "By fieldname",
- "editable_grid": 1,
- "quick_entry": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "in_create": 0,
+ "states": [],
  "title_field": "label_en",
- "search_fields": "label_en,label_ar,code",
- "default_view": "List",
- "icon": "link",
- "description": "The `entity_external_id.scheme` values as a governed list: VIAF, Wikidata, ORCID, library catalogue, legacy spreadsheet number, plus any scheme a project needs. The optional URL template turns a bare value into a resolvable link.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0,
- "allow_copy": 1,
- "allow_events_in_timeline": 1,
- "allow_rename": 1,
- "show_preview_popup": 1,
  "track_changes": 1,
  "track_seen": 1,
  "track_views": 1

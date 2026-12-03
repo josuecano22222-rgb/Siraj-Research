@@ -1,8 +1,14 @@
 {
+ "actions": [],
+ "allow_copy": 1,
+ "allow_events_in_timeline": 1,
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-17 00:00:00",
+ "description": "Typed, sourced links between any two registry records.",
  "doctype": "DocType",
- "name": "Relationship",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "tab_edge",
@@ -16,10 +22,10 @@
   "direction",
   "is_current",
   "sb_subject",
+  "from_subject_column",
   "subject_type",
   "subject",
   "cb_subject",
-  "sb_object",
   "object_type",
   "object",
   "tab_detail",
@@ -27,11 +33,13 @@
   "start_date_as_stated",
   "start_date",
   "start_date_precision",
+  "column_break_xqtg",
   "end_date_as_stated",
   "end_date",
   "end_date_precision",
   "sb_description",
   "description",
+  "column_break_wtng",
   "role_as_stated",
   "tab_evidence",
   "tab_provenance",
@@ -48,6 +56,7 @@
   "external_identifiers",
   "sb_review",
   "last_review_date",
+  "column_break_hxqb",
   "data_group"
  ],
  "fields": [
@@ -58,133 +67,126 @@
   },
   {
    "fieldname": "sb_edge",
-   "fieldtype": "Section Break",
-   "label": ""
+   "fieldtype": "Section Break"
   },
   {
+   "default": "REL-.####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
    "options": "REL-.####\nREL-.YY.-.####",
-   "reqd": 1,
-   "default": "REL-.####"
+   "reqd": 1
   },
   {
+   "description": "'Subject \u2192 type \u2192 object', computed on save.",
    "fieldname": "display_name",
    "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
    "label": "Display name",
    "read_only": 1,
-   "in_list_view": 1,
-   "search_index": 1,
-   "in_global_search": 1,
-   "description": "'Subject → type → object', computed on save.",
-   "in_preview": 1
+   "search_index": 1
   },
   {
+   "description": "Bilingual title carried over from the consolidated association DocTypes (docs/decisions/relationship-consolidation.md \u00a71.1 Option A). display_name remains the canonical label.",
    "fieldname": "title_en",
    "fieldtype": "Data",
-   "label": "Title (English)",
    "in_list_view": 1,
-   "search_index": 1,
+   "label": "Title (English)",
    "length": 140,
-   "description": "Bilingual title carried over from the consolidated association DocTypes (docs/decisions/relationship-consolidation.md §1.1 Option A). display_name remains the canonical label."
+   "search_index": 1
   },
   {
+   "description": "Arabic title; paired with Title (English).",
    "fieldname": "title_ar",
    "fieldtype": "Data",
-   "label": "Title (Arabic)",
    "in_list_view": 1,
-   "search_index": 1,
+   "label": "Title (Arabic)",
    "length": 140,
-   "description": "Arabic title; paired with Title (English)."
+   "search_index": 1
   },
   {
    "fieldname": "cb_edge",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "relationship_type",
    "fieldtype": "Link",
+   "in_preview": 1,
+   "in_standard_filter": 1,
    "label": "Relationship type",
    "options": "Relationship Type",
    "reqd": 1,
-   "in_standard_filter": 1,
-   "search_index": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "search_index": 1
   },
   {
+   "description": "Taken from the Relationship Type: a symmetric type is stored once and read from both ends; it is never duplicated as a mirror row.",
    "fieldname": "direction",
    "fieldtype": "Select",
    "label": "Direction",
    "options": "Directed\nSymmetric",
-   "read_only": 1,
-   "description": "Taken from the Relationship Type: a symmetric type is stored once and read from both ends; it is never duplicated as a mirror row."
+   "read_only": 1
   },
   {
+   "default": "0",
+   "description": "True while the relationship still holds (no end date).",
    "fieldname": "is_current",
    "fieldtype": "Check",
-   "label": "Ongoing",
-   "default": "0",
-   "description": "True while the relationship still holds (no end date)."
+   "label": "Ongoing"
   },
   {
    "fieldname": "sb_subject",
    "fieldtype": "Section Break",
-   "label": "From (subject)"
+   "label": "From (subject) and To (object)"
   },
   {
+   "allow_in_quick_entry": 1,
+   "default": "Person",
    "fieldname": "subject_type",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Subject type",
    "options": "Person\nInstitution\nPlace\nSiraj Event\nSource\nMilitary Unit\nOperational Deployment\nTraining Exercise\nMission",
-   "reqd": 1,
-   "default": "Person",
-   "in_standard_filter": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "subject",
    "fieldtype": "Dynamic Link",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
    "label": "Subject",
    "options": "subject_type",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_global_search": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
    "fieldname": "cb_subject",
    "fieldtype": "Column Break",
-   "label": ""
-  },
-  {
-   "fieldname": "sb_object",
-   "fieldtype": "Section Break",
    "label": "To (object)"
   },
   {
+   "allow_in_quick_entry": 1,
+   "default": "Institution",
    "fieldname": "object_type",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Object type",
    "options": "Person\nInstitution\nPlace\nSiraj Event\nSource\nMilitary Unit\nOperational Deployment\nTraining Exercise\nMission",
-   "reqd": 1,
-   "default": "Institution",
-   "in_standard_filter": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
+   "allow_in_quick_entry": 1,
    "fieldname": "object",
    "fieldtype": "Dynamic Link",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "in_preview": 1,
    "label": "Object",
    "options": "object_type",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_global_search": 1,
-   "in_preview": 1,
-   "allow_in_quick_entry": 1
+   "reqd": 1
   },
   {
    "fieldname": "tab_detail",
@@ -197,64 +199,62 @@
    "label": "Validity"
   },
   {
+   "description": "Exactly as the source gives it: 1950 \u00b7 1950-05 \u00b7 1950-05-12 \u00b7 1950-05-12T21:45 \u00b7 'c. 1850' \u00b7 '1850s' \u00b7 '1850?'. Authoritative value; the date field beside it is derived from it.",
    "fieldname": "start_date_as_stated",
    "fieldtype": "Data",
-   "label": "Start (as stated)",
-   "description": "Exactly as the source gives it: 1950 · 1950-05 · 1950-05-12 · 1950-05-12T21:45 · 'c. 1850' · '1850s' · '1850?'. Authoritative value; the date field beside it is derived from it.",
    "in_global_search": 1,
+   "label": "Start (as stated)",
    "length": 32
   },
   {
+   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
    "fieldname": "start_date",
    "fieldtype": "Datetime",
+   "hide_seconds": 1,
+   "in_preview": 1,
    "label": "Start (comparable)",
-   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
-   "search_index": 1,
-   "reqd": 0,
    "no_copy": 1,
    "read_only": 1,
-   "hide_seconds": 1,
-   "in_preview": 1
+   "search_index": 1
   },
   {
+   "default": "unknown",
+   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day.",
    "fieldname": "start_date_precision",
    "fieldtype": "Select",
    "label": "Start precision",
-   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
-   "default": "unknown",
    "no_copy": 1,
-   "read_only": 1,
-   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day."
+   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
+   "read_only": 1
   },
   {
+   "description": "Exactly as the source gives it: 1950 \u00b7 1950-05 \u00b7 1950-05-12 \u00b7 1950-05-12T21:45 \u00b7 'c. 1850' \u00b7 '1850s' \u00b7 '1850?'. Authoritative value; the date field beside it is derived from it.",
    "fieldname": "end_date_as_stated",
    "fieldtype": "Data",
-   "label": "End (as stated)",
-   "description": "Exactly as the source gives it: 1950 · 1950-05 · 1950-05-12 · 1950-05-12T21:45 · 'c. 1850' · '1850s' · '1850?'. Authoritative value; the date field beside it is derived from it.",
    "in_global_search": 1,
+   "label": "End (as stated)",
    "length": 32
   },
   {
+   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
    "fieldname": "end_date",
    "fieldtype": "Datetime",
+   "hide_seconds": 1,
+   "in_preview": 1,
    "label": "End (comparable)",
-   "description": "Machine-comparable value derived from the 'as stated' value; used for filters, sorting and reports. Never more precise than what is stated.",
-   "search_index": 1,
-   "reqd": 0,
    "no_copy": 1,
    "read_only": 1,
-   "hide_seconds": 1,
-   "in_preview": 1
+   "search_index": 1
   },
   {
+   "default": "unknown",
+   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day.",
    "fieldname": "end_date_precision",
    "fieldtype": "Select",
    "label": "End precision",
-   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
-   "default": "unknown",
    "no_copy": 1,
-   "read_only": 1,
-   "description": "How much of the date is actually known. 'approximate' keeps c. 1850; 'year' keeps 1850; 'decade' keeps '1850s'; 'minute' keeps a time of day."
+   "options": "exact\nminute\nday\nmonth\nyear\ndecade\napproximate\nuncertain\nrange\nunknown",
+   "read_only": 1
   },
   {
    "fieldname": "sb_description",
@@ -262,17 +262,17 @@
    "label": "What the link asserts"
   },
   {
+   "description": "What the connection consisted of, in the researcher's words.",
    "fieldname": "description",
    "fieldtype": "Small Text",
-   "label": "Relationship description",
-   "description": "What the connection consisted of, in the researcher's words."
+   "label": "Relationship description"
   },
   {
+   "description": "'Professor of History', 'Chairman' \u2014 the wording the source uses for this connection.",
    "fieldname": "role_as_stated",
    "fieldtype": "Data",
    "label": "Role / title (as stated)",
-   "length": 140,
-   "description": "'Professor of History', 'Chairman' — the wording the source uses for this connection."
+   "length": 140
   },
   {
    "fieldname": "tab_evidence",
@@ -290,11 +290,11 @@
    "label": "Source & verification"
   },
   {
+   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",
    "fieldname": "primary_source",
    "fieldtype": "Link",
    "label": "Primary source",
-   "options": "Source",
-   "description": "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row."
+   "options": "Source"
   },
   {
    "fieldname": "documentation_level",
@@ -303,35 +303,34 @@
    "options": "Documentation Level"
   },
   {
+   "description": "How strongly the record's content is verified.",
    "fieldname": "authentication_level",
    "fieldtype": "Link",
    "label": "Authentication level",
-   "options": "Authentication Level",
-   "description": "How strongly the record's content is verified."
+   "options": "Authentication Level"
   },
   {
    "fieldname": "cb_provenance",
-   "fieldtype": "Column Break",
-   "label": ""
+   "fieldtype": "Column Break"
   },
   {
+   "default": "Draft",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
-   "label": "Record status",
-   "options": "Workflow State",
-   "default": "Draft",
-   "read_only": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Record status",
    "no_copy": 1,
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected)."
+   "options": "Workflow State",
+   "read_only": 1,
+   "search_index": 1
   },
   {
+   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead.",
    "fieldname": "researcher_notes",
    "fieldtype": "Text",
    "label": "Researcher's notes",
-   "permlevel": 1,
-   "description": "Internal working notes. At permission level 1, so visible to reviewers and administrators only; discussion belongs in the document's comment thread instead."
+   "permlevel": 1
   },
   {
    "fieldname": "sb_evidence_table",
@@ -339,13 +338,13 @@
    "label": "Evidence (claims this record makes)"
   },
   {
+   "columns": 9,
+   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record.",
    "fieldname": "evidence",
    "fieldtype": "Table",
    "label": "Evidence",
-   "options": "Evidence",
    "no_copy": 1,
-   "columns": 9,
-   "description": "One row per claim: which source says what, where in the source, whether it supports or contradicts, and who verified it. Not copied with the record: a claim is evidence about one specific record."
+   "options": "Evidence"
   },
   {
    "fieldname": "sb_identifiers",
@@ -353,13 +352,13 @@
    "label": "External identifiers"
   },
   {
+   "columns": 8,
+   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record.",
    "fieldname": "external_identifiers",
    "fieldtype": "Table",
    "label": "External identifiers",
-   "options": "External Identifier",
    "no_copy": 1,
-   "columns": 8,
-   "description": "VIAF, Wikidata, ORCID, library catalogue or legacy numbers, kept out of the record's own identifier. Never copied: an authority identifier belongs to exactly one record."
+   "options": "External Identifier"
   },
   {
    "fieldname": "sb_review",
@@ -367,188 +366,178 @@
    "label": "Review"
   },
   {
+   "description": "When a reviewer last confirmed this edge. The review itself is recorded as a workflow transition plus a comment.",
    "fieldname": "last_review_date",
    "fieldtype": "Datetime",
-   "label": "Last review date",
-   "description": "When a reviewer last confirmed this edge. The review itself is recorded as a workflow transition plus a comment."
+   "label": "Last review date"
   },
   {
    "fieldname": "data_group",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Data Group",
+   "no_copy": 1,
    "options": "Data Group",
    "reqd": 1,
-   "read_only": 0,
-   "no_copy": 1,
-   "search_index": 1,
-   "in_standard_filter": 1
+   "search_index": 1
+  },
+  {
+   "fieldname": "from_subject_column",
+   "fieldtype": "Column Break",
+   "label": "From (subject)"
+  },
+  {
+   "fieldname": "column_break_xqtg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_wtng",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_hxqb",
+   "fieldtype": "Column Break"
   }
  ],
+ "icon": "share-2",
+ "links": [],
+ "modified": "2026-12-03 12:32:16.148989",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Relationship",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
  "permissions": [
   {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
+   "select": 1
   },
   {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
    "select": 1,
-   "import": 1
+   "share": 1,
+   "write": 1
   },
   {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
    "select": 1,
-   "import": 1
+   "share": 1,
+   "write": 1
   },
   {
+   "permlevel": 1,
+   "read": 1,
+   "report": 1,
    "role": "SIRAJ Reviewer",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "report": 1
+   "write": 1
   },
   {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
    "role": "SIRAJ Administrator",
-   "permlevel": 0,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": null,
-   "export": 1,
-   "import_": 1,
-   "set_user_permissions": 1
+   "write": 1
   },
   {
-   "role": "SIRAJ Administrator",
+   "delete": 1,
+   "email": 1,
+   "export": 1,
    "permlevel": 1,
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "System Manager",
    "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
    "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
+   "role": "SIRAJ Administrator",
    "share": 1,
-   "select": 1,
-   "import": 1
+   "write": 1
   },
   {
-   "role": "System Manager",
-   "permlevel": 1,
-   "read": 1,
-   "write": 1,
    "create": 1,
    "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "email": 1,
-   "share": 1
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
   }
  ],
- "links": [],
- "actions": [],
- "states": [
-  {
-   "title": "Draft",
-   "color": "Gray"
-  },
-  {
-   "title": "In Review",
-   "color": "Orange"
-  },
-  {
-   "title": "Verified",
-   "color": "Light Blue"
-  },
-  {
-   "title": "Published",
-   "color": "Green"
-  },
-  {
-   "title": "Needs Update",
-   "color": "Yellow"
-  },
-  {
-   "title": "Disputed",
-   "color": "Red"
-  },
-  {
-   "title": "Archived",
-   "color": "Purple"
-  },
-  {
-   "title": "Rejected",
-   "color": "Red"
-  }
- ],
+ "row_format": "Dynamic",
+ "search_fields": "display_name,subject,object,description",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "row_format": "Dynamic",
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "editable_grid": 1,
+ "states": [
+  {
+   "color": "Gray",
+   "title": "Draft"
+  },
+  {
+   "color": "Orange",
+   "title": "In Review"
+  },
+  {
+   "color": "Light Blue",
+   "title": "Verified"
+  },
+  {
+   "color": "Green",
+   "title": "Published"
+  },
+  {
+   "color": "Yellow",
+   "title": "Needs Update"
+  },
+  {
+   "color": "Red",
+   "title": "Disputed"
+  },
+  {
+   "color": "Purple",
+   "title": "Archived"
+  },
+  {
+   "color": "Red",
+   "title": "Rejected"
+  }
+ ],
+ "title_field": "display_name",
  "track_changes": 1,
  "track_seen": 1,
- "track_views": 1,
- "allow_rename": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "show_preview_popup": 1,
- "allow_copy": 1,
- "allow_events_in_timeline": 1,
- "in_create": 0,
- "title_field": "display_name",
- "search_fields": "display_name,subject,object,description",
- "icon": "share-2",
- "description": "Typed, sourced links between any two registry records.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "track_views": 1
 }

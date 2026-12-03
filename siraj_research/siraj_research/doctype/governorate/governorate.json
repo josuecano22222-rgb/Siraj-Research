@@ -1,32 +1,37 @@
 {
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "field:code",
+ "creation": "2026-11-17 00:00:00",
+ "default_view": "List",
+ "description": "The `governorate` domain \u2014 ISO 3166-2 first-level units. Named by its ISO code, labelled in both languages, and linked to its country, so the 'only governorates of the chosen country' filter is a plain Link filter.",
  "doctype": "DocType",
- "name": "Governorate",
- "module": "Siraj Research",
- "custom": 0,
+ "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "code",
   "label_en",
   "label_ar",
-  "description_en",
-  "description_ar",
-  "color",
-  "icon",
-  "sort_order",
   "disabled",
   "is_system",
-  "sb_scope",
+  "column_break_pbvu",
+  "description_en",
+  "description_ar",
+  "icon",
+  "color",
+  "sort_order",
   "sb_geo_profile",
   "pcode",
-  "parent_pcode",
   "admin_level_type",
   "cb_geo_profile",
+  "parent_pcode",
   "sb_location",
   "latitude",
   "longitude",
   "geo_point",
-  "country",
   "coordinate_origin_confirmed",
+  "column_break_srxr",
+  "country",
   "bbox",
   "sb_geo_geometry",
   "boundary",
@@ -41,39 +46,37 @@
  ],
  "fields": [
   {
+   "description": "Stable machine code used by data imports, report filters and the migration. Values are never reused.",
    "fieldname": "code",
    "fieldtype": "Data",
-   "label": "Code",
-   "reqd": 1,
-   "unique": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1,
+   "label": "Code",
    "length": 64,
+   "reqd": 1,
    "set_only_once": 1,
-   "description": "Stable machine code used by data imports, report filters and the migration. Values are never reused."
+   "unique": 1
   },
   {
+   "description": "The label shown in English lists, filters and exports.",
    "fieldname": "label_en",
    "fieldtype": "Data",
-   "label": "English label",
-   "reqd": 0,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "English label",
    "length": 140,
-   "description": "The label shown in English lists, filters and exports."
+   "search_index": 1
   },
   {
+   "description": "The Arabic label printed in Arabic exports and reports.",
    "fieldname": "label_ar",
    "fieldtype": "Data",
-   "label": "Arabic label",
-   "reqd": 1,
-   "in_list_view": 1,
-   "search_index": 1,
    "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Arabic label",
    "length": 140,
-   "description": "The Arabic label printed in Arabic exports and reports."
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "description_en",
@@ -86,58 +89,54 @@
    "label": "Description (AR)"
   },
   {
+   "description": "Badge colour used on cards, list indicators and reports.",
    "fieldname": "color",
    "fieldtype": "Color",
-   "label": "Colour",
-   "description": "Badge colour used on cards, list indicators and reports."
+   "label": "Colour"
   },
   {
+   "description": "Frappe icon name (e.g. 'building', 'map-pin').",
    "fieldname": "icon",
    "fieldtype": "Icon",
-   "label": "Icon",
-   "description": "Frappe icon name (e.g. 'building', 'map-pin')."
+   "label": "Icon"
   },
   {
+   "default": "100",
+   "description": "Position within its own list; lower comes first.",
    "fieldname": "sort_order",
    "fieldtype": "Int",
-   "label": "Sort order",
-   "default": "100",
    "in_list_view": 1,
-   "description": "Position within its own list; lower comes first."
+   "label": "Sort order"
   },
   {
+   "default": "0",
+   "description": "Disabled values stay on existing records but are not offered for new ones.",
    "fieldname": "disabled",
    "fieldtype": "Check",
-   "label": "Disabled",
-   "description": "Disabled values stay on existing records but are not offered for new ones."
+   "label": "Disabled"
   },
   {
+   "default": "0",
+   "description": "Seeded by the application; cannot be renamed or deleted.",
    "fieldname": "is_system",
    "fieldtype": "Check",
    "label": "System value",
-   "read_only": 1,
-   "default": "0",
-   "description": "Seeded by the application; cannot be renamed or deleted."
+   "read_only": 1
   },
   {
-   "fieldname": "sb_scope",
-   "fieldtype": "Section Break",
-   "label": "Scope"
-  },
-  {
+   "description": "Administrative identity, coordinates and source provenance for this level. Values imported from a dataset may be corrected manually later.",
    "fieldname": "sb_geo_profile",
    "fieldtype": "Section Break",
-   "label": "Geography and spatial index",
-   "description": "Administrative identity, coordinates and source provenance for this level. Values imported from a dataset may be corrected manually later."
+   "label": "Geography and spatial index"
   },
   {
+   "description": "Stable identifier from GADM, GeoNames, OSM or another imported dataset.",
    "fieldname": "pcode",
    "fieldtype": "Data",
-   "label": "Source P-Code",
-   "search_index": 1,
    "in_standard_filter": 1,
+   "label": "Source P-Code",
    "length": 140,
-   "description": "Stable identifier from GADM, GeoNames, OSM or another imported dataset."
+   "search_index": 1
   },
   {
    "fieldname": "parent_pcode",
@@ -146,11 +145,11 @@
    "length": 140
   },
   {
+   "description": "For example: emirate, parish, region, commune or mahallah. Lets countries with different terminology keep their own names.",
    "fieldname": "admin_level_type",
    "fieldtype": "Data",
    "label": "Local level name",
-   "length": 140,
-   "description": "For example: emirate, parish, region, commune or mahallah. Lets countries with different terminology keep their own names."
+   "length": 140
   },
   {
    "fieldname": "cb_geo_profile",
@@ -158,46 +157,41 @@
   },
   {
    "fieldname": "sb_location",
-   "label": "Location",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Location"
   },
   {
    "fieldname": "latitude",
    "fieldtype": "Float",
-   "label": "Latitude",
    "in_list_view": 1,
-   "insert_after": "sb_location"
+   "label": "Latitude"
   },
   {
    "fieldname": "longitude",
    "fieldtype": "Float",
-   "label": "Longitude",
    "in_list_view": 1,
-   "insert_after": "latitude"
+   "label": "Longitude"
   },
   {
+   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy.",
    "fieldname": "geo_point",
-   "label": "Geolocation",
    "fieldtype": "Geolocation",
-   "insert_after": "longitude",
-   "description": "Select a point on the map. It is mirrored into the latitude and longitude fields and resolves the administrative hierarchy."
+   "label": "Geolocation"
   },
   {
    "fieldname": "country",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Country",
    "options": "Country",
-   "reqd": 1,
-   "in_standard_filter": 1,
-   "insert_after": "geo_point"
+   "reqd": 1
   },
   {
-   "fieldname": "coordinate_origin_confirmed",
-   "label": "0,0 is an actual point",
-   "fieldtype": "Check",
    "default": "0",
-   "insert_after": "longitude",
-   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset."
+   "description": "Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset.",
+   "fieldname": "coordinate_origin_confirmed",
+   "fieldtype": "Check",
+   "label": "0,0 is an actual point"
   },
   {
    "fieldname": "bbox",
@@ -211,17 +205,17 @@
    "label": "Geometry and provenance"
   },
   {
+   "description": "Full-resolution polygon lives in Admin Boundary; this Link keeps the editable record connected to it.",
    "fieldname": "boundary",
    "fieldtype": "Link",
    "label": "Boundary",
-   "options": "Admin Boundary",
-   "description": "Full-resolution polygon lives in Admin Boundary; this Link keeps the editable record connected to it."
+   "options": "Admin Boundary"
   },
   {
+   "description": "Compact polygon for display and offline use. Always regenerable from the linked Admin Boundary.",
    "fieldname": "geojson",
    "fieldtype": "Long Text",
-   "label": "GeoJSON (simplified)",
-   "description": "Compact polygon for display and offline use. Always regenerable from the linked Admin Boundary."
+   "label": "GeoJSON (simplified)"
   },
   {
    "fieldname": "cb_geo_geometry",
@@ -234,12 +228,12 @@
    "options": "Boundary Dataset"
   },
   {
+   "default": "Manual",
    "fieldname": "source_kind",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Source kind",
-   "options": "Manual\nImported\nOnline\nVerified\nDisputed",
-   "default": "Manual",
-   "in_standard_filter": 1
+   "options": "Manual\nImported\nOnline\nVerified\nDisputed"
   },
   {
    "fieldname": "last_verified_on",
@@ -247,131 +241,120 @@
    "label": "Last verified on"
   },
   {
+   "description": "Natural Earth scale tier used (10m/50m/110m), or 'admin-boundary' for imported Admin Boundary geometry.",
    "fieldname": "source_scale",
    "fieldtype": "Data",
-   "label": "Source scale",
-   "description": "Natural Earth scale tier used (10m/50m/110m), or 'admin-boundary' for imported Admin Boundary geometry."
+   "label": "Source scale"
   },
   {
+   "description": "Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability.",
    "fieldname": "source_feature_id",
    "fieldtype": "Data",
-   "label": "Source feature id",
-   "description": "Stable identifier of the source feature (NE adm1_code/ne_id, or Admin Boundary source_id) used for traceability."
+   "label": "Source feature id"
   },
   {
+   "default": "0",
+   "description": "Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E.",
    "fieldname": "antimeridian_crossing",
    "fieldtype": "Check",
-   "label": "Antimeridian crossing",
-   "description": "Set when the source geometry crosses the antimeridian; the bbox is stored in the continuous frame so W <= E."
+   "label": "Antimeridian crossing"
+  },
+  {
+   "fieldname": "column_break_pbvu",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_srxr",
+   "fieldtype": "Column Break"
   }
  ],
- "permissions": [
-  {
-   "role": "SIRAJ Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 0,
-   "share": 0,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Researcher",
-   "read": 1,
-   "write": 0,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 0
-  },
-  {
-   "role": "SIRAJ Reviewer",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "SIRAJ Administrator",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "select": 1,
-   "import": 1
-  }
- ],
+ "icon": "land-plot",
  "links": [
   {
+   "group": "Place",
    "link_doctype": "Place",
-   "link_fieldname": "governorate",
-   "group": "Place"
+   "link_fieldname": "governorate"
   },
   {
+   "group": "District",
    "link_doctype": "District",
-   "link_fieldname": "governorate",
-   "group": "District"
+   "link_fieldname": "governorate"
   }
  ],
- "actions": [],
- "states": [],
+ "modified": "2026-12-03 12:37:36.405357",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Governorate",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Viewer",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Researcher",
+   "select": 1,
+   "share": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Reviewer",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "SIRAJ Administrator",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "label_en,label_ar,code",
+ "show_title_field_in_link": 1,
  "sort_field": "sort_order",
  "sort_order": "ASC",
- "row_format": "Dynamic",
- "autoname": "field:code",
- "naming_rule": "By fieldname",
- "editable_grid": 1,
- "quick_entry": 1,
- "allow_import": 1,
- "show_title_field_in_link": 1,
- "in_create": 0,
- "title_field": "label_en",
- "search_fields": "label_en,label_ar,code",
- "default_view": "List",
- "icon": "land-plot",
- "description": "The `governorate` domain \u2014 ISO 3166-2 first-level units. Named by its ISO code, labelled in both languages, and linked to its country, so the 'only governorates of the chosen country' filter is a plain Link filter.",
- "istable": 0,
- "issingle": 0,
- "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0
+ "states": [],
+ "title_field": "label_en"
 }
