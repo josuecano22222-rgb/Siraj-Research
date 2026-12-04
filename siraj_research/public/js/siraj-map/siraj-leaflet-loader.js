@@ -47,6 +47,14 @@
 	var LEAFLET_JS = VENDOR + 'leaflet/leaflet.js';
 	var CLUSTER_JS = VENDOR + 'leaflet-markercluster/leaflet.markercluster.js';
 
+	// The build this app is written and tested against. Desk ships Leaflet
+	// 1.2.0 (frappe/public/js/leaflet.bundle.js); our map code uses 1.9 APIs
+	// (map.panInside, the divIcon sizing contract), so "some Leaflet exists"
+	// is not good enough — the lease has to be OUR build, and the vendor file
+	// is the one whose behaviour the tests pin.
+	var VENDOR_VERSION = '1.9.4';
+	var ICON_IMAGES = VENDOR + 'leaflet/images/';
+
 	var pending = null;      // in-flight or resolved lease
 	var scripts = Object.create(null); // url -> resolved promise
 
@@ -100,16 +108,42 @@
 		return null;
 	}
 
+	function isVendorBuild(L) {
+		return isLeaflet(L) && String(L.version || '') === VENDOR_VERSION;
+	}
+
+	// Leaflet's default marker is an <img>. If its URLs are not set, the image
+	// gets an empty src (and desk's own build points at /app/images/... which
+	// 404s). Any marker that does not pass an explicit icon therefore needs
+	// real URLs — including markers created after we swapped window.L, which
+	// is why this runs on the leased build, not on whatever was there before.
+	function pinDefaultIconPaths(L) {
+		try {
+			if (!L || !L.Icon || !L.Icon.Default || !L.Icon.Default.mergeOptions) return;
+			L.Icon.Default.mergeOptions({
+				iconUrl: ICON_IMAGES + 'marker-icon.png',
+				iconRetinaUrl: ICON_IMAGES + 'marker-icon-2x.png',
+				shadowUrl: ICON_IMAGES + 'marker-shadow.png',
+			});
+		} catch (_) { /* icon defaults are an enhancement */ }
+	}
+
 	function lease() {
 		if (pending) return pending;
 		pending = (function () {
 			var L = repairGlobal();
+			// Wrong build in the global (desk's 1.2.0): vendor ours instead.
+			if (L && !isVendorBuild(L)) L = null;
 			var chain = Promise.resolve();
 			if (!L) {
 				chain = chain.then(function () { return loadScript(LEAFLET_JS); })
 					.then(function () {
 						L = repairGlobal();
 						if (!L) throw new Error('SIRAJ: Leaflet loaded but window.L is not a Leaflet build');
+						if (!isVendorBuild(L)) {
+							throw new Error('SIRAJ: Leaflet ' + VENDOR_VERSION + ' expected, got '
+								+ (L.version || 'unknown'));
+						}
 					});
 			}
 			return chain.then(function () {
@@ -119,6 +153,7 @@
 				if (typeof L.markerClusterGroup === 'function') return L;
 				return loadScript(CLUSTER_JS).then(function () { return L; });
 			}).then(function (leaflet) {
+				pinDefaultIconPaths(leaflet);
 				var cluster = typeof leaflet.markerClusterGroup === 'function';
 				if (!cluster) {
 					// Not fatal: the caller renders unclustered pins.
@@ -141,6 +176,8 @@
 			return {
 				hasGlobal: !!L,
 				isLeaflet: isLeaflet(L),
+				isVendorBuild: isVendorBuild(L),
+				expectedVersion: VENDOR_VERSION,
 				version: (L && L.version) || '',
 				cluster: !!(L && typeof L.markerClusterGroup === 'function'),
 				leafletGlobalAlso: isLeaflet(global.leaflet),

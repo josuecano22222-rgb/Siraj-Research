@@ -76,6 +76,12 @@ the bare global `L` when it evaluates and desk ships its own Leaflet 1.2.0
 * the two scripts are requested strictly one after the other;
 * `window.L` must pass `FeatureGroup`/`Marker`/`map`/`divIcon` checks before the
   plugin is fetched, and a stub global is repaired from `window.leaflet`;
+* the leased build must be the vendored **1.9.4**. Desk ships Leaflet 1.2.0
+  (`leaflet.bundle.js`), and this app uses 1.9 APIs (`map.panInside`), so a
+  foreign version is replaced by re-loading the vendor file rather than used;
+* the leased build's `L.Icon.Default` is pointed at the vendored marker images.
+  Leaflet's default marker is an `<img>`; without URLs it renders with an empty
+  `src` (desk's own default points at `/app/images/...`, which 404s);
 * `cluster: false` is a normal outcome — the geography view then draws a plain
   `L.layerGroup` and shows "Pin clustering is unavailable; showing individual
   pins." instead of failing.

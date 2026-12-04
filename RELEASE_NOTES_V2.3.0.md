@@ -59,6 +59,9 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
 - `/app/siraj-diagnostics` loads again: its Jinja `.html` template is gone and
   the page builds its body from `siraj_diagnostics.js`, because v16 serialises a
   page template into a single-quoted literal without escaping (KI-27).
+- The lease requires the vendored Leaflet **1.9.4** and replaces a foreign
+  build (desk ships 1.2.0), and it pins `L.Icon.Default` to the vendored marker
+  images so a default `<img>` marker can never render with an empty `src`.
 - `SirajLeaflet.diagnostics()` returns the live picture
   (`{hasGlobal, isLeaflet, version, cluster, …}`) for bug reports.
 
@@ -82,7 +85,12 @@ CSS).
 2. Check out the tag in `apps/siraj_research`, then
    `bench build --app siraj_research` (JS/CSS changed — the build stamp also
    moved to `2026-12-03.v2.3.0`, which changes the `?v=` on every CSS asset).
-3. `bench --site <site> clear-cache`, then `bench --site <site> migrate` if the
+3. **`bench restart`.** Switching the checkout changes Python on disk, but the
+   gunicorn workers keep the modules they imported: `clear-cache` alone leaves
+   `__version__` and `SIRAJ_BUILD` at their old values. The diagnostics page
+   reports this precisely — `client=2026-12-03.v2.3.0 server=2026-11-24…` and
+   `siraj_research: 2.2.0` mean "restart the bench", not "the build is wrong".
+4. `bench --site <site> clear-cache`, then `bench --site <site> migrate` if the
    v2_1 / v2_2 / v1_2 patches have not run on that site yet.
 4. Hard-reload the desk. Verify: sidebar renders in one language per user,
    `Add` appears in Place/Military Unit trees, the Explorer map draws pins, and

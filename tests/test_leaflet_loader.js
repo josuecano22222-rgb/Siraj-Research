@@ -25,6 +25,12 @@ function makeLeaflet(version, withCluster) {
 		map: () => ({}),
 		divIcon: () => ({}),
 		layerGroup: () => ({ addTo: () => ({}), clearLayers: () => {}, addLayer: () => {} }),
+		Icon: {
+			Default: {
+				options: {},
+				mergeOptions(opts) { Object.assign(this.options, opts); },
+			},
+		},
 	};
 	if (withCluster) L.markerClusterGroup = () => ({ addTo: () => ({}) });
 	return L;
@@ -151,6 +157,36 @@ function harness() {
 		assert.strictEqual(d.isLeaflet, true);
 		assert.strictEqual(d.version, '1.2.0', 'version is reported (desk ships 1.2.0)');
 		assert.strictEqual(d.cluster, false, 'a build without the plugin is reported as such');
+	}
+
+	// ---- 7. the desk's own Leaflet build is not good enough ----
+	{
+		const h = harness();
+		h.w.L = makeLeaflet('1.2.0', true);          // frappe/public/js/leaflet.bundle.js
+		const pending = h.w.SirajLeaflet.ensure();
+		await new Promise((r) => setTimeout(r, 0));
+		assert.deepStrictEqual(h.urls().slice(0, 1),
+			['/assets/siraj_research/vendor/leaflet/leaflet.js'],
+			'a foreign Leaflet version is replaced by the vendored build');
+		await h.drain(() => { h.w.L = makeLeaflet('1.9.4', true); });
+		const lease = await pending;
+		assert.strictEqual(lease.version, '1.9.4', 'lease reports the vendored version');
+		assert.strictEqual(lease.leaflet, h.w.L);
+	}
+
+	// ---- 8. default marker images always have URLs ----
+	{
+		const h = harness();
+		h.w.L = makeLeaflet('1.9.4', true);
+		await h.w.SirajLeaflet.ensure();
+		const opts = h.w.L.Icon.Default.options;
+		assert.strictEqual(opts.iconUrl,
+			'/assets/siraj_research/vendor/leaflet/images/marker-icon.png',
+			'default marker icon gets a vendored URL instead of an empty src');
+		assert(opts.iconRetinaUrl && opts.shadowUrl, 'retina and shadow URLs are pinned too');
+		const d = h.w.SirajLeaflet.diagnostics();
+		assert.strictEqual(d.isVendorBuild, true);
+		assert.strictEqual(d.expectedVersion, '1.9.4');
 	}
 
 	console.log('Leaflet lease: ordered loading, stub repair, graceful clustering fallback and retry passed');

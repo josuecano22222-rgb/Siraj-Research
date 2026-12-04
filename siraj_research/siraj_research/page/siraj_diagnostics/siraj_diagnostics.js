@@ -143,9 +143,23 @@ function runSirajDiagnostics() {
     // this page from a map page the entries are already in perf, but the DOM
     // check is scoped to current document so it is a PASS here unless a
     // plugin inserted something.
-    const imgs = document.querySelectorAll('img.leaflet-marker-icon');
-    if(imgs.length) return setRes(tr,false, imgs.length+' img(s); src='+(imgs[0].src||'?'));
-    return setRes(tr,true,'no <img class="leaflet-marker-icon"> in DOM');
+    const imgs = Array.prototype.slice.call(document.querySelectorAll('img.leaflet-marker-icon'));
+    if(!imgs.length) return setRes(tr,true,'no <img class="leaflet-marker-icon"> in DOM');
+    // Frappe keeps visited pages mounted, so a hidden map from another page
+    // leaves its markers in the document. Only a *visible* image marker is a
+    // regression of the map being looked at; hidden ones are reported with
+    // their container so they can be traced, but they do not fail this page.
+    const visible = imgs.filter(function(img){ return img.offsetParent !== null || img.getClientRects().length; });
+    const describe = function(img){
+      const host = img.closest('.siraj-explorer, .sx-canvas, .leaflet-container');
+      const pageEl = img.closest('.page-container');
+      const route = (pageEl && pageEl.dataset && pageEl.dataset.route) || '';
+      return '<img src="' + (img.getAttribute('src') || '(empty)') + '"> in '
+        + (host ? (host.className || host.tagName) : 'no map container')
+        + (route ? ' on ' + route : '');
+    };
+    if(visible.length) return setRes(tr,false, visible.length+' visible img marker(s): '+describe(visible[0]));
+    return setRes(tr,true, imgs.length+' hidden img marker(s) from another page: '+describe(imgs[0]));
   });
 
   check('icons.registry_present', 'sirajIcons registry loaded', function(tr){
