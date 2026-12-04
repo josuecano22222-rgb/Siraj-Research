@@ -1,6 +1,25 @@
-{% extends "templates/web.html" %}
-{% block page_content %}
-<div class="siraj-diag-wrap" style="max-width:960px;margin:24px auto;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#243632">
+// SIRAJ Diagnostics — desk page.
+//
+// This page deliberately ships no .html file. Frappe v16's
+// `Page.load_assets()` reads a page's `.html` and serialises it through
+// `frappe.bundler.html_to_js_template()`:
+//
+//     frappe.templates["siraj_diagnostics"] = '<the whole template>';
+//
+// but `scrub_html_template()` does not escape anything — its last statement is
+// `content.replace("'", "'")`, a no-op. Every apostrophe in the template
+// therefore ends the string literal early, and the page throws
+// `SyntaxError: Unexpected string` from
+// `frappe.dom.eval(pagedoc.__script || pagedoc.script)` the moment it is
+// opened. The old template had 447 of them, so /app/siraj-diagnostics could
+// not load at all (observed 2026-12-03; see KI-27).
+//
+// The markup lives here as a template literal — nothing is serialised into a
+// string literal — and the checks run in the browser so a stale cached bundle
+// cannot hide itself. Keep it that way: `tests/test_page_templates.py` fails
+// if any desk page folder starts shipping an .html template again.
+
+const SIRAJ_DIAG_HTML = String.raw`<div class="siraj-diag-wrap" style="max-width:960px;margin:24px auto;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#243632">
   <h1 style="margin:0 0 4px">SIRAJ Diagnostics</h1>
   <p class="text-muted" style="margin:0 0 16px">
     Open this page after any deploy. Every check below runs in YOUR browser so a
@@ -22,11 +41,19 @@
     <a class="btn btn-sm btn-default" href="/api/method/siraj_research.api.diagnostics.build_info" target="_blank" rel="noopener">Raw build_info JSON</a>
   </div>
   <pre id="siraj-diag-raw" style="margin-top:14px;max-height:360px;overflow:auto;background:#f5f7f5;border:1px solid #d9e2e7;border-radius:6px;padding:10px;font-size:11px"></pre>
-</div>
-{% endblock %}
-{% block script %}
-<script>
-(function(){
+</div>`;
+
+frappe.pages['siraj-diagnostics'].on_page_load = function (wrapper) {
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: __('SIRAJ Diagnostics'),
+		single_column: true,
+	});
+	page.main.html(SIRAJ_DIAG_HTML);
+	runSirajDiagnostics();
+};
+
+function runSirajDiagnostics() {
   const SERVER_BUILD_ENDPOINT = '/api/method/siraj_research.api.diagnostics.build_info';
   const SERVER_HASHES_ENDPOINT = '/api/method/siraj_research.api.diagnostics.asset_hashes';
   const CHECKS = [];
@@ -318,6 +345,4 @@
   }
   document.getElementById('siraj-diag-run').onclick = runAll;
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', runAll); else runAll();
-})();
-</script>
-{% endblock %}
+}

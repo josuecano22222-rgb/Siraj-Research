@@ -56,6 +56,9 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   `leaflet.bundle.js`), repairs a stub global from `window.leaflet`, and
   reports `cluster: false` so the view degrades to unclustered pins instead of
   failing.
+- `/app/siraj-diagnostics` loads again: its Jinja `.html` template is gone and
+  the page builds its body from `siraj_diagnostics.js`, because v16 serialises a
+  page template into a single-quoted literal without escaping (KI-27).
 - `SirajLeaflet.diagnostics()` returns the live picture
   (`{hasGlobal, isLeaflet, version, cluster, …}`) for bug reports.
 
@@ -111,13 +114,13 @@ the 2.x line are listed above.
 - [ ] Explorer: identity card only in Overview; `×` works from Activity;
       Arabic user sees `شخص` / `موثّق`.
 - [ ] Sidebar labels single-language in the record; Arabic user sees Arabic.
-- [ ] The page `script` eval error (`pageview.js:113`) is identified and
-      cleared — see KI-27 in `V16_KNOWN_ISSUES.md`.
+- [ ] `/app/siraj-diagnostics` opens with a populated check table and no
+      `SyntaxError` in the console (KI-27, fixed in this release).
 - [ ] `bench --site <site> migrate` clean on a disposable site, Patch Log
       reviewed.
 
 ## Known issues carried forward
 
-See `V16_KNOWN_ISSUES.md`. KI-25 and KI-26 (Leaflet ordering and the desk's
-own Leaflet build) are addressed by this release; KI-27 (page `script` eval)
-stays open until the offending Page row is identified.
+See `V16_KNOWN_ISSUES.md`. KI-25 (Leaflet ordering), KI-26 (the desk's own
+Leaflet build) and KI-27 (the diagnostics page template) are all addressed by
+this release.

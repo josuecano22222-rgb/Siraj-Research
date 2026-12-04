@@ -52,6 +52,11 @@ Frappe v16 target release (`v16.62.2`). `__version__ = "2.3.0"`, build stamp
   `window.L`; both are now handled by the lease (KI-25, KI-26).
 - Build stamp bumped so the `?v=` on every CSS asset changes and the new panel
   styles are not served from browser cache.
+- **`/app/siraj-diagnostics` failed to load.** Its Jinja `.html` was serialised
+  by v16 into a single-quoted JS literal without escaping, and the template had
+  447 apostrophes, so the page threw `SyntaxError` on navigation. The page is
+  now built from `siraj_diagnostics.js`; `tests/test_page_templates.py` keeps
+  desk pages off that path (KI-27).
 
 ## [2.2.0] — 2026-11-24
 
