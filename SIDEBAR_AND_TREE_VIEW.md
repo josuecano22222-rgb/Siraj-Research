@@ -124,8 +124,23 @@ Arabic row in `ar.csv`. `tests/test_sidebar.py` fails if either is missing, and
 
 ### Changing it
 
-Edit the JSON and re-run the migration; or edit the record on a developer-mode
-site and let v16 export it back to the same path. Per-site differences do not
+**Bump `"modified"` in the file whenever you change anything else in it.** That
+is not decoration: for every doctype except `DocType`, the importer has no stored
+hash, so `import_file_by_path` skips the file whenever its `modified` is not
+newer than the row's (`is_db_timestamp_latest` → `continue`). A label edit with
+an unchanged timestamp therefore looks like a deploy that did nothing. Frappe's
+own export always writes the current time for exactly this reason.
+
+Edit the JSON, bump `modified`, and re-run the migration; or edit the record on
+a developer-mode site and let v16 export it back to the same path. To force one
+file through without touching the timestamp:
+
+```bash
+bench --site <site> execute frappe.reload_doc --args "['Siraj Research','sidebar','Siraj Research']"
+bench --site <site> clear-cache
+```
+
+(`force=True` as a fourth argument overrides the timestamp gate entirely.) Per-site differences do not
 belong here — use a `Custom Sidebar` (site-wide or per user), which is the
 mechanism v16 provides for that.
 
