@@ -1,6 +1,6 @@
 # Required PR gate for siraj_research.
-# Runs the suites that are green on a clean checkout of main, plus syntax/JSON
-# validation. Full bench integration lives in server.yml (advisory until stable).
+# Runs the available pure suites and syntax/JSON validation on Frappe v16's
+# supported Python/Node baselines. Required Bench integration runs in server.yml.
 name: CI
 
 on:
@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.14'
           cache: pip
 
       - name: Install deps
@@ -33,19 +33,7 @@ jobs:
         run: pip install pytest cryptography shapely
 
       - name: Run pure-Python tests (no bench required)
-        run: |
-          # Known-red legacy files are excluded so the gate stays honest and green
-          # on main. Each exclusion is a tracked debt item, not a silent skip.
-          python -m pytest tests/ \
-            --ignore=tests/test_coordinate_audit.py \
-            --ignore=tests/test_default_workflow_state.py \
-            --ignore=tests/test_fixture_controllers.py \
-            --ignore=tests/test_geo_import.py \
-            --ignore=tests/test_master_data.py \
-            --ignore=tests/test_test_data.py \
-            --ignore=tests/test_treeview.py \
-            --ignore=tests/test_visualization.py \
-            -q
+        run: python -m pytest tests/ -q
 
   node-unit-tests:
     name: Node Unit Tests
@@ -55,7 +43,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Run pure-Node suites (no browser required)
         run: |
@@ -82,7 +70,7 @@ jobs:
           done
 
   static-validation:
-    name: Static Validation
+    name: Static Validation (Python 3.14)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +79,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.14'
 
       - name: Validate DocType JSON
         run: |
@@ -141,10 +129,10 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.14'
 
       - name: Install ruff
-        run: pip install ruff==0.8.1
+        run: pip install ruff==0.17.6
 
       - name: Lint only files touched by this PR/commit
         run: |

@@ -498,7 +498,7 @@ def _search_records(query: str, types: list[str], limit: int) -> list[dict]:
 # Endpoint
 # ---------------------------------------------------------------------------
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def search(query="", scope="all", levels="", types="", limit=DEFAULT_LIMIT,
            use_online=0, radius=5000):
 	"""Advanced map search: coordinates, regions, places, records.
@@ -575,7 +575,7 @@ def search(query="", scope="all", levels="", types="", limit=DEFAULT_LIMIT,
 # Viewport search ("search this area")
 # ---------------------------------------------------------------------------
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 	"""Records, gazetteer places and regions inside a map viewport.
 
@@ -722,7 +722,7 @@ def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 # Cascading region browser (Country → Community)
 # ---------------------------------------------------------------------------
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def region_children(level, parent="", query="", limit=50):
 	"""Children of one hierarchy selection — the cascade behind the picker.
 

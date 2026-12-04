@@ -155,9 +155,26 @@ class FixtureTest(unittest.TestCase):
 
 	def test_coverage_links_and_repeat_guard(self):
 		result = self.module.seed_test_data()
-		self.assertEqual(set(result["created"]) | {result["existing_singleton"]}, set(SCHEMAS))
+		expected_types = (
+			set(self.module.LOOKUPS)
+			| set(self.module.OPERATIONAL_TYPES)
+			| set(self.module.CHILD_TYPES)
+			| {
+				"Data Group",
+				"External ID Scheme",
+				"Social Platform",
+				"Unit Classification",
+				"Governorate",
+				"District",
+				"Municipality",
+				"Village",
+				"Community",
+			}
+		)
+		self.assertEqual(set(result["created"]), expected_types)
+		self.assertEqual(result["existing_singleton"], "SIRAJ Settings")
 		self.assertEqual(result["created"]["Relationship"], 7)
-		self.assertEqual(result["created"]["Military Unit"], 3)
+		self.assertEqual(result["created"]["Military Unit"], 4)
 		self.assertEqual(
 			result["created"]["Person"], 6 + self.module.FOLD_CLASSIFICATIONS + self.module.FOLD_RECORDS
 		)
@@ -291,10 +308,11 @@ class FixtureTest(unittest.TestCase):
 		viz = load_visualization(VisualizationFrappe(rows))
 		graph = viz.relationship_data()
 		self.assertEqual(
-			len(graph["nodes"]),
-			sum(
-				result["created"][dt] for dt in ("Person", "Institution", "Place", "Siraj Event", "Source")
-			),
+			{node["doctype"] for node in graph["nodes"]},
+			set(viz.GRAPH_TYPES),
+		)
+		self.assertEqual(
+			len(graph["nodes"]), sum(result["created"][dt] for dt in viz.GRAPH_TYPES)
 		)
 		self.assertEqual(len(graph["edges"]), result["created"]["Relationship"])
 		points = viz.geographic_data()["points"]

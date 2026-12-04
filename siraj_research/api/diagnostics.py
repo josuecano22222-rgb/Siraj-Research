@@ -15,7 +15,7 @@ import frappe
 from siraj_research.record_icons import SIRAJ_BUILD
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def build_info() -> dict:
 	"""Return server-side build metadata. GET-only, no args.
 
@@ -41,7 +41,7 @@ def build_info() -> dict:
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def asset_hashes() -> dict:
 	"""Return SHA-256 (first 16 hex) of the SIRAJ source and bundle files the
 	server will serve.

@@ -436,16 +436,20 @@ class SirajExplorer {
 	}
 	async geography(data, renderId) {
 		try {
-		// Explicitly require shared map assets here. In page contexts (like
+		// Require the shared map assets this page needs. In page contexts (like
 		// /app/siraj-explorer) app_include_js load order is not guaranteed to
 		// have completed by the time page JS runs, so we list them explicitly.
+		//
+		// Leaflet and its cluster plugin are NOT in this list: frappe.require
+		// runs the list through Promise.all, so it never guaranteed that
+		// leaflet.js executed before leaflet.markercluster.js. They are leased
+		// below instead (see siraj-map/siraj-leaflet-loader.js).
+		//
 		// NOTE: siraj-map-advanced.js is loaded in the bundle (app_include_js)
 		// — we don't require it again here; its CSS is listed because it's
 		// only in app_include_css and page-level loads can race that list.
 		await frappe.require([
 			'/assets/siraj_research/vendor/leaflet/leaflet.css',
-			'/assets/siraj_research/vendor/leaflet/leaflet.js',
-			'/assets/siraj_research/vendor/leaflet-markercluster/leaflet.markercluster.js',
 			'/assets/siraj_research/vendor/topojson/topojson-client.min.js',
 			'/assets/siraj_research/js/siraj-map-kit.js',
 			'/assets/siraj_research/js/siraj-map-toolbar.js',
@@ -457,6 +461,18 @@ class SirajExplorer {
 			'/assets/siraj_research/css/siraj-icons.css',
 			'/assets/siraj_research/css/siraj_explorer.css',
 		]);
+		// Leaflet + marker cluster: strictly ordered, and never fatal. `L`
+		// below shadows the global so every helper in this method uses the
+		// build the plugin actually attached to.
+		const lease = await (window.SirajLeaflet && window.SirajLeaflet.ensure
+			? window.SirajLeaflet.ensure()
+			: (async () => {
+				// Older app bundle without the lease: keep the order explicit.
+				await frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.js']);
+				await frappe.require(['/assets/siraj_research/vendor/leaflet-markercluster/leaflet.markercluster.js']);
+				return { leaflet: window.L, cluster: !!(window.L && window.L.markerClusterGroup) };
+			})());
+		const L = lease.leaflet;
 		// MarkerCluster CSS files are not shipped in vendor/; inject minimal
 		// rules so cluster icons size correctly (without the official CSS the
 		// cluster divs collapse to 0x0 and pins never appear).
@@ -1095,20 +1111,61 @@ class SirajExplorer {
 
 			this.aside.removeClass('sx-panel-hidden').empty();
 
-			/* ---------- Header ---------- */
-			const head = $('<div class="sx-panel-head"></div>').appendTo(this.aside);
-			const title = $('<div class="sx-panel-title"></div>').appendTo(head);
-			title.append(itemGlyph(p.doctype, 28));
-			$('<h4></h4>').attr('title', p.label || p.name).text(p.label || p.name).appendTo(title);
-			$('<span class="sx-type-chip"></span>').text(__(p.doctype)).appendTo(title);
-			const actions = $('<div class="sx-panel-actions"></div>').appendTo(head);
-			$('<button type="button" class="btn btn-link btn-sm"></button>')
-				.text(__('Open record'))
-				.on('click', () => frappe.set_route('Form', p.doctype, p.name))
-				.appendTo(actions);
-			$('<button type="button" class="sx-panel-close"></button>').attr('aria-label', __('Close details')).html('&times;')
-				.on('click', () => clearSelection())
-				.appendTo(actions);
+			/* ---------- Record identity card (Overview tab only) ----------
+			 * The identity block used to sit above the tab strip as a banner, so
+			 * the glyph, title, type chip and actions repeated on every tab. It
+			 * now belongs to the Overview tab - the place that answers "what is
+			 * this record?" - and reads as a proper header card instead of a
+			 * row of chips. The tab strip keeps only the close affordance, so the
+			 * panel can still be dismissed from Fields/Connections/Location and
+			 * Escape keeps working.
+			 */
+			const recordHead = (prof) => {
+				const status = prof && prof.header && prof.header.status;
+				const head = $('<header class="sx-record-head"></header>').attr('data-sx-record-head', '1');
+				$('<div class="sx-record-glyph"></div>').html(itemGlyph(p.doctype, 34)).appendTo(head);
+				const identity = $('<div class="sx-record-identity"></div>').appendTo(head);
+				const kicker = $('<div class="sx-record-kicker"></div>').appendTo(identity);
+				$('<span class="sx-record-type"></span>').text(__(p.doctype)).appendTo(kicker);
+				if (status) {
+					// One state chip in the card; the Record details table below no
+					// longer repeats it.
+					$('<span class="sx-status-chip"></span>')
+						.addClass(/^(active|open|verified|current|approved)$/i.test(String(status)) ? 'sx-status-active' : 'sx-status-ended')
+						.text(__(status)).appendTo(kicker);
+				}
+				$('<h4 class="sx-record-title"></h4>')
+					.attr({ title: String(p.label || p.name), dir: 'auto' })
+					.text(p.label || p.name).appendTo(identity);
+				const sub = $('<div class="sx-record-sub"></div>').appendTo(identity);
+				$('<code class="sx-record-id"></code>').attr({ dir: 'ltr', title: p.name }).text(p.name).appendTo(sub);
+				$('<button type="button" class="sx-record-copy"></button>')
+					.attr({ 'aria-label': __('Copy ID'), title: __('Copy ID') }).text('⧉')
+					.on('click', (event) => {
+						event.preventDefault();
+						try {
+							if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+								const done = navigator.clipboard.writeText(String(p.name));
+								if (done && typeof done.catch === 'function') done.catch(() => {});
+							}
+						} catch (_) { /* clipboard blocked - the ID stays selectable */ }
+						const btn = $(event.currentTarget);
+						btn.addClass('is-copied').attr('title', __('Copied'));
+						setTimeout(() => btn.removeClass('is-copied').attr('title', __('Copy ID')), 1200);
+					}).appendTo(sub);
+				const actions = $('<div class="sx-record-actions"></div>').appendTo(head);
+				$('<button type="button" class="btn btn-primary btn-xs"></button>')
+					.text(__('Open record'))
+					.on('click', () => frappe.set_route('Form', p.doctype, p.name))
+					.appendTo(actions);
+				if (window.sirajAudit) {
+					$('<button type="button" class="btn btn-default btn-xs"></button>')
+						.text(__('History'))
+						.on('click', () => window.sirajAudit.open(p.doctype, p.name))
+						.appendTo(actions);
+				}
+				return head;
+			};
 
 			/* ---------- Toolbar row: back button ---------- */
 			if (selectionTrail.length) {
@@ -1130,8 +1187,19 @@ class SirajExplorer {
 				{ id:'location',    label: __('Location')    },
 				{ id:'activity',    label: __('Activity')    },
 			];
-			const tabBar = $('<div class="sx-panel-tabs" role="tablist"></div>').appendTo(this.aside);
-			const tabBody = $('<div class="sx-panel-body" role="tabpanel"></div>').appendTo(this.aside);
+			// Tab strip and its dismiss control share one sticky row; the strip
+			// itself scrolls horizontally on narrow screens.
+			const tabStrip = $('<div class="sx-panel-tabbar"></div>').appendTo(this.aside);
+			const tabBar = $('<div class="sx-panel-tabs" role="tablist"></div>').appendTo(tabStrip);
+			$('<button type="button" class="sx-panel-close sx-panel-close-tab"></button>')
+				.attr({ 'aria-label': __('Close details'), title: __('Close details') }).html('&times;')
+				.on('click', () => clearSelection())
+				.appendTo(tabStrip);
+			// The identity card is only present on Overview, so name the panel for
+			// assistive technology on every tab.
+			const tabBody = $('<div class="sx-panel-body" role="tabpanel"></div>')
+				.attr('aria-label', (p.label || p.name) + ' · ' + __(p.doctype))
+				.appendTo(this.aside);
 
 			const switchTab = (id) => {
 				pState.tab = id; savePanelState(p.doctype, p.name, pState);
@@ -1209,6 +1277,9 @@ class SirajExplorer {
 			const renderTab = (id) => {
 				tabBody.empty();
 				if (tabCache[id]) { mountTab(id, tabCache[id]); return; }
+				// Paint the identity card immediately; the payload only adds the
+				// state chip.
+				if (id === 'overview') tabBody.append(recordHead(null));
 				const loading = $('<div class="sx-panel-loading"></div>')
 					.html('<span>⏳</span> ' + __('Loading…'))
 					.appendTo(tabBody);
@@ -1243,11 +1314,12 @@ class SirajExplorer {
 				if (!prof) return;
 				primeCache(prof);
 				const pane = $('<div class="sx-tab-pane" data-tab-pane="'+id+'"></div>').appendTo(tabBody);
+				if (id === 'overview') pane.append(recordHead(prof));
 
 				if (id === 'overview') {
-					// Core metadata section (status/modified/owner)
+					// Core metadata section (modified/owner/permissions; the state
+					// itself is shown once, in the identity card above).
 					const metaRows = [];
-					if (prof.header && prof.header.status) metaRows.push([__('Status'), __(prof.header.status)]);
 					metaRows.push([__('Modified'), prof.header && prof.header.modified]);
 					metaRows.push([__('Owner'), prof.header && prof.header.owner]);
 					if (prof.permissions) {
@@ -1619,10 +1691,18 @@ class SirajExplorer {
 				iconAnchor: [size/2, size/2],
 			});
 		};
-		let markers = L.markerClusterGroup({
-			maxClusterRadius:45, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
-			iconCreateFunction: clusterIcon,
-		}).addTo(map);
+		// Clustering is an enhancement: if the plugin could not attach we still
+		// draw the pins rather than losing the whole geography view.
+		let markers;
+		if (lease.cluster) {
+			markers = L.markerClusterGroup({
+				maxClusterRadius:45, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
+				iconCreateFunction: clusterIcon,
+			}).addTo(map);
+		} else {
+			markers = L.layerGroup().addTo(map);
+			this.note.addClass('sx-warning').text(__('Pin clustering is unavailable; showing individual pins.'));
+		}
 		const draw = () => {
 			if (selectedCircle && !selectedNode) { map.removeLayer(selectedCircle); selectedCircle=null; }
 			markers.clearLayers();

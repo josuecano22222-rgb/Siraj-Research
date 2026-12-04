@@ -149,8 +149,12 @@
 /* ============================================================
    Details aside (.sx-aside) — sophisticated collapsible panels
    ------------------------------------------------------------
-   * Header (glyph + title + doctype chip + actions) sticky on scroll.
-   * Tab bar sticky below header (visible when content overflows).
+   * Record identity (glyph + title + type + ID + state + actions) is a card
+     inside the Overview tab - it is not repeated on the other tabs. The
+     relationship panel keeps its compact sticky header, where the edge being
+     inspected is context for every tab.
+   * Tab bar sticky at the top of the panel, with the dismiss control docked
+     at its end (visible when content overflows).
    * Every section is a collapsible <details> with a caret that rotates.
    * State (active tab + which sections are collapsed) persists in
      localStorage per (doctype,name) so returning to a record restores it.
@@ -202,6 +206,60 @@
   background: var(--subtle-fg, #f5f7f5);
 }
 .sx-panel-toolbar .sx-back-btn { margin-inline-end:4px; }
+
+/* Tab strip + dismiss control: one sticky row, strip scrolls sideways. */
+.sx-panel-tabbar {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: center; gap: 4px;
+  padding-inline-end: 6px;
+  border-bottom: 1px solid var(--sx-line);
+  background: var(--sx-bg);
+}
+.sx-panel-tabbar .sx-panel-tabs {
+  position: static; flex: 1 1 auto; min-width: 0;
+  border-bottom: 0; background: transparent;
+}
+.sx-panel-tabbar .sx-panel-close-tab { flex: 0 0 auto; }
+
+/* ====== Record identity card (Overview tab only) ====== */
+.sx-record-head {
+  display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; margin: 0 0 10px;
+  border: 1px solid #d7e3e0; border-radius: 10px;
+  background: linear-gradient(180deg, #f8fbfa, #eef4f2);
+}
+.sx-record-glyph { flex: 0 0 auto; line-height: 0; }
+.sx-record-glyph .sx-item-glyph { box-shadow: 0 1px 2px #0002; }
+.sx-record-identity { flex: 1 1 160px; min-width: 0; }
+.sx-record-kicker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+.sx-record-type {
+  font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.sx-record-title {
+  margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sx-record-sub { display: flex; align-items: center; gap: 4px; margin-top: 3px; min-width: 0; }
+.sx-record-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px; color: var(--text-muted);
+  background: #fff; border: 1px solid #dde8e5; border-radius: 5px;
+  padding: 1px 6px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sx-record-copy {
+  border: 0; background: transparent; color: var(--text-muted); cursor: pointer;
+  width: 20px; height: 20px; border-radius: 4px; padding: 0;
+  font-size: 12px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sx-record-copy:hover, .sx-record-copy.is-copied { background: #e3eeeb; color: #267b77; }
+.sx-record-copy:focus-visible { outline: 2px solid #c69a21; outline-offset: 1px; }
+.sx-record-actions {
+  display: flex; align-items: center; gap: 6px;
+  margin-inline-start: auto; flex: 0 0 auto;
+}
 .sx-panel-tabs {
   position: sticky; top: 0; z-index: 4;
   display:flex; gap:2px; padding: 6px 10px; overflow-x:auto;
@@ -334,6 +392,8 @@
 @media (max-width: 720px) {
   .sx-aside { max-height: 60vh; }
   .sx-panel-head { padding: 10px; }
+  .sx-record-head { padding: 8px 10px; }
+  .sx-record-actions { width: 100%; margin-inline-start: 0; }
   .sx-panel-body { padding: 8px 10px 14px; }
   .sx-section > summary { padding: 8px; }
   .sx-section-body { padding: 8px; }

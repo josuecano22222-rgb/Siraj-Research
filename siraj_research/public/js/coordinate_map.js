@@ -113,11 +113,14 @@
 	let assetsPromise;
 	const assets = () => {
 		if (!assetsPromise) {
+			// CSS and topojson can parallelise; Leaflet itself goes through the
+			// lease so it cannot race the desk build or the cluster plugin.
 			assetsPromise = Promise.resolve(frappe.require([
 				'/assets/siraj_research/vendor/leaflet/leaflet.css',
-				'/assets/siraj_research/vendor/leaflet/leaflet.js',
 				'/assets/siraj_research/vendor/topojson/topojson-client.min.js',
-			])).then(() => {
+			])).then(() => (window.SirajLeaflet && window.SirajLeaflet.ensure
+				? window.SirajLeaflet.ensure()
+				: frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.js']))).then(() => {
 				// Install eagerly if the bundle evaluated before Leaflet (the
 				// lazy frappe.require above just loaded it). The toolbar's own
 				// polling is only a fallback.

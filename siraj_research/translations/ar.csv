@@ -282,6 +282,7 @@ Coordinates updated for {0},تم تحديث إحداثيات {0}
 Copied,تم النسخ
 Copy,نسخ
 Copy link,نسخ الرابط
+Copy ID,نسخ المعرّف
 Copy value,نسخ القيمة
 Core Research Registry,السجل البحثي الأساسي
 Could not confirm the origin point.,تعذر تأكيد نقطة الأصل.
@@ -1043,6 +1044,7 @@ Photon (Komoot),فوتون (Komoot)
 Pick,التقاط
 Pick a point to link a record,التقط نقطة لربط سجل
 Pick point to link,التقاط نقطة للربط
+"Pin clustering is unavailable; showing individual pins.",تجميع العلامات غير متوفر؛ تُعرض العلامات منفردة.
 Place,مكان
 Place (as stated),المكان (كما ورد)
 Place (HQ location),المكان (موقع القيادة)
@@ -2074,3 +2076,18 @@ lang must be 'en' or 'ar'.,يجب أن تكون اللغة 'en' أو 'ar'.
 Invalid language,لغة غير صحيحة
 strategy must be 'edges' or 'sequential'.,يجب أن تكون الاستراتيجية 'edges' أو 'sequential'.
 Invalid strategy,استراتيجية غير صحيحة
+Birth and Death,الميلاد والوفاة
+From (subject) and To (object),من (الفاعل) وإلى (المفعول به)
+Left,يسار
+Old Parent,العنصر الأب السابق
+Parent Military Unit,الوحدة العسكرية الأم
+Right,يمين
+Add {0},إضافة {0}
+Create a new document,إنشاء مستند جديد
+New Place,مكان جديد
+Registry,السجل
+Administrative Geography,الجغرافيا الإدارية
+Spatial Data,البيانات المكانية
+Reference Data,البيانات المرجعية
+Access & Governance,الوصول والحوكمة
+Configuration,الإعدادات

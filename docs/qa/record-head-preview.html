@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIRAJ Explorer — details panel layout</title>
+<!-- Shipped stylesheet; this page only supplies the desk variables it reads. -->
+<link rel="stylesheet" href="/siraj_research/public/css/siraj_explorer.css">
+<style>
+  :root {
+    --text-color: #1f272e; --text-muted: #6c7a80; --subtle-fg: #f3f6f5;
+    --border-color: #d9e2e7; --card-bg: #ffffff;
+  }
+  body {
+    margin: 0; padding: 28px; background: #eef2f1; color: var(--text-color);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .demo { max-width: 1080px; margin: 0 auto; display: grid; gap: 20px; grid-template-columns: 1fr 1fr; }
+  .demo > header, .demo > footer { grid-column: 1 / -1; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
+  p.lede { margin: 0; color: var(--text-muted); }
+  .panel-host { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px #00000014; }
+  .demo .sx-aside { max-height: none; border-radius: 10px; }
+  .sx-aside .sx-panel-body { max-height: 460px; }
+  .caption { margin: 8px 2px 0; font-size: 12px; color: var(--text-muted); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+  .legend b { color: var(--text-color); font-weight: 600; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (max-width: 860px) { .demo { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="demo">
+  <header>
+    <h1>SIRAJ Explorer — details panel layout</h1>
+    <p class="lede">Left: the shipped layout. The identity card belongs to the Overview tab, so the tab strip is the only persistent chrome.
+      Right: what the panel used to look like, with the same block repeated above every tab.</p>
+  </header>
+
+  <!-- ============================ AFTER ============================ -->
+  <section>
+    <h2>Now — identity inside Overview</h2>
+    <div class="panel-host">
+      <div class="siraj-explorer">
+        <aside class="sx-aside" id="after">
+          <div class="sx-panel-tabbar">
+            <div class="sx-panel-tabs" role="tablist">
+              <button type="button" class="btn btn-xs btn-primary" role="tab" data-tab="overview" aria-selected="true">Overview<span class="sx-tab-badge" data-tab-badge="overview"></span></button>
+              <button type="button" class="btn btn-xs btn-default" role="tab" data-tab="fields" aria-selected="false">Fields<span class="sx-tab-badge" data-tab-badge="fields">29</span></button>
+              <button type="button" class="btn btn-xs btn-default" role="tab" data-tab="connections" aria-selected="false">Connections<span class="sx-tab-badge" data-tab-badge="connections">12</span></button>
+              <button type="button" class="btn btn-xs btn-default" role="tab" data-tab="location" aria-selected="false">Location<span class="sx-tab-badge" data-tab-badge="location"></span></button>
+              <button type="button" class="btn btn-xs btn-default" role="tab" data-tab="activity" aria-selected="false">Activity<span class="sx-tab-badge" data-tab-badge="activity"></span></button>
+            </div>
+            <button type="button" class="sx-panel-close sx-panel-close-tab" aria-label="Close details" title="Close details">&times;</button>
+          </div>
+
+          <div class="sx-panel-body" role="tabpanel">
+            <div class="sx-tab-pane" data-tab-pane="overview">
+              <header class="sx-record-head" data-sx-record-head="1">
+                <div class="sx-record-glyph">
+                  <span class="sx-item-glyph" style="background:#3577c0;width:46px;height:46px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"></circle><path d="M5 19c0-4 3-6 7-6s7 2 7 6"></path></svg>
+                  </span>
+                </div>
+                <div class="sx-record-identity">
+                  <div class="sx-record-kicker">
+                    <span class="sx-record-type">Person</span>
+                    <span class="sx-status-chip sx-status-active">Verified</span>
+                  </div>
+                  <h4 class="sx-record-title" dir="auto" title="lasfjalash klsakfasfjakfjas lkhsafajkajsfkjas lkhaslkjfhsalkjfaskfhaslkhf">lasfjalash klsakfasfjakfjas lkhsafajkajsfkjas lkhaslkjfhsalkjfaskfhaslkhf</h4>
+                  <div class="sx-record-sub">
+                    <code class="sx-record-id" dir="ltr" title="PER-0001">PER-0001</code>
+                    <button type="button" class="sx-record-copy" aria-label="Copy ID" title="Copy ID">⧉</button>
+                  </div>
+                </div>
+                <div class="sx-record-actions">
+                  <button type="button" class="btn btn-primary btn-xs">Open record</button>
+                  <button type="button" class="btn btn-default btn-xs">History</button>
+                </div>
+              </header>
+
+              <details class="sx-section" data-sx-section="overview:meta" open="open">
+                <summary>
+                  <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                  <span class="sx-section-label">Record details</span>
+                </summary>
+                <div class="sx-section-body">
+                  <dl>
+                    <dt>Modified</dt><dd dir="auto">2026-12-03 09:14:02</dd>
+                    <dt>Owner</dt><dd dir="auto">archivist@example.org</dd>
+                    <dt>Permissions</dt><dd dir="auto">can edit, can link</dd>
+                  </dl>
+                </div>
+              </details>
+
+              <details class="sx-section" data-sx-section="overview:network" open="open">
+                <summary>
+                  <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                  <span class="sx-section-label">Network summary</span>
+                  <span class="sx-section-count">12</span>
+                </summary>
+                <div class="sx-section-body">
+                  <div class="sx-chip-row">
+                    <span class="siraj-chip is-on" style="--chip-color:#53706b"><span class="siraj-chip-label">Relationships</span><span class="siraj-chip-count">12</span></span>
+                    <span class="siraj-chip is-on" style="--chip-color:#6a7a7e"><span class="siraj-chip-label">Outbound</span><span class="siraj-chip-count">7</span></span>
+                    <span class="siraj-chip is-on" style="--chip-color:#6a7a7e"><span class="siraj-chip-label">Inbound</span><span class="siraj-chip-count">5</span></span>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="sx-tab-pane" data-tab-pane="fields" hidden>
+              <div class="sx-profile-tools">
+                <input type="search" class="form-control input-sm sx-profile-filter" placeholder="Filter fields and tables">
+              </div>
+              <details class="sx-section" data-sx-section="fields:identity" open="open">
+                <summary>
+                  <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                  <span class="sx-section-label">Identity</span><span class="sx-section-count">8</span>
+                </summary>
+                <div class="sx-section-body">
+                  <dl class="sx-profile-fields">
+                    <div class="sx-profile-row"><dt>Display name</dt><dd><span class="sx-profile-value" dir="auto">lasfjalash klsakfasfjakfjas</span></dd></div>
+                    <div class="sx-profile-row"><dt>First name (Arabic)</dt><dd><span class="sx-profile-value" dir="auto">lasfjalash</span></dd></div>
+                  </dl>
+                </div>
+              </details>
+            </div>
+
+            <div class="sx-tab-pane" data-tab-pane="connections" hidden>
+              <details class="sx-section" open="open">
+                <summary>
+                  <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                  <span class="sx-section-label">Relationships</span><span class="sx-section-count">12</span>
+                </summary>
+                <div class="sx-section-body"><p style="margin:0;color:var(--text-muted)">Member · Institute (I1)</p></div>
+              </details>
+            </div>
+
+            <div class="sx-tab-pane" data-tab-pane="location" hidden>
+              <details class="sx-section" open="open">
+                <summary>
+                  <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                  <span class="sx-section-label">Location</span>
+                </summary>
+                <div class="sx-section-body"><dl><dt>Latitude</dt><dd dir="auto">32.692555</dd><dt>Longitude</dt><dd dir="auto">40.171775</dd></dl></div>
+              </details>
+            </div>
+
+            <div class="sx-tab-pane" data-tab-pane="activity" hidden>
+              <details class="sx-section" open="open">
+                <summary>
+                  <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                  <span class="sx-section-label">Attachments</span>
+                </summary>
+                <div class="sx-section-body"><p style="margin:0;color:var(--text-muted)">safe.txt</p></div>
+              </details>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <p class="caption">Click the tabs: the card is rendered by the Overview pane, so it leaves with the pane. <code>×</code> stays docked in the tab strip.</p>
+  </section>
+
+  <!-- ============================ BEFORE ============================ -->
+  <section>
+    <h2>Before — static banner</h2>
+    <div class="panel-host">
+      <div class="siraj-explorer">
+        <aside class="sx-aside">
+          <div class="sx-panel-head">
+            <div class="sx-panel-title">
+              <span class="sx-item-glyph" style="background:#3577c0;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"></circle><path d="M5 19c0-4 3-6 7-6s7 2 7 6"></path></svg>
+              </span>
+              <h4>lasfjalash klsakfasfjakfjas lkhsafajkajsfkjas lkhaslkjfhsalkjfaskfhaslkhf</h4>
+              <span class="sx-type-chip">Person</span>
+            </div>
+            <div class="sx-panel-actions">
+              <button type="button" class="btn btn-link btn-sm">Open record</button>
+              <button type="button" class="sx-panel-close" aria-label="Close details">&times;</button>
+            </div>
+          </div>
+          <div class="sx-panel-tabs" role="tablist">
+            <button type="button" class="btn btn-xs btn-default" role="tab">Overview</button>
+            <button type="button" class="btn btn-xs btn-default" role="tab">Fields</button>
+            <button type="button" class="btn btn-xs btn-primary" role="tab" aria-selected="true">Connections</button>
+            <button type="button" class="btn btn-xs btn-default" role="tab">Location</button>
+            <button type="button" class="btn btn-xs btn-default" role="tab">Activity</button>
+          </div>
+          <div class="sx-panel-body" role="tabpanel">
+            <details class="sx-section" open="open">
+              <summary>
+                <span class="sx-section-caret"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+                <span class="sx-section-label">Relationships</span><span class="sx-section-count">12</span>
+              </summary>
+              <div class="sx-section-body"><p style="margin:0;color:var(--text-muted)">Member · Institute (I1)</p></div>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <p class="caption">Same glyph, title, chip and actions above a Connections pane that says nothing about the record.</p>
+  </section>
+
+  <footer>
+    <div class="legend">
+      <span><b>Overview</b> — identity card + Record details + Network summary</span>
+      <span><b>Other tabs</b> — their own sections only</span>
+      <span><b>Persistent</b> — tab strip and its <code>×</code></span>
+    </div>
+  </footer>
+</div>
+<script>
+  // Mirrors the shipped behaviour: the Overview pane owns the identity card.
+  document.querySelectorAll('#after .sx-panel-tabs button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var id = button.dataset.tab;
+      document.querySelectorAll('#after .sx-panel-tabs button').forEach(function (other) {
+        var active = other === button;
+        other.classList.toggle('btn-primary', active);
+        other.classList.toggle('btn-default', !active);
+        other.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('#after [data-tab-pane]').forEach(function (pane) {
+        pane.hidden = pane.dataset.tabPane !== id;
+      });
+    });
+  });
+  document.querySelector('#after .sx-panel-close-tab').addEventListener('click', function () {
+    document.getElementById('after').classList.add('sx-panel-hidden');
+  });
+</script>
+</body>
+</html>

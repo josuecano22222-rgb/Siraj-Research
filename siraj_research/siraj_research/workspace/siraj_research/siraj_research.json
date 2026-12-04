@@ -187,6 +187,76 @@
   {
    "hidden": 0,
    "is_query_report": 0,
+   "label": "Person Additional Field",
+   "link_count": 0,
+   "link_to": "Person Additional Field",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Person Child",
+   "link_count": 0,
+   "link_to": "Person Child",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Person Grandchild",
+   "link_count": 0,
+   "link_to": "Person Grandchild",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Person Phone Number",
+   "link_count": 0,
+   "link_to": "Person Phone Number",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Person Sibling",
+   "link_count": 0,
+   "link_to": "Person Sibling",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Social Account",
+   "link_count": 0,
+   "link_to": "Social Account",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Telecom Provider",
+   "link_count": 0,
+   "link_to": "Telecom Provider",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
    "label": "Events & Evidence",
    "link_count": 0,
    "onboard": 0,
@@ -238,6 +308,16 @@
    "label": "Siraj Event Military Unit",
    "link_count": 0,
    "link_to": "Siraj Event Military Unit",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Evidence",
+   "link_count": 0,
+   "link_to": "Evidence",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -353,6 +433,36 @@
   {
    "hidden": 0,
    "is_query_report": 0,
+   "label": "Expertise Link",
+   "link_count": 0,
+   "link_to": "Expertise Link",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "External Identifier",
+   "link_count": 0,
+   "link_to": "External Identifier",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Specialization Link",
+   "link_count": 0,
+   "link_to": "Specialization Link",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
    "label": "Institutions & Leadership",
    "link_count": 0,
    "onboard": 0,
@@ -404,6 +514,16 @@
    "label": "Leadership Quality",
    "link_count": 0,
    "link_to": "Leadership Quality",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Leadership Quality Assessment",
+   "link_count": 0,
+   "link_to": "Leadership Quality Assessment",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -492,6 +612,16 @@
    "label": "Training Exercise",
    "link_count": 0,
    "link_to": "Training Exercise",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Unit Armament Holding",
+   "link_count": 0,
+   "link_to": "Unit Armament Holding",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -618,6 +748,16 @@
    "label": "Geo Settings",
    "link_count": 0,
    "link_to": "Geo Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Admin Boundary Geom",
+   "link_count": 0,
+   "link_to": "Admin Boundary Geom",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"

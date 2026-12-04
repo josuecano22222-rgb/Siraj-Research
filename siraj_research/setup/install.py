@@ -28,10 +28,10 @@ def ensure_default_workflow_state():
 def sync_insight_widgets():
 	"""Import the Number Card / Dashboard Chart JSON shipped with the app.
 
-	Frappe v15's module walk has no ``importable_doctypes`` hook (added in
-	later releases), so without this the workspace's live-insight widgets
-	never reach the database on migrate. Safe to re-run: each JSON imports
-	over its existing document by name.
+	Frappe v16 also consumes the app's ``importable_doctypes`` hook during
+	module sync. This retained ``after_migrate`` import uses ``force=1`` and
+	may reapply shipped JSON over site customizations; review its actual
+	before/after effect on a clone before changing or removing it.
 	"""
 	import glob
 	import os
@@ -282,9 +282,8 @@ def report_schema_drift(doctypes=DRIFT_DOCTYPHS):
 		live_autoname = live_meta.autoname if live_meta else None
 		live_fields = {}
 		if live_meta:
-			# Frappe v15 Meta exposes fields via the ``.fields`` attribute
-			# (a list of frappe._dict rows), NOT a ``get_fields()`` method.
-			# Each row is dict-style (``.get``/``[]``).
+			# Meta exposes fields via the ``.fields`` attribute (a list of
+			# dict-style DocField rows), not a ``get_fields()`` method.
 			for f in live_meta.fields:
 				fname = f.get("fieldname")
 				if fname:

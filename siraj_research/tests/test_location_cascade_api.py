@@ -60,6 +60,24 @@ class TestResolveLocationChainCoordinate(FrappeTestCase):
         with self.assertRaises(frappe.ValidationError):
             resolve_location_chain(latitude=None, longitude=None)
 
+    def test_get_request_cannot_create_missing_hierarchy_rows(self):
+        request = mock.Mock(method="GET")
+        with mock.patch.object(frappe, "request", request, create=True), mock.patch(
+            "siraj_research.api.location_cascade.display_resolution",
+            return_value=_fake_chain(),
+        ) as resolver:
+            resolve_location_chain(latitude=48.85, longitude=2.35, create_missing=1)
+        self.assertFalse(resolver.call_args.kwargs["create_missing"])
+
+    def test_post_request_can_create_missing_hierarchy_rows(self):
+        request = mock.Mock(method="POST")
+        with mock.patch.object(frappe, "request", request, create=True), mock.patch(
+            "siraj_research.api.location_cascade.display_resolution",
+            return_value=_fake_chain(),
+        ) as resolver:
+            resolve_location_chain(latitude=48.85, longitude=2.35, create_missing=1)
+        self.assertTrue(resolver.call_args.kwargs["create_missing"])
+
 
 class TestResolveLocationChainPlace(FrappeTestCase):
     def test_place_path_resolves_from_place_coords(self):

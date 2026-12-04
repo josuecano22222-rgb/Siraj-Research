@@ -180,9 +180,9 @@ def cascade(field: str, value: Any = None, **values: Any) -> dict:
 if frappe is not None:  # pragma: no cover - bench only
     # The Desk client calls this exact path, so the primary function must be
     # whitelisted (an alias would not make the undecorated name callable).
-    cascade = frappe.whitelist()(cascade)
+    cascade = frappe.whitelist(methods=["GET", "POST"])(cascade)
 
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["GET", "POST"])
     def cascade_endpoint(field, value=None, **values):
         """Backwards-compatible alias for newer clients."""
         if not frappe.has_permission("Place", "read"):

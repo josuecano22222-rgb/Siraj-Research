@@ -5,43 +5,24 @@ Research platform with a global administrative hierarchy
 bilingual fields, deterministic P-Codes, offline-first maps, and fully local
 operation after setup.
 
-**Current release: [`v2.2.0`](RELEASE_NOTES_V2.2.0.md)** — highlights,
+**Current release: [`v2.3.0`](RELEASE_NOTES_V2.3.0.md)** — highlights,
 upgrade steps and gates; full history in [`CHANGELOG.md`](CHANGELOG.md).
 Shipped geo data covers **Israel and Palestine (IL/PS) only**; coordinates
 are stored exactly as entered, never rounded.
 
-### Installation
+### Frappe v16 validation and installation
 
-**Read [`docs/from-scratch-runbook.md`](docs/from-scratch-runbook.md)** (fresh wipe, step-by-step) or [`docs/installation.md`](docs/installation.md)** — the full
-install-from-bare-metal guide (bench → apps → migrate → geography → offline
-lock), written as one continuous sequence of commands.
+The current compatibility target is Frappe v16.62.2 (Python 3.14, Node 24). **The repository has not yet been certified on a target Bench, and this README is not authorization to migrate an existing site.** Start with [`V16_LOCAL_VALIDATION.md`](V16_LOCAL_VALIDATION.md) for the ordered local/source checks and disposable Bench test gates; its commands have not been validated on your machine. Review [`V16_MIGRATION_PLAN.md`](V16_MIGRATION_PLAN.md), [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md), and [`V16_ROLLBACK_GUIDE.md`](V16_ROLLBACK_GUIDE.md) before any site operation.
 
-Short version, once a bench already exists:
+[`docs/installation.md`](docs/installation.md) is an unvalidated v16 fresh-install walkthrough; [`docs/from-scratch-runbook.md`](docs/from-scratch-runbook.md) is an archived log for an older checkout. Both include state-changing commands that create sites, install apps, run patches, or import/clean data. Use them only for a dedicated disposable environment; never run them against a production, staging, or existing-data site. A fresh `install-app` and any `bench migrate` execute database operations; `migrate` is not a dry run.
 
-```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch main
-bench --site $SITE install-app siraj_research
-bench --site $SITE migrate
-bench build --app siraj_research
-bench --site $SITE clear-cache
-```
+Desk navigation — the v16 sidebar this app ships and the tree-view create controls — is documented in [`SIDEBAR_AND_TREE_VIEW.md`](SIDEBAR_AND_TREE_VIEW.md).
 
-Then complete **Act IV** of the installation guide (dataset import → geo
-package → `prepare_offline_site`) while online, and the site runs offline.
+For an existing site, do not use generic pull/reset/migrate snippets. First complete the exact-target Bench tests and a separately authorized migration rehearsal on an isolated clone restored from a verified database-plus-files backup. The Research Event table-drop patch and site-specific `after_migrate` effects require explicit review.
 
 ### Sync after a merge to main
 
-Updates touch **only** `siraj_research` (no `bench update --reset`):
-
-```bash
-git -C apps/siraj_research fetch origin main
-git -C apps/siraj_research reset --hard origin/main
-bench --site $SITE migrate
-bench build --app siraj_research
-bench --site $SITE clear-cache
-bench restart
-```
+Do not use `git reset --hard` or `bench migrate` from this README as an upgrade recipe. For existing sites, follow the gates in `V16_MIGRATION_PLAN.md` and `V16_DEPLOYMENT_GUIDE.md`; a release owner must approve the site-specific clone rehearsal, verified restore point and cutover plan first.
 
 ### Contributing
 
@@ -55,14 +36,13 @@ pre-commit install
 
 ### CI
 
-GitHub Actions runs on every pull request:
+GitHub Actions runs on pull requests:
 
-- **CI** — pure-Python unit tests, pure-Node unit tests, JSON/syntax/diff
-  validation, ruff on changed files (required gate).
-- **Linters** — JSON, syntax, `pip-audit`.
-- **Server (advisory)** — full bench integration; non-blocking until stable.
+- **CI** — the complete root pure-Python suite (no test-module exclusions), pure-Node tests, JSON/syntax/diff validation and Ruff on changed files.
+- **Linters** — JSON/syntax and dependency audit.
+- **Frappe v16 Integration** — target Bench install/build and a curated 17-module server-test release gate on Python 3.14, Node 24 and MariaDB 10.11. This is not the exhaustive `bench run-tests --app siraj_research` suite; see `V16_LOCAL_VALIDATION.md` for the broader local sweep.
 
-Required checks must be green before a PR merges to `main`.
+Workflow definitions are not test results. Check the actual run for the delivered commit; no target-runtime result is claimed by this repository text alone.
 
 ### Quiet administrative boundary review
 
@@ -82,32 +62,41 @@ mit
 
 The app enforces section isolation across core user-entered SIRAJ research
 records and includes **Shared Record** as a compact verification DocType. An
-idempotent setup command provisions two five-member sections:
+idempotent setup command provisions two five-member sections.
+
+> **Data-writing administrative procedure — not a test command.** It creates
+> user accounts, roles and permissions, and runs site operations. Do not run it
+> on a production or existing-data site as part of v16 validation. Use only a
+> dedicated disposable site after reviewing the helper and authorizing its
+> effects. This provisioning is not needed to run `V16_LOCAL_VALIDATION.md`.
 
 ```bash
-# For a new app/bench (skip new-app/get-app when using this repository):
-bench new-app siraj_research
-bench --site SITE install-app siraj_research
-bench --site SITE migrate
-bench --site SITE execute siraj_research.setup.install.setup \
-  --kwargs '{"password":"REPLACE-WITH-A-STRONG-PASSWORD"}'
-bench --site SITE set-config allow_tests true
-bench --site SITE run-tests --app siraj_research \
+# After this app is registered in a dedicated test Bench; do not run `bench new-app` for this checkout.
+bench --site TEST_SITE install-app siraj_research
+# Disposable test site only: migrate syncs schema and runs patches; not a dry run.
+bench --site TEST_SITE migrate
+# Use a disposable synthetic password only; this argument may enter shell/process logs.
+bench --site TEST_SITE execute siraj_research.setup.install.setup \
+  --kwargs '{"password":"REPLACE-WITH-A-DISPOSABLE-TEST-PASSWORD"}'
+bench --site TEST_SITE set-config allow_tests true
+bench --site TEST_SITE run-tests --app siraj_research \
   --module siraj_research.siraj_research.doctype.shared_record.test_shared_record
 ```
 
-Use the module-based test command above on Frappe v15. Some v15 builds run
-DocType test-record setup before opening the test transaction when `--doctype`
-is used, which can raise `ImplicitCommitError` before these tests execute.
+Use the module-based test command above on the supported Frappe v16 runtime.
+The integration CI provisions Frappe v16.62.2 on Python 3.14 and Node 24; no
+production-site migration or compatibility certification is implied by the
+presence of this test command.
 
 The setup creates `GD` and `GC`, users `gd1@example.com` … `gd5@example.com`
 and `gc1@example.com` … `gc5@example.com`, and one native Data Group User
 Permission per user. Members receive **Group Member** plus the existing
 **SIRAJ Administrator** role, giving full SIRAJ research CRUD and SIRAJ app
 configuration access without Frappe System Manager, User, Role, or permission
-administration. It is safe to rerun and upgrades previously provisioned users.
-It also turns **Disable Document Sharing** on and leaves **Apply Strict User
-Permissions** off.
+administration. It is idempotent for its intended disposable test setup and
+updates previously provisioned users; that does not make it appropriate for an
+existing or production site. It also turns **Disable Document Sharing** on and
+leaves **Apply Strict User Permissions** off.
 
 Core records—including people, institutions, places, sources, events,
 relationships, military records, deployments, missions, appointments and their
@@ -142,7 +131,7 @@ missing memberships and blank groups fail closed.
    leave **If Owner** disabled. Do not grant Share.
 3. Add the DocType name to the single `SCOPED_DOCTYPES` list in
    `siraj_research/hooks.py`; that registers all three enforcement layers.
-4. Run `bench --site SITE migrate`, clear cache, and add cross-group tests.
+4. On a dedicated disposable development site only, sync metadata with `bench --site TEST_SITE migrate` and clear cache, then add cross-group tests. This is a state-changing schema/patch operation, not a dry run; do not run it on an existing or production site without the separate migration gates and explicit authorization.
 5. Ensure custom reports/APIs use Frappe permission-aware document/query APIs;
    never use raw SQL, `frappe.get_all`, or `ignore_permissions=True` in request
    paths.

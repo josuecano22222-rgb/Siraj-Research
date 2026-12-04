@@ -1,8 +1,18 @@
-# From scratch — full runbook (fresh reinstall)
+# From scratch — archived runbook (fresh reinstall)
 
-This is the **complete chronological procedure** for a wiped bench, written
-against what actually runs on `siraj_research`. Only this app is touched:
-never `bench update --reset`, never other apps unless you choose to.
+> **Safety and status:** this is an archived, historical session log, not the
+> current Frappe v16 validation or migration procedure. It names an older feature
+> branch and includes `git reset --hard`, site installs, `bench migrate`, data
+> imports, and cleanup operations. Those commands can discard source changes or
+> mutate/delete site data. Do not execute this document on production, staging,
+> or any existing-data site; no target Bench or site migration is authorized by
+> this runbook. Use `../V16_LOCAL_VALIDATION.md` for source tests and disposable
+> Bench test commands. Existing-site work requires the explicit gates and
+> approvals in `../V16_MIGRATION_PLAN.md` and the deployment/rollback guides.
+
+This chronological session log was written against an earlier checkout of
+`siraj_research`; it is preserved for historical context, not as current
+operational guidance.
 
 **Rule:** `bench --site … execute --kwargs` is Python `eval`, not JSON.
 Booleans are `True` / `False`. Paths must be absolute (`~` is not expanded).

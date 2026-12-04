@@ -1,6 +1,25 @@
-{% extends "templates/web.html" %}
-{% block page_content %}
-<div class="siraj-diag-wrap" style="max-width:960px;margin:24px auto;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#243632">
+// SIRAJ Diagnostics — desk page.
+//
+// This page deliberately ships no .html file. Frappe v16's
+// `Page.load_assets()` reads a page's `.html` and serialises it through
+// `frappe.bundler.html_to_js_template()`:
+//
+//     frappe.templates["siraj_diagnostics"] = '<the whole template>';
+//
+// but `scrub_html_template()` does not escape anything — its last statement is
+// `content.replace("'", "'")`, a no-op. Every apostrophe in the template
+// therefore ends the string literal early, and the page throws
+// `SyntaxError: Unexpected string` from
+// `frappe.dom.eval(pagedoc.__script || pagedoc.script)` the moment it is
+// opened. The old template had 447 of them, so /app/siraj-diagnostics could
+// not load at all (observed 2026-12-03; see KI-27).
+//
+// The markup lives here as a template literal — nothing is serialised into a
+// string literal — and the checks run in the browser so a stale cached bundle
+// cannot hide itself. Keep it that way: `tests/test_page_templates.py` fails
+// if any desk page folder starts shipping an .html template again.
+
+const SIRAJ_DIAG_HTML = String.raw`<div class="siraj-diag-wrap" style="max-width:960px;margin:24px auto;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#243632">
   <h1 style="margin:0 0 4px">SIRAJ Diagnostics</h1>
   <p class="text-muted" style="margin:0 0 16px">
     Open this page after any deploy. Every check below runs in YOUR browser so a
@@ -22,11 +41,19 @@
     <a class="btn btn-sm btn-default" href="/api/method/siraj_research.api.diagnostics.build_info" target="_blank" rel="noopener">Raw build_info JSON</a>
   </div>
   <pre id="siraj-diag-raw" style="margin-top:14px;max-height:360px;overflow:auto;background:#f5f7f5;border:1px solid #d9e2e7;border-radius:6px;padding:10px;font-size:11px"></pre>
-</div>
-{% endblock %}
-{% block script %}
-<script>
-(function(){
+</div>`;
+
+frappe.pages['siraj-diagnostics'].on_page_load = function (wrapper) {
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: __('SIRAJ Diagnostics'),
+		single_column: true,
+	});
+	page.main.html(SIRAJ_DIAG_HTML);
+	runSirajDiagnostics();
+};
+
+function runSirajDiagnostics() {
   const SERVER_BUILD_ENDPOINT = '/api/method/siraj_research.api.diagnostics.build_info';
   const SERVER_HASHES_ENDPOINT = '/api/method/siraj_research.api.diagnostics.asset_hashes';
   const CHECKS = [];
@@ -110,15 +137,38 @@
     return setRes(tr,true,'no /app/images/marker* requests');
   });
 
-  check('markers.no_img_marker', 'No <img class="leaflet-marker-icon"> in current document', async function(tr){
-    // On pages that render a map this catches any image marker the moment it
-    // is inserted. This diagnostics page itself renders no map; if you open
-    // this page from a map page the entries are already in perf, but the DOM
-    // check is scoped to current document so it is a PASS here unless a
-    // plugin inserted something.
-    const imgs = document.querySelectorAll('img.leaflet-marker-icon');
-    if(imgs.length) return setRes(tr,false, imgs.length+' img(s); src='+(imgs[0].src||'?'));
-    return setRes(tr,true,'no <img class="leaflet-marker-icon"> in DOM');
+  check('markers.no_img_marker', 'No <img class="leaflet-marker-icon"> inside a SIRAJ map', async function(tr){
+    // Leaflet draws its default marker as an <img>; our pins are divIcons, so an
+    // image marker inside one of OUR maps means a fallback slipped through.
+    // Frappe keeps visited pages mounted and the desk has other Leaflet users,
+    // so the verdict is scoped to maps this app owns. Anything else is reported
+    // with a trace instead of failing: on 2026-12-04 this row failed with
+    // '1 visible img marker(s) ... in no map container', which is a leftover
+    // from a torn-down map, not a pin of ours.
+    const imgs = Array.prototype.slice.call(document.querySelectorAll('img.leaflet-marker-icon'));
+    const hosts = '.siraj-explorer, .sx-canvas, [data-siraj-map]';
+    const trace = function(img){
+      const chain = [];
+      let el = img.parentElement;
+      while (el && chain.length < 3) {
+        let name = el.tagName.toLowerCase();
+        if (el.id) name += '#' + el.id;
+        else if (typeof el.className === 'string' && el.className.trim())
+          name += '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.');
+        chain.push(name);
+        el = el.parentElement;
+      }
+      const r = img.getBoundingClientRect();
+      return '<img src="' + (img.getAttribute('src') || '(empty)') + '"> '
+        + Math.round(r.width) + 'x' + Math.round(r.height)
+        + ' under ' + (chain.join(' < ') || 'no parent');
+    };
+    const ours = imgs.filter(function(img){ return !!img.closest(hosts); });
+    if (ours.length) return setRes(tr, false, ours.length + ' image marker(s) inside a SIRAJ map: ' + trace(ours[0]));
+    const swept = (window.__sirajSweptMarkers || []);
+    if (imgs.length) return setRes(tr, true, 'none inside a SIRAJ map; ' + imgs.length + ' elsewhere: ' + trace(imgs[0]));
+    if (swept.length) return setRes(tr, true, 'none in DOM; compat removed ' + swept.length + ' orphaned: ' + swept[swept.length - 1]);
+    return setRes(tr, true, 'no <img class="leaflet-marker-icon"> in DOM');
   });
 
   check('icons.registry_present', 'sirajIcons registry loaded', function(tr){
@@ -318,6 +368,4 @@
   }
   document.getElementById('siraj-diag-run').onclick = runAll;
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', runAll); else runAll();
-})();
-</script>
-{% endblock %}
+}

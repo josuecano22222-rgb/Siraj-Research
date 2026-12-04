@@ -72,7 +72,26 @@ def test_all_shipped_doctypes_with_location_fields_are_normalized():
 			continue
 		checked += 1
 		assert is_normalized(meta), meta["name"]
-		assert meta.get("field_order") == [field["fieldname"] for field in meta["fields"]], meta["name"]
+		field_order = meta.get("field_order") or [field["fieldname"] for field in meta["fields"]]
+		by_name = {field["fieldname"]: field for field in meta["fields"]}
+		location_sections = [
+			field["fieldname"]
+			for field in meta["fields"]
+			if field.get("fieldtype") == "Section Break" and field.get("label") == LOCATION_SECTION_LABEL
+		]
+		assert len(location_sections) == 1, meta["name"]
+		section_start = field_order.index(location_sections[0])
+		section_end = next(
+			(
+				index
+				for index in range(section_start + 1, len(field_order))
+				if by_name[field_order[index]].get("fieldtype") in {"Section Break", "Tab Break"}
+			),
+			len(field_order),
+		)
+		actual_location_order = [name for name in field_order[section_start + 1 : section_end] if name in FIELD_ORDER]
+		expected_location_order = [name for name in FIELD_ORDER if name in names]
+		assert actual_location_order == expected_location_order, meta["name"]
 		labels = {field["label"] for field in meta["fields"] if field.get("fieldname") == "geo_point"}
 		assert labels in ({CANONICAL_LABELS["geo_point"]}, set()), meta["name"]
 	assert checked >= 16

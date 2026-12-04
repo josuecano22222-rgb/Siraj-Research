@@ -105,13 +105,11 @@ def is_ancestor(doctype: str, ancestor: str, name: str) -> bool:
 def subtree_personnel(doctype: str, name: str) -> int:
 	"""Sum direct personnel over the persisted parent-linked subtree."""
 	names = [name, *descendants(doctype, name)]
-	total = frappe.get_all(
-		doctype,
-		filters={"name": ("in", names)},
-		fields=["sum(direct_personnel) as total"],
-		limit_page_length=0,
-	)
-	return int((total[0].total if total else 0) or 0)
+	# Frappe v16 no longer accepts raw SQL function strings in get_all fields.
+	# Use its query-builder aggregate helper so the expression is parsed and
+	# parameterized consistently across supported database backends.
+	total = frappe.qb.sum(doctype, "direct_personnel", filters={"name": ("in", names)})
+	return int(total or 0)
 
 
 def military_person(person: str | None) -> bool:

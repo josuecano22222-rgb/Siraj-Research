@@ -5,6 +5,59 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-12-03
+
+Frappe v16 target release (`v16.62.2`). `__version__ = "2.3.0"`, build stamp
+`2026-12-03.v2.3.0`.
+
+### Added
+
+- **Curated sidebar and workspace** — `Sidebar "Siraj Research"` with 45 links
+  in 8 sections plus the matching Workspace, shipped as standard data.
+- **`public/js/siraj-nav-i18n.js`** — renders sidebar labels in the active
+  locale by wrapping `frappe.ui.Sidebar.prototype.load_sidebar_data`; the boot
+  payload is copied, never mutated, because the sidebar editor derives row
+  identity from the label.
+- **`utils/tree_group.py` + `public/js/siraj-tree-actions.js`** — per-DocType
+  tree settings and the create/`Add` affordances restored for Place and
+  Military Unit.
+- **Explorer record identity card** — glyph, type, title, ID with copy, state
+  chip and actions inside the Overview tab; the tab strip keeps the dismiss
+  control.
+- **`public/js/siraj-map/siraj-leaflet-loader.js`** — ordered Leaflet +
+  marker-cluster lease with stub repair and a graceful unclustered fallback.
+- **Patches** — `v1_2/add_admin_geography_indexes`, `v2_2/drop_research_event_table`.
+- **Docs** — `V16_MIGRATION_PLAN`, `V16_DEPLOYMENT_GUIDE`, `V16_ROLLBACK_GUIDE`,
+  `V16_COMPATIBILITY_REPORT`, `V16_KNOWN_ISSUES`, `V16_TEST_REPORT`,
+  `V16_LOCAL_VALIDATION`, `SIDEBAR_AND_TREE_VIEW`, `docs/qa/record-head-preview.html`.
+
+### Changed
+
+- Sidebar labels are stored English-only; Arabic comes from
+  `translations/ar.csv` at render time. `Sidebar` has no migration hash in v16,
+  so a label change must bump `modified` in the shipped JSON.
+- The Explorer no longer repeats the record identity above every tab; the
+  relationship panel keeps its compact header because the edge is context for
+  Evidence/Endpoints.
+
+### Fixed
+
+- `frappe.request` unbound in `api/location_cascade.py` (KI-20).
+- v16 `Importer.before_import()` API drift in the Data Import probe (KI-21).
+- `frappe.has_permission("Person", "create", doc=…)` answered with the v16
+  signature.
+- Patch refusal message now carries the remediation snippet (KI-22).
+- `test_api_static` is collectable by the Bench gate (KI-23).
+- Geography view survived neither a parallel Leaflet/plugin load nor a stub
+  `window.L`; both are now handled by the lease (KI-25, KI-26).
+- Build stamp bumped so the `?v=` on every CSS asset changes and the new panel
+  styles are not served from browser cache.
+- **`/app/siraj-diagnostics` failed to load.** Its Jinja `.html` was serialised
+  by v16 into a single-quoted JS literal without escaping, and the template had
+  447 apostrophes, so the page threw `SyntaxError` on navigation. The page is
+  now built from `siraj_diagnostics.js`; `tests/test_page_templates.py` keeps
+  desk pages off that path (KI-27).
+
 ## [2.2.0] — 2026-11-24
 
 ### Added

@@ -45,7 +45,7 @@ def _scales_from_doc(doc) -> list:
     return scales
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_catalog_layers(scale: str | None = None) -> list:
     """Catalog layers for the UI picker (optionally filtered by scale)."""
     if scale and scale not in SCALES:
@@ -65,7 +65,7 @@ def get_catalog_layers(scale: str | None = None) -> list:
     return layers
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def refresh_status(docname: str | None = None) -> dict:
     """Re-read the pack manifest and refresh the doc's statistics."""
     if not frappe.has_permission("Natural Earth Vector Pack", "write"):
@@ -92,7 +92,7 @@ def refresh_status(docname: str | None = None) -> dict:
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def run_provision(docname: str | None = None) -> dict:
     """Provision the Natural Earth Vector pack.
 

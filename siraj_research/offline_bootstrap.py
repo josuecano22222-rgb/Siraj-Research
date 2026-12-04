@@ -117,7 +117,7 @@ def _set_status(**values) -> None:
 
 
 if frappe is not None:  # pragma: no cover - bench only
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def request_stop():
         """Set the cooperative stop flag from the Geo Settings button."""
         _require_admin()
@@ -126,7 +126,7 @@ if frappe is not None:  # pragma: no cover - bench only
         emit("stop", "Stop requested from Geo Settings")
         return {"stop_requested": True}
 
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def clear_stop():
         """Clear the stop flag before a new bootstrap run."""
         _require_admin()
@@ -211,7 +211,7 @@ def download_python_wheels(target_dir: str | Path | None = None) -> dict:
                 proc.kill()
             check_stop("wheels")  # raises BootstrapStopped
         time.sleep(0.25)
-    stdout, stderr = proc.communicate()
+    _stdout, stderr = proc.communicate()
     count = len(list(target.glob("*.whl")))
     already_cached = proc.returncode != 0 and count > 0
     ok = proc.returncode == 0 or already_cached
@@ -434,7 +434,7 @@ def _is_bootstrap_job_active() -> bool:
 
 
 if frappe is not None:  # pragma: no cover - bench only
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def run_online_setup(dataset: str | None = None, max_zoom: int = 11) -> dict:
         """Geo Settings → Run Online Setup (honours the online-setup toggle).
 

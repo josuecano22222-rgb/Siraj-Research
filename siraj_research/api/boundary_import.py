@@ -41,7 +41,7 @@ def _confine_upload_path(file_path: str) -> Path:
 	return candidate
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def dependencies() -> dict:
 	"""Return whether pyogrio / shapely / pyproj are installed, plus the
 	list of any missing packages so the UI can tell the admin what to
@@ -52,7 +52,7 @@ def dependencies() -> dict:
 	return {"ok": ok, "missing": missing}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def upload_file(filename: str, filedata: str) -> dict:
 	"""Upload an attachment filedata (base64) to the private directory and
 	return a filesystem path the background job will read.
@@ -72,7 +72,7 @@ def upload_file(filename: str, filedata: str) -> dict:
 	return {"path": str(path), "size": len(raw)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def start_import(dataset: str, file_path: str, is_gazetteer: bool = False) -> dict:
 	"""Kick off the import as a long-queue background job."""
 	_assert_admin()
@@ -98,7 +98,7 @@ def start_import(dataset: str, file_path: str, is_gazetteer: bool = False) -> di
 	return {"queued": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def status(dataset: str) -> dict:
 	"""Return the current Boundary Dataset status for the progress bar."""
 	_assert_admin()

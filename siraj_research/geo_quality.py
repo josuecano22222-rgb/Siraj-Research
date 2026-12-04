@@ -36,7 +36,7 @@ def _query_fields_for(doctype: str) -> tuple[list[str], str]:
 	return fields, title_field
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def quality_report(doctype: str | None = None) -> dict:
 	"""Return counts and a paginated sample of suspect coordinates.
 
