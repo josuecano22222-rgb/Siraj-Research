@@ -1335,6 +1335,10 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		).insert(ignore_permissions=True)
 		try:
 			importer = Importer("Person", data_import=data_import)
+			# v16 sets the importer's per-run state (``_uses_tree_aliases`` and
+			# friends) in ``before_import()``; ``process_doc`` depends on it.
+			# The real Data Import path calls this before processing rows.
+			importer.before_import()
 			payloads = importer.import_file.get_payloads_for_import()
 			self.assertEqual(len(payloads), 1)
 			with self.assertRaises(frappe.PermissionError) as di_ctx:
@@ -1346,6 +1350,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"Data Import must not persist a cross-group linked record",
 			)
 		finally:
+			frappe.flags.in_import = False
+			frappe.flags.mute_emails = False
 			frappe.delete_doc("Data Import", data_import.name, force=True, ignore_permissions=True)
 			frappe.delete_doc("File", csv_file.name, force=True, ignore_permissions=True)
 

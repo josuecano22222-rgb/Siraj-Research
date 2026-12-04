@@ -286,7 +286,7 @@ class TestSirajEvent(FrappeTestCase):
 			with self.assertRaises(RuntimeError) as err_ctx:
 				delete_research_event.execute()
 			err_msg = str(err_ctx.exception)
-			self.assertIn("contains 1 row(s)", err_msg)
+			self.assertIn("has 1 row(s)", err_msg)
 			self.assertIn('frappe.db.delete("Evidence", {"parenttype": "Research Event"})', err_msg)
 			self.assertIn('frappe.db.delete("Research Event", {})', err_msg)
 			self.assertIn("frappe.db.commit()", err_msg)

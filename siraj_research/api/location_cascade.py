@@ -35,6 +35,23 @@ def _as_bool(value) -> bool:
     return str(value) in ("1", "true", "True", "yes", "on")
 
 
+def _request_method() -> str:
+    """Return the current HTTP method, or "" when no request is bound.
+
+    ``frappe.request`` is a werkzeug ``LocalProxy``. Outside an HTTP request
+    (direct calls from tests, ``bench execute``, scheduled jobs, background
+    workers) every attribute access and even truthiness testing raises
+    ``RuntimeError: object is not bound``, so it cannot be read with
+    ``getattr``/``bool`` alone.
+    """
+    try:
+        request = frappe.request
+        method = getattr(request, "method", "") if request else ""
+    except RuntimeError:
+        return ""
+    return str(method or "").upper()
+
+
 def resolve_chain(latitude, longitude, *, create_missing: bool = True,
                   use_online: bool = False,
                   country_code: str | None = None) -> dict:
@@ -104,8 +121,7 @@ def resolve_location_chain(latitude=None, longitude=None, place_doctype=None,
                      frappe.PermissionError)
 
     create_missing = _as_bool(create_missing)
-    request_method = str(getattr(getattr(frappe, "request", None), "method", "")).upper()
-    if request_method == "GET":
+    if _request_method() == "GET":
         create_missing = False
 
     if place_doctype and place_name:
