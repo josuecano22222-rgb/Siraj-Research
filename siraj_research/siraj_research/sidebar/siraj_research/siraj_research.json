@@ -63,7 +63,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Registry · السجل",
+   "label": "Registry",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -167,7 +167,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Administrative Geography · الجغرافيا الإدارية",
+   "label": "Administrative Geography",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -271,7 +271,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Spatial Data · البيانات المكانية",
+   "label": "Spatial Data",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -330,7 +330,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Military & Operations · العسكري والعمليات",
+   "label": "Military & Operations",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -419,7 +419,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 1,
-   "label": "Reference Data · البيانات المرجعية",
+   "label": "Reference Data",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -538,7 +538,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 1,
-   "label": "Access & Governance · الوصول والحوكمة",
+   "label": "Access & Governance",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -582,7 +582,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 1,
-   "label": "Configuration · الإعدادات",
+   "label": "Configuration",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"
@@ -626,7 +626,7 @@
    "indent": 1,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Insights · الرؤى",
+   "label": "Insights",
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Section Break"

@@ -48,14 +48,14 @@ DocTypes, child tables included, that made the desk unusable for browsing.
 | 1 | Home | Workspace `Siraj Research` |
 | 2 | SIRAJ Explorer | Page `siraj-explorer` |
 | 3 | SIRAJ Diagnostics | Page `siraj-diagnostics` |
-| 4 | **Registry · السجل** | Person, Institution, Place, Siraj Event, Relationship, Source |
-| 5 | **Administrative Geography · الجغرافيا الإدارية** | Governorate, District, Municipality, Village, Community, Gazetteer Place |
-| 6 | **Spatial Data · البيانات المكانية** | Admin Boundary, Boundary Dataset, Natural Earth Vector Pack |
-| 7 | **Military & Operations · العسكري والعمليات** | Military Unit, Armament, Mission, Operational Deployment, Training Exercise |
-| 8 | **Reference Data · البيانات المرجعية** *(closed)* | Event Type, Relationship Type, Place Type, Source Type, Institution Type, Person Category, Person Status |
-| 9 | **Access & Governance · الوصول والحوكمة** *(closed)* | Data Group, Shared Record |
-| 10 | **Configuration · الإعدادات** *(closed)* | SIRAJ Settings, Geo Settings |
-| 11 | **Insights · الرؤى** | Entity Relationship Graph, Military Force Structure, Data Quality & Verification Summary |
+| 4 | **Registry** | Person, Institution, Place, Siraj Event, Relationship, Source |
+| 5 | **Administrative Geography** | Governorate, District, Municipality, Village, Community, Gazetteer Place |
+| 6 | **Spatial Data** | Admin Boundary, Boundary Dataset, Natural Earth Vector Pack |
+| 7 | **Military & Operations** | Military Unit, Armament, Mission, Operational Deployment, Training Exercise |
+| 8 | **Reference Data** *(closed)* | Event Type, Relationship Type, Place Type, Source Type, Institution Type, Person Category, Person Status |
+| 9 | **Access & Governance** *(closed)* | Data Group, Shared Record |
+| 10 | **Configuration** *(closed)* | SIRAJ Settings, Geo Settings |
+| 11 | **Insights** | Entity Relationship Graph, Military Force Structure, Data Quality & Verification Summary |
 
 The rules the layout encodes:
 
@@ -69,13 +69,58 @@ The rules the layout encodes:
   through `is_item_allowed` at boot (`frappe/desk/utils.py`): DocType rows need
   read permission, pages and reports need their own grants. The JSON lists the
   *possible* destinations; the boot payload decides per user.
-- **Sections are bilingual** (`English · العربية`) because the workspace's own
-  headers are; row labels stay the DocType names so they match forms, reports
-  and search.
+- **Labels are written once, in English, and translated by the framework.** See
+  the section below — the record holds one language, `translations/ar.csv` holds
+  the other.
 - **Rarely used sections start closed** (`keep_closed: 1`), so the daily
   registry, geography and military sections stay above the fold.
 - **Ordering inside a section is workflow order, not alphabetical**: create the
   record, then its reference data, then its configuration, then its reports.
+
+### Labels, language, and why the data is English-only
+
+`Sidebar Item.label` is a plain `Data` column, and `sidebar_item.html` prints it
+verbatim (`{{ item.label }}`) — the desk never runs it through `__()` the way it
+does for DocType names in lists, forms and reports. There is no translated
+column, and `Sidebar`/`Sidebar Item` carry no `label_ar`.
+
+That leaves three options, and only one of them is right:
+
+| Option | What the user sees | Verdict |
+|--------|--------------------|---------|
+| `"Registry · السجل"` in the data | Both languages, always, in every locale | No — duplicated literals, and English users get Arabic clutter |
+| English in the data, no translation | English only, in an otherwise Arabic desk | Incomplete |
+| **English in the data, Arabic in `ar.csv`, translated at render** | The active locale only | **This is what ships** |
+
+So:
+
+1. `sidebar/siraj_research/siraj_research.json` holds English labels only —
+   `Registry`, `Administrative Geography`, `Spatial Data`, `Military & Operations`,
+   `Reference Data`, `Access & Governance`, `Configuration`, `Insights`.
+2. `translations/ar.csv` holds the Arabic for those eight words, alongside the
+   Arabic for every button, message and DocType name the app already translates.
+   DocType, page and report labels need no new rows: they are already there, so
+   `Person` renders as `شخص` in an Arabic desk and as `Person` in an English one,
+   from one row.
+3. `public/js/siraj-nav-i18n.js` (bundled) wraps
+   `frappe.ui.Sidebar.prototype.load_sidebar_data` and maps the rows it is about
+   to draw through `__()`. That is the same translation the rest of the desk
+   uses, so it follows the active locale and a language switch needs no cache
+   flush.
+
+Two deliberate limits on that shim:
+
+- **It copies, it does not rewrite the payload.** `frappe.boot.module_sidebars`
+  stays English because the sidebar editor derives an unlinked row's identity
+  from its label (`SidebarManager.key_of` → `[type, label].join("|")`); localising
+  the payload would make an Arabic user's saved arrangement name rows the server
+  does not have.
+- **It only touches the `Siraj Research` shell**, so other apps' sidebars are
+  unaffected.
+
+Adding a destination is therefore two edits: the English label in the JSON, the
+Arabic row in `ar.csv`. `tests/test_sidebar.py` fails if either is missing, and
+`tests/test_nav_i18n.js` checks the render path.
 
 ### Changing it
 
@@ -229,7 +274,7 @@ PY
 In the UI:
 
 1. Open any desk page — the left shell shows Home, SIRAJ Explorer, SIRAJ
-   Diagnostics, then **Registry · السجل** with the six registry DocTypes in
+   Diagnostics, then **Registry** with the six registry DocTypes in
    workspace order.
 2. Open **Place → Tree**: the header now carries **New Place**, and the row menu
    offers **Open record** and **Add child**.
@@ -245,12 +290,14 @@ In the UI:
 
 | Check | What it pins |
 |-------|--------------|
-| `tests/test_sidebar.py` | loader path and record shape; every link resolves to a shipped DocType/Page/Report/Workspace; no child tables; section structure and bilingual headers; unique labels and destinations; registry order equal to the workspace's; both singles reachable; sidebar ⊆ workspace links |
+| `tests/test_sidebar.py` | loader path and record shape; every link resolves to a shipped DocType/Page/Report/Workspace; no child tables; section structure; unique labels and destinations; registry order equal to the workspace's; both singles reachable; sidebar ⊆ workspace links; labels are English-only and every label has an `ar.csv` row |
+| `tests/test_nav_i18n.js` | the render-time shim: translated rows (including nested children), boot payload untouched, other apps' shells untouched, idempotent, shim present in the bundle |
 | `tests/test_tree_navigation.js` | per-tree settings; the primary action, its route and `ctrl+b`; `Open record` and `Add child` behaviour and permission conditions; graceful fallback when the helper is missing; and the repo invariant that *no* `_tree.js` may suppress the framework action without supplying a replacement |
 | `tests/test_tree_group_promotion.py` | `promote_parent_group` on roots, self-parents, missing parents, existing groups; and that both controllers call it from `validate` |
 
 ```bash
 python -m pytest tests/test_sidebar.py tests/test_tree_group_promotion.py -q
 node tests/test_tree_navigation.js
+node tests/test_nav_i18n.js
 /tmp/v16check/bin/ruff check siraj_research tests
 ```

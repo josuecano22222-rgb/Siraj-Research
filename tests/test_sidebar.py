@@ -22,9 +22,10 @@ WORKSPACE_PATH = APP / "workspace" / "siraj_research" / "siraj_research.json"
 
 LINK_TYPES = {"DocType", "Page", "Report", "Workspace", "Dashboard", "URL"}
 ITEM_TYPES = {"Link", "Section Break"}
-# Section headers are bilingual on purpose: the app's own workspace headers are.
-SECTION_LABEL = re.compile(r"^[A-Za-z][^·]+ · [\u0600-\u06FF]")
 ICON_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# Sidebar labels are data, not prose: English only, translated at render time.
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+CATALOGUE = ROOT / "siraj_research" / "translations" / "ar.csv"
 
 
 def _sidebar() -> dict:
@@ -128,9 +129,6 @@ def test_sections_are_well_formed():
     assert len(labels) == len(set(labels)), f"duplicate section labels: {labels}"
 
     for section in _sections():
-        assert SECTION_LABEL.match(section["label"]), (
-            f"section headers carry both languages, 'English · العربية': {section['label']!r}"
-        )
         assert ICON_NAME.match(section.get("icon") or ""), f"{section['label']}: bad icon"
         assert section.get("collapsible") == 1 and section.get("indent") == 1, section["label"]
         assert section.get("child") == 0, section["label"]
@@ -222,3 +220,33 @@ def test_sidebar_links_are_a_subset_of_the_workspace_links():
         if key[0] in {"DocType", "Report"} and key not in workspace
     )
     assert not orphans, f"sidebar destinations the workspace does not list: {orphans}"
+
+
+def _catalogue_sources() -> set[str]:
+    return {
+        line.split(",", 1)[0]
+        for line in CATALOGUE.read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    }
+
+
+def test_labels_are_single_language_data_not_bilingual_prose():
+    """Frappe translates labels through its catalogue; the data stays English.
+
+    `Sidebar Item.label` is a plain `Data` column and the desk template prints it
+    verbatim, so a label carrying both languages would show both to every user in
+    every locale. The Arabic belongs in `translations/ar.csv`, applied at render
+    (see `public/js/siraj-nav-i18n.js`).
+    """
+    offending = [item["label"] for item in _items() if ARABIC.search(item["label"] or "") or " · " in item["label"]]
+    assert not offending, f"labels must be English only; Arabic belongs in ar.csv: {offending}"
+
+
+def test_every_label_is_translatable_from_the_catalogue():
+    """Each label the desk renders must exist in `translations/ar.csv`."""
+    catalogue = _catalogue_sources()
+    missing = sorted({item["label"] for item in _items() if item.get("label") not in catalogue})
+    assert not missing, (
+        "sidebar labels missing from translations/ar.csv (add the Arabic there, not in the JSON): "
+        + ", ".join(repr(label) for label in missing)
+    )
