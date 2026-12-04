@@ -226,9 +226,12 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertTrue(frappe.has_permission("Person", "write", doc=gd_person))
 		self.assertFalse(frappe.has_permission("Person", "read", doc=gc_person))
 		self.assertFalse(frappe.has_permission("Person", "write", doc=gc_person))
-		new_member_doc = frappe.get_doc(
+		# Build the probe the way a real form does. ``frappe.get_doc({...})`` does
+		# not set ``__islocal``, and v16's ``is_new()`` only checks that flag, so a
+		# dict-built doc would be treated as an existing row.
+		new_member_doc = frappe.new_doc("Person")
+		new_member_doc.update(
 			{
-				"doctype": "Person",
 				"name_ar": "اختبار صلاحية القسم",
 				"name_en": "V16 Member Create Probe",
 				"data_group": "GC",

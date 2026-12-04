@@ -83,11 +83,15 @@ def has_permission(
 		return False
 
 	permission_type = permission_type or ptype
-	if doc.is_new():
+	if doc.is_new() or not doc.get("name"):
 		# Every permission check on an unsaved row gets the caller's section
 		# stamped first, so Frappe's User Permission filter sees the group this
 		# row will actually be saved with. The document event
 		# ``stamp_and_lock_data_group`` remains the authoritative guard.
+		#
+		# ``not doc.get("name")`` matters on v16: ``Document.is_new()`` is
+		# ``bool(doc.get("__islocal"))`` only, and docs built from a plain dict
+		# (API payloads, tests, ``frappe.get_doc({...})``) never set ``__islocal``.
 		doc.set(DATA_GROUP_FIELD, data_group)
 		return True
 	if doc.get(DATA_GROUP_FIELD) != data_group:

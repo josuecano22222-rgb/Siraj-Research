@@ -110,6 +110,23 @@ Defects found and their disposition:
 
 Local regression state after these changes: root suite **651 passed, 308 subtests passed** (Python 3.11.2), changed-file Ruff clean. `test_api_static` collecting no tests is fixed (it is now a `unittest.TestCase`); confirm `Ran 7 tests` on the rerun.
 
+### Root cause of the remaining `test_02b` denial (confirmed on target)
+
+The `bench console` probe printed `allowed: False` and `group after check: GC`. That isolates the
+fault to the hook's new-row detection, not to the stamping logic:
+
+- Frappe v16 `Document.is_new()` is `return bool(self.get("__islocal"))`
+  (`frappe/model/document.py:2685-2686`) and nothing else.
+- `frappe.get_doc({...})` and raw API payloads never set `__islocal` (only `new_doc()`,
+  `Document.insert()` at `document.py:710` and `copy_doc()` do), so those docs look *existing*
+  while still having no `name`.
+- The test's probe doc was built with `frappe.get_doc({...})`, so the hook skipped the stamping
+  branch, compared `GC` against the caller's `GD`, and returned `False`.
+
+Fix: the hook now treats `doc.is_new() or not doc.get("name")` as unsaved, and the target test builds
+its probe with `frappe.new_doc("Person")` (the real form path, `__islocal = 1`). Two pure regressions
+pin both sides: a dict-built row without a name is stamped, a named row is never stamped.
+
 ## Target-runtime and migration checks still required
 
 1. Execute the pinned `Frappe v16 Integration` workflow with Python 3.14, Node 24, MariaDB 10.11, Redis, and the asserted Frappe commit. Confirm Bench setup, app installation, asset build, and each selected server-test module.
