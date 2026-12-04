@@ -11,6 +11,8 @@ import './siraj-tree-actions.js';
 import './siraj-nav-i18n.js';
 import './siraj-record-meta.js';
 import './siraj-country-visibility.js';
+// Leaflet/marker-cluster lease: must exist before anything that touches L.
+import './siraj-map/siraj-leaflet-loader.js';
 import './siraj-map/siraj-map.js';
 import './siraj-map/siraj-graph.js';
 import './siraj-map/siraj-filters.js';

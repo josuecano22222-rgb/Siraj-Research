@@ -436,16 +436,20 @@ class SirajExplorer {
 	}
 	async geography(data, renderId) {
 		try {
-		// Explicitly require shared map assets here. In page contexts (like
+		// Require the shared map assets this page needs. In page contexts (like
 		// /app/siraj-explorer) app_include_js load order is not guaranteed to
 		// have completed by the time page JS runs, so we list them explicitly.
+		//
+		// Leaflet and its cluster plugin are NOT in this list: frappe.require
+		// runs the list through Promise.all, so it never guaranteed that
+		// leaflet.js executed before leaflet.markercluster.js. They are leased
+		// below instead (see siraj-map/siraj-leaflet-loader.js).
+		//
 		// NOTE: siraj-map-advanced.js is loaded in the bundle (app_include_js)
 		// — we don't require it again here; its CSS is listed because it's
 		// only in app_include_css and page-level loads can race that list.
 		await frappe.require([
 			'/assets/siraj_research/vendor/leaflet/leaflet.css',
-			'/assets/siraj_research/vendor/leaflet/leaflet.js',
-			'/assets/siraj_research/vendor/leaflet-markercluster/leaflet.markercluster.js',
 			'/assets/siraj_research/vendor/topojson/topojson-client.min.js',
 			'/assets/siraj_research/js/siraj-map-kit.js',
 			'/assets/siraj_research/js/siraj-map-toolbar.js',
@@ -457,6 +461,18 @@ class SirajExplorer {
 			'/assets/siraj_research/css/siraj-icons.css',
 			'/assets/siraj_research/css/siraj_explorer.css',
 		]);
+		// Leaflet + marker cluster: strictly ordered, and never fatal. `L`
+		// below shadows the global so every helper in this method uses the
+		// build the plugin actually attached to.
+		const lease = await (window.SirajLeaflet && window.SirajLeaflet.ensure
+			? window.SirajLeaflet.ensure()
+			: (async () => {
+				// Older app bundle without the lease: keep the order explicit.
+				await frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.js']);
+				await frappe.require(['/assets/siraj_research/vendor/leaflet-markercluster/leaflet.markercluster.js']);
+				return { leaflet: window.L, cluster: !!(window.L && window.L.markerClusterGroup) };
+			})());
+		const L = lease.leaflet;
 		// MarkerCluster CSS files are not shipped in vendor/; inject minimal
 		// rules so cluster icons size correctly (without the official CSS the
 		// cluster divs collapse to 0x0 and pins never appear).
@@ -1675,10 +1691,18 @@ class SirajExplorer {
 				iconAnchor: [size/2, size/2],
 			});
 		};
-		let markers = L.markerClusterGroup({
-			maxClusterRadius:45, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
-			iconCreateFunction: clusterIcon,
-		}).addTo(map);
+		// Clustering is an enhancement: if the plugin could not attach we still
+		// draw the pins rather than losing the whole geography view.
+		let markers;
+		if (lease.cluster) {
+			markers = L.markerClusterGroup({
+				maxClusterRadius:45, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
+				iconCreateFunction: clusterIcon,
+			}).addTo(map);
+		} else {
+			markers = L.layerGroup().addTo(map);
+			this.note.addClass('sx-warning').text(__('Pin clustering is unavailable; showing individual pins.'));
+		}
 		const draw = () => {
 			if (selectedCircle && !selectedNode) { map.removeLayer(selectedCircle); selectedCircle=null; }
 			markers.clearLayers();

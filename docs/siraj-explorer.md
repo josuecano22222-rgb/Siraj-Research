@@ -62,6 +62,27 @@ Markup contract, asserted in `tests/test_explorer_sections.js`:
 
 All endpoints scan Frappe `get_list` in pages and additionally check document-level read permission. Relationship endpoints never return edges whose endpoints are not included in the visible graph. Structures counts are for the current user's permitted records, not all records in the database; hidden grouping fields cause an error rather than a misleading “not recorded” count. There is no former 1,500-record per-type cutoff. A synchronous scan plus a per-document permission check and full in-browser graph/map can be slow or run out of time/memory on large datasets. Concurrent edits during paging can change results; the scan is not a guaranteed cross-request snapshot. Assess scale on a representative staging database before production rollout.
 
+## Map asset loading
+
+Leaflet and its marker-cluster plugin are leased through
+`public/js/siraj-map/siraj-leaflet-loader.js` (`window.SirajLeaflet.ensure()`),
+never through one `frappe.require([...])` list. `AssetManager.execute` maps a
+list over `Promise.all`, so list order is not load order; the plugin resolves
+the bare global `L` when it evaluates and desk ships its own Leaflet 1.2.0
+(`leaflet.bundle.js`), which also assigns `window.L`.
+
+`ensure()` resolves to `{leaflet, cluster, version}`:
+
+* the two scripts are requested strictly one after the other;
+* `window.L` must pass `FeatureGroup`/`Marker`/`map`/`divIcon` checks before the
+  plugin is fetched, and a stub global is repaired from `window.leaflet`;
+* `cluster: false` is a normal outcome — the geography view then draws a plain
+  `L.layerGroup` and shows "Pin clustering is unavailable; showing individual
+  pins." instead of failing.
+
+`SirajLeaflet.diagnostics()` prints the live picture for a bug report. See
+KI-25/KI-26 in `V16_KNOWN_ISSUES.md`.
+
 ## Checks
 
 Run `python3 -m unittest discover -s tests -v`, `node tests/test_explorer_assets.js`, and `node --check` on both `siraj_research/public/js/structure_deck.js` and `siraj_research/siraj_research/page/siraj_explorer/siraj_explorer.js`. The DOM and Chromium smoke tests use synthetic data and can run without modifying app dependencies:
