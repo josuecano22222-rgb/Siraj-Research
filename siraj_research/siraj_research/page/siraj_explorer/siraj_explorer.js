@@ -1095,20 +1095,61 @@ class SirajExplorer {
 
 			this.aside.removeClass('sx-panel-hidden').empty();
 
-			/* ---------- Header ---------- */
-			const head = $('<div class="sx-panel-head"></div>').appendTo(this.aside);
-			const title = $('<div class="sx-panel-title"></div>').appendTo(head);
-			title.append(itemGlyph(p.doctype, 28));
-			$('<h4></h4>').attr('title', p.label || p.name).text(p.label || p.name).appendTo(title);
-			$('<span class="sx-type-chip"></span>').text(__(p.doctype)).appendTo(title);
-			const actions = $('<div class="sx-panel-actions"></div>').appendTo(head);
-			$('<button type="button" class="btn btn-link btn-sm"></button>')
-				.text(__('Open record'))
-				.on('click', () => frappe.set_route('Form', p.doctype, p.name))
-				.appendTo(actions);
-			$('<button type="button" class="sx-panel-close"></button>').attr('aria-label', __('Close details')).html('&times;')
-				.on('click', () => clearSelection())
-				.appendTo(actions);
+			/* ---------- Record identity card (Overview tab only) ----------
+			 * The identity block used to sit above the tab strip as a banner, so
+			 * the glyph, title, type chip and actions repeated on every tab. It
+			 * now belongs to the Overview tab - the place that answers "what is
+			 * this record?" - and reads as a proper header card instead of a
+			 * row of chips. The tab strip keeps only the close affordance, so the
+			 * panel can still be dismissed from Fields/Connections/Location and
+			 * Escape keeps working.
+			 */
+			const recordHead = (prof) => {
+				const status = prof && prof.header && prof.header.status;
+				const head = $('<header class="sx-record-head"></header>').attr('data-sx-record-head', '1');
+				$('<div class="sx-record-glyph"></div>').html(itemGlyph(p.doctype, 34)).appendTo(head);
+				const identity = $('<div class="sx-record-identity"></div>').appendTo(head);
+				const kicker = $('<div class="sx-record-kicker"></div>').appendTo(identity);
+				$('<span class="sx-record-type"></span>').text(__(p.doctype)).appendTo(kicker);
+				if (status) {
+					// One state chip in the card; the Record details table below no
+					// longer repeats it.
+					$('<span class="sx-status-chip"></span>')
+						.addClass(/^(active|open|verified|current|approved)$/i.test(String(status)) ? 'sx-status-active' : 'sx-status-ended')
+						.text(__(status)).appendTo(kicker);
+				}
+				$('<h4 class="sx-record-title"></h4>')
+					.attr({ title: String(p.label || p.name), dir: 'auto' })
+					.text(p.label || p.name).appendTo(identity);
+				const sub = $('<div class="sx-record-sub"></div>').appendTo(identity);
+				$('<code class="sx-record-id"></code>').attr({ dir: 'ltr', title: p.name }).text(p.name).appendTo(sub);
+				$('<button type="button" class="sx-record-copy"></button>')
+					.attr({ 'aria-label': __('Copy ID'), title: __('Copy ID') }).text('⧉')
+					.on('click', (event) => {
+						event.preventDefault();
+						try {
+							if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+								const done = navigator.clipboard.writeText(String(p.name));
+								if (done && typeof done.catch === 'function') done.catch(() => {});
+							}
+						} catch (_) { /* clipboard blocked - the ID stays selectable */ }
+						const btn = $(event.currentTarget);
+						btn.addClass('is-copied').attr('title', __('Copied'));
+						setTimeout(() => btn.removeClass('is-copied').attr('title', __('Copy ID')), 1200);
+					}).appendTo(sub);
+				const actions = $('<div class="sx-record-actions"></div>').appendTo(head);
+				$('<button type="button" class="btn btn-primary btn-xs"></button>')
+					.text(__('Open record'))
+					.on('click', () => frappe.set_route('Form', p.doctype, p.name))
+					.appendTo(actions);
+				if (window.sirajAudit) {
+					$('<button type="button" class="btn btn-default btn-xs"></button>')
+						.text(__('History'))
+						.on('click', () => window.sirajAudit.open(p.doctype, p.name))
+						.appendTo(actions);
+				}
+				return head;
+			};
 
 			/* ---------- Toolbar row: back button ---------- */
 			if (selectionTrail.length) {
@@ -1130,8 +1171,19 @@ class SirajExplorer {
 				{ id:'location',    label: __('Location')    },
 				{ id:'activity',    label: __('Activity')    },
 			];
-			const tabBar = $('<div class="sx-panel-tabs" role="tablist"></div>').appendTo(this.aside);
-			const tabBody = $('<div class="sx-panel-body" role="tabpanel"></div>').appendTo(this.aside);
+			// Tab strip and its dismiss control share one sticky row; the strip
+			// itself scrolls horizontally on narrow screens.
+			const tabStrip = $('<div class="sx-panel-tabbar"></div>').appendTo(this.aside);
+			const tabBar = $('<div class="sx-panel-tabs" role="tablist"></div>').appendTo(tabStrip);
+			$('<button type="button" class="sx-panel-close sx-panel-close-tab"></button>')
+				.attr({ 'aria-label': __('Close details'), title: __('Close details') }).html('&times;')
+				.on('click', () => clearSelection())
+				.appendTo(tabStrip);
+			// The identity card is only present on Overview, so name the panel for
+			// assistive technology on every tab.
+			const tabBody = $('<div class="sx-panel-body" role="tabpanel"></div>')
+				.attr('aria-label', (p.label || p.name) + ' · ' + __(p.doctype))
+				.appendTo(this.aside);
 
 			const switchTab = (id) => {
 				pState.tab = id; savePanelState(p.doctype, p.name, pState);
@@ -1209,6 +1261,9 @@ class SirajExplorer {
 			const renderTab = (id) => {
 				tabBody.empty();
 				if (tabCache[id]) { mountTab(id, tabCache[id]); return; }
+				// Paint the identity card immediately; the payload only adds the
+				// state chip.
+				if (id === 'overview') tabBody.append(recordHead(null));
 				const loading = $('<div class="sx-panel-loading"></div>')
 					.html('<span>⏳</span> ' + __('Loading…'))
 					.appendTo(tabBody);
@@ -1243,11 +1298,12 @@ class SirajExplorer {
 				if (!prof) return;
 				primeCache(prof);
 				const pane = $('<div class="sx-tab-pane" data-tab-pane="'+id+'"></div>').appendTo(tabBody);
+				if (id === 'overview') pane.append(recordHead(prof));
 
 				if (id === 'overview') {
-					// Core metadata section (status/modified/owner)
+					// Core metadata section (modified/owner/permissions; the state
+					// itself is shown once, in the identity card above).
 					const metaRows = [];
-					if (prof.header && prof.header.status) metaRows.push([__('Status'), __(prof.header.status)]);
 					metaRows.push([__('Modified'), prof.header && prof.header.modified]);
 					metaRows.push([__('Owner'), prof.header && prof.header.owner]);
 					if (prof.permissions) {

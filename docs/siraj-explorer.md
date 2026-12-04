@@ -22,6 +22,42 @@ The same counted hierarchy feeds **Treemap, Rings, Flow, Matrix, Discs and Tree*
 
 The **Records** toggle shows a maximum of 48 named record leaves per terminal group and an explicit aggregate for remaining records. It starts off above 3,000 records to avoid creating an enormous SVG; labels and counts remain available at the grouped levels. The accessible table follows the focused hierarchy, and SVG and CSV exports contain that displayed hierarchy. CSV values are quoted and formula-like cells are prefixed to reduce spreadsheet injection. Handle all exports as sensitive data. The two-level flow and matrix can be drilled into for deeper levels. Rings show at most 12 outer labels; the legend and table carry the remaining names. Depth limits visible group levels relative to the current focus; selecting a collapsed group and exploring it drills deeper. Find searches the loaded (already folded and leaf-limited) tree, so it cannot discover omitted names. The legend can be hidden. With focus in the deck, keys 1–6 switch layouts and Escape moves up a level. The interface does not yet implement all original deck controls.
 
+## Details panel layout
+
+The aside is split into three zones, each with one job:
+
+| Zone | Contents | Visible on |
+| --- | --- | --- |
+| Tab strip | Overview · Fields · Connections · Location · Activity, with the dismiss **×** docked at its end | every tab |
+| Identity card | glyph, type kicker, title, record ID with copy, state chip, Open record / History | **Overview only** |
+| Tab pane | the sections that belong to the active tab | the active tab |
+
+The identity block used to be a sticky banner above the tab strip, so the glyph,
+title, type chip and actions repeated on all five tabs while the content beneath
+them changed - the panel header stopped describing what was on screen. It is now
+a card inside `[data-tab-pane="overview"]`, the tab that answers "what is this
+record?". It is rebuilt on each visit to Overview and painted before the profile
+payload arrives; the payload only adds the state chip. State is shown once: the
+`Record details` section keeps Modified, Owner and Permissions.
+
+Dismissing stays available everywhere, because it is a control rather than
+identity: the tab strip carries `×` and `Escape` still closes the panel.
+
+The relationship (edge) panel deliberately keeps `sx-panel-head`: for an edge,
+the relationship type and the subject → object banner are context for the
+Evidence and Endpoints tabs, so they are not owned by its Overview tab.
+
+Markup contract, asserted in `tests/test_explorer_sections.js`:
+
+* `.sx-record-head` exists inside `[data-tab-pane="overview"]` and nowhere else;
+* `.sx-panel-tabbar .sx-panel-close` exists on every tab and dismisses the panel;
+* `.sx-record-title` keeps the source label in `title` and `dir="auto"`;
+* `.sx-record-id` keeps the raw docname with `dir="ltr"` plus a copy button;
+* the state chip appears once, in the card, translated through `__()`.
+
+`docs/qa/record-head-preview.html` renders both states with the shipped
+`siraj_explorer.css`, so the layout can be checked without a bench site.
+
 ## Permissions, counts and scale
 
 All endpoints scan Frappe `get_list` in pages and additionally check document-level read permission. Relationship endpoints never return edges whose endpoints are not included in the visible graph. Structures counts are for the current user's permitted records, not all records in the database; hidden grouping fields cause an error rather than a misleading “not recorded” count. There is no former 1,500-record per-type cutoff. A synchronous scan plus a per-document permission check and full in-browser graph/map can be slow or run out of time/memory on large datasets. Concurrent edits during paging can change results; the scan is not a guaranteed cross-request snapshot. Assess scale on a representative staging database before production rollout.
