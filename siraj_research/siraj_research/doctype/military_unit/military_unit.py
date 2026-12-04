@@ -11,12 +11,14 @@ from siraj_research.utils.military import (
 	military_person,
 	subtree_personnel,
 )
+from siraj_research.utils.tree_group import promote_parent_group
 
 
 class MilitaryUnit(Document):
 	def validate(self):
 		self.validate_parent()
 		self.validate_parent()
+		self.promote_parent_group()
 		self.validate_commander()
 		self.validate_personnel()
 		self.validate_holdings()
@@ -26,6 +28,11 @@ class MilitaryUnit(Document):
 		parent_unit = self.get("parent_unit")
 		if parent_unit and self.name in ancestors(self.doctype, parent_unit):
 			frappe.throw(_("A military unit cannot be its own ancestor."), frappe.ValidationError)
+
+	def promote_parent_group(self):
+		"""A unit with subordinates is a group, or the tree never renders them."""
+
+		promote_parent_group(self, "parent_unit")
 
 	def validate_holdings(self):
 		"""015_military_org.sql UNIQUE(unit_id, armament_id): one row per pair.

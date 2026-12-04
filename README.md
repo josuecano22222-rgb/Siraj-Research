@@ -16,6 +16,8 @@ The current compatibility target is Frappe v16.62.2 (Python 3.14, Node 24). **Th
 
 [`docs/installation.md`](docs/installation.md) is an unvalidated v16 fresh-install walkthrough; [`docs/from-scratch-runbook.md`](docs/from-scratch-runbook.md) is an archived log for an older checkout. Both include state-changing commands that create sites, install apps, run patches, or import/clean data. Use them only for a dedicated disposable environment; never run them against a production, staging, or existing-data site. A fresh `install-app` and any `bench migrate` execute database operations; `migrate` is not a dry run.
 
+Desk navigation — the v16 sidebar this app ships and the tree-view create controls — is documented in [`SIDEBAR_AND_TREE_VIEW.md`](SIDEBAR_AND_TREE_VIEW.md).
+
 For an existing site, do not use generic pull/reset/migrate snippets. First complete the exact-target Bench tests and a separately authorized migration rehearsal on an isolated clone restored from a verified database-plus-files backup. The Research Event table-drop patch and site-specific `after_migrate` effects require explicit review.
 
 ### Sync after a merge to main

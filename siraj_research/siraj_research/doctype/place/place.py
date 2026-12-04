@@ -5,6 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from siraj_research.utils.display_name import set_display_name
+from siraj_research.utils.tree_group import promote_parent_group
 
 #: app/geo_chain.py ADMIN_CHAIN — each level must sit under the level before it
 ADMIN_CHAIN = [
@@ -29,6 +30,11 @@ class Place(Document):
 	def validate(self):
 		self.validate_admin_chain()
 		self.validate_admin_chain()
+		self.promote_parent_group()
+
+	def promote_parent_group(self):
+		"""A parent with a child is a group, or the tree never renders the child."""
+		promote_parent_group(self, "parent_place")
 
 	def validate_admin_chain(self):
 		"""app/geo_chain.expected_parent — the six-level chain, checked end to end.

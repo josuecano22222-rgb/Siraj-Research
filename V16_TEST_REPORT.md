@@ -96,10 +96,10 @@ Result of the curated 17-module gate: **14 modules passed, 3 failed, 1 module co
 | `shared_record.test_shared_record` | OK — 7 tests |
 | `relationship.test_relationship` | OK — 7 tests |
 | `relationship.test_relationship_enforcement` | OK — 9 tests |
-| `test_api_data_group_isolation` | FAILED — 29 tests, 1 failure, 2 errors |
-| `test_location_cascade_api` | FAILED — 10 tests, 4 errors |
-| `siraj_event.test_siraj_event` | FAILED — 5 tests, 1 failure |
-| `test_api_static` | No test count emitted: the module had only bare `test_*` functions, which `bench run-tests` does not collect. Now wrapped in a `unittest.TestCase` (7 checks). |
+| `test_api_data_group_isolation` | **OK on the fixed commit** — `Ran 29 tests … OK`, including `test_02b` |
+| `test_location_cascade_api` | **OK on the fixed commit** — `Ran 10 tests … OK` |
+| `siraj_event.test_siraj_event` | Still 1 failure: `test_delete_research_event_patch_…` requires the exact cleanup snippet in the refusal message, which the message never carried. The message now appends it (`patches/v2_1/delete_research_event.py`); rerun to confirm 5/5. |
+| `test_api_static` | **OK on the fixed commit** — `Ran 7 tests … OK`. The module had only bare `test_*` functions, which `bench run-tests` does not collect; it is now a `unittest.TestCase`. |
 
 Defects found and their disposition:
 
@@ -108,7 +108,9 @@ Defects found and their disposition:
 3. **Stale assertion against the patch message.** `test_siraj_event` expected "contains 1 row(s)"; the patch emits "has 1 row(s)". The test was corrected to the message the patch actually raises; the guard behaviour itself was correct.
 4. **Controller permission hook returned False for a new row** in `test_02b` (`frappe.has_permission("Person", "create", doc=<unsaved>)`). The hook only stamped the Data Group when `ptype == "create"` exactly; any other permission type on an unsaved row fell through to a strict group comparison against the client-supplied value and denied. The hook now stamps the caller's group and returns True for **all** permission checks on unsaved rows, leaving the document event as the authoritative guard. Rerun required to confirm.
 
-Local regression state after these changes: root suite **651 passed, 308 subtests passed** (Python 3.11.2), changed-file Ruff clean. `test_api_static` collecting no tests is fixed (it is now a `unittest.TestCase`); confirm `Ran 7 tests` on the rerun.
+Target rerun on `702f335`/`d6f47f7` confirmed three of the four modules green (`location_cascade` 10/10, `api_data_group_isolation` 29/29 including `test_02b`, `api_static` 7/7). The one remaining failure is the patch-refusal message, now carrying the cleanup snippet.
+
+Local regression state after all of the above: root suite **667 passed, 308 subtests passed** (Python 3.11.2), changed-file Ruff clean. The console probe that still printed `allowed: False` used the literal placeholder `frappe.set_user("...@...")`, i.e. a user with no roles and no Data Group, so the hook denied at the role gate — not evidence against the fix; the real-user test passes on the target site.
 
 ### Root cause of the remaining `test_02b` denial (confirmed on target)
 

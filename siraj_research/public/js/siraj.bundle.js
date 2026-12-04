@@ -5,6 +5,8 @@
  * that later files read at eval-time; siraj-compat must load before any
  * code that touches Leaflet.
  */
+// Tree-view create/navigation controls; must load before any *_tree.js meta code.
+import './siraj-tree-actions.js';
 import './siraj-record-meta.js';
 import './siraj-country-visibility.js';
 import './siraj-map/siraj-map.js';

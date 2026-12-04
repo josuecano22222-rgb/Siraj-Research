@@ -37,7 +37,12 @@ def execute():
 			f"tabResearch Event has {parent_rows} row(s), and tabEvidence has "
 			f"{child_rows} child row(s) with parenttype='Research Event'. "
 			"Export and reconcile those records on a verified staging clone before "
-			"authorizing any data deletion. This patch will not delete research data."
+			"authorizing any data deletion. This patch will not delete research data.\n\n"
+			"Only after that reconciliation is signed off on a disposable copy, empty the "
+			"legacy tables from `bench --site <site> console` and re-run the migration:\n"
+			'\tfrappe.db.delete("Evidence", {"parenttype": "Research Event"})\n'
+			'\tfrappe.db.delete("Research Event", {})\n'
+			"\tfrappe.db.commit()"
 		)
 
 	if frappe.db.exists("Number Card", "Total Research Events"):
