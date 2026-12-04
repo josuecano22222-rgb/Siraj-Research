@@ -78,12 +78,43 @@
 			shadowSize: [41, 41],
 		});
 	}
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installDefaultIconPath, { once: true });
-	else installDefaultIconPath();
-	if (window.frappe && frappe.router && frappe.router.on) {
-		frappe.router.on('change', () => setTimeout(installDefaultIconPath, 50));
+	/* ---------- 1c) Orphaned Leaflet image markers ----------
+	 * A Leaflet marker only ever lives inside a .leaflet-container. An
+	 * <img class="leaflet-marker-icon"> found outside every container is the
+	 * leftover of a map that was torn down without map.remove() - the
+	 * 2026-12-04 diagnostics runs found exactly one, with an empty src, in the
+	 * desk on a page that renders no map at all. It cannot belong to a live
+	 * map, so drop it rather than leave a broken image in the document, and
+	 * keep a short record so the diagnostics page can still say what went. */
+	function sweepOrphanImageMarkers() {
+		const imgs = document.querySelectorAll('img.leaflet-marker-icon');
+		for (let i = 0; i < imgs.length; i++) {
+			const img = imgs[i];
+			if (img.closest && img.closest('.leaflet-container')) continue;
+			const record = '<img src="' + (img.getAttribute('src') || '(empty)') + '">'
+				+ (typeof img.className === 'string' && img.className !== 'leaflet-marker-icon'
+					? ' class="' + img.className + '"' : '');
+			try {
+				(img.parentNode || { removeChild() {} }).removeChild(img);
+			} catch (_) { continue; }
+			const log = window.__sirajSweptMarkers = window.__sirajSweptMarkers || [];
+			log.push(record);
+			if (log.length > 10) log.shift();
+			console.warn('[SIRAJ] removed an orphaned Leaflet image marker:', record);
+		}
 	}
-	setInterval(installDefaultIconPath, 2000);
+
+	function maintainLeafletGlobals() {
+		installDefaultIconPath();
+		try { sweepOrphanImageMarkers(); } catch (_) {}
+	}
+
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', maintainLeafletGlobals, { once: true });
+	else maintainLeafletGlobals();
+	if (window.frappe && frappe.router && frappe.router.on) {
+		frappe.router.on('change', () => setTimeout(maintainLeafletGlobals, 50));
+	}
+	setInterval(maintainLeafletGlobals, 2000);
 
 	/* ---------- 2b) Global Leaflet default-marker icon (public API) ----------
 	 * Any code that calls L.marker(latlng) without providing an icon gets a
