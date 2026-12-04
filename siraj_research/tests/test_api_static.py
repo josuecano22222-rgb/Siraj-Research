@@ -15,6 +15,7 @@ import os
 import pathlib
 import sys
 import types
+import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP  = ROOT / "siraj_research"
@@ -112,6 +113,37 @@ def test_hooks_js_bundle_order_explicit():
 
 def test_api_init_exists():
     assert (APP / "api/__init__.py").exists(), "api/ package needs __init__.py"
+
+
+class TestApiStatic(unittest.TestCase):
+    """Expose the module-level checks to ``bench run-tests``.
+
+    ``bench --site ... run-tests --module`` collects ``unittest`` test cases;
+    bare module-level ``test_*`` functions are never picked up, so this module
+    silently reported zero tests in the release gate. Each method delegates to
+    the function above so ``python test_api_static.py`` keeps working.
+    """
+
+    def test_map_relations_endpoints_whitelisted(self):
+        test_map_relations_endpoints_whitelisted()
+
+    def test_entity_profile_endpoint_whitelisted(self):
+        test_entity_profile_endpoint_whitelisted()
+
+    def test_relationship_profile_endpoint_whitelisted(self):
+        test_relationship_profile_endpoint_whitelisted()
+
+    def test_audit_endpoint_whitelisted(self):
+        test_audit_endpoint_whitelisted()
+
+    def test_record_icons_tools_extended(self):
+        test_record_icons_tools_extended()
+
+    def test_hooks_js_bundle_order_explicit(self):
+        test_hooks_js_bundle_order_explicit()
+
+    def test_api_init_exists(self):
+        test_api_init_exists()
 
 
 if __name__ == "__main__":

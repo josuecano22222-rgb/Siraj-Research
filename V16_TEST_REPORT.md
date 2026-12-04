@@ -99,7 +99,7 @@ Result of the curated 17-module gate: **14 modules passed, 3 failed, 1 module co
 | `test_api_data_group_isolation` | FAILED — 29 tests, 1 failure, 2 errors |
 | `test_location_cascade_api` | FAILED — 10 tests, 4 errors |
 | `siraj_event.test_siraj_event` | FAILED — 5 tests, 1 failure |
-| `test_api_static` | No test count emitted; produced no pass/fail output |
+| `test_api_static` | No test count emitted: the module had only bare `test_*` functions, which `bench run-tests` does not collect. Now wrapped in a `unittest.TestCase` (7 checks). |
 
 Defects found and their disposition:
 
@@ -108,7 +108,7 @@ Defects found and their disposition:
 3. **Stale assertion against the patch message.** `test_siraj_event` expected "contains 1 row(s)"; the patch emits "has 1 row(s)". The test was corrected to the message the patch actually raises; the guard behaviour itself was correct.
 4. **Controller permission hook returned False for a new row** in `test_02b` (`frappe.has_permission("Person", "create", doc=<unsaved>)`). The hook only stamped the Data Group when `ptype == "create"` exactly; any other permission type on an unsaved row fell through to a strict group comparison against the client-supplied value and denied. The hook now stamps the caller's group and returns True for **all** permission checks on unsaved rows, leaving the document event as the authoritative guard. Rerun required to confirm.
 
-Local regression state after these changes: root suite **651 passed, 308 subtests passed** (Python 3.11.2), changed-file Ruff clean. `test_api_static` collecting no tests is unexplained and needs investigation on the target Bench.
+Local regression state after these changes: root suite **651 passed, 308 subtests passed** (Python 3.11.2), changed-file Ruff clean. `test_api_static` collecting no tests is fixed (it is now a `unittest.TestCase`); confirm `Ran 7 tests` on the rerun.
 
 ## Target-runtime and migration checks still required
 
