@@ -119,6 +119,54 @@ the 2.x line are listed above.
 - [ ] `bench --site <site> migrate` clean on a disposable site, Patch Log
       reviewed.
 
+## Cutting the tag
+
+Two pitfalls account for every failed attempt so far; both are environmental,
+not release problems.
+
+**The tag must be cut inside the app checkout.** `~/frappe-bench` is not a git
+repository, so `git config`, `git tag` and `git push` there all fail with
+`fatal: not in a git directory` — and, because the `git config` failed, the
+annotated tag has no committer identity either.
+
+**The checkout is shallow.** `git fetch --depth 1 upstream +<branch>` leaves a
+graft boundary, so a tag created on top of it points into history GitHub cannot
+traverse. `git show <sha> --stat` printing every file as an addition is the tell.
+
+```bash
+cd ~/frappe-bench/apps/siraj_research          # NOT ~/frappe-bench
+
+# identity, without touching a global config on a shared bench box
+git -c user.name="josuecano22222-rgb" \
+    -c user.email="josuecano22222@gmail.com" \
+    tag -a v2.3.0 -m "SIRAJ Research 2.3.0 — Frappe v16 support" HEAD
+
+git rev-parse --is-shallow-repository          # true → deepen before pushing
+git fetch --unshallow upstream 2>/dev/null || git fetch upstream --tags --force
+
+git show --stat --oneline v2.3.0 | head -3     # must name the release commit
+git push upstream v2.3.0
+```
+
+`git config --global user.name/user.email` works from any directory if a
+persistent identity is preferred; the `-c` form above keeps it out of the box's
+config.
+
+Tag the commit that is released. If this branch is merged into `main` first,
+tag the merge commit (`git tag -a v2.3.0 -m "…" <merge-sha>`), not the branch
+tip.
+
+Before publishing a GitHub release, move a wrong tag instead of living with it:
+
+```bash
+git tag -d v2.3.0
+git push upstream :refs/tags/v2.3.0
+```
+
+Tags are cheap to delete before a release is published and expensive after, so
+publication (`gh release create v2.3.0 --notes-file RELEASE_NOTES_V2.3.0.md`)
+belongs after the checklist above, not with the tag itself.
+
 ## Known issues carried forward
 
 See `V16_KNOWN_ISSUES.md`. KI-25 (Leaflet ordering), KI-26 (the desk's own
