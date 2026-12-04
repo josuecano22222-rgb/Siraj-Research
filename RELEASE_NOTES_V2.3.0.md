@@ -62,6 +62,11 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
 - The lease requires the vendored Leaflet **1.9.4** and replaces a foreign
   build (desk ships 1.2.0), and it pins `L.Icon.Default` to the vendored marker
   images so a default `<img>` marker can never render with an empty `src`.
+- Orphaned Leaflet image markers — the litter of a map torn down without
+  `remove()` — are swept by `siraj-compat.js` and logged in
+  `window.__sirajSweptMarkers`. The diagnostics row fails only for an image
+  marker inside a map this app owns, so a stray one from another widget is
+  reported with its ancestor chain instead of failing the page you are on.
 - `SirajLeaflet.diagnostics()` returns the live picture
   (`{hasGlobal, isLeaflet, version, cluster, …}`) for bug reports.
 
@@ -118,12 +123,14 @@ the 2.x line are listed above.
       the console shows `build 2026-12-03.v2.3.0`.
 - [ ] Geography view renders pins; console has no
       `L.markerClusterGroup is not a function` and no `.extend` error.
-- [ ] `SirajLeaflet.diagnostics()` → `{isLeaflet: true, version: "1.9.4", cluster: true}`.
+- [ ] `SirajLeaflet.diagnostics()` →
+      `{isLeaflet: true, isVendorBuild: true, version: "1.9.4", cluster: true}`.
 - [ ] Explorer: identity card only in Overview; `×` works from Activity;
       Arabic user sees `شخص` / `موثّق`.
 - [ ] Sidebar labels single-language in the record; Arabic user sees Arabic.
-- [ ] `/app/siraj-diagnostics` opens with a populated check table and no
-      `SyntaxError` in the console (KI-27, fixed in this release).
+- [ ] `/app/siraj-diagnostics` opens with a populated check table, no
+      `SyntaxError`, all three stamp rows green and every pin row PASS — the
+      image-marker row judges only maps this app owns (KI-27, fixed here).
 - [ ] `bench --site <site> migrate` clean on a disposable site, Patch Log
       reviewed.
 
