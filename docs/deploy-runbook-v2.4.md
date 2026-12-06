@@ -215,8 +215,8 @@ curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
 | --- | --- |
 | 4.1 | `"build": "2026-12-03.v2.4.4"` (and `"version": "2.4.4"`) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
-| 4.3 | `found: true`, `level: 1`, `source: "admin_boundary"`, `zoom: 11`, bbox `[34.85, 31.83, 35.30, 32.10]` |
-| 4.4 | `found: true`, `level: 0`, `zoom: 7` |
+| 4.3 | `found: true`, `level: 1`, `zoom: 11`; `source: "admin_boundary"` after the import (before it: `governorate_bbox`) |
+| 4.4 | `found: true`, `level: 0`, `zoom: 7–8` (the exact number follows the stored polygon; before the import the configured/Natural-Earth box gives 8) |
 | 4.5 | `found: true`, `source: "governorate_bbox"` — a **gap resolved by bbox is correct**, not a failure |
 | 4.6 | `found: false`, `reason: "no_geometry_for_code"` |
 | 4.7 | `country_code: "PS"`, chain contains `PS-RBH` |
