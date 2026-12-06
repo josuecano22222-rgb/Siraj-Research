@@ -34,6 +34,7 @@ from siraj_research.api import (
 	boundary_import,
 	diagnostics,
 	entity_profile,
+	geo_extent,
 	geo_package,
 	geo_resolve,
 	location_cascade,
@@ -934,6 +935,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		frappe.set_user(NO_SIRAJ_USER)
 		for fn, args in (
 			(geo_package.current, ()),
+			(geo_extent.admin_extent, ("PS",)),
 			(geo_resolve.resolve_point, (31.5, 34.45)),
 			(geo_resolve.resolve_area, (SAMPLE_POLYGON_GEOJSON,)),
 			(geo_resolve.resolve_batch, ([[31.5, 34.45]],)),
@@ -955,6 +957,9 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		# Viewer has Place read (allowed on read-only resolvers/tiles) but NO write on Geo Settings / Boundary Dataset.
 		frappe.set_user(VIEWER_GD_USER)
 		self.assertIn("etag", geo_package.current())
+		extent = geo_extent.admin_extent("PS")
+		self.assertTrue(extent["found"])
+		self.assertEqual(len(extent["bbox"]), 4)
 		self.assertIn("admin_chain", geo_resolve.resolve_point(31.5, 34.45, use_online=0))
 		self.assertEqual(len(geo_resolve.resolve_batch(json.dumps([[31.5, 34.45]]), use_online=0)), 1)
 		if geo_resolve.shapely is not None:

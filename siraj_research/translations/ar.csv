@@ -2130,3 +2130,9 @@ This point is close to a boundary.,هذا الموقع قريب من حدّ إد
 Those coordinates are not valid.,هذه الإحداثيات غير صالحة.
 "No boundary dataset is active; the country and the top administrative level come from configured bounding boxes. Import or activate a dataset under Geography for the deeper levels.",لا توجد مجموعة بيانات حدودية نشطة؛ حُدِّدت الدولة وأعلى مستوى إداري من المربّعات الحدودية المهيّأة. استورد مجموعة بيانات أو فعِّلها من قسم الجغرافيا لتحديد المستويات الأعمق.
 "The active boundary dataset has no polygons; only the country and the top administrative level could be resolved.",المجموعة الحدودية النشطة لا تحتوي على مضلعات؛ حُدِّدت الدولة وأعلى مستوى إداري فقط.
+Zoom to unit,تكبير إلى الوحدة
+Fit the map to the selected administrative unit,ملاءمة الخريطة للوحدة الإدارية المحددة
+Select an administrative unit first.,اختر وحدة إدارية أولاً.
+No boundary is stored for this unit yet.,لا توجد حدود مخزّنة لهذه الوحدة بعد.
+Showing {0}.,عرض {0}.
+Extent {0} × {1} km.,المدى {0} × {1} كم.

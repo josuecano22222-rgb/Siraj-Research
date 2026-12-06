@@ -5,6 +5,43 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.1] — 2026-12-03
+
+Patch release. `__version__ = "2.4.1"`, build stamp `2026-12-03.v2.4.1`.
+
+The map was bidirectional in intent and one-directional in practice: a click
+produced an administrative chain, but selecting a unit did nothing. This
+release closes that half. See
+[`docs/map-extent-navigation.md`](docs/map-extent-navigation.md).
+
+### Added
+
+- **`siraj_research/api/geo_extent.py`** — administrative selection → map
+  extent. `admin_extent(pcode=… | doctype=…, name=…)` (whitelisted, `Place`
+  read permission) resolves a bbox from the active dataset's `Admin Boundary`
+  polygon columns, then the row's own `bbox`, then the governorate registry,
+  then the bundled Natural Earth country polygon — reporting which source it
+  used. `zoom_for_bbox` reproduces Leaflet's Web-Mercator fit (256 px tiles,
+  `cos`-corrected latitude, 3–15 clamp), so the zoom is known server-side and
+  is testable without a browser. No shapely, pyproj, PostGIS or network.
+- **Selection → extent in the form map.** Picking a value in an administrative
+  Link field, or pressing **Geography → Zoom to unit**, fits the map to that
+  unit and draws a dashed highlight. The status line reports the unit and its
+  extent in kilometres; a unit with no stored geometry says so.
+- **`tests/test_geo_extent.py`** (16 tests): bbox parsing/normalisation,
+  zoom monotonicity and Mercator pixel arithmetic, payload shape, bundled
+  country bbox, and the full resolution order against a fake database.
+- **`tests/test_map_extent_wiring.js`** (21 checks): the endpoint exists and is
+  gated, the client calls it and fits the bbox, the suppression guard and its
+  decrement are present, both entry points are bound, and a map click still
+  resolves with zero debounce.
+
+### Fixed
+
+- **A programmatic chain fill no longer moves the map.** `applyAdminChain` is
+  wrapped in a suppression counter, so resolving a point cannot hijack the
+  viewport; only a user gesture focuses an extent.
+
 ## [2.4.0] — 2026-12-03
 
 Minor release. `__version__ = "2.4.0"`, build stamp `2026-12-03.v2.4.0`.

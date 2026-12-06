@@ -101,6 +101,10 @@
 	// over a detail view) do not collide.
 	let instanceCounter = 0;
 	const states = new Map();   // key: frm+cfg+docname  (handles multi-map)
+	// >0 while the resolver fills the chain: a programmatic fill must never
+	// move the map. Only a user gesture (picking a unit, pressing the button)
+	// focuses an extent.
+	let focusSuppression = 0;
 	const mounting = new Map(); // key → in-flight mount; prevents refresh races
 	const registered = new Set();
 	const boundaryReviews = new WeakMap(); // frm → latest unresolved comparison
@@ -668,6 +672,15 @@
 	}
 
 	function applyAdminChain(frm, cfg, res) {
+		focusSuppression += 1;
+		try {
+			return applyAdminChainInner(frm, cfg, res);
+		} finally {
+			setTimeout(() => { focusSuppression = Math.max(0, focusSuppression - 1); }, 0);
+		}
+	}
+
+	function applyAdminChainInner(frm, cfg, res) {
 		if (!res || res.error) return;
 		const updates = {};
 		const diffs = [];
@@ -765,6 +778,86 @@
 		const value = (zero && !confirmed) ? '' : helpers.encode(lat, lon, { source: 'siraj_coordinate_map' });
 		if (!value || String(frm.doc[name] || '') === value) return;
 		try { frm.set_value(name, value); } catch (_) {}
+	}
+
+	/* ------ Selection → extent (the reverse of a click) ------ */
+	// The deepest administrative link the user has actually selected. Chain
+	// keys are ordered country → … → locality, so the last non-empty wins.
+	function adminFocusTarget(frm, cfg) {
+		const fields = cfg.admin_fields || {};
+		let best = null;
+		Object.keys(fields).forEach(chainKey => {
+			if (chainKey === 'place_name') return;
+			const fieldname = fields[chainKey];
+			const field = frm.fields_dict && frm.fields_dict[fieldname];
+			if (!field || !field.df || field.df.fieldtype !== 'Link') return;
+			const value = (field.$input && field.$input.val()) || (frm.doc && frm.doc[fieldname]);
+			if (!value) return;
+			best = { doctype: field.df.options, name: String(value) };
+		});
+		return best;
+	}
+
+	// Fit the map to a selected unit. Uses the stored polygon bbox when the
+	// dataset has one, the governorate registry next, and the bundled country
+	// polygon last — so the answer exists offline and says which it used.
+	async function focusAdminExtent(frm, cfg, target) {
+		if (focusSuppression) return null;
+		const state = [...states.values()].find(s => s.frm === frm && s.cfg === cfg);
+		if (!state || !state.map) return null;
+		const choice = target || adminFocusTarget(frm, cfg);
+		if (!choice || !choice.name) {
+			state.status.text(t('Select an administrative unit first.'));
+			return null;
+		}
+		let extent = null;
+		try {
+			extent = await frappe.xcall('siraj_research.api.geo_extent.admin_extent', choice);
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] extent lookup failed:', err && err.message); } catch (_) {}
+			return null;
+		}
+		if (!extent || !extent.found || !Array.isArray(extent.bbox)) {
+			if (extent && extent.found === false) {
+				state.status.text(t('No boundary is stored for this unit yet.'));
+			}
+			return null;
+		}
+		const L = window.L;
+		if (!L) return null;
+		const west = extent.bbox[0], south = extent.bbox[1], east = extent.bbox[2], north = extent.bbox[3];
+		try {
+			if (state.focusLayer) { state.map.removeLayer(state.focusLayer); state.focusLayer = null; }
+			state.focusLayer = L.rectangle([[south, west], [north, east]], {
+				color: '#2b6cb0', weight: 1.5, fillOpacity: 0.06, dashArray: '4 3',
+			}).addTo(state.map);
+			state.map.fitBounds([[south, west], [north, east]], { padding: [24, 24], maxZoom: 14 });
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] could not fit the extent:', err && err.message); } catch (_) {}
+		}
+		const label = extent.name_en || extent.pcode || choice.name;
+		const span = extent.span || {};
+		let note = t('Showing {0}.', [label]);
+		if (span.width_km && span.height_km) {
+			note += ' ' + t('Extent {0} × {1} km.', [span.width_km, span.height_km]);
+		}
+		state.status.text(note);
+		return extent;
+	}
+
+	// Picking from a Link dropdown focuses that unit; fills made by the
+	// resolver are suppressed above, so a map click never zooms by itself.
+	function bindAdminFocus(frm, cfg) {
+		const fields = cfg.admin_fields || {};
+		Object.keys(fields).forEach(chainKey => {
+			const fieldname = fields[chainKey];
+			const field = frm.fields_dict && frm.fields_dict[fieldname];
+			if (!field || !field.df || field.df.fieldtype !== 'Link') return;
+			const $input = field.$input;
+			if (!$input || !$input.length || $input.data('siraj-focus-bound')) return;
+			$input.data('siraj-focus-bound', 1);
+			$input.on('change', () => { focusAdminExtent(frm, cfg); });
+		});
 	}
 
 	async function writePoint(frm, cfg, latlng, doMove = true, options) {
@@ -1033,6 +1126,7 @@
 			? L.control.sirajToolbar({ position: 'topright' }).addTo(map)
 			: fallbackToolbar();
 		state.toolbar = toolbar;
+		bindAdminFocus(frm, cfg);
 		const localPacks = new Map();
 
 		toolbar.group(t('Navigate'))
@@ -1061,6 +1155,9 @@
 							console.warn('[SIRAJ coord] hierarchy refresh failed:', hierr && hierr.message);
 						}
 					} });
+			toolbar.group(t('Geography'))
+				.add({ icon: 'my_location', label: t('Zoom to unit'), tooltip: t('Fit the map to the selected administrative unit'),
+					action: () => { focusAdminExtent(frm, cfg); } });
 		} catch (err) {
 			console.warn('[SIRAJ coord] hierarchy tool unavailable:', err && err.message);
 		}
@@ -1266,6 +1363,7 @@
 	window.SIRAJ_COORDINATE_DOCS_ACTIVE = DEFAULT_COORDS;
 	window.SirajCoordinateMap = {
 		docConfig, parseCoordinate, resolveAndApply, applyAdminChain,
+		focusAdminExtent, adminFocusTarget,
 		detectCountryCode, filteredAdminFields,
 	};
 })();

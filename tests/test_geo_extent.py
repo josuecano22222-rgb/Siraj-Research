@@ -1,0 +1,215 @@
+# Copyright (c) 2026, SIRAJ and contributors
+# For license information, please see license.txt
+"""Tests for administrative selection → map extent.
+
+The map is bidirectional: a click yields a chain, a chain yields an extent.
+These tests pin the second direction — the box, the zoom, and the order in
+which sources are trusted — because a wrong zoom is invisible in a unit test
+but obvious to a user who selects a governorate and stares at the whole
+Levant.
+"""
+
+import math
+from types import SimpleNamespace
+
+import pytest
+
+from siraj_research.api import geo_extent as ge
+
+PALESTINE = (34.2, 29.4, 35.9, 33.4)
+RAMALLAH = (34.85, 31.83, 35.30, 32.10)
+
+
+def test_parse_bbox_accepts_every_shape():
+    assert ge.parse_bbox("34.2,29.4,35.9,33.4") == PALESTINE
+    assert ge.parse_bbox(" 34.2 ; 29.4 ; 35.9 ; 33.4 ") == PALESTINE
+    assert ge.parse_bbox("[34.2, 29.4, 35.9, 33.4]") == PALESTINE
+    assert ge.parse_bbox((34.2, 29.4, 35.9, 33.4)) == PALESTINE
+
+
+def test_parse_bbox_rejects_junk_and_degenerate_boxes():
+    for junk in (None, "", "1,2,3", "a,b,c,d", (0, 0, 0, 0), (0, 0), 42,
+                 "10,10,10,20", "200,10,210,20"):
+        assert ge.parse_bbox(junk) is None, junk
+
+
+def test_parse_bbox_normalises_reversed_input():
+    assert ge.parse_bbox("35.9,33.4,34.2,29.4") == PALESTINE
+
+
+def test_bbox_from_row_prefers_columns_over_text():
+    row = {"bbox": "0,0,1,1", "bbox_min_lon": "1", "bbox_min_lat": "2",
+           "bbox_max_lon": "3", "bbox_max_lat": "4"}
+    assert ge.bbox_from_row(row) == (1.0, 2.0, 3.0, 4.0)
+    assert ge.bbox_from_row({"bbox": "1,2,3,4"}) == (1.0, 2.0, 3.0, 4.0)
+    assert ge.bbox_from_row({"bbox": ""}) is None
+    assert ge.bbox_from_row(SimpleNamespace(bbox="1,2,3,4", bbox_min_lon=None)) == (1.0, 2.0, 3.0, 4.0)
+
+
+def test_zoom_grows_as_the_box_shrinks():
+    country = ge.zoom_for_bbox(PALESTINE)
+    governorate = ge.zoom_for_bbox(RAMALLAH)
+    town = ge.zoom_for_bbox((34.95, 31.89, 34.98, 31.92))
+    assert country < governorate < town
+    assert 5 <= country <= 9
+    assert 9 <= governorate <= 12
+    assert town >= 13 and town <= ge.MAX_ZOOM
+
+
+def test_zoom_reacts_to_the_viewport():
+    wide = ge.zoom_for_bbox(RAMALLAH, width=1600, height=1000)
+    narrow = ge.zoom_for_bbox(RAMALLAH, width=400, height=300)
+    assert wide >= narrow
+    assert wide - narrow in (1, 2)
+
+
+def test_zoom_is_clamped():
+    assert ge.zoom_for_bbox((-179.9, -85, 179.9, 85)) == ge.MIN_ZOOM
+    assert ge.zoom_for_bbox((34.9, 31.9, 34.9001, 31.9001)) == ge.MAX_ZOOM
+
+
+def test_zoom_matches_web_mercator_pixel_geometry():
+    """One degree of longitude at the equator ≈ 2^z/360 pixels x 256."""
+    bbox = (0.0, -0.5, 1.0, 0.5)
+    zoom = ge.zoom_for_bbox(bbox, width=512, height=512, padding=0.0)
+    pixels_per_degree = 256 * (2 ** zoom) / 360
+    assert 512 / pixels_per_degree >= 1.0  # the box fits
+    assert 512 / pixels_per_degree < 2.0  # and does not fit twice over
+
+
+def test_span_km_uses_latitude_scaled_longitude():
+    span = ge.span_km((34.0, 31.0, 35.0, 32.0))
+    assert span["height_km"] == pytest.approx(111.3, abs=0.2)
+    assert span["width_km"] == pytest.approx(111.32 * math.cos(math.radians(31.5)), abs=0.2)
+
+
+def test_extent_payload_is_leaflet_ready():
+    payload = ge.extent_payload(RAMALLAH, pcode="PS-RBH", name_en="Ramallah and al-Bireh",
+                                name_ar="رام الله والبيرة", level=1, country="PS")
+    assert payload["found"] is True
+    assert payload["bbox"] == list(RAMALLAH)
+    lat, lon = payload["center"]
+    assert 31.83 < lat < 32.10 and 34.85 < lon < 35.30
+    assert isinstance(payload["zoom"], int)
+    assert payload["source"] == "bbox"
+    assert payload["span"]["width_km"] > 0
+
+
+def test_country_bbox_reads_the_bundled_natural_earth_layer():
+    bbox = ge.country_bbox("PS")
+    assert bbox is not None
+    west, south, east, north = bbox
+    assert 34.0 < west < east < 36.0
+    assert 29.0 < south < north < 34.0
+    assert ge.country_bbox("ps") == bbox, "codes are case-insensitive"
+    assert ge.country_bbox("ZZ") is None
+    assert ge.country_bbox("") is None
+
+
+class FakeDb:
+    def __init__(self, rows, datasets=None, governorates=None):
+        self.rows = rows
+        self.datasets = datasets or {}
+        self.governorates = governorates or {}
+
+    def exists(self, doctype, name):
+        return doctype == "Governorate" and name in self.governorates
+
+    def get_value(self, doctype, name, fields=None, as_dict=False):
+        if doctype == "Boundary Dataset":
+            return self.datasets.get(name)
+        if doctype == "Governorate":
+            return self.governorates.get(name)
+        return None
+
+
+class FakeFrappe:
+    def __init__(self, db, settings=None):
+        self.db = db
+        self.settings = settings
+
+    def get_all(self, doctype, filters=None, fields=None, order_by=None, limit=None):
+        filters = filters or {}
+        if doctype == "Governorate":
+            pool = list(self.db.governorates.values())
+        else:
+            pool = list(self.db.rows)
+        rows = [row for row in pool
+                if all(row.get(key) == value for key, value in filters.items())]
+        return sorted(rows, key=lambda row: row.get("level") or 0, reverse=True)[:limit or 20]
+
+    def get_single(self, doctype):
+        return self.settings
+
+
+def _boundary(pcode, level, bbox, dataset="SIRAJ-OFFLINE-ADMIN", **extra):
+    row = {"name": pcode, "pcode": pcode, "level": level, "dataset": dataset,
+           "name_en": extra.get("name_en", pcode), "name_ar": None, "country": extra.get("country"),
+           "bbox": bbox, "bbox_min_lon": None, "bbox_min_lat": None,
+           "bbox_max_lon": None, "bbox_max_lat": None}
+    return row
+
+
+def test_resolve_extent_prefers_the_active_dataset_polygon(monkeypatch):
+    rows = [
+        _boundary("PS", 0, "34.2,29.4,35.9,33.4"),
+        _boundary("PS-RBH", 1, "34.85,31.83,35.30,32.10"),
+        _boundary("PS-RBH", 1, "34.0,31.0,36.0,33.0", dataset="LEGACY"),
+    ]
+    fake = FakeFrappe(FakeDb(rows, datasets={"SIRAJ-OFFLINE-ADMIN": "Complete"}),
+                      settings=SimpleNamespace(active_boundary_dataset="SIRAJ-OFFLINE-ADMIN"))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("PS-RBH")
+    assert extent["found"] is True
+    assert extent["level"] == 1
+    assert extent["source"] == "admin_boundary"
+    assert extent["bbox"] == [34.85, 31.83, 35.30, 32.10]
+
+
+def test_resolve_extent_falls_back_to_the_governorate_registry(monkeypatch):
+    governorates = {"Ramallah and al-Bireh": {
+        "name": "Ramallah and al-Bireh", "code": "PS-RBH", "pcode": "PS-RBH",
+        "label_en": "Ramallah and al-Bireh", "label_ar": "رام الله والبيرة",
+        "country": "Palestine", "bbox": "34.85,31.83,35.30,32.10",
+        "latitude": 31.95, "longitude": 35.1}}
+    fake = FakeFrappe(FakeDb([], datasets={}, governorates=governorates))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("PS-RBH")
+    assert extent["found"] is True
+    assert extent["source"] == "governorate_bbox"
+    assert extent["name_ar"] == "رام الله والبيرة"
+
+
+def test_resolve_extent_falls_back_to_the_bundled_country_polygon(monkeypatch):
+    monkeypatch.setattr(ge, "frappe", FakeFrappe(FakeDb([])))
+    extent = ge.resolve_extent("PS")
+    assert extent["found"] is True
+    assert extent["source"] == "natural_earth"
+    assert extent["level"] == 0
+
+
+def test_resolve_extent_reports_a_missing_unit_instead_of_guessing(monkeypatch):
+    monkeypatch.setattr(ge, "frappe", FakeFrappe(FakeDb([])))
+    extent = ge.resolve_extent("PS-XXX")
+    assert extent["found"] is False
+    assert extent["reason"] == "no_geometry_for_code"
+    assert extent["bbox"] is None
+
+    monkeypatch.setattr(ge, "frappe", FakeFrappe(FakeDb([])))
+    extend = ge.resolve_extent(None, doctype="Governorate", name="Missing")
+    assert extend["found"] is False
+    assert extend["reason"] == "document_not_found"
+
+
+def test_resolve_extent_reads_a_selected_document(monkeypatch):
+    governorates = {"Nablus": {"name": "Nablus", "code": "PS-NBS", "pcode": "PS-NBS",
+                               "label_en": "Nablus", "label_ar": "نابلس",
+                               "country": "Palestine", "bbox": "35.10,32.10,35.45,32.35"}}
+    monkeypatch.setattr(ge, "frappe", FakeFrappe(FakeDb([], governorates=governorates)))
+    extent = ge.resolve_extent(None, doctype="Governorate", name="Nablus")
+    assert extent["found"] is True
+    assert extent["source"] == "record_bbox"
+    assert extent["pcode"] == "PS-NBS"
+    assert extent["level"] == 1
