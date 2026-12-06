@@ -77,3 +77,12 @@ def test_release_notes_for_the_current_version_exist():
     notes = ROOT / f"RELEASE_NOTES_V{version}.md"
     assert notes.is_file(), notes.name
     assert f"v{version}" in notes.read_text(encoding="utf-8")
+
+
+def test_every_version_probe_points_at_the_release(runbook):
+    """A stale ``__version__`` line in the runbook hides a failed checkout."""
+    version = re.search(r'__version__ = "([^"]+)"',
+                        (ROOT / "siraj_research/__init__.py").read_text()).group(1)
+    assert f'`__version__` must read `"{version}"`' in runbook
+    assert f"2026-12-03.v{version}" in runbook
+    assert f"`version`: `{version}`" in runbook or f'`"version": "{version}"`' in runbook

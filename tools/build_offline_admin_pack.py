@@ -85,6 +85,30 @@ SOURCES = {
 }
 
 
+#: Sources used to *replace* a country's level-1 units when the OSM export is
+#: incomplete for it. The whole set for that country comes from one source, so
+#: its internal borders are consistent (mixing sources produces slivers where
+#: two generalisations disagree).
+SUPPLEMENT_SOURCES = {
+    "geoboundaries:gbOpen-ADM2": {
+        "name": "geoBoundaries gbOpen ADM2 (OCHA COD-derived governorates)",
+        "url": "https://www.geoboundaries.org/",
+        "license": "CC-BY-4.0",
+        "attribution": "Administrative boundaries: geoBoundaries gbOpen (CC-BY-4.0) — "
+                       "https://www.geoboundaries.org/",
+    },
+}
+
+
+def _normalise_pcode(raw, country):
+    """``PS-GZA*``/``PS_RBH*``/``PSJEN`` → ``PS-GZA``/``PS-RBH``/``PS-JEN``."""
+    text = re.sub(r"[^A-Za-z0-9]", "", (raw or "").upper())
+    if not text.startswith(country):
+        return None
+    rest = text[len(country):]
+    return f"{country}-{rest}" if rest else None
+
+
 def _load_reference_units(countries):
     """Return {country: [(pcode, name_en), …]} for every seeded level-1 unit."""
     path = ROOT / "siraj_research" / "setup" / "reference_data" / "governorates.json"
@@ -332,6 +356,82 @@ def write_pack(out_dir, features, notes, generated, with_sources=True, extra=Non
     return manifest
 
 
+def supplement(out_dir, geojson_path, country, source_key="geoboundaries:gbOpen-ADM2"):
+    """Replace one country's level-1 units from an authoritative source.
+
+    Used where the OSM export is incomplete (``PS`` has 14 of 16 governorates).
+    The *whole* country is replaced rather than topped up, so every internal
+    border comes from the same generalisation; a half-OSM / half-other country
+    would leave slivers where the two disagree by a few hundred metres.
+
+    Names come from the app's own reference data (``governorates.json``), so the
+    pack cannot drift from the ``Governorate`` rows the site seeds, and the
+    Arabic names stay Arabic.
+    """
+    out_dir = Path(out_dir)
+    manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+    collection = json.loads(gzip.decompress((out_dir / "pack.geojson.gz").read_bytes()).decode())
+    reference = {code: (label, arabic) for code, label, arabic in _reference_rows(country)}
+    if not reference:
+        raise SystemExit(f"no reference units configured for {country}")
+
+    data = json.loads(Path(geojson_path).read_text(encoding="utf-8"))
+    features = [f for f in collection["features"]
+                if not (f["properties"]["lvl"] == 1 and f["properties"]["parent"] == country)]
+    added, skipped = [], []
+    for feat in data.get("features", []):
+        props = feat.get("properties") or {}
+        pcode = _normalise_pcode(props.get("shapeISO") or props.get("pcode") or "",
+                                 country)
+        if pcode not in reference:
+            skipped.append(props.get("shapeISO") or props.get("shapeName"))
+            continue
+        coords = _clean_geometry(feat.get("geometry"), simplify=SIMPLIFY_DEG)
+        if not coords:
+            skipped.append(pcode)
+            continue
+        name_en, name_ar = reference[pcode]
+        features.append(_feature(
+            1, pcode, country, name_en, name_ar,
+            source_key, str(props.get("shapeID") or props.get("shapeName") or pcode),
+            coords,
+        ))
+        added.append(pcode)
+
+    missing = sorted(set(reference) - set(added))
+    notes = [note for note in (manifest.get("gaps") or [])
+             if note.split(":", 1)[0] not in added and
+             not (note.startswith(f"{country}-") and note.split(":", 1)[0] in reference)]
+    for code in missing:
+        notes.append(f"{code}: no level-1 polygon in the supplement source "
+                     f"(falls back to the configured bounding box)")
+    sources = dict(SOURCES)
+    sources[source_key] = SUPPLEMENT_SOURCES[source_key]
+    extra = {
+        "sources": sources,
+        "supplements": {country: {"source": source_key,
+                                  "replaced_units": sorted(added),
+                                  "still_missing": missing,
+                                  "skipped_in_source": sorted(str(s) for s in skipped)}},
+    }
+    if manifest.get("renormalized"):
+        extra["renormalized"] = manifest["renormalized"]
+    updated = write_pack(out_dir, features, notes,
+                         manifest.get("generated") or date.today().isoformat(),
+                         with_sources=True, extra=extra)
+    return {"added": sorted(added), "missing": missing,
+            "skipped": sorted(str(s) for s in skipped), "manifest": updated}
+
+
+def _reference_rows(country):
+    path = ROOT / "siraj_research" / "setup" / "reference_data" / "governorates.json"
+    for row in json.loads(path.read_text(encoding="utf-8")):
+        if row.get("country") == country and row.get("code"):
+            name_ar = (row.get("label_ar") or "").strip()
+            yield (row["code"], row.get("label_en") or row["code"],
+                   name_ar if ARABIC.search(name_ar) else "")
+
+
 def renormalize(out_dir):
     """Re-apply the naming rules to a pack that was built before they existed.
 
@@ -369,6 +469,13 @@ def main(argv=None):
                         help="ne_10m_admin_0_countries.geojson")
     parser.add_argument("--adm1-dir",
                         help="country-levels-export/geojson/medium/iso2")
+    parser.add_argument("--supplement",
+                        help="offline: replace one country's level-1 units from this "
+                             "GeoJSON (see SUPPLEMENT_SOURCES)")
+    parser.add_argument("--supplement-country", default="PS",
+                        help="country whose units the supplement file covers")
+    parser.add_argument("--supplement-source", default="geoboundaries:gbOpen-ADM2",
+                        choices=sorted(SUPPLEMENT_SOURCES))
     parser.add_argument("--renormalize", action="store_true",
                         help="offline: re-apply the naming rules to an existing pack "
                              "(clears name_ar values that carry no Arabic script)")
@@ -376,6 +483,17 @@ def main(argv=None):
     parser.add_argument("--countries", nargs="*", default=list(DEFAULT_COUNTRIES))
     parser.add_argument("--generated", default=date.today().isoformat())
     args = parser.parse_args(argv)
+
+    if args.supplement:
+        result = supplement(args.out, args.supplement, args.supplement_country,
+                            args.supplement_source)
+        print(json.dumps({"added": result["added"], "missing": result["missing"],
+                          "skipped": result["skipped"],
+                          "sha256": result["manifest"]["sha256"],
+                          "feature_count": result["manifest"]["feature_count"],
+                          "counts": result["manifest"]["counts"],
+                          "gaps": result["manifest"]["gaps"]}, indent=2))
+        return 0
 
     if args.renormalize:
         result = renormalize(args.out)

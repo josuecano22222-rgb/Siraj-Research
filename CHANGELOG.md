@@ -5,6 +5,55 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.5.0] — 2026-12-03
+
+Minor release. `__version__ = "2.5.0"`, build stamp `2026-12-03.v2.5.0`.
+
+**Israel and Palestine are complete in the bundled pack**: 6/6 Israeli
+districts and 16/16 Palestinian governorates. `PS-BTH` (Bethlehem) and
+`PS-JEM` (Jerusalem) — the two units the OSM export never published — now come
+as real polygons instead of a bounding-box fallback and a hole.
+
+### Added
+
+- **Pack supplement pass** (`tools/build_offline_admin_pack.py --supplement`):
+  replaces one country's whole level-1 layer from a single authoritative
+  source, offline and deterministically (same writer, recomputed
+  `bytes`/`sha256`, `gaps` refreshed). Topping up would have mixed two
+  generalisations inside one country and produced slivers on every shared
+  border.
+- **`PS` +2 units from geoBoundaries gbOpen ADM2** (OCHA COD-derived,
+  **CC-BY-4.0**), attributed in `manifest.json → sources`.
+- **Rival claims are reported, not swallowed.** Where two sources claim a
+  point (East Jerusalem: `PS-JEM` × `IL-JM`, ~60 km²), `resolve_point` keeps the
+  smallest containing polygon as primary — the finer claim — and now lists
+  every other containing polygon in `candidates` with `contains: true`, plus
+  `ambiguous: true` and `boundary_ambiguity`. Previously only the boolean was
+  reported, so the caller could not say *whose* other claim it was.
+- `tests/test_pack_ps_governorates.py` (26 tests): 16/16 present, no pairwise
+  PS overlap, union 6 013 km², plausible per-unit areas, names identical to the
+  seeded `Governorate` rows, licence declared, PS-only source split, all 16
+  capitals clickable, and East Jerusalem asserted as a dual claim.
+
+### Changed
+
+- **`pack.geojson.gz` rebuilt**: 95 → 97 features (6 + 91), 63 692 →
+  82 897 B, sha256 `b17b7642…` → `ba7861aea5d408b6…`. A new sha forces a real
+  re-import, which bumps `index_version` 2 → 3 and moves the package etag to
+  `SIRAJ-OFFLINE-ADMIN:3.2`, so browsers re-fetch.
+- **PS governorate names now come from the app's reference data**
+  (`setup/reference_data/governorates.json`), so the map chain and the seeded
+  `Governorate` rows always agree (`PS-RBH`: "Ramallah and al-Bireh" /
+  "رام الله والبيرة"). The 14 OSM polygons were replaced by the coherent
+  gbOpen set for the same reason.
+- `gaps` is down to three: `IQ-KR`, `NL-BQ1`, `NL-BQ2`.
+
+### Verified
+
+Per-unit areas agree with the OSM set to within −3…+6.6 % (independent
+generalisation noise), zero pairwise overlap inside PS, and every one of the 16
+governorate capitals resolves through polygon containment.
+
 ## [2.4.8] — 2026-12-03
 
 Patch release. `__version__ = "2.4.8"`, build stamp `2026-12-03.v2.4.8`.

@@ -33,7 +33,11 @@ REFERENCE = ROOT / "siraj_research" / "setup" / "reference_data" / "governorates
 #: The units the pack is expected to miss, each covered at runtime by the
 #: configured bounding boxes (``governorate_bbox`` provenance). Keeping this
 #: list here means a *new* gap fails the suite instead of shipping quietly.
-KNOWN_GAPS = {"PS-BTH", "PS-JEM", "IQ-KR", "NL-BQ1", "NL-BQ2"}
+#: The pack is complete for Israel and Palestine since v2.5.0 (geoBoundaries
+#: gbOpen ADM2 supplements the 14 governorates the OSM export ships). What is
+#: left are small islands and one Kurdish province OSM does not publish as a
+#: level-1 polygon.
+KNOWN_GAPS = {"IQ-KR", "NL-BQ1", "NL-BQ2"}
 
 
 @pytest.fixture(scope="module")
@@ -92,7 +96,8 @@ def test_every_feature_has_names_and_source(features):
     for feature in features:
         props = feature["properties"]
         assert props["name_en"], props["pcode"]
-        assert props["src"] in ("natural-earth:10m", "osm-country-levels:medium")
+        assert props["src"] in ("natural-earth:10m", "osm-country-levels:medium",
+                                "geoboundaries:gbOpen-ADM2"), props["pcode"]
         assert props["area_km2"] > 0, props["pcode"]
         min_lon, min_lat, max_lon, max_lat = props["bbox"]
         assert -180 <= min_lon < max_lon <= 180, props["pcode"]
@@ -130,8 +135,8 @@ def test_coverage_report_matches_the_pack():
     coverage = oa.coverage_report()
     assert set(coverage) == {"IL", "PS", "EG", "IQ", "LB", "NL"}
     assert coverage["IL"]["complete"] and coverage["IL"]["level1_polygons"] == 6
-    assert coverage["PS"]["level1_polygons"] == 14
-    assert coverage["PS"]["missing"] == ["PS-BTH", "PS-JEM"]
+    assert coverage["PS"]["complete"] and coverage["PS"]["level1_polygons"] == 16
+    assert coverage["PS"]["missing"] == []
     assert coverage["EG"]["complete"] and coverage["EG"]["level1_polygons"] == 27
 
 
@@ -150,9 +155,9 @@ KNOWN_POINTS = {
     "Amsterdam": (52.3676, 4.9041, "NL", "NL-NH"),
     "Beirut": (33.8938, 35.5018, "LB", "LB-BA"),
     "Baghdad": (33.3152, 44.3661, "IQ", "IQ-BG"),
-    # A documented gap: the country must still resolve, the governorate is
-    # supplied at runtime by the configured bounding box.
-    "Bethlehem": (31.7054, 35.2024, "PS", None),
+    # Formerly a documented gap; the v2.5.0 supplement gave it a polygon.
+    "Bethlehem": (31.7054, 35.2024, "PS", "PS-BTH"),
+    "Jericho": (31.8667, 35.4500, "PS", "PS-JRH"),
 }
 
 
@@ -520,7 +525,7 @@ def _wire_fake_bench(monkeypatch, column_rows=None):
                                  "EG": "Egypt", "IQ": "Iraq", "LB": "Lebanon",
                                  "NL": "Netherlands"})
     monkeypatch.setattr(oa, "_activate", lambda dataset: {"active": dataset, "previous": None})
-    monkeypatch.setattr(oa, "_export_package", lambda: {"written": True, "polygons": 95})
+    monkeypatch.setattr(oa, "_export_package", lambda: {"written": True, "polygons": 97})
     return fake, written
 
 
@@ -530,18 +535,18 @@ def test_import_pack_end_to_end(monkeypatch):
     result = oa.import_pack(activate=1, export=1, force=0)
 
     assert result["dataset"] == "SIRAJ-OFFLINE-ADMIN"
-    assert result["feature_count"] == 95
-    assert result["per_level"] == {"0": 6, "1": 89}
+    assert result["feature_count"] == 97
+    assert result["per_level"] == {"0": 6, "1": 91}
     assert result["unresolved"] == []
     assert result["activation"] == {"active": "SIRAJ-OFFLINE-ADMIN", "previous": None}
-    assert result["export"] == {"written": True, "polygons": 95}
-    assert len(written) == 95
+    assert result["export"] == {"written": True, "polygons": 97}
+    assert len(written) == 97
     assert {level for _, level, _ in written} == {0, 1}
     assert all(dataset == "SIRAJ-OFFLINE-ADMIN" for dataset, _, _ in written)
     # the dataset row is complete, counted and indexed
     doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
     assert doc.get("import_status") == "Complete"
-    assert doc.get("feature_count") == 95
+    assert doc.get("feature_count") == 97
     assert doc.get("import_progress") == 100
     assert doc.get("index_version") == 1
     assert doc.get("imported_at") == "2026-12-03 12:00:00"
@@ -603,7 +608,7 @@ def test_import_survives_an_over_long_source(monkeypatch):
 
     doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
     assert len(doc.get("source")) == 120
-    assert len(written) == 95
+    assert len(written) == 97
 
 
 # ---------------------------------------------------------------------------
@@ -657,14 +662,14 @@ def test_import_survives_a_decimal_area_column(monkeypatch):
 
     result = oa.import_pack(activate=0, export=0, force=1)
 
-    assert result["feature_count"] == 95
+    assert result["feature_count"] == 97
     assert result["area_capacity_m2"] == 1_000_000_000_000.0
     overflow = {row["pcode"] for row in result["area_overflow"]}
     assert overflow == {"EG"}, f"only Egypt exceeds 1e12 m², got {overflow}"
     assert result["area_overflow"][0]["area_km2"] == pytest.approx(1006_261, rel=0.02)
     doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
     assert "stored as NULL" in doc.get("import_log")
-    assert len(written) == 95
+    assert len(written) == 97
 
 
 def test_import_writes_every_area_on_a_migrated_column(monkeypatch):

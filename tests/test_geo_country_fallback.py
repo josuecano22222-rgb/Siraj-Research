@@ -342,3 +342,79 @@ def test_palestine_is_configured_so_its_governorate_is_ever_attempted():
     assert applicable == {
         "country": "country", "governorate": "governorate", "municipality": "municipality",
     }
+
+
+# ----------------------------------------------------- rival claims (Jerusalem)
+def _fake_cache(shapes):
+    """A ``_load_trees`` cache built from loose polygons, no database."""
+    import shapely
+    from shapely.strtree import STRtree
+
+    records, geoms, geom_for, by_pcode = [], [], {}, {}
+    for pcode, level, name_en, geom in shapes:
+        rec = {"name": pcode, "pcode": pcode, "level": level, "name_en": name_en,
+               "name_ar": "", "country": pcode.split("-")[0],
+               "parent_pcode": pcode.split("-")[0], "centroid": (None, None)}
+        records.append(rec)
+        geoms.append(geom)
+        geom_for[id(rec)] = geom
+        by_pcode[pcode] = rec
+    return {"tree": STRtree(geoms), "records": records, "geom_for": geom_for,
+            "by_pcode": by_pcode, "per_level": {}, "geoms": geoms, "version": 1}
+
+
+def test_overlapping_claims_keep_the_rival_visible(resolver, monkeypatch):
+    """East Jerusalem is inside both IL-JM and PS-JEM: report both, pick one.
+
+    The pack holds a PS Jerusalem governorate (geoBoundaries) that overlaps the
+    Israeli Jerusalem district (OSM) by ~60 km². A boolean ``ambiguous`` flag
+    would tell the caller *that* there is a dispute but not *whose*, so the
+    rival containing polygon must appear in ``candidates`` with
+    ``contains: true`` while the smaller (finer) polygon stays primary.
+    """
+    pytest.importorskip("shapely")
+    from shapely.geometry import Polygon
+
+    ps_jem = Polygon([(35.15, 31.70), (35.30, 31.70), (35.30, 31.80), (35.15, 31.80)])
+    il_jm = Polygon([(35.10, 31.65), (35.40, 31.65), (35.40, 31.90), (35.10, 31.90)])
+    cache = _fake_cache([("IL-JM", 1, "Jerusalem District", il_jm),
+                         ("PS-JEM", 1, "Quds Governorate", ps_jem)])
+    monkeypatch.setattr(resolver, "geometry_ok", lambda: (True, []))
+    monkeypatch.setattr(resolver, "_load_trees", lambda dataset: cache)
+    monkeypatch.setattr(resolver, "_settings", lambda: {
+        "active_dataset": "SIRAJ-OFFLINE-ADMIN", "gazetteer_dataset": None,
+        "border_tolerance_m": 50, "reverse_max_m": 5000, "ambiguity_m": 250,
+        "country_code": "PS", "sea_gap_m": 5000,
+    })
+
+    result = resolver._resolve_one(31.78, 35.22)  # Old City
+
+    assert result["on_land"] is True
+    assert result["ambiguous"] is True
+    assert "boundary_ambiguity" in result["warnings"]
+    primary = result["admin_chain"].get("governorate") or {}
+    assert primary.get("pcode") == "PS-JEM", primary
+    rivals = [c for c in result["candidates"] if c.get("contains")]
+    assert [c["pcode"] for c in rivals] == ["IL-JM"], result["candidates"]
+    assert rivals[0]["distance_m"] == 0.0
+
+
+def test_a_single_claim_is_not_ambiguous(resolver, monkeypatch):
+    pytest.importorskip("shapely")
+    from shapely.geometry import Polygon
+
+    only = Polygon([(35.15, 31.70), (35.30, 31.70), (35.30, 31.80), (35.15, 31.80)])
+    cache = _fake_cache([("PS-RBH", 1, "Ramallah and al-Bireh", only)])
+    monkeypatch.setattr(resolver, "geometry_ok", lambda: (True, []))
+    monkeypatch.setattr(resolver, "_load_trees", lambda dataset: cache)
+    monkeypatch.setattr(resolver, "_settings", lambda: {
+        "active_dataset": "SIRAJ-OFFLINE-ADMIN", "gazetteer_dataset": None,
+        "border_tolerance_m": 50, "reverse_max_m": 5000, "ambiguity_m": 250,
+        "country_code": "PS", "sea_gap_m": 5000,
+    })
+
+    result = resolver._resolve_one(31.75, 35.20)
+
+    assert result["ambiguous"] is False
+    assert result["candidates"] == []
+    assert "boundary_ambiguity" not in result["warnings"]

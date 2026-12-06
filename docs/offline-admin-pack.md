@@ -4,7 +4,7 @@ SIRAJ answers "where is this?" with no network at all: no geocoding service,
 no tile provider, no CDN, no PostGIS. The piece that makes that possible on a
 *newly installed* site is a small GeoJSON pack that ships inside the app.
 
-* `siraj_research/offline_data/admin_pack_v1/pack.geojson.gz` — 95 polygons,
+* `siraj_research/offline_data/admin_pack_v1/pack.geojson.gz` — 97 polygons,
   ~64 KB gzipped, EPSG:4326 / OGC CRS84.
 * `siraj_research/offline_data/admin_pack_v1/manifest.json` — sources,
   licences, counts, gaps, byte size and SHA-256.
@@ -57,15 +57,19 @@ Both are recorded in `manifest.json`, copied onto the `Boundary Dataset`
 uses the free-text licence `Other (see notes)` because the pack mixes a public
 domain layer with an ODbL layer; the exact split is in the manifest.
 
-## The five documented gaps
+## Coverage
 
-`manifest.json → gaps` lists the units that have **no polygon** in the OSM
+Israel and Palestine are **complete**: 6 of 6 Israeli districts and 16 of 16
+Palestinian governorates, including Bethlehem (`PS-BTH`) and Jerusalem
+(`PS-JEM`) which the OSM export does not publish at this level.
+
+## The three remaining gaps
+
+`manifest.json → gaps` lists the units that have **no polygon** in any bundled
 source:
 
 | P-code | Unit | Why |
 | --- | --- | --- |
-| `PS-BTH` | Bethlehem | Not in the `country-levels` medium export |
-| `PS-JEM` | Jerusalem | Not in the `country-levels` medium export |
 | `IQ-KR` | Kurdistan Region | Exported as a region, not as a governorate |
 | `NL-BQ1` | Bonaire | Caribbean Netherlands, outside the NE country polygon |
 | `NL-BQ2` | Saba | Caribbean Netherlands, outside the NE country polygon |
@@ -73,11 +77,44 @@ source:
 These are not silently lost. A click inside one still resolves the country and
 then the governorate through the configured bounding boxes
 (`provenance: "governorate_bbox"`), and the UI reports the level as
-bounding-box derived rather than polygon derived. Replacing them with real
-polygons is a data task, not a code task: OCHA's COD-AB for oPt
-(`pse_adm_pamop_…`) carries authoritative `PS-BTH`/`PS-JEM`, and an operator
-can import them as the active dataset at any time — the pack never wins over a
+bounding-box derived rather than polygon derived. An operator can replace them
+at any time by importing a better local dataset — the pack never wins over a
 better local dataset, it only fills the gap *below* it.
+
+## Supplementing a country (PS)
+
+The OSM export ships 14 of the 16 Palestinian governorates. Rather than top the
+layer up — which would leave slivers wherever two generalisations disagree by a
+few hundred metres — the **whole** level-1 layer for that country is replaced
+from one coherent source:
+
+```bash
+python tools/build_offline_admin_pack.py \
+    --supplement /path/to/PSE_ADM2.geojson \
+    --supplement-country PS \
+    --supplement-source geoboundaries:gbOpen-ADM2
+```
+
+* Source: geoBoundaries `gbOpen` ADM2 for PSE (OCHA COD-derived), **CC-BY-4.0**,
+  attributed in `manifest.json → sources` and in the admin UI.
+* Names come from the app's own `setup/reference_data/governorates.json`, so the
+  pack cannot drift from the `Governorate` rows the site seeds — and the Arabic
+  names stay Arabic.
+* The pass is offline and deterministic: no downloads, no geometry other than
+  the supplied file, `bytes`/`sha256` recomputed, `gaps` updated.
+
+Result: 16/16 units, zero pairwise overlap inside PS, union 6 013 km² against
+the known ~6 020 km² of the occupied Palestinian territory.
+
+### East Jerusalem is a dual claim, not a hole
+
+The P-coded Jerusalem governorate excludes the annexed municipal area (the OCHA
+convention), while the OSM Israeli Jerusalem district covers it. So the Old City
+resolves to `IL`/`IL-JM`, and Al-Ram resolves to **both** — `IL-JM` and
+`PS-JEM` each contain the point. SIRAJ reports that honestly: the smaller
+(finer) polygon becomes primary and every rival containing polygon is listed in
+`candidates` with `contains: true`, with `ambiguous: true` and the
+`boundary_ambiguity` warning. No claim is silently erased.
 
 ## Naming rule
 
@@ -165,13 +202,13 @@ nothing. `--force` re-imports.
 ```json
 {
   "pack": "siraj-offline-admin-1",
-  "pack_sha256": "b17b7642…",
+  "pack_sha256": "ba7861ae…",
   "pack_ok": true,
   "coverage": {"IL": {"level1_polygons": 6, "missing": [], "complete": true},
-               "PS": {"level1_polygons": 14, "missing": ["PS-BTH", "PS-JEM"]}},
-  "dataset": {"import_status": "Complete", "feature_count": 95, "index_version": 1},
+               "PS": {"level1_polygons": 16, "missing": [], "complete": true}},
+  "dataset": {"import_status": "Complete", "feature_count": 97, "index_version": 3},
   "active_boundary": "SIRAJ-OFFLINE-ADMIN",
-  "rows": 95
+  "rows": 97
 }
 ```
 

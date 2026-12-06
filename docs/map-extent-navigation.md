@@ -82,10 +82,10 @@ bench --site site1.local execute siraj_research.api.geo_extent.admin_extent \
 
 Expect `{"found": true, "level": 1, "source": "admin_boundary",
 "bbox": [34.85, 31.83, 35.30, 32.10], "center": [31.96, 35.08], "zoom": 11, …}`.
-Try `PS` (a country → zoom 7), a district of Israel, and a unit with no
-polygon (`PS-BTH`) which must answer `found: true` with
-`source: "governorate_bbox"`, and `PS-XXX` which must answer
-`found: false`.
+Try `PS` (a country → zoom 7), a district of Israel, `PS-BTH` (Bethlehem —
+`found: true`, `source: "admin_boundary"`, `zoom: 11`), `NL-BQ1` (a remaining
+gap: `found: true` with `source: "governorate_bbox"`), and `PS-XXX` which must
+answer `found: false`.
 
 In the browser: open any form with a map, pick a governorate in the
 administrative field, and watch the map fit; then click elsewhere on the map

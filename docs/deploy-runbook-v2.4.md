@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.4.8            # the release you are deploying — keep this current
+TAG=v2.5.0            # the release you are deploying — keep this current
 ```
 
 ---
@@ -93,7 +93,7 @@ test -f siraj_research/offline_admin.py      && echo "offline_admin OK"
 grep -c 'install-offline-pack' siraj_research/commands.py
 ```
 
-All four lines must print `OK` and `__version__` must read `"2.4.6"`. If they
+All four lines must print `OK` and `__version__` must read `"2.5.0"`. If they
 do not, **stop here** — every later command would run the old code, and the
 symptoms are exactly a missing module and an unknown command.
 
@@ -149,7 +149,7 @@ It prints a JSON summary. Expected shape:
   "feature_count": 95,
   "per_level": {"0": 6, "1": 89},
   "unresolved": [],
-  "gaps": ["IQ-KR: …", "NL-BQ1: …", "NL-BQ2: …", "PS-BTH: …", "PS-JEM: …"],
+  "gaps": ["IQ-KR: …", "NL-BQ1: …", "NL-BQ2: …"],
   "coverage": {"EG": {"level1_polygons": 27, "missing": [], "complete": true}, "…": {}},
   "activation": {"active": "SIRAJ-OFFLINE-ADMIN", "previous": null},
   "export": {"written": true, "polygons": 95, "…": "…"}
@@ -231,14 +231,14 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.4.8"` (and `"version": "2.4.8"`) |
+| 4.1 | `"build": "2026-12-03.v2.5.0"` (and `"version": "2.5.0"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
-| import | `feature_count: 95`, `version` `b17b7642a4ccf0f0` (not `65f493a8…`), `per_level {"0": 6, "1": 89}`, `unresolved: []` |
-| import | `feature_count: 95`, `per_level {"0": 6, "1": 89}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
-| 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
+| import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
+| import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
+| 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 97`, `rows: 97`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, **PS 16/16**, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
 | 4.3 | `found: true`, `level: 1`, `zoom: 11`; `source: "admin_boundary"` after the import (before it: `governorate_bbox`) |
 | 4.4 | `found: true`, `level: 0`, `zoom: 7–8` (the exact number follows the stored polygon; before the import the configured/Natural-Earth box gives 8) |
-| 4.5 | `found: true`, `source: "governorate_bbox"` — a **gap resolved by bbox is correct**, not a failure |
+| 4.5 | `found: true`, `source: "admin_boundary"`, `zoom: 11` — Bethlehem has its own polygon since v2.5.0 |
 | 4.6 | `found: false`, `reason: "no_geometry_for_code"` |
 | 4.7 | `country_code: "PS"`, chain contains `PS-RBH` |
 | 4.8 | `country_code: "IL"`, chain contains `IL-TA` |
@@ -365,9 +365,14 @@ bench --site site1.local console    # then, inside the console:
 
 ## Known, expected results (do not report these as failures)
 
-* `PS-BTH`, `PS-JEM`, `IQ-KR`, `NL-BQ1`, `NL-BQ2` have **no polygon** in the
-  bundled pack (absent from the OSM source). They resolve via configured
-  bounding boxes and report `source: "governorate_bbox"`.
+* `IQ-KR`, `NL-BQ1`, `NL-BQ2` have **no polygon** in the bundled pack (absent
+  from every bundled source). They resolve via configured bounding boxes and
+  report `source: "governorate_bbox"`.
+* The Old City of Jerusalem resolves to `IL`/`IL-JM`, not `PS-JEM`: the P-coded
+  Jerusalem governorate excludes the annexed municipal area (the OCHA
+  convention). Points such as Al-Ram are inside **both** polygons and come back
+  `ambiguous: true` with the rival listed in `candidates` (`contains: true`).
+  That is the data, reported, not a bug.
 * `PS` → `zoom: 7` is coarse by design: that zoom frames the whole territory.
 * `resolve_point` for a point in the sea returns `on_land: false` and an
   empty chain — correct, not a bug.

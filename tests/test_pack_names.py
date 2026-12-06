@@ -63,15 +63,15 @@ def test_the_two_known_gaps_are_empty_not_mislabelled(collection):
     assert by_code["NL-BQ3"]["name_ar"] == ""
     # the ones that do have Arabic keep it
     assert ARABIC.search(by_code["PS-RBH"]["name_ar"])
-    assert by_code["PS-RBH"]["name_ar"] == "محافظة رام الله والبيرة"
+    assert by_code["PS-RBH"]["name_ar"] == "رام الله والبيرة"
 
 
 def test_manifest_describes_the_file_it_ships_with(manifest):
     raw = (PACK_DIR / "pack.geojson.gz").read_bytes()
     assert manifest["sha256"] == hashlib.sha256(raw).hexdigest()
     assert manifest["bytes"] == len(raw)
-    assert manifest["feature_count"] == 95
-    assert manifest["counts"] == {"level_0": 6, "level_1": 89}
+    assert manifest["feature_count"] == 97
+    assert manifest["counts"] == {"level_0": 6, "level_1": 91}
     assert manifest["renormalized"]["arabic_only_names_cleared"] == ["IL-TA", "NL-BQ3"]
 
 

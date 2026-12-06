@@ -820,6 +820,25 @@ def _resolve_one(lat, lon, country_code=None):
 			best_by_level[lvl] = rec
 			best_area_by_level[lvl] = area
 
+	# Areas claimed by two sources (East Jerusalem: PS-JEM from geoBoundaries
+	# overlaps IL-JM from OSM) must not be reduced to a boolean: the caller
+	# gets the primary -- the smallest containing polygon, so the finer claim
+	# wins -- and every rival containing polygon at the same level, marked
+	# `contains: true`. Silently dropping the rival would hide a real dispute.
+	for rec in containing:
+		lvl = rec["level"]
+		if lvl < 1 or best_by_level.get(lvl) is rec:
+			continue
+		result["candidates"].append({
+			"level": lvl,
+			"pcode": rec["pcode"],
+			"name_en": rec["name_en"],
+			"distance_m": 0.0,
+			"contains": True,
+		})
+	if result["candidates"]:
+		result["candidates"].sort(key=lambda c: (c.get("level") or 0, c.get("pcode") or ""))
+
 	# Flag ambiguity if multiple polygons at the same level contain the
 	# point (overlapping claims) OR if we have candidates within tolerance.
 	levels_with_multiple = [lvl for lvl, rec in best_by_level.items()
