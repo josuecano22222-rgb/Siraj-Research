@@ -41,7 +41,7 @@ is coarser by design (`PS-WBK`).
   hundreds of megabytes), provenance `["polygon_containment", "world_pack"]`,
   `fallback_dataset`, warning `world_pack_fallback`. Land Natural Earth leaves
   uncoded (Somaliland, Northern Cyprus, the sovereign base areas, Guantánamo)
-  answers the nearest country within 25 km, flagged `nearest_country` with
+  answers the nearest country within 80 km, flagged `nearest_country` with
   `country_distance_m`.
 - 47 tests: `tests/test_world_pack.py` (artifact: codes, Arabic names, no
   duplicates, size budget, 17 world cities at both levels, open water),

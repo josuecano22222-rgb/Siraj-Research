@@ -179,6 +179,7 @@ def test_the_miss_branch_reports_the_world_pack(monkeypatch, rows):
     monkeypatch.setattr(geo_resolve, "_load_trees", lambda dataset: {
         "records": [record], "tree": shapely.strtree.STRtree([geom]),
         "geom_for": {id(record): geom}, "by_pcode": {"IL-TA": record},
+        "geoms": [geom],
     })
     result = geo_resolve._resolve_one(35.6762, 139.6503)
     assert result["admin_chain"]["country"]["pcode"] == "JP"
@@ -207,7 +208,36 @@ def test_an_active_polygon_always_wins(monkeypatch, rows):
         "tree": shapely.strtree.STRtree([geom]),
         "geom_for": {id(record): geom},
         "by_pcode": {"ACTIVE-TOKYO": record},
+        "geoms": [geom],
     })
     result = geo_resolve._resolve_one(35.6762, 139.6503)
     assert called == [], "the world pack was consulted although the active layer covers the point"
     assert "world_pack" not in result["provenance"]
+
+
+def test_a_land_hole_answers_the_nearest_country_and_says_so(monkeypatch, rows):
+    """Hargeisa sits in a polygon Natural Earth leaves uncoded (Somaliland).
+
+    Returning nothing there would be a blank form for a city of half a million;
+    returning "Somalia" silently would be a claim. So: answer, flag, measure.
+    """
+    geo_resolve = _install(monkeypatch, _FakeDB(rows))
+    monkeypatch.setattr(geo_resolve, "_fill_chain_gaps",
+                        lambda lat, lon, chain, result, cfg: [])
+    israel = next(r for r in rows if r["pcode"] == "IL")
+    geom = wkb.loads(bytes.fromhex(israel["geom_wkb_hex"]))
+    record = {"pcode": "IL-TA", "level": 1, "name_en": "Tel Aviv", "name_ar": None,
+              "parent_pcode": "IL", "country": "Israel", "bbox": None, "area_km2": 1.0}
+    monkeypatch.setattr(geo_resolve, "_load_trees", lambda dataset: {
+        "records": [record], "tree": shapely.strtree.STRtree([geom]),
+        "geom_for": {id(record): geom}, "by_pcode": {"IL-TA": record},
+        "geoms": [geom],
+    })
+    result = geo_resolve._resolve_one(9.56, 44.07)
+    # Which neighbour is nearest is a property of the source, not a fixture to
+    # pin: what matters is that the click answers *something*, that the answer
+    # is flagged approximate, and that its distance is reported honestly.
+    assert result["admin_chain"]["country"]["pcode"] in {"ET", "SO"}
+    assert result["on_land"] is False
+    assert "nearest_country" in result["warnings"]
+    assert result["country_distance_m"] > 0

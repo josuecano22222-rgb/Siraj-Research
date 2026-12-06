@@ -89,7 +89,11 @@ resumes; 4 727 rows total), and steps 4.12–4.13 verify both halves:
 * Natural Earth leaves 19 polygons without an ISO code (Somaliland, Northern
   Cyprus, the sovereign base areas, Guantánamo, Kashmir…). They are not
   invented into a country; a click there returns the nearest country within
-  25 km, flagged `nearest_country` with `country_distance_m`.
+  80 km, flagged `nearest_country` with `country_distance_m` and `on_land:
+  false`. In thinly mapped areas that neighbour can be a different state than
+  the de-facto administration (Hargeisa reports Ethiopia at 52 km rather than
+  Somalia): the flag and the distance are the honest part, and a site that
+  needs better must add a detail pack for that country.
 * Puerto Rico and Sint Maarten have no first-level units in the source; the
   country itself resolves.
 * The world layer is coarse: good for "which country/province is this", not for

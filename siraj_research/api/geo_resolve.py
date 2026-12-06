@@ -843,7 +843,7 @@ def _world_fallback(lat, lon, cfg) -> dict | None:
             distance = geom.distance(pt)
             if nearest is None or distance < nearest[0]:
                 nearest = (distance, rec, geom)
-        if nearest is None or nearest[0] > 0.25:
+        if nearest is None or nearest[0] > 0.75:  # ~83 km: Hargeisa is 52 km
             return None
         rec, geom = nearest[1], nearest[2]
         chain = {"country": {"pcode": rec["pcode"], "name_en": rec["name_en"],
