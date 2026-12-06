@@ -262,3 +262,28 @@ def test_an_unknown_prefix_does_not_invent_a_name():
     assert payload["country"] is None
     assert payload["country_code"] == "ZZ"
     assert payload["country_name"] is None
+
+
+def test_a_unit_only_the_world_pack_has_still_fits_the_map(monkeypatch):
+    """Selecting a unit outside the detail pack must still focus the map.
+
+    The world layer exists so a click in Tokyo answers; the same question then
+    arrives from the form — "I picked JP-13, show me where that is" — and the
+    answer has to come from the world dataset, flagged as such rather than
+    passed off as the active layer's own polygon.
+    """
+    rows = [
+        _boundary("PS-RBH", 1, "34.85,31.83,35.30,32.10"),
+        _boundary("JP-13", 1, "138.94,35.53,139.92,35.90", dataset="SIRAJ-OFFLINE-WORLD"),
+    ]
+    datasets = {"SIRAJ-OFFLINE-ADMIN": "Complete", "SIRAJ-OFFLINE-WORLD": "Complete"}
+    fake = FakeFrappe(FakeDb(rows, datasets=datasets),
+                      settings=SimpleNamespace(active_boundary_dataset="SIRAJ-OFFLINE-ADMIN"))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("JP-13")
+    assert extent["found"] is True
+    assert extent["level"] == 1
+    assert extent["source"] == "admin_boundary_other"
+    assert extent["bbox"] == [138.94, 35.53, 139.92, 35.90]
+    assert extent["zoom"] >= 9
