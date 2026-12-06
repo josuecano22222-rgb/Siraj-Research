@@ -292,3 +292,16 @@ def test_version_and_build_stamp_agree():
 
     assert SIRAJ_BUILD.endswith("v" + __version__), (SIRAJ_BUILD, __version__)
     assert oa.manifest()["generated"] <= "2026-12-03"
+
+
+def test_bench_commands_print_their_result():
+    """Click drops return values; a silent command is useless to an operator."""
+    source = (Path(__file__).resolve().parents[1] / "siraj_research" / "commands.py").read_text()
+    assert "def _emit(result):" in source
+    for command in ("install_offline_pack", "offline_pack_status"):
+        body = source.split("def " + command, 1)[1]
+        body = body.split("@siraj_research.command", 1)[0]
+        assert "def run():" in body, command
+        assert "_emit(_with_site(context, run))" in body, command
+    assert 'siraj_research.command("install-offline-pack")' in source
+    assert 'siraj_research.command("offline-pack-status")' in source

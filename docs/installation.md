@@ -392,6 +392,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.4.2` | Bench commands print their result · operator runbook for the 2.4.x geography deploy (2026-12-03) |
 | `v2.4.1` | Selecting an administrative unit fits the map to its extent (`geo_extent`) · Web-Mercator zoom computed server-side · programmatic chain fills never move the map (2026-12-03) |
 | `v2.4.0` | Bundled offline administrative pack (95 polygons, IL/PS/EG/IQ/LB/NL) · `install-offline-pack` · map click identifies immediately (2026-12-03) |
 | `v2.2.0` | Person phone table · name components · name decomposition · governorate geo fill · map filter builder (2026-11-24) |

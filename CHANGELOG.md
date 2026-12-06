@@ -5,6 +5,23 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.2] — 2026-12-03
+
+Patch release. `__version__ = "2.4.2"`, build stamp `2026-12-03.v2.4.2`.
+
+### Fixed
+
+- **The two new bench commands printed nothing.** `install-offline-pack` and
+  `offline-pack-status` returned their summary, but Click discards a command's
+  return value, so an operator ran the import and saw an empty terminal. Both
+  now print their result as indented JSON (`commands._emit`), which is what
+  `bench execute` already did. A test asserts both commands go through
+  `_emit`, so a silent command cannot come back.
+- **Operator runbook** added: [`docs/deploy-runbook-v2.4.md`](docs/deploy-runbook-v2.4.md)
+  — pre-flight, fetch, build/migrate/restart, pack import, eleven verification
+  steps with expected values, a one-shot log collector, the browser checklist
+  and the rollback path.
+
 ## [2.4.1] — 2026-12-03
 
 Patch release. `__version__ = "2.4.1"`, build stamp `2026-12-03.v2.4.1`.

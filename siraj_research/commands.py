@@ -76,6 +76,23 @@ def isolate_demo_data(context):
     return _with_site(context, run)
 
 
+def _emit(result):
+    """Print a command's result, then return it.
+
+    Click discards return values, so a command that only ``return``s is a
+    silent command — unacceptable for an operator who has to paste the result
+    back. ``bench execute`` already prints; the CLI must too.
+    """
+    import json
+
+    try:
+        text = json.dumps(result, indent=2, ensure_ascii=False, default=str)
+    except Exception:  # pragma: no cover - defensive
+        text = str(result)
+    click.echo(text)
+    return result
+
+
 @siraj_research.command("install-offline-pack")
 @click.option("--no-activate", is_flag=True, default=False,
               help="Import without making the pack the active boundary layer.")
@@ -97,7 +114,7 @@ def install_offline_pack(context, no_activate, no_export, force):
         from siraj_research.offline_admin import import_pack
         return import_pack(activate=not no_activate, export=not no_export, force=force)
 
-    return _with_site(context, run)
+    return _emit(_with_site(context, run))
 
 
 @siraj_research.command("offline-pack-status")
@@ -109,7 +126,7 @@ def offline_pack_status(context):
         from siraj_research.offline_admin import status
         return status()
 
-    return _with_site(context, run)
+    return _emit(_with_site(context, run))
 
 
 #: frappe's bench helper collects ``module.commands`` (name -> command).
