@@ -76,5 +76,41 @@ def isolate_demo_data(context):
     return _with_site(context, run)
 
 
+@siraj_research.command("install-offline-pack")
+@click.option("--no-activate", is_flag=True, default=False,
+              help="Import without making the pack the active boundary layer.")
+@click.option("--no-export", is_flag=True, default=False,
+              help="Do not rebuild the browser package afterwards.")
+@click.option("--force", is_flag=True, default=False,
+              help="Re-import even when the dataset already carries this pack.")
+@pass_context
+def install_offline_pack(context, no_activate, no_export, force):
+    """Import the bundled offline administrative pack (idempotent).
+
+    Ships inside the app: no download, no upload, no internet. Creates the
+    ``SIRAJ-OFFLINE-ADMIN`` Boundary Dataset, its country + first-level
+    polygons, activates it and rebuilds the browser package, so a map click
+    resolves country and governorate locally.
+    """
+
+    def run():
+        from siraj_research.offline_admin import import_pack
+        return import_pack(activate=not no_activate, export=not no_export, force=force)
+
+    return _with_site(context, run)
+
+
+@siraj_research.command("offline-pack-status")
+@pass_context
+def offline_pack_status(context):
+    """Report the bundled pack, its dataset row and live coverage."""
+
+    def run():
+        from siraj_research.offline_admin import status
+        return status()
+
+    return _with_site(context, run)
+
+
 #: frappe's bench helper collects ``module.commands`` (name -> command).
 commands = [siraj_research]

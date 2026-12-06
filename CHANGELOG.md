@@ -5,6 +5,65 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-03
+
+Minor release. `__version__ = "2.4.0"`, build stamp `2026-12-03.v2.4.0`.
+
+The offline GIS now has geography the moment the app is installed: a bundled,
+deterministic administrative pack (country + first-level units for IL, PS, EG,
+IQ, LB, NL) that is imported into `Boundary Dataset` / `Admin Boundary` and
+into the browser package, so a map click resolves the full chain with no
+network access and no operator-supplied files. See
+[`docs/offline-admin-pack.md`](docs/offline-admin-pack.md).
+
+### Added
+
+- **Bundled offline administrative pack** (`siraj_research/offline_data/admin_pack_v1/`):
+  95 polygons (6 country + 89 ISO 3166-2 first-level units), 63 735 B gzipped,
+  SHA-256 `65f493a8…`, built from Natural Earth 1:10m (public domain) and
+  OpenStreetMap via `country-levels-export` (ODbL 1.0). Deterministic:
+  coordinates rounded to 1e-5°, features sorted by P-code, gzip `mtime=0`.
+- **`tools/build_offline_admin_pack.py`** — rebuilds the pack from the app's own
+  configuration (`country_admin_config` + `governorates.json`), so the pack
+  cannot drift from what the site seeds. Shapely `make_valid` with a recursive
+  polygonal walk, ring cleanup, `cos(latitude)` area correction, manifest with
+  sources, licences, counts, gaps and hash.
+- **`siraj_research/offline_admin.py`** — pack access (`manifest`,
+  `iter_features`, `coverage_report`, `verify_pack`, `gap_codes`), and the
+  site import (`import_pack`, `status`). Verifies the hash before writing,
+  upserts through the existing `geo_import._upsert_admin_boundary` contract,
+  bumps `index_version` (invalidating the resolver caches), activates the
+  dataset, rebuilds the browser package, and is idempotent
+  (`{"skipped": "up_to_date"}` when the pack hash already matches).
+- **Bench commands** `siraj-research install-offline-pack`
+  (`--no-activate`, `--no-export`, `--force`) and
+  `siraj-research offline-pack-status` (pack hash, coverage per country,
+  dataset row, active layer, row count).
+- **`tests/test_offline_admin.py`** (27 tests): manifest/hash/byte identity,
+  levels and parents, P-code vocabulary against the seeded governorates,
+  documented gaps, 14 known cities resolving to the right country *and*
+  governorate (Bethlehem asserted as the documented gap), no overlapping
+  units, projected area within 15 % of reality, record mapping, idempotency.
+
+### Changed
+
+- **A map click now identifies the point immediately.** `resolveAndApply` took
+  a hard-coded 350 ms debounce on *every* resolution, including an explicit
+  click on the map. The debounce stays for typing and toolbar bursts
+  (`delay` defaults to 350) while a map click or map pick passes `delay: 0`,
+  so the administrative chain starts filling on the next tick.
+
+### Notes
+
+- Five units have no polygon in the OSM source and are documented as gaps:
+  `PS-BTH`, `PS-JEM`, `IQ-KR`, `NL-BQ1`, `NL-BQ2`. They resolve through the
+  configured governorate bounding boxes (`provenance: "governorate_bbox"`)
+  until an authoritative import replaces them; the pack never overrides a
+  better local dataset.
+- No new runtime dependency beyond `shapely`, which polygon import already
+  requires. `pyproj`, `pyogrio` and PostGIS remain optional.
+
+
 ## [2.3.1] — 2026-12-03
 
 Patch release. `__version__ = "2.3.1"`, build stamp `2026-12-03.v2.3.1`.

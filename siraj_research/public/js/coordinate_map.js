@@ -493,7 +493,11 @@
 
 	/* ------- Admin-chain auto-fill (debounced, abortable, diff-aware) ------- */
 	let resolveAbort = null;
-	function resolveAndApply(frm, cfg, lat, lon) {
+	// ``delay`` coalesces bursts (typing, toolbar spam). A *map click* is an
+	// explicit "identify this point now" gesture, so it passes 0 and the
+	// chain is filled from the local index on the next tick.
+	function resolveAndApply(frm, cfg, lat, lon, options) {
+		const delay = options && Number.isFinite(options.delay) ? Math.max(0, options.delay) : 350;
 		if (resolveAbort) { try { resolveAbort.abort(); } catch(_){} resolveAbort = null; }
 		if (!cfg.admin_fields) return;
 		if (!frm.fields_dict || !frm.fields_dict[cfg.lat_field]) return;
@@ -572,7 +576,7 @@
 			} catch (e) {
 				try { console.warn('[SIRAJ coord] resolve failed:', e && e.message); } catch(_){}
 			}
-		}, 350);
+		}, delay);
 	}
 
 	// Manually typed coordinates must resolve too, not only map picks. A
@@ -763,7 +767,7 @@
 		try { frm.set_value(name, value); } catch (_) {}
 	}
 
-	async function writePoint(frm, cfg, latlng, doMove = true) {
+	async function writePoint(frm, cfg, latlng, doMove = true, options) {
 		const state = [...states.values()].find(s => s.frm === frm && s.cfg === cfg);
 		if (!state || !state.editable) return;
 		const latitude = Number(latlng.lat), longitude = Number(latlng.lng);
@@ -787,8 +791,9 @@
 			await frm.set_value(values);
 			if (doMove && state.marker) state.marker.setLatLng([latitude, longitude]);
 			update(frm, false);
-			// Fire admin-chain auto-fill (debounced + diff-aware).
-			resolveAndApply(frm, cfg, latitude, longitude);
+			// Fire admin-chain auto-fill (diff-aware). A map pick identifies
+			// the point immediately; typed coordinates stay debounced.
+			resolveAndApply(frm, cfg, latitude, longitude, options);
 		} catch (_) {
 			state.status.text(t('Could not update the coordinate fields.'));
 		}
@@ -1003,13 +1008,14 @@
 		const Kit = window.SirajMapKit;
 		state.measure = new Kit.MeasureTool(map, {
 			onStatus: text => status.text(text),
-			onPick: latlng => { if (current.editable) writePoint(frm, cfg, latlng); },
+			onPick: latlng => { if (current.editable) writePoint(frm, cfg, latlng, true, { delay: 0 }); },
 		});
 
 		// Default click places the pin when no tool is active.
 		map.on('click', e => {
 			if (state.measure.isActive && state.measure.isActive()) return;
-			if (current.editable) writePoint(frm, cfg, e.latlng);
+			// A click is a request to identify *this* location: no debounce.
+			if (current.editable) writePoint(frm, cfg, e.latlng, true, { delay: 0 });
 		});
 
 		/* ------ Toolbar (shared declarative registry, form-map subset) ------ */

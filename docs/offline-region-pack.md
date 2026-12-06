@@ -2,7 +2,7 @@
 
 Everything here runs on the bench that will go offline. It assumes the app is
 already on the release commit (`bench --site <site> execute
-siraj_research.api.diagnostics.build_info` reports `2026-12-03.v2.3.1`).
+siraj_research.api.diagnostics.build_info` reports `2026-12-03.v2.4.0`).
 
 The region is already the default: `DEFAULT_BBOX = (29.4, 34.2, 33.4, 35.9)` in
 `siraj_research/offline_bootstrap.py` is Israel + Palestine (Golan to Eilat,
