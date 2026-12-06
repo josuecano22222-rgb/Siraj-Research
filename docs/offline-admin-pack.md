@@ -79,6 +79,26 @@ polygons is a data task, not a code task: OCHA's COD-AB for oPt
 can import them as the active dataset at any time — the pack never wins over a
 better local dataset, it only fills the gap *below* it.
 
+## Naming rule
+
+`name_ar` holds **Arabic script or nothing**. OSM frequently has no
+`name:ar` for a subdivision, and filling the gap with the local name puts
+Hebrew in the Arabic field of Israeli districts and Dutch in Dutch provinces.
+The pack therefore stores an empty `name_ar` when the source has no Arabic,
+and the UI falls back to `name_en` (every consumer reads `name_ar || name_en`;
+the field is optional on `Admin Boundary`).
+
+To re-apply the rule to an already-built pack, without touching the network or
+any geometry:
+
+```bash
+python tools/build_offline_admin_pack.py --renormalize
+```
+
+It re-serialises through the same deterministic writer and recomputes
+`bytes`/`sha256`, so `manifest.json` keeps describing the file it ships with,
+and it is idempotent (a second run clears nothing).
+
 ## Requirements
 
 | Library | Needed for | Needed by the pack? |
@@ -145,7 +165,7 @@ nothing. `--force` re-imports.
 ```json
 {
   "pack": "siraj-offline-admin-1",
-  "pack_sha256": "65f493a8…",
+  "pack_sha256": "b17b7642…",
   "pack_ok": true,
   "coverage": {"IL": {"level1_polygons": 6, "missing": [], "complete": true},
                "PS": {"level1_polygons": 14, "missing": ["PS-BTH", "PS-JEM"]}},

@@ -5,6 +5,43 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.8] — 2026-12-03
+
+Patch release. `__version__ = "2.4.8"`, build stamp `2026-12-03.v2.4.8`.
+
+### Fixed
+
+- **`name_ar` carried non-Arabic text.** The pack's level-1 naming chain was
+  `name:ar → localname`, so a subdivision without an Arabic translation got
+  its local name in the Arabic field: `IL-TA` shipped as `מחוז תל אביב` and
+  `NL-BQ3` as `Sint Eustatius`. A Tel Aviv click therefore returned a Hebrew
+  "Arabic name" — visible in an Arabic UI. `name_ar` now holds Arabic script
+  or nothing; every consumer already reads `name_ar || name_en`, and
+  `name_ar` is optional on `Admin Boundary`, so the fallback is clean.
+- **The shipped pack is repaired in place**, not rebuilt from the network:
+  `tools/build_offline_admin_pack.py --renormalize` re-applies the naming rule,
+  re-serialises deterministically and recomputes `bytes`/`sha256`, so the
+  manifest still describes the file it ships with. Only two properties changed;
+  every geometry, bbox and area is byte-identical.
+- **Data updates now reach browsers.** A new pack sha forces a real re-import
+  (`version_tag` mismatch), which bumps `index_version` — so the package etag
+  moves from `…:1.2` to `…:2.2` and cached clients re-fetch instead of keeping
+  stale names behind a 304.
+
+### Added
+
+- `tests/test_pack_names.py` (6 tests): every non-empty `name_ar` in the
+  shipped pack is Arabic; `IL-TA`/`NL-BQ3` are empty with English intact;
+  manifest `sha256`/`bytes`/counts match the file; the builder has no
+  `localname → name_ar` path; the repair pass is idempotent and touches only
+  the name.
+
+### Changed
+
+- `pack.geojson.gz` 63 735 B → 63 692 B, sha256
+  `65f493a8…` → `b17b7642a4ccf0f010e72c53e66744b0535767b82964885dcfa8fdc4cf750d03`
+  (same 95 features, 6 + 89).
+
 ## [2.4.7] — 2026-12-03
 
 Patch release. `__version__ = "2.4.7"`, build stamp `2026-12-03.v2.4.7`.

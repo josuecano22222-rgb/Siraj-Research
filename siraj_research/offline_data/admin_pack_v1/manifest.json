@@ -4,9 +4,9 @@
   "generated": "2026-12-03",
   "crs": "EPSG:4326",
   "file": "pack.geojson.gz",
-  "bytes": 63735,
-  "uncompressed_bytes": 211410,
-  "sha256": "65f493a8c9632478c61af0a16bdcb29e14f8292ff739c373f32b1098ba6137af",
+  "bytes": 63692,
+  "uncompressed_bytes": 211374,
+  "sha256": "b17b7642a4ccf0f010e72c53e66744b0535767b82964885dcfa8fdc4cf750d03",
   "feature_count": 95,
   "counts": {
     "level_0": 6,
@@ -40,5 +40,12 @@
       "license": "ODbL 1.0",
       "attribution": "© OpenStreetMap contributors, ODbL 1.0 — https://www.openstreetmap.org/copyright"
     }
+  },
+  "renormalized": {
+    "arabic_only_names_cleared": [
+      "IL-TA",
+      "NL-BQ3"
+    ],
+    "rule": "name_ar holds Arabic script or nothing"
   }
 }

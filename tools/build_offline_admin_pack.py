@@ -40,6 +40,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -50,6 +51,14 @@ sys.path.insert(0, str(ROOT))
 from siraj_research.country_admin_config import COUNTRY_ADMIN_CONFIG
 
 DEFAULT_COUNTRIES = ("IL", "PS", "EG", "IQ", "LB", "NL")
+
+#: A field labelled ``name_ar`` must contain Arabic, or nothing. OSM often has
+#: no ``name:ar`` for a subdivision, and the old fallback chain filled the gap
+#: with ``localname`` — which put Hebrew in the Arabic field of every Israeli
+#: district that lacked a translation (``IL-TA``), and Dutch in Dutch ones
+#: (``NL-BQ3``). The UI already falls back to ``name_en`` when ``name_ar`` is
+#: empty, so empty is both correct and displayable.
+ARABIC = re.compile(r"[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]")
 PACK_VERSION = 1
 PACK_ID = f"siraj-offline-admin-{PACK_VERSION}"
 
@@ -264,7 +273,10 @@ def build_admin1_features(adm1_dir, units, notes):
             osm = props.get("osm_data") or {}
             tags = osm.get("alltags") or {}
             name_en = (props.get("name") or tags.get("name:en") or reference_label).strip()
-            name_ar = (tags.get("name:ar") or osm.get("localname") or "").strip()
+            # Never label a Hebrew/Dutch/Latin local name as Arabic.
+            name_ar = (tags.get("name:ar") or "").strip()
+            if name_ar and not ARABIC.search(name_ar):
+                name_ar = ""
             features.append(_feature(
                 1, pcode, country, name_en, name_ar,
                 "osm-country-levels:medium", props.get("osm_id") or pcode, coords,
@@ -272,7 +284,7 @@ def build_admin1_features(adm1_dir, units, notes):
     return features
 
 
-def write_pack(out_dir, features, notes, generated, with_sources=True):
+def write_pack(out_dir, features, notes, generated, with_sources=True, extra=None):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     features.sort(key=lambda f: (f["properties"]["lvl"], f["properties"]["pcode"]))
@@ -313,21 +325,68 @@ def write_pack(out_dir, features, notes, generated, with_sources=True):
     }
     if with_sources:
         manifest["sources"] = SOURCES
+    if extra:
+        manifest.update(extra)
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return manifest
 
 
+def renormalize(out_dir):
+    """Re-apply the naming rules to a pack that was built before they existed.
+
+    No downloads, no geometry changes: only ``name_ar`` values that carry no
+    Arabic script are cleared. Re-serialising through :func:`write_pack` keeps
+    the archive deterministic and recomputes ``bytes``/``sha256`` so the
+    manifest still describes the file it ships with.
+    """
+    out_dir = Path(out_dir)
+    pack_path = out_dir / "pack.geojson.gz"
+    manifest_path = out_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    collection = json.loads(gzip.decompress(pack_path.read_bytes()).decode("utf-8"))
+    cleared = []
+    for feat in collection["features"]:
+        props = feat["properties"]
+        name_ar = (props.get("name_ar") or "").strip()
+        if name_ar and not ARABIC.search(name_ar):
+            cleared.append(props["pcode"])
+            props["name_ar"] = ""
+    extra = {"renormalized": {"arabic_only_names_cleared": sorted(cleared),
+                              "rule": "name_ar holds Arabic script or nothing"}}
+    if manifest.get("renormalized"):
+        previous = set(manifest["renormalized"].get("arabic_only_names_cleared") or [])
+        extra["renormalized"]["arabic_only_names_cleared"] = sorted(previous | set(cleared))
+    updated = write_pack(out_dir, collection["features"], list(manifest.get("gaps") or []),
+                         manifest.get("generated") or date.today().isoformat(),
+                         with_sources="sources" in manifest, extra=extra)
+    return {"cleared": sorted(cleared), "manifest": updated}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--country-source", required=True,
+    parser.add_argument("--country-source",
                         help="ne_10m_admin_0_countries.geojson")
-    parser.add_argument("--adm1-dir", required=True,
+    parser.add_argument("--adm1-dir",
                         help="country-levels-export/geojson/medium/iso2")
+    parser.add_argument("--renormalize", action="store_true",
+                        help="offline: re-apply the naming rules to an existing pack "
+                             "(clears name_ar values that carry no Arabic script)")
     parser.add_argument("--out", default=str(ROOT / "siraj_research" / "offline_data" / "admin_pack_v1"))
     parser.add_argument("--countries", nargs="*", default=list(DEFAULT_COUNTRIES))
     parser.add_argument("--generated", default=date.today().isoformat())
     args = parser.parse_args(argv)
+
+    if args.renormalize:
+        result = renormalize(args.out)
+        print(json.dumps({"cleared": result["cleared"],
+                          "sha256": result["manifest"]["sha256"],
+                          "bytes": result["manifest"]["bytes"],
+                          "feature_count": result["manifest"]["feature_count"]}, indent=2))
+        return 0
+
+    if not args.country_source or not args.adm1_dir:
+        parser.error("--country-source and --adm1-dir are required unless --renormalize is used")
 
     units = _load_reference_units(set(args.countries))
     labels = _load_country_labels()

@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.4.7            # the release you are deploying — keep this current
+TAG=v2.4.8            # the release you are deploying — keep this current
 ```
 
 ---
@@ -145,7 +145,7 @@ It prints a JSON summary. Expected shape:
 {
   "dataset": "SIRAJ-OFFLINE-ADMIN",
   "pack": "siraj-offline-admin-1",
-  "version": "65f493a8c9632478",
+  "version": "b17b7642a4ccf0f0",
   "feature_count": 95,
   "per_level": {"0": 6, "1": 89},
   "unresolved": [],
@@ -231,8 +231,9 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.4.7"` (and `"version": "2.4.7"`) |
-| import | `"export": {"written": true, "polygons": 95, …}` — shapely alone is enough |
+| 4.1 | `"build": "2026-12-03.v2.4.8"` (and `"version": "2.4.8"`) |
+| import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
+| import | `feature_count: 95`, `version` `b17b7642a4ccf0f0` (not `65f493a8…`), `per_level {"0": 6, "1": 89}`, `unresolved: []` |
 | import | `feature_count: 95`, `per_level {"0": 6, "1": 89}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
 | 4.3 | `found: true`, `level: 1`, `zoom: 11`; `source: "admin_boundary"` after the import (before it: `governorate_bbox`) |
