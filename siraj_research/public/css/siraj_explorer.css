@@ -602,3 +602,47 @@ button.sx-edge-link.btn-primary { background:#267b77; border-color:#267b77; }
 .sx-section summary .sx-section-label { flex:0 1 auto; }
 .sx-section summary .sx-section-count { margin-inline-end:auto; }
 .sx-rel-add { font-size:11px; padding:1px 8px; line-height:1.4; }
+
+/* ---- Foldable panel blocks (siraj-panel-collapse.js) --------------------
+ * The panel is a stack of sections and sub-blocks; on a laptop it overflows.
+ * Every block gets a header button that stays visible when the body folds, so
+ * a folded block still tells you what it holds and how much. The caret is the
+ * only animated part: folding happens instantly, which keeps the panel calm
+ * when several blocks are toggled at once.
+ */
+.sx-collapse { position: relative; }
+.sx-collapse + .sx-collapse { margin-top: 2px; }
+.sx-collapse-head {
+	display: flex; align-items: center; gap: 6px; width: 100%;
+	padding: 3px 4px; margin: 0; background: transparent; border: 0;
+	border-radius: 4px; cursor: pointer; font: inherit; color: #3c5054;
+	text-align: start; line-height: 1.3;
+}
+.sx-collapse-head:hover { background: #eef4f4; }
+.sx-collapse-head:focus-visible { outline: 2px solid #c69a21; outline-offset: 1px; }
+.sx-collapse-caret { flex: 0 0 auto; transition: transform .15s ease; transform: rotate(0deg); }
+.sx-collapse-head[aria-expanded="true"] .sx-collapse-caret { transform: rotate(90deg); }
+.sx-collapse-label { flex: 0 1 auto; font-weight: 600; }
+.sx-collapse-summary {
+	flex: 1 1 auto; min-width: 0; margin-inline-start: auto; padding-inline-start: 6px;
+	font-weight: 400; font-size: 10px; color: var(--text-muted, #6a7a7e);
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sx-collapse-body { padding: 2px 0 4px 14px; }
+.sx-collapse-body[hidden] { display: none; }
+.sx-collapse-body > * { max-width: 100%; }
+.sx-app-section > .sx-collapse-head {
+	text-transform: uppercase; letter-spacing: .04em; font-size: 11px; padding: 4px 2px;
+}
+.sx-app-section > .sx-collapse-body { padding-inline-start: 2px; }
+.sx-app-section.is-collapsed { padding-bottom: 2px; }
+.sx-collapse-group > .sx-collapse-head { padding: 2px 4px; }
+.sx-collapse-group > .sx-collapse-head .sx-collapse-label { font-weight: 500; font-size: 11px; }
+.sx-collapse-group[hidden] { display: none; }
+.sx-panel-tools { display: flex; gap: 2px; justify-content: flex-end; padding: 0 18px 2px 0; }
+.sx-panel-tools .btn { padding: 1px 6px; font-size: 10px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .sx-collapse-caret { transition: none; } }
+@media (max-width: 720px) {
+	.sx-collapse-body { padding-inline-start: 8px; }
+	.sx-collapse-summary { display: none; }
+}

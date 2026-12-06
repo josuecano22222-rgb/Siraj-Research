@@ -113,3 +113,46 @@ On normal saves, Person, Institution and Place derive `display_name` from the En
 ## Link privacy hardening
 
 Relationship primary-source identifiers are returned only when the Source appears in the permission-filtered graph snapshot; missing or inaccessible sources are blank. Report/tree helper link checks require both document permission and visibility in an exact-name Frappe list query, so custom query conditions can further restrict links. This can hide identifiers that were formerly shown and may add database queries; results and impact require testing with actual user permissions, query hooks and representative data. It does not comprehensively sanitize every linked detail/grouping value or resolve derived-label privacy. See `qa/permission-test-report.md` for the remaining checks.
+
+## Panel layout and folding
+
+The app panel over the map canvas holds three sections — **Advanced search**,
+**Mapped records**, **Data** — and, inside them, the blocks that eat vertical
+space: the query row, quick filters, region/type chips, the country cascade,
+the active-filter line, type presets, visible-type chips, the record list and
+the export button. All of them fold (`public/js/siraj-panel-collapse.js`).
+
+- Every header is a real `<button>` with `aria-expanded` / `aria-controls`, so
+  Enter and Space work for free; `ArrowLeft` / `ArrowRight` fold and unfold from
+  the header.
+- A folded block keeps its header and its one-line summary, so folding removes
+  space, not context: a folded **Mapped records** still reads
+  "Showing all 4 types · 4 records".
+- State is stored per block in `localStorage` under
+  `siraj.panel.siraj-explorer.geography.<id>` and restored on the next load.
+  Storage failures (private mode, quota) degrade to in-memory state instead of
+  throwing — `storage()` probes the store first, because Safari throws on write,
+  not on read.
+- **Collapse all** / **Expand all** in the panel's top-right reach nested
+  blocks, not just the three sections.
+- Blocks that only exist when they have something to say (the country cascade,
+  the active-filter line) hide themselves while empty rather than showing an
+  empty fold.
+
+Adding a foldable block is one call, placed after the element exists:
+
+```js
+SirajPanelCollapse.group(hostEl, {
+  scope: 'siraj-explorer.geography',
+  id: 'records.list',            // stable id — it is the storage key
+  label: __('Records'),
+  elements: [recordList[0], listMore[0]],   // or selector: '.sms-row'
+  open: true,
+});
+```
+
+`install()` wraps the existing children into `.sx-collapse-body`; it never
+rebuilds a section, so event handlers bound by the caller keep working. It is
+idempotent — installing twice returns the same API instead of nesting headers.
+`tests/test_panel_collapse.js` pins all of that, including the persistence
+round-trip and the nested collapse-all.

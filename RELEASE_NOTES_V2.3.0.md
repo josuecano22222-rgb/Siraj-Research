@@ -70,6 +70,18 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
 - `SirajLeaflet.diagnostics()` returns the live picture
   (`{hasGlobal, isLeaflet, version, cluster, …}`) for bug reports.
 
+### Explorer panel
+
+- Every block in the map's app panel folds: the three sections and, inside
+  them, the query row, quick filters, region/type chips, country cascade,
+  active-filter line, type presets, visible-type chips, record list and export.
+  Headers are buttons with `aria-expanded`/`aria-controls`; `ArrowLeft` /
+  `ArrowRight` fold from the header. A folded block keeps a one-line summary
+  ("Showing all 4 types · 4 records"), folds persist per block in
+  `localStorage`, and **Collapse all** / **Expand all** reach nested blocks.
+  Blocks that are empty by nature (cascade, active filters) hide instead of
+  showing an empty fold.
+
 ### Offline pack
 
 - `active_layer()` reports **`maxNativeZoom`** and a per-layer `caps` map.

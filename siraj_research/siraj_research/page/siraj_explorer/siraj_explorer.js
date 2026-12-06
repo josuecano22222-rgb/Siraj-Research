@@ -455,6 +455,7 @@ class SirajExplorer {
 			'/assets/siraj_research/js/siraj-map-toolbar.js',
 			'/assets/siraj_research/js/siraj-basemap.js',
 			'/assets/siraj_research/js/siraj-map-search.js',
+			'/assets/siraj_research/js/siraj-panel-collapse.js',
 			'/assets/siraj_research/css/siraj-map-search.css',
 			'/assets/siraj_research/css/siraj-map-toolbar.css',
 			'/assets/siraj_research/css/siraj-map-advanced.css',
@@ -620,6 +621,9 @@ class SirajExplorer {
 		if (this.records) this.records.hide();
 		// ------ App panel (records + filters + export) — overlay over the map canvas ------
 		const appPanel = $('<div class="sx-app-panel"></div>');
+		// Filled in once the panel is in the DOM; renderFilters() reports the
+		// record count into the section header through it.
+		let collapseApi = null;
 
 		// --- Shared filter state (SirajFilters) ---
 		const Filters = window.SirajFilters;
@@ -630,7 +634,7 @@ class SirajExplorer {
 		let filterState = Filters.initialState(types, FILTER_PAGE);
 		const filterStore = Filters.createStore(filterState);
 		// ------ Advanced search (coordinates · regions · places · records) ------
-		const searchSection = $('<div class="sx-app-section"></div>').appendTo(appPanel);
+		const searchSection = $('<div class="sx-app-section" data-sx-collapse-id="search"></div>').appendTo(appPanel);
 		$('<h5></h5>').text(__('Advanced search')).appendTo(searchSection);
 		const searchHost = $('<div></div>').appendTo(searchSection);
 		const searchLayer = L.layerGroup().addTo(map);
@@ -814,7 +818,7 @@ class SirajExplorer {
 			searchSection.hide();
 		}
 
-		const recSection = $('<div class="sx-app-section"></div>').appendTo(appPanel);
+		const recSection = $('<div class="sx-app-section" data-sx-collapse-id="records"></div>').appendTo(appPanel);
 		const recordHeading = $('<h5></h5>').text(__('Mapped records')).appendTo(recSection);
 		const activeFilterBar = $('<div class="siraj-filter-bar" style="font-size:11px;color:var(--text-muted);margin-bottom:4px"></div>').appendTo(recSection);
 		const searchBox = $('<input type="search" class="form-control input-sm" style="width:100%;box-sizing:border-box;margin-bottom:6px" placeholder="' + __('Search records') + '" aria-label="' + __('Search records') + '">').appendTo(recSection);
@@ -864,10 +868,13 @@ class SirajExplorer {
 			);
 			// Persist to localStorage only (never to location.hash — Frappe router owns it).
 			try { Filters.saveState(st, FILTER_PAGE); } catch(_) {}
+			if (collapseApi && collapseApi.byId.records) {
+				collapseApi.byId.records.setSummary(activeFilterBar.text());
+			}
 		};
 		searchBox.on('input', () => { filterStore.dispatch({type:'SET_SEARCH', value: searchBox.val()}); });
 
-		const dataSection = $('<div class="sx-app-section"></div>').appendTo(appPanel);
+		const dataSection = $('<div class="sx-app-section" data-sx-collapse-id="data"></div>').appendTo(appPanel);
 		$('<h5></h5>').text(__('Data')).appendTo(dataSection);
 		const exportBtn = this.button(__('Export GeoJSON'), () => {
 			const visible = currentPoints;
@@ -879,6 +886,60 @@ class SirajExplorer {
 			const a = document.createElement('a'); a.href=url; a.download='siraj-visible-points.geojson'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 		}).appendTo(dataSection);
 		appPanel.appendTo(this.canvas);
+		// Foldable panel: three sections, and inside them the blocks that eat
+		// the vertical space (search rows, presets, chips, record list).
+		if (window.SirajPanelCollapse) {
+			const Collapse = window.SirajPanelCollapse;
+			const scope = 'siraj-explorer.geography';
+			collapseApi = Collapse.install(appPanel[0], { scope: scope });
+			const group = (host, opts) => Collapse.group(host, Object.assign({ scope: scope }, opts));
+			// --- Advanced search sub-blocks ---
+			group(searchHost[0], {
+				id: 'search.query', label: __('Query & scope'), open: true,
+				selector: '.sms-row:not(.sms-preset-row):not(.sms-filter-row)',
+			});
+			group(searchHost[0], {
+				id: 'search.presets', label: __('Quick filters'), open: false,
+				selector: '.sms-preset-row',
+			});
+			group(searchHost[0], {
+				id: 'search.levels', label: __('Region levels & record types'), open: false,
+				selector: '.sms-filter-row',
+			});
+			// These two appear only when they have something to say, so the
+			// block hides itself while empty instead of showing an empty fold.
+			group(searchHost[0], {
+				id: 'search.cascade', label: __('Country / region'), open: true,
+				selector: '.sms-cascade', autoHideEmpty: true,
+			});
+			group(searchHost[0], {
+				id: 'search.active', label: __('Active filters'), open: true,
+				selector: '.sms-filter-bar', autoHideEmpty: true,
+			});
+			// --- Mapped records sub-blocks ---
+			group(recSection[0], {
+				id: 'records.presets', label: __('Type presets'), open: false,
+				elements: [presetRow[0]],
+			});
+			group(recSection[0], {
+				id: 'records.types', label: __('Visible types'), open: true,
+				elements: [chipRow[0], chipActions[0]],
+			});
+			group(recSection[0], {
+				id: 'records.list', label: __('Records'), open: true,
+				elements: [recordList[0], listMore[0]],
+			});
+			// --- Panel tools: fold or unfold everything in one click ---
+			const tools = $('<div class="sx-panel-tools"></div>').prependTo(appPanel);
+			$('<button type="button" class="btn btn-xs btn-default"></button>')
+				.text(__('Collapse all'))
+				.on('click', () => { Collapse.collapseAll(appPanel[0]); })
+				.appendTo(tools);
+			$('<button type="button" class="btn btn-xs btn-default"></button>')
+				.text(__('Expand all'))
+				.on('click', () => { Collapse.expandAll(appPanel[0]); })
+				.appendTo(tools);
+		}
 		// Close button so the panel can be dismissed.
 		$('<button type="button" class="close" style="position:absolute;top:6px;right:8px" aria-label="' + __('Close panel') + '">×</button>').prependTo(appPanel).on('click', () => appPanel.hide());
 
