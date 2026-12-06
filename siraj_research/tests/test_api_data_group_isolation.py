@@ -936,6 +936,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		for fn, args in (
 			(geo_package.current, ()),
 			(geo_extent.admin_extent, ("PS",)),
+			(geo_extent.admin_outline, ("PS",)),
 			(geo_resolve.resolve_point, (31.5, 34.45)),
 			(geo_resolve.resolve_area, (SAMPLE_POLYGON_GEOJSON,)),
 			(geo_resolve.resolve_batch, ([[31.5, 34.45]],)),
@@ -960,6 +961,13 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		extent = geo_extent.admin_extent("PS")
 		self.assertTrue(extent["found"])
 		self.assertEqual(len(extent["bbox"]), 4)
+		# On-demand outline: the same read permission, and a real GeoJSON body
+		# rather than a bare 200 — the whole point is what it returns.
+		outline = geo_extent.admin_outline("PS")
+		self.assertTrue(outline["found"], outline.get("reason"))
+		self.assertIn(outline["geojson"]["geometry"]["type"], ("Polygon", "MultiPolygon"))
+		self.assertLessEqual(outline["points"], geo_extent.OUTLINE_MAX_POINTS)
+		self.assertGreater(outline["area_retained"], 0.9)
 		self.assertIn("admin_chain", geo_resolve.resolve_point(31.5, 34.45, use_online=0))
 		self.assertEqual(len(geo_resolve.resolve_batch(json.dumps([[31.5, 34.45]]), use_online=0)), 1)
 		if geo_resolve.shapely is not None:

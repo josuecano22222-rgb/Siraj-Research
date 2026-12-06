@@ -873,6 +873,31 @@ def _world_fallback(lat, lon, cfg) -> dict | None:
             "country_distance_m": round(country_geom.distance(pt) * 111320.0, 1)}
 
 
+def _detected_entries(chain: dict, dataset: str | None) -> list[dict]:
+    """What was *identified* without a registered hierarchy record behind it.
+
+    Option C of the hierarchy design: the world layer answers a global click,
+    but it will not invent ``Governorate`` documents for 4 488 foreign units.
+    So the detection is reported as data — country, unit, code, level, source
+    and the fact that it is a detection — and the form decides what to show.
+    """
+    entries = []
+    for level, key, label in DEFAULT_LEVELS:
+        node = chain.get(key)
+        if not node:
+            continue
+        entries.append({
+            "level": level,
+            "level_label": label,
+            "code": node.get("pcode"),
+            "name_en": node.get("name_en"),
+            "name_ar": node.get("name_ar"),
+            "dataset": dataset,
+            "status": "detected",
+        })
+    return entries
+
+
 def _resolve_one(lat, lon, country_code=None):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
@@ -886,6 +911,9 @@ def _resolve_one(lat, lon, country_code=None):
 		"nearest_place": None,
 		"dataset": cfg["active_dataset"],
 		"provenance": [],
+		# Detections that have no registered hierarchy record behind them
+		# (Option C). Empty for answers the detail dataset fully covers.
+		"detected": [],
 	}
 	if point is None:
 		result["error"] = warnings if isinstance(warnings, str) else None
@@ -955,6 +983,7 @@ def _resolve_one(lat, lon, country_code=None):
 			result["on_land"] = not world.get("approximate")
 			result["provenance"] = ["polygon_containment", "world_pack"]
 			result["fallback_dataset"] = world["dataset"]
+			result["detected"] = _detected_entries(result["admin_chain"], world["dataset"])
 			result["warnings"].append("world_pack_fallback")
 			if world.get("approximate"):
 				result["warnings"].append("nearest_country")

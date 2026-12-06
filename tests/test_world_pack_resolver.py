@@ -241,3 +241,42 @@ def test_a_land_hole_answers_the_nearest_country_and_says_so(monkeypatch, rows):
     assert result["on_land"] is False
     assert "nearest_country" in result["warnings"]
     assert result["country_distance_m"] > 0
+
+
+def test_a_world_answer_reports_what_was_detected_not_registered(monkeypatch, rows):
+    """Option C: the detection is data, not an invented Governorate record.
+
+    The world layer answers the click, but nothing in the site's hierarchy
+    exists for JP-13, so the response says what was detected — name, code,
+    level, dataset — and lets the form present it without a Link write.
+    """
+    geo_resolve = _install(monkeypatch, _FakeDB(rows))
+    monkeypatch.setattr(geo_resolve, "_fill_chain_gaps",
+                        lambda lat, lon, chain, result, cfg: [])
+    israel = next(r for r in rows if r["pcode"] == "IL")
+    geom = wkb.loads(bytes.fromhex(israel["geom_wkb_hex"]))
+    record = {"pcode": "IL-TA", "level": 1, "name_en": "Tel Aviv", "name_ar": None,
+              "parent_pcode": "IL", "country": "Israel", "bbox": None, "area_km2": 1.0}
+    monkeypatch.setattr(geo_resolve, "_load_trees", lambda dataset: {
+        "records": [record], "tree": shapely.strtree.STRtree([geom]),
+        "geom_for": {id(record): geom}, "by_pcode": {"IL-TA": record},
+        "geoms": [geom],
+    })
+    result = geo_resolve._resolve_one(35.6762, 139.6503)
+    detected = result["detected"]
+    assert [entry["level"] for entry in detected] == [0, 1]
+    assert [entry["level_label"] for entry in detected] == ["Country", "Governorate"]
+    assert [entry["code"] for entry in detected] == ["JP", "JP-13"]
+    assert {entry["dataset"] for entry in detected} == {"SIRAJ-OFFLINE-WORLD"}
+    assert {entry["status"] for entry in detected} == {"detected"}
+    assert all(entry["name_en"] for entry in detected)
+
+
+def test_a_detail_answer_reports_nothing_detected(monkeypatch, rows):
+    """Inside the registered hierarchy the Link fields do the talking."""
+    geo_resolve = _install(monkeypatch, _FakeDB(rows))
+    assert geo_resolve._detected_entries({}, "X") == []
+    assert geo_resolve._detected_entries({"country": {"pcode": "PS"}}, None) == [
+        {"level": 0, "level_label": "Country", "code": "PS", "name_en": None,
+         "name_ar": None, "dataset": None, "status": "detected"},
+    ]

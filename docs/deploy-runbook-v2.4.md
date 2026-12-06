@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.6.2            # the release you are deploying — keep this current
+TAG=v2.7.0            # the release you are deploying — keep this current
 ```
 
 ---
@@ -96,7 +96,7 @@ grep -c 'install-offline-pack' siraj_research/commands.py
 grep -c 'install-world-pack' siraj_research/commands.py
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.6.2"` — the world
+Every line must print `OK`, and `__version__` must read `"2.7.0"` — the world
 pack ships inside the app, so a missing `world_pack.py` means the checkout is
 stale and every later command would run old code. If they
 do not, **stop here** — every later command would run the old code, and the
@@ -262,6 +262,13 @@ echo "### 4.14 map fit for a world unit that owns outlying islands (expect fit l
 bench --site "$SITE" execute siraj_research.api.geo_extent.admin_extent \
   --kwargs '{"pcode": "JP-13"}'
 
+echo "### 4.15 on-demand outline of a world unit (expect found, <= 2000 points, area_retained > 0.9)"
+bench --site "$SITE" execute siraj_research.api.geo_extent.admin_outline \
+  --kwargs '{"pcode": "JP-13"}'
+
+echo "### 4.16 Country-link audit of the world dataset (read-only; writes nothing)"
+bench --site "$SITE" siraj-research world-audit
+
 echo "### 4.10 browser package on disk"
 python3 - <<'PY'
 import json, pathlib
@@ -291,7 +298,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.6.2"` (and `"version": "2.6.2"`) |
+| 4.1 | `"build": "2026-12-03.v2.7.0"` (and `"version": "2.7.0"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
@@ -305,6 +312,8 @@ done
 | 4.9 | `levels` with country + governorate rows that have `status: "linked"` (not `"gap"`) |
 | 4.12 | `admin_chain.country.pcode: "JP"`, `admin_chain.governorate.pcode: "JP-13"`, `fallback_dataset: "SIRAJ-OFFLINE-WORLD"`, `warnings` contains `world_pack_fallback` |
 | 4.13 | `admin_chain.governorate.pcode: "PS-RBH"` and **no** `fallback_dataset` key — the detail layer answers first |
+| 4.15 | `found: true`, `dataset: "SIRAJ-OFFLINE-WORLD"`, `points` ≤ 2000, `bytes` under 400 000, `area_retained` > 0.9, geometry type `Polygon`/`MultiPolygon` |
+| 4.16 | `total: 4727`, `with_country` + `missing_country` = 4727, `clean: true` — or a short `table` naming each exception and its recommended action; nothing is written either way |
 | 4.14 | `found: true`, `source: "admin_boundary_other"`, `fit: "largest_part"`, `bbox: [138.923, 35.49, 139.886, 35.877]`, `zoom: 10`, and `bbox_all` holding the untrimmed box (Tokyo Metropolis reaches the Ogasawara group) |
 | 4.10 | `exists: True`, a size close to 190 000 bytes; the export payload also carries `"asset": {"readable": true, "url": "/assets/siraj_research/data/geo-package.json"}` |
 | 4.10 | `exists: True`, `polygons` ≥ 95, `levels` includes `0` and `1` |

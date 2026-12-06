@@ -84,6 +84,32 @@ check('pick_passes_zero_delay',
 check('typing_still_debounced',
   /const delay = options && Number\.isFinite\(options\.delay\) \? Math\.max\(0, options\.delay\) : 350;/.test(source));
 
+// --- Client: the outline (v2.7.0) ------------------------------------------
+check('client.fetches_one_outline_on_selection',
+  /frappe\.xcall\('siraj_research\.api\.geo_extent\.admin_outline'/.test(source));
+check('client.has_draw_helper', /async function drawUnitOutline\(state, code\)/.test(source));
+check('client.draws_geojson', /L\.geoJSON\(outline\.geojson/.test(source));
+check('client.outline_is_not_interactive',
+  /interactive: false,[\s\S]{0,80}bubblingMouseEvents: false/.test(source));
+check('client.outline_never_blocks_the_fit',
+  /drawUnitOutline\(state, extent\.pcode \|\| choice\.name\);/.test(source));
+check('client.outline_failure_is_quiet', /\[SIRAJ coord\] outline lookup failed/.test(source));
+
+// --- Server: the outline endpoint ------------------------------------------
+check('api.has_outline_builder', /def build_outline\(/.test(api));
+check('api.has_outline_whitelist', /def admin_outline\(pcode=None, dataset=None, max_points=None\)/.test(api));
+check('api.outline_has_a_point_budget', /OUTLINE_MAX_POINTS = \d+/.test(api));
+check('api.outline_has_a_byte_budget', /OUTLINE_MAX_BYTES = \d+/.test(api));
+check('api.drops_insignificant_parts', /def _significant_parts\(/.test(api));
+check('api.reports_area_retained', /"area_retained": round\(area_ratio, 4\)/.test(api));
+
+// --- Client: detected-but-unregistered (Option C) ---------------------------
+check('client.shows_detected_entries', /function detectedNote\(res\)/.test(source));
+check('client.detected_reads_server_block', /Array\.isArray\(res\.detected\)/.test(source));
+check('client.detected_names_its_source',
+  /parts = \[deepest\.level_label, deepest\.dataset\]/.test(source));
+check('client.explains_nearest_country', /Nearest country only/.test(source));
+
 console.log('');
 console.log('========================================');
 console.log('Passed: ' + passed + ', Failed: ' + failed);

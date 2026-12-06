@@ -274,6 +274,30 @@ applied on a stopped run.
 A run is complete when the summary shows `failed: 0`. Incomplete runs skip
 the lock (`skipped: incomplete_downloads`) — rerun while online to finish.
 
+### 10c. Auditing and drawing the world layer (v2.7.0)
+
+**Country-link audit.** `bench --site site1.local siraj-research world-audit`
+writes nothing and reports, for every world polygon: a valid Country link, a
+missing one, a link to a Country document that does not exist, or ISO codes the
+site cannot match — plus the case that looks fine and is not, where the linked
+Country's own `code` disagrees with the P-code prefix. An unmatched code is a
+data-governance question, not a bug: nothing is invented.
+
+**Detected, not registered.** Outside the six configured countries the world
+layer identifies the country and the first-level unit, and the map status line
+says exactly what was detected (`Detected Japan (JP) / Tokyo (JP-13) — Governorate
+· SIRAJ-OFFLINE-WORLD`). No `Governorate` documents are created for 4 488 foreign
+units; the Link fields stay empty by design, because a Link to a record that does
+not exist is not a reference.
+
+**Outlines on demand.** Selecting a unit fetches its own simplified outline
+(`api.geo_extent.admin_outline`) instead of shipping the world pack: 1 500–2 000
+vertices, 5 decimals, insignificant islands dropped before simplification, and
+`area_retained` reported. Measured on the bundled pack: Tokyo 3 KiB, France
+32 KiB, Canada 35 KiB at 97.5 % area retained — versus 1.8 MB (level 0) and
+4.4 MB (level 1) for the whole world. Everything is read from this site's
+database; the basemap tiles remain a separate, optional capability.
+
 ### 10b. Worldwide coverage (v2.6.0)
 
 The detail pack answers six countries. The world pack answers everywhere else —
@@ -416,6 +440,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.7.0` | Country-link audit (`world-audit`, read-only), detected-but-unregistered display in the map status line, and on-demand outline fetching so a world unit is drawn without shipping the world pack (2026-12-03) |
 | `v2.6.2` | the map fits a unit's **main part**, not its outlying islands: Tokyo Metropolis no longer zooms out to the North Pacific, while a country's archipelago extent is untouched (2026-12-03) |
 | `v2.6.1` | fix: the world dataset's `license_id` is `Public Domain` (the Select's own wording), so `install-world-pack` no longer dies on its first chunk; schema-contract tests (2026-12-03) |
 | `v2.6.0` | **the map is global**: `world_pack_v1` (239 countries, 4 488 first-level units, Natural Earth 1:10m) imported by `install-world-pack` as the database-only fallback for clicks outside the detail pack; the detail layer always answers first (2026-12-03) |

@@ -5,6 +5,60 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.7.0] — 2026-12-03
+
+Minor release. `__version__ = "2.7.0"`, build stamp `2026-12-03.v2.7.0`.
+
+Global coverage stopped at "the click answers". This release makes the
+worldwide layer **auditable, legible and visible** without moving the browser
+payload, and settles the hierarchy question as data rather than documents.
+
+### Added
+
+- **`world-audit`** (`siraj_research/geo_audit.py`, read-only). Classifies every
+  world polygon: valid Country link, missing link, orphan link (a document that
+  does not exist), and unmatched ISO codes, with the polygons and sample
+  P-codes behind each. It also catches the case that looks fine and is not — a
+  link whose Country's own `code` disagrees with the P-code prefix (`CD` linked
+  to a Country whose code is `CG`). It writes nothing: creating a Country record
+  is a data-governance decision, not an import side effect.
+- **Detected-but-unregistered display** (Option C). A world answer now carries
+  `detected: [{level, level_label, code, name_en, name_ar, dataset, status}]`
+  and the map status line says what was identified and where it came from:
+  "Detected Japan (JP) / Tokyo (JP-13) — Governorate · SIRAJ-OFFLINE-WORLD".
+  No `Governorate` documents are created for 4 488 foreign units (Option A
+  preserved): a Link to a record that does not exist is not a reference.
+- **On-demand outlines** (`api.geo_extent.admin_outline`). Selecting a unit —
+  world or detail — fetches that one unit's simplified GeoJSON and draws it,
+  so a world unit is visible without shipping the world pack. Insignificant
+  parts are dropped before simplification (99 % area coverage, 120 parts), the
+  rest is simplified to ≤ 2 000 points at 5 decimals, and the payload reports
+  `points`, `bytes`, `tolerance_deg`, `parts_used/total` and `area_retained`.
+  Measured on the bundled pack: Tokyo 3 KiB / 99.2 %, France 32 KiB / 99.3 %,
+  Canada 35 KiB / 97.5 %; build cost 0.9–204 ms (Canada worst), against 1.8 MB
+  and 4.4 MB gzipped for the whole world.
+- 26 tests: `tests/test_geo_audit.py` (10 — the four classifications, the
+  read-only contract, an empty dataset, both P-code separators),
+  `tests/test_geo_outline.py` (8 — point and byte budgets, 5-decimal rounding,
+  island handling, area retention against the real pack, offline reads,
+  `found: false` for an unknown unit) and 8 more across the resolver and the
+  map-wiring suite (`detected` structure, outline wiring, budget guards).
+
+### Changed
+
+- `coordinate_map.js` draws the fetched outline after the fit — fire-and-forget,
+  so a slow outline never delays the map; a failed outline is a console warning,
+  never an error dialog. `bench build` is required for this release.
+- `siraj_research/translations/ar.csv`: the two new status strings.
+- Runbook step 4.15 (outline) and 4.16 (audit); installation §10c describes the
+  audit, the detected display and the outline budget.
+
+### Verified unchanged
+
+- Detail precedence, largest-part fitting, the PS-RBH guard, open water and the
+  five-chunk import are untouched; the two new endpoints read the same rows the
+  resolver already used.
+
 ## [2.6.2] — 2026-12-03
 
 Patch release. `__version__ = "2.6.2"`, build stamp `2026-12-03.v2.6.2`.

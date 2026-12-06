@@ -644,6 +644,23 @@
 	// A resolution that fills only the country is not a failure, but it must
 	// say why: before this, a site with no active dataset wrote nothing and
 	// showed nothing, and the blank fields looked like a broken feature.
+	// "Japan (JP) / Tokyo (JP-13) · ADM1 · SIRAJ-OFFLINE-WORLD" — what the
+	// world layer identified, with the level and the dataset it came from.
+	function detectedNote(res) {
+		const rows = (res && Array.isArray(res.detected)) ? res.detected : [];
+		if (!rows.length) return '';
+		const labels = rows.map((row) => {
+			const name = row.name_en || row.code || '';
+			const code = row.code && row.code !== name ? ' (' + row.code + ')' : '';
+			return name + code;
+		}).filter(Boolean);
+		if (!labels.length) return '';
+		const deepest = rows[rows.length - 1] || {};
+		const parts = [deepest.level_label, deepest.dataset].filter(Boolean);
+		const suffix = parts.length ? ' — ' + parts.join(' · ') : '';
+		return t('Detected {0}{1}.', [labels.join(' / '), suffix]);
+	}
+
 	function hierarchyNote(res) {
 		if (!res) return '';
 		const warnings = res.warnings || [];
@@ -667,6 +684,16 @@
 		}
 		if (warnings.includes('country_from_natural_earth')) {
 			parts.push(t('Country taken from the bundled 1:110m world map — approximate near borders.'));
+		}
+		// Detected-but-unregistered: the world layer answers a global click, but
+		// it does not create Governorate documents for the rest of the world, so
+		// the Link fields stay empty and this line is what tells the user what
+		// was actually identified (Option C).
+		const detected = detectedNote(res);
+		if (detected) parts.push(detected);
+		if (warnings.includes('nearest_country')) {
+			parts.push(t('Nearest country only: the click is {0} km from its boundary.',
+				[Math.round(Number(res.country_distance_m) || 0)]));
 		}
 		return parts.join(' ');
 	}
@@ -798,6 +825,35 @@
 		return best;
 	}
 
+	// Draw the selected unit's own outline, fetched one unit at a time.
+	// The browser package deliberately carries only the detailed pack; asking
+	// the server for a single simplified outline keeps that payload small while
+	// still showing where a world unit actually is (v2.7.0).
+	async function drawUnitOutline(state, code) {
+		if (!state || !state.map || !code) return;
+		const L = window.L;
+		if (!L) return;
+		let outline = null;
+		try {
+			outline = await frappe.xcall('siraj_research.api.geo_extent.admin_outline',
+				{ pcode: code });
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] outline lookup failed:', err && err.message); } catch (_) {}
+			return;
+		}
+		if (!outline || !outline.found || !outline.geojson) return;
+		try {
+			if (state.outlineLayer) { state.map.removeLayer(state.outlineLayer); state.outlineLayer = null; }
+			state.outlineLayer = L.geoJSON(outline.geojson, {
+				style: { color: '#2b6cb0', weight: 2, opacity: 0.9, fillOpacity: 0.10 },
+				interactive: false,
+				bubblingMouseEvents: false,
+			}).addTo(state.map);
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] could not draw the outline:', err && err.message); } catch (_) {}
+		}
+	}
+
 	// Fit the map to a selected unit. Uses the stored polygon bbox when the
 	// dataset has one, the governorate registry next, and the bundled country
 	// polygon last — so the answer exists offline and says which it used.
@@ -835,6 +891,8 @@
 		} catch (err) {
 			try { console.warn('[SIRAJ coord] could not fit the extent:', err && err.message); } catch (_) {}
 		}
+		// Fire and forget: the fit is already done, the outline is detail.
+		drawUnitOutline(state, extent.pcode || choice.name);
 		const label = extent.name_en || extent.pcode || choice.name;
 		const span = extent.span || {};
 		let note = t('Showing {0}.', [label]);

@@ -135,6 +135,7 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.entity_profile", "get_entity_profile"),
 	("siraj_research.api.geo_package", "current"),
 	("siraj_research.api.geo_extent", "admin_extent"),
+	("siraj_research.api.geo_extent", "admin_outline"),
 	("siraj_research.api.geo_resolve", "sweep_points"),
 	("siraj_research.api.geo_resolve", "resolve_point"),
 	("siraj_research.api.geo_resolve", "resolve_area"),

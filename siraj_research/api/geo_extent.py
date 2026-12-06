@@ -468,7 +468,200 @@ def _level_for_doctype(doctype: str) -> int | None:
     return mapping.get(doctype)
 
 
+# ---------------------------------------------------------------------------
+# On-demand outline (global visualization without a global payload)
+# ---------------------------------------------------------------------------
+#: A selected unit's outline is fetched one at a time, so it may be a few
+#: hundred kilobytes — but never the whole world. Countries with thousands of
+#: islands are reduced to their significant parts until they fit this budget.
+OUTLINE_MAX_POINTS = 2_000
+OUTLINE_MAX_BYTES = 400_000
+OUTLINE_PRECISION = 5  # ~1 m at the equator
+#: Parts smaller than this share of a unit's area are dropped before
+#: simplification: an outline of Indonesia should not spend its whole vertex
+#: budget on sandbanks, and a 0.5 % part is invisible at the zoom it is drawn.
+OUTLINE_PART_COVERAGE = 0.99
+OUTLINE_MAX_PARTS = 120
+
+
+def _row_geometry(row: dict):
+    """The row's stored full-precision geometry, or ``None``."""
+    if frappe is None:
+        return None
+    name = row.get("name")
+    if not name:
+        return None
+    try:
+        hex_text = frappe.db.get_value("Admin Boundary Geom",
+                                       {"parent": name, "precision": "full"},
+                                       "geom_wkb_hex")
+    except Exception:  # pragma: no cover - defensive
+        return None
+    if not hex_text:
+        return None
+    try:
+        from shapely import wkb
+
+        return wkb.loads(bytes.fromhex(str(hex_text)))
+    except Exception:  # pragma: no cover - defensive
+        return None
+
+
+def _round_coords(node, digits: int = OUTLINE_PRECISION):
+    """Round every coordinate pair in a GeoJSON geometry tree."""
+    if isinstance(node, dict):  # {"type": …, "coordinates": …}
+        return {key: _round_coords(value, digits) for key, value in node.items()}
+    if isinstance(node, (list, tuple)):
+        if node and isinstance(node[0], (int, float)):
+            return [round(float(value), digits) for value in node]
+        return [_round_coords(child, digits) for child in node]
+    return node
+
+
+def _parts(geometry) -> list:
+    return list(getattr(geometry, "geoms", [geometry]))
+
+
+def _point_count(geometry) -> int:
+    if geometry is None:
+        return 0
+    return sum(len(list(part.exterior.coords)) for part in _parts(geometry))
+
+
+def _significant_parts(geometry, coverage: float = OUTLINE_PART_COVERAGE,
+                       max_parts: int = OUTLINE_MAX_PARTS):
+    """The largest parts that together cover ``coverage`` of the area."""
+    parts = sorted(_parts(geometry), key=lambda part: part.area, reverse=True)
+    total = sum(part.area for part in parts) or 1.0
+    kept, covered = [], 0.0
+    for part in parts:
+        if len(kept) >= max_parts or covered >= coverage * total:
+            break
+        kept.append(part)
+        covered += part.area
+    return kept, len(parts)
+
+
+def outline_geometry(geometry, max_points: int = OUTLINE_MAX_POINTS):
+    """Simplify to a point budget and round to ``OUTLINE_PRECISION``.
+
+    Returns ``(geojson_mapping, tolerance, points, parts_used, parts_total,
+    area_ratio)``. Insignificant parts are dropped first, then the shape is
+    simplified with a growing tolerance until it meets the budget — so Canada
+    keeps its continental outline instead of dissolving into 37 000 vertices
+    of Arctic islands, and the report can say exactly how much was dropped.
+    """
+    from shapely.geometry import mapping
+    from shapely.ops import unary_union
+
+    kept, total_parts = _significant_parts(geometry)
+    core = unary_union(kept) if len(kept) > 1 else kept[0]
+    bounds = core.bounds
+    span = max(bounds[2] - bounds[0], bounds[3] - bounds[1], 1e-6)
+    tolerance = span / 2000.0
+    simplified = core
+    for _ in range(10):
+        if _point_count(simplified) <= max_points:
+            break
+        tolerance *= 1.6
+        candidate = core.simplify(tolerance, preserve_topology=True)
+        if candidate.is_empty:
+            break
+        simplified = candidate
+    payload = _round_coords(mapping(simplified))
+    area_ratio = simplified.area / geometry.area if geometry.area else 1.0
+    return payload, tolerance, _point_count(simplified), len(kept), total_parts, area_ratio
+
+
+def _outline_source(code: str, dataset: str | None):
+    """The row *and* its geometry for an outline: geometry decides, not bbox.
+
+    ``_admin_boundary_row`` is bbox-driven because extents are built from bbox
+    columns; an outline needs the geometry itself, so a row whose bbox columns
+    are empty is still perfectly usable here.
+    """
+    filters = {"pcode": code}
+    if dataset:
+        filters["dataset"] = dataset
+    rows = list(frappe.get_all(
+        "Admin Boundary", filters=filters,
+        fields=["name", "pcode", "level", "name_en", "name_ar", "country", "dataset"],
+        order_by="level desc", limit=20) or [])
+    if not rows and dataset:
+        return _outline_source(code, None)
+    rows.sort(key=lambda item: (item.get("level") in (0, None), item.get("level") or 0))
+    for row in rows:
+        geometry = _row_geometry(row)
+        if geometry is not None and not geometry.is_empty:
+            return row, geometry
+    return None
+
+
+def build_outline(pcode: str | None = None, *, dataset: str | None = None,
+                  max_points: int = OUTLINE_MAX_POINTS) -> dict:
+    """GeoJSON outline of one administrative unit, for the browser map.
+
+    The alternative was shipping the world pack to the browser: 1.8 MB gzipped
+    for level 0 and 4.4 MB for level 1, which is what the small package exists
+    to avoid. One unit on demand is tens of kilobytes.
+    """
+    if not pcode:
+        return not_found("no_code")
+    code = str(pcode).strip().upper()
+    active = _pick_dataset()
+    found = _outline_source(code, dataset or active)
+    if not found:
+        return not_found("no_geometry_for_code", pcode=code)
+    row, geometry = found
+
+    payload, tolerance, points, parts_used, parts_total, area_ratio = outline_geometry(
+        geometry, max_points=max_points)
+    body = {
+        "type": "Feature",
+        "properties": {"pcode": row.get("pcode") or code,
+                       "name_en": row.get("name_en"), "name_ar": row.get("name_ar"),
+                       "level": row.get("level"), "dataset": row.get("dataset")},
+        "geometry": payload,
+    }
+    size = len(json.dumps(body, ensure_ascii=False, separators=(",", ":")))
+    return {
+        "found": True,
+        "pcode": body["properties"]["pcode"],
+        "name_en": body["properties"]["name_en"],
+        "level": body["properties"]["level"],
+        "dataset": row.get("dataset"),
+        "source": "admin_boundary" if active and row.get("dataset") == active
+        else "admin_boundary_other",
+        "geojson": body,
+        "points": points,
+        "bytes": size,
+        "tolerance_deg": tolerance,
+        "precision": OUTLINE_PRECISION,
+        "bbox": list(geometry.bounds),
+        "parts_used": parts_used,
+        "parts_total": parts_total,
+        "area_retained": round(area_ratio, 4),
+        "simplified": points < _point_count(geometry),
+    }
+
+
 if frappe is not None:  # pragma: no cover - bench only
+    @frappe.whitelist(methods=["GET", "POST"])
+    def admin_outline(pcode=None, dataset=None, max_points=None):
+        """Simplified GeoJSON outline of one unit, fetched on demand.
+
+        Offline like everything else: the geometry is in this site's database,
+        not on a tile server or a CDN.
+        """
+        if not frappe.has_permission("Place", "read"):
+            frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
+        try:
+            budget = int(max_points) if max_points else OUTLINE_MAX_POINTS
+        except (TypeError, ValueError):
+            budget = OUTLINE_MAX_POINTS
+        budget = max(200, min(budget, OUTLINE_MAX_POINTS))
+        return build_outline(pcode, dataset=dataset, max_points=budget)
+
     @frappe.whitelist(methods=["GET", "POST"])
     def admin_extent(pcode=None, doctype=None, name=None, width=None, height=None):
         """Extent of a selected administrative unit, for map navigation.

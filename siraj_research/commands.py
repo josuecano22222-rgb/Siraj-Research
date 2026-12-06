@@ -140,6 +140,24 @@ def install_world_pack(context, force, limit):
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("world-audit")
+@pass_context
+def world_audit(context):
+    """Audit the world dataset's Country links (read-only: writes nothing).
+
+    Reports polygons with a valid link, a missing link, a link to a Country
+    document that does not exist, and ISO codes the site cannot match — plus
+    the one case that looks fine and is not: a link whose Country's own code
+    disagrees with the P-code prefix.
+    """
+
+    def run():
+        from siraj_research.geo_audit import audit
+        return audit()
+
+    return _emit(_with_site(context, run))
+
+
 @siraj_research.command("world-pack-status")
 @pass_context
 def world_pack_status(context):
