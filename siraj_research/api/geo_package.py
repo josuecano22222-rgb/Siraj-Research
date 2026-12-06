@@ -266,6 +266,27 @@ def current():
     return payload
 
 
+def _assets_dir() -> Path | None:
+    """``<bench>/sites/assets`` — where ``/assets/<app>`` is served from."""
+    try:
+        from frappe.utils import get_bench_path
+
+        return Path(get_bench_path()) / "sites" / "assets"
+    except Exception:  # pragma: no cover - pure-Python tests
+        return None
+
+
+def _serve_check(target: Path) -> dict:
+    """Repair (if needed) and verify the ``/assets`` route for the package."""
+    assets = _assets_dir()
+    if not assets:
+        return {"checked": False, "reason": "bench path unavailable"}
+    from siraj_research.geo_assets import ensure_asset_link
+
+    return ensure_asset_link(target, Path(frappe.get_app_path("siraj_research", "public")),
+                             assets)
+
+
 def export_offline_package(path: str | None = None) -> dict:
     """Materialise the package as a same-origin static asset.
 
@@ -309,4 +330,8 @@ def export_offline_package(path: str | None = None) -> dict:
         "polygons": len(payload["polygons"]),
         "places": len(payload["places"]),
         "etag": payload["etag"],
+        # Written to disk is not the same as reachable: /assets/<app> is served
+        # through a symlink in sites/assets, and a stale one means a 404 in the
+        # browser with no index at all. Assert it here, not in devtools.
+        "asset": _serve_check(target),
     }

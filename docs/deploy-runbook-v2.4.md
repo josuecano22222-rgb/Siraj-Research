@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.4.6            # the release you are deploying — keep this current
+TAG=v2.4.7            # the release you are deploying — keep this current
 ```
 
 ---
@@ -216,16 +216,22 @@ if p.exists():
     print('sample:', sorted({x.get('pcode') for x in polys if x.get('level') == 1})[:12])
 PY
 
-echo "### 4.11 browser package served over HTTP (expect 200 + a size)"
-curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
-  -H "Host: $SITE" "http://127.0.0.1:8000/assets/siraj_research/data/geo-package.json"
+echo "### 4.11 browser package served over HTTP (expect 200 on :80 through nginx)"
+# :8000 is gunicorn, and gunicorn does NOT mount /assets in production -- only
+# the dev server applies frappe's SharedDataMiddleware. A 404 there says
+# nothing about the asset. nginx (:80) is what the browser talks to.
+for P in 80 8000; do
+  printf 'port %s: ' "$P"
+  curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
+    -H "Host: $SITE" "http://127.0.0.1:$P/assets/siraj_research/data/geo-package.json"
+done
 ```
 
 ### What each result must show
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.4.6"` (and `"version": "2.4.6"`) |
+| 4.1 | `"build": "2026-12-03.v2.4.7"` (and `"version": "2.4.7"`) |
 | import | `"export": {"written": true, "polygons": 95, …}` — shapely alone is enough |
 | import | `feature_count: 95`, `per_level {"0": 6, "1": 89}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
@@ -236,7 +242,9 @@ curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
 | 4.7 | `country_code: "PS"`, chain contains `PS-RBH` |
 | 4.8 | `country_code: "IL"`, chain contains `IL-TA` |
 | 4.9 | `levels` with country + governorate rows that have `status: "linked"` (not `"gap"`) |
+| 4.10 | `exists: True`, a size close to 190 000 bytes; the export payload also carries `"asset": {"readable": true, "url": "/assets/siraj_research/data/geo-package.json"}` |
 | 4.10 | `exists: True`, `polygons` ≥ 95, `levels` includes `0` and `1` |
+| 4.11 | `port 80: status=200` with a size; `port 8000: status=404` is **normal** in production (gunicorn serves no `/assets`) |
 | 4.11 | `status=200` and `bytes=` a number in the hundreds of KB |
 
 ---
@@ -326,6 +334,7 @@ console output is enough.
 | `Error: No such option: --app` on `bench setup requirements` | this bench takes apps positionally | `bench setup requirements siraj_research` |
 | `bench restart` asks for a sudo password | supervisor is system-owned | enter it, or run `sudo supervisorctl restart frappe-bench-web: frappe-bench-workers:` |
 | `install-offline-pack` prints nothing | you are on v2.4.1 or older (Click discards return values) | v2.4.2+ prints JSON; check `grep -n '__version__' siraj_research/__init__.py` |
+| `"export": {"written": true, "polygons": 95, …}` but `:80` returns 404 | the file is written but `sites/assets/siraj_research` does not expose it (stale or absent link) | v2.4.7 repairs the link during export and reports `"asset": {"readable": …}`; run `ls -l ~/frappe-bench/sites/assets/ | grep siraj` to see it |
 | export says `"error": "missing_dependencies", "missing": ["pyproj", …]`, or resolve says `server missing geospatial libs: pyproj,pyogrio` | v2.4.5 and older gated the read paths on the upload stack | v2.4.6 asks `geometry_ok` (shapely) for resolve/export/hierarchy and keeps `deps_ok` for uploads; install the hint it prints |
 | `MySQLdb.DataError: (1264, "Out of range value for column 'area_m2'")` | the column is still `decimal(21,9)`, which stops at 1M km² (v2.4.4 and older) | v2.4.5 stores exact-or-NULL, so it completes even before `migrate`; run `bench --site "$SITE" migrate` to store every area |
 | `NameError: name 'siraj_research' is not defined` right after a `bench execute` traceback | a **cascade** of the `ModuleNotFoundError` above, not a second problem | fix the checkout; do not touch `--kwargs` quoting |

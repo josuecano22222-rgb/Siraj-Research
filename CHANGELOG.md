@@ -5,6 +5,44 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.7] — 2026-12-03
+
+Patch release. `__version__ = "2.4.7"`, build stamp `2026-12-03.v2.4.7`.
+
+### Fixed
+
+- **`written: true` did not mean `served`.** The bench exported the package
+  (`polygons: 95`, 191 496 bytes on disk) while
+  `/assets/siraj_research/data/geo-package.json` was not reachable behind
+  `sites/assets`. Export now repairs the app link (absent, stale, dangling, or
+  a copied `assets` tree that needs a subdirectory link) and reports
+  `"asset": {"readable": …, "url": "/assets/siraj_research/data/geo-package.json"}`,
+  so the answer comes from the command instead of devtools.
+- **A 404 on the asset no longer leaves the map index-less.** In bootstrap
+  mode the client fetched the static file *only*; a missing link meant no
+  index at all while the same-origin API could still answer. Both modes now
+  fall back to the other same-origin source, so the map resolves clicks either
+  way.
+
+### Added
+
+- **`siraj_research/geo_assets.py`** — frappe-free `ensure_asset_link()`:
+  creates the relative per-app symlink, repoints a stale one, links a
+  subdirectory when `sites/assets/<app>` is a real directory, follows dangling
+  links, and never raises (a failed repair is reported, not thrown).
+- **`tests/test_geo_assets.py`** (9 tests): link creation, healthy link left
+  alone, stale link repointed, real directory case, dangling link, missing
+  assets dir, file outside `public/`, plus wiring for `_serve_check` and the
+  client fallback.
+
+### Docs
+
+- Runbook §4.11 checks **both** ports and states the trap plainly: `:8000` is
+  gunicorn and gunicorn does not mount `/assets` in production (frappe's
+  `SharedDataMiddleware` is applied by the *dev* server only), so a 404 there
+  is expected and proves nothing about the asset. nginx on `:80` is what the
+  browser uses.
+
 ## [2.4.6] — 2026-12-03
 
 Patch release. `__version__ = "2.4.6"`, build stamp `2026-12-03.v2.4.6`.

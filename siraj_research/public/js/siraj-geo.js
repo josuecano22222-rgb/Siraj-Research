@@ -154,8 +154,7 @@
 			})
 			.then(body => unwrap(body, etag));
 	}
-	function fetchPackage(etag) {
-		if (window.SIRAJ_OFFLINE_BOOTSTRAP) return fetchStaticPackage(etag);
+	function fetchApiPackage(etag) {
 		const headers = { 'Accept': 'application/json' };
 		if (etag) headers['If-None-Match'] = etag;
 		const query = etag ? ('?version=' + encodeURIComponent(etag)) : '';
@@ -169,7 +168,17 @@
 		// A short timeout keeps startup responsive when the API is absent.
 		const timed = new Promise((_, reject) => setTimeout(
 			() => reject(new Error('geo package API timeout')), 1500));
-		return Promise.race([api, timed]).catch(() => fetchStaticPackage(etag));
+		return Promise.race([api, timed]);
+	}
+	function fetchPackage(etag) {
+		// Bootstrap mode means "serve the index from this origin", not "fail
+		// when the static route is missing": a stale sites/assets symlink that
+		// 404s must not leave the map without an index while the same-origin
+		// API can still answer. Both branches end at the same-origin server.
+		if (window.SIRAJ_OFFLINE_BOOTSTRAP) {
+			return fetchStaticPackage(etag).catch(() => fetchApiPackage(etag));
+		}
+		return fetchApiPackage(etag).catch(() => fetchStaticPackage(etag));
 	}
 
 	async function sync() {
