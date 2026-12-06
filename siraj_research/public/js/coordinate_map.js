@@ -661,6 +661,20 @@
 		return t('Detected {0}{1}.', [labels.join(' / '), suffix]);
 	}
 
+	// How deep the geography can actually go. "The country has four levels and
+	// two have boundaries" is a different statement from "we stopped", and the
+	// server already computed it — say it rather than let the empty fields
+	// below level 1 look like a gap.
+	function depthSentence(depth) {
+		if (!depth || !depth.frontier) return '';
+		const declared = (depth.declared || []).length - 1; // minus the country
+		const proven = depth.proof_depth;
+		const deeper = Number(depth.beyond_frontier_total || 0);
+		if (!declared || proven == null || !deeper) return '';
+		return ' ' + t('Boundary data reaches level {0} of {1}; {2} deeper units are catalogued without geometry.',
+			[proven, declared, deeper]);
+	}
+
 	function hierarchyNote(res) {
 		if (!res) return '';
 		const warnings = res.warnings || [];
@@ -829,8 +843,9 @@
 	// The browser package deliberately carries only the detailed pack; asking
 	// the server for a single simplified outline keeps that payload small while
 	// still showing where a world unit actually is (v2.7.0).
-	async function drawUnitOutline(state, code) {
+	async function drawUnitOutline(state, code, opts) {
 		if (!state || !state.map || !code) return;
+		const dashed = !!(opts && opts.dashed);
 		const L = window.L;
 		if (!L) return;
 		let outline = null;
@@ -845,7 +860,9 @@
 		try {
 			if (state.outlineLayer) { state.map.removeLayer(state.outlineLayer); state.outlineLayer = null; }
 			state.outlineLayer = L.geoJSON(outline.geojson, {
-				style: { color: '#2b6cb0', weight: 2, opacity: 0.9, fillOpacity: 0.10 },
+				style: dashed
+					? { color: '#718096', weight: 1.5, opacity: 0.8, fillOpacity: 0.04, dashArray: '5 4' }
+					: { color: '#2b6cb0', weight: 2, opacity: 0.9, fillOpacity: 0.10 },
 				interactive: false,
 				bubblingMouseEvents: false,
 			}).addTo(state.map);
@@ -873,12 +890,18 @@
 			try { console.warn('[SIRAJ coord] extent lookup failed:', err && err.message); } catch (_) {}
 			return null;
 		}
-		if (!extent || !extent.found || !Array.isArray(extent.bbox)) {
+		// A unit with no polygon of its own still gets a map: the nearest
+		// ancestor that has one, drawn dashed and named, instead of a dead end.
+		const viaAncestor = !!(extent && extent.found === false && extent.fallback
+			&& Array.isArray(extent.fallback.bbox));
+		const view = viaAncestor ? extent.fallback : extent;
+		if (!view || !view.found || !Array.isArray(view.bbox)) {
 			if (extent && extent.found === false) {
-				state.status.text(t('No boundary is stored for this unit yet.'));
+				state.status.text(t('No boundary is stored for this unit yet.') + depthSentence(extent.depth));
 			}
 			return null;
 		}
+		extent = view;
 		const L = window.L;
 		if (!L) return null;
 		const west = extent.bbox[0], south = extent.bbox[1], east = extent.bbox[2], north = extent.bbox[3];
@@ -892,13 +915,18 @@
 			try { console.warn('[SIRAJ coord] could not fit the extent:', err && err.message); } catch (_) {}
 		}
 		// Fire and forget: the fit is already done, the outline is detail.
-		drawUnitOutline(state, extent.pcode || choice.name);
+		drawUnitOutline(state, extent.pcode || choice.name, { dashed: viaAncestor });
 		const label = extent.name_en || extent.pcode || choice.name;
 		const span = extent.span || {};
 		let note = t('Showing {0}.', [label]);
-		if (span.width_km && span.height_km) {
+		if (viaAncestor) {
+			const asked = (view.requested || choice.name);
+			note = t('No boundary is stored for {0} — showing {1} instead.',
+				[asked, label]);
+		} else if (span.width_km && span.height_km) {
 			note += ' ' + t('Extent {0} × {1} km.', [span.width_km, span.height_km]);
 		}
+		note += depthSentence(viaAncestor ? (view.depth || null) : null);
 		state.status.text(note);
 		return extent;
 	}

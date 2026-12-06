@@ -60,6 +60,7 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure-Python tests
 	frappe = None  # type: ignore[assignment]
 
+from siraj_research import geo_depth
 from siraj_research.admin_level_names import level_label
 from siraj_research.geo_import import geometry_ok, shapely  # shapely is required for resolve
 
@@ -906,6 +907,55 @@ def _detected_entries(chain: dict, dataset: str | None) -> list[dict]:
 
 
 def _resolve_one(lat, lon, country_code=None):
+	"""Resolve a point, then state how deep the answer actually goes.
+
+	The depth block is the difference between "we identified a governorate" and
+	"the country has four levels, two of them have boundaries, and the click
+	stopped at the first". It is computed in one place so every caller — the
+	form, the batch sweep, the tests — reports the same frontier.
+	"""
+	result = _resolve_one_body(lat, lon, country_code)
+	_attach_depth(result)
+	return result
+
+
+def _attach_depth(result):
+	chain = result.get("admin_chain") or {}
+	country = chain.get("country") or {}
+	code = country.get("pcode")
+	if not code:
+		result.setdefault("depth", {})
+		return result
+	# Containment is proof; the labelled fallbacks are not, and the difference
+	# is exactly what the depth block exists to report.
+	proven = [level for level, key, _label in DEFAULT_LEVELS
+	          if chain.get(key) and chain[key].get("source") not in
+	          {"nearest_record", "gazetteer_nearest", "settlement_fallback"}]
+	approximate = [level for level, key, _label in DEFAULT_LEVELS
+	               if chain.get(key) and chain[key].get("source") in
+	               {"nearest_record", "gazetteer_nearest", "settlement_fallback"}]
+	reached = max(proven) if proven else 0
+	try:
+		levels = geo_depth.geometry_levels_for(code)
+	except Exception:  # pragma: no cover - never let a label break a click
+		levels = []
+	row = geo_depth.depth_row(code, levels, reached=reached)
+	result["depth"] = {
+		"configured": row["configured"],
+		"declared": row["declared"],
+		"declared_labels": row["declared_labels"],
+		"catalogued": row["catalogued"],
+		"geometry_levels": row["geometry_levels"],
+		"proof_depth": row["proof_depth"],
+		"reached": reached,
+		"approximate": approximate,
+		"frontier": row["frontier"],
+		"beyond_frontier_total": row["beyond_frontier_total"],
+	}
+	return result
+
+
+def _resolve_one_body(lat, lon, country_code=None):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
 	result = {

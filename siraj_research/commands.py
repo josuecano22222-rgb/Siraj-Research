@@ -158,6 +158,36 @@ def world_audit(context):
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("depth-status")
+@click.option("--country", default="", help="One ISO code, e.g. PS (default: every country with data).")
+@pass_context
+def depth_status(context, country):
+    """How deep the geography goes, per country — declared, catalogued, proven.
+
+    Read-only. "Declared" is the form's promise, "catalogued" what ships as
+    reference records, "proven" what a bundled boundary can actually determine.
+    The three are different numbers, and this prints all of them so nobody has
+    to infer the third from the first.
+    """
+
+    def run():
+        from siraj_research import geo_depth
+
+        geometry = geo_depth.geometry_map()
+        wanted = [country.strip().upper()] if country else None
+        table = geo_depth.matrix(countries=wanted, geometry=geometry)
+        if wanted:
+            for row in table["rows"]:
+                table.setdefault("focus", []).append({
+                    "country": row["country"],
+                    "proven_to": row["proof_depth"],
+                    "next": row["frontier"],
+                })
+        return table
+
+    return _emit(_with_site(context, run))
+
+
 @siraj_research.command("world-pack-status")
 @pass_context
 def world_pack_status(context):

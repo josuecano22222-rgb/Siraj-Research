@@ -723,7 +723,7 @@ def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist(methods=["GET", "POST"])
-def region_children(level, parent="", query="", limit=50):
+def region_children(level, parent="", query="", limit=50, country=None):
 	"""Children of one hierarchy selection — the cascade behind the picker.
 
 	``level`` 0 = countries (ERPNext Country registry, ISO code as pcode);
@@ -744,6 +744,16 @@ def region_children(level, parent="", query="", limit=50):
 		limit = 50
 	parent = (parent or "").strip()
 	query_norm = normalise_name(query)
+	# What this level is called is a per-country fact (Japan: Prefecture,
+	# Algeria: Wilaya). The caller knows the country; without it, fall back to
+	# the app's own taxonomy rather than guessing.
+	level_name = LEVEL_LABELS[level]
+	if level and country:
+		try:
+			from siraj_research.admin_level_names import level_label
+			level_name = level_label(country, level)[0]
+		except Exception:  # pragma: no cover - never fail a picker over a label
+			level_name = LEVEL_LABELS[level]
 
 	children = []
 	if level == 0:
@@ -791,13 +801,18 @@ def region_children(level, parent="", query="", limit=50):
 				derived = _governorate_centroid(row)
 				if derived:
 					centroid_lat, centroid_lon = derived[0], derived[1]
+			bbox = bbox_by_pcode.get(row.get("pcode"))
 			children.append({
 				"name": row.get("name"),
 				"pcode": row.get("pcode"),
 				"name_en": row.get("label_en"), "name_ar": row.get("label_ar"),
-				"level": level, "level_name": LEVEL_LABELS[level],
+				"level": level, "level_name": level_name,
 				"centroid": [centroid_lat, centroid_lon],
-				"bbox": bbox_by_pcode.get(row.get("pcode")),
+				"bbox": bbox,
+				# Whether picking this child can move the map at all. A unit
+				# with a boundary flies to it; one without has only a centroid,
+				# and the picker should say so instead of doing nothing quietly.
+				"has_geometry": bool(bbox),
 			})
 
 	if query_norm:

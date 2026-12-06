@@ -298,6 +298,12 @@ def import_world_pack(force: int | bool = 0, limit: int = 0) -> dict:
         raise
 
     _flush_resolver_caches()
+    try:  # the depth cache is per worker; a new level must be visible at once
+        from siraj_research import geo_depth
+
+        geo_depth.clear_cache()
+    except Exception:  # pragma: no cover - defensive
+        pass
     return {
         "dataset": DATASET_CODE,
         "pack": info.get("pack"),

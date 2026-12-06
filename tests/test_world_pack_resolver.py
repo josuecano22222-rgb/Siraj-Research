@@ -284,3 +284,54 @@ def test_a_detail_answer_reports_nothing_detected(monkeypatch, rows):
          "code": "PS", "name_en": None, "name_ar": None, "dataset": None,
          "status": "detected"},
     ]
+
+
+def test_a_click_says_how_deep_it_reached_and_why_it_stopped(monkeypatch, rows):
+    """The depth block: proof, approximation and the frontier are separate."""
+    from siraj_research import geo_depth
+
+    geo_resolve = _install(monkeypatch, _FakeDB(rows))
+
+    monkeypatch.setattr(geo_depth, "geometry_levels_for",
+                        lambda code, fresh=False: [0, 1])
+    result = {"admin_chain": {"country": {"pcode": "PS", "name_en": "Palestine"},
+                              "governorate": {"pcode": "PS-RBH"}},
+              "provenance": []}
+    geo_resolve._attach_depth(result)
+    depth = result["depth"]
+    assert depth["configured"] is True
+    assert depth["declared"] == [0, 1, 2, 3]
+    assert depth["proof_depth"] == 1
+    assert depth["reached"] == 1
+    assert depth["approximate"] == []
+    assert depth["frontier"]["level"] == 2
+    assert depth["frontier"]["label"] == "Municipality"
+    assert depth["frontier"]["reason"] == "no_geometry"
+
+
+def test_a_nearest_record_fill_is_not_counted_as_proof(monkeypatch, rows):
+    """A guessed municipality advances the answer, never the proof depth."""
+    from siraj_research import geo_depth
+
+    geo_resolve = _install(monkeypatch, _FakeDB(rows))
+
+    monkeypatch.setattr(geo_depth, "geometry_levels_for",
+                        lambda code, fresh=False: [0, 1])
+    result = {"admin_chain": {
+        "country": {"pcode": "PS"},
+        "governorate": {"pcode": "PS-RBH"},
+        "municipality": {"pcode": "PS-RBH-X", "source": "nearest_record",
+                         "confidence": "low"},
+    }, "provenance": ["record_fallback"]}
+    geo_resolve._attach_depth(result)
+    depth = result["depth"]
+    assert depth["reached"] == 1
+    assert depth["proof_depth"] == 1
+    assert depth["approximate"] == [3]
+
+
+def test_a_click_with_no_country_reports_no_depth(monkeypatch, rows):
+    geo_resolve = _install(monkeypatch, _FakeDB(rows))
+    result = {"admin_chain": {}, "provenance": []}
+    geo_resolve._attach_depth(result)
+    assert result["depth"] == {}

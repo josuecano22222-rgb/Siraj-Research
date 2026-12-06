@@ -5,6 +5,50 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.8.0] — 2026-12-03
+
+Minor release. `__version__ = "2.8.0"`, build stamp `2026-12-03.v2.8.0`.
+
+Depth was the last thing the app described by implication. A country's
+configuration names six levels; the boundary data proves one. Everything
+between those two numbers was left for the operator to infer from empty
+fields. This release states it instead.
+
+### Added
+
+- **`depth-status`** (`siraj_research/geo_depth.py`). Per country, four facts
+  kept apart: *declared* (the form's promise), *catalogued* (reference records
+  that ship here — 4 006 first-level units across 200 countries, 1 411
+  second-level across 22, 80 deeper across 6), *proven* (levels with a bundled
+  polygon), and the *frontier* — the first level below the proof, with
+  `no_geometry` or `no_geometry_and_no_records` as the reason.
+- **A `depth` block on every click.** `resolve_point` now reports
+  `declared`, `geometry_levels`, `proof_depth`, `reached`, `approximate`
+  (levels filled by the labelled nearest-record fallback — a suggestion, never
+  a proof), `frontier` and `beyond_frontier_total`.
+- **Ancestor fallback for selections below the boundary depth.** A village with
+  no polygon used to be `found: false` and nothing else. `admin_extent` now
+  returns `found: false` **plus** the catalogued record and a `fallback`: the
+  nearest ancestor that does have a boundary (`via: "ancestor"`, `levels_up`,
+  `requested`). The map frames it, draws it dashed, and names the step up.
+  Nothing is invented for the unit asked about.
+- **Country vocabulary in the picker.** `region_children` takes `country` and
+  returns `level_name` from the per-country reference (Japan → Prefecture,
+  Algeria → Wilaya) with `has_geometry` per child, so a child that cannot move
+  the map is marked rather than failing silently.
+- 17 tests: `tests/test_geo_depth.py` (8 — the shipped catalogue's real counts,
+  declared vs proven, the frontier moving with the data rather than the form,
+  configured-first ordering, no-database safety), `tests/test_extent_ancestor.py`
+  (6 — the climb, the named step up, the refusal to invent, the bounded walk),
+  3 depth tests in the resolver suite, 5 new JS wiring checks.
+
+### Changed
+
+- Importers (`install-world-pack`, `install-offline-pack`) clear the depth
+  cache after writing, so a newly imported level is visible without a worker
+  restart.
+- Two new UI strings, translated (`ar.csv`).
+
 ## [2.7.1] — 2026-12-03
 
 Patch release. `__version__ = "2.7.1"`, build stamp `2026-12-03.v2.7.1`.

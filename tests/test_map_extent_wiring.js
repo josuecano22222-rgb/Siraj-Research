@@ -87,13 +87,21 @@ check('typing_still_debounced',
 // --- Client: the outline (v2.7.0) ------------------------------------------
 check('client.fetches_one_outline_on_selection',
   /frappe\.xcall\('siraj_research\.api\.geo_extent\.admin_outline'/.test(source));
-check('client.has_draw_helper', /async function drawUnitOutline\(state, code\)/.test(source));
+check('client.has_draw_helper', /async function drawUnitOutline\(state, code, opts\)/.test(source));
 check('client.draws_geojson', /L\.geoJSON\(outline\.geojson/.test(source));
 check('client.outline_is_not_interactive',
   /interactive: false,[\s\S]{0,80}bubblingMouseEvents: false/.test(source));
 check('client.outline_never_blocks_the_fit',
-  /drawUnitOutline\(state, extent\.pcode \|\| choice\.name\);/.test(source));
+  /drawUnitOutline\(state, extent\.pcode \|\| choice\.name, \{ dashed: viaAncestor \}\);/.test(source));
 check('client.outline_failure_is_quiet', /\[SIRAJ coord\] outline lookup failed/.test(source));
+check('client.has_depth_sentence', /function depthSentence\(depth\)/.test(source));
+check('client.depth_names_the_frontier',
+  /catalogued without geometry/.test(source));
+check('client.falls_back_to_the_ancestor',
+  /extent\.found === false && extent\.fallback/.test(source));
+check('client.draws_the_ancestor_dashed', /dashArray: '5 4'/.test(source));
+check('client.names_the_substitution',
+  /No boundary is stored for \{0\} — showing \{1\} instead\./.test(source));
 
 // --- Server: the outline endpoint ------------------------------------------
 check('api.has_outline_builder', /def build_outline\(/.test(api));

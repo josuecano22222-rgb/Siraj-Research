@@ -274,6 +274,56 @@ applied on a stopped run.
 A run is complete when the summary shows `failed: 0`. Incomplete runs skip
 the lock (`skipped: incomplete_downloads`) — rerun while online to finish.
 
+### 10e. How deep the geography goes (v2.8.0)
+
+Four different questions hid behind one word, "supported":
+
+| Fact | Source | Meaning |
+| --- | --- | --- |
+| **declared** | the country's configuration | the levels the form asks for, with their own labels |
+| **catalogued** | `setup/reference_data/*.json` | records that exist with a code and a bilingual label — 4 006 first-level units across 200 countries, 1 411 second-level across 22, 80 deeper units across 6 |
+| **proven** | the boundary datasets | what containment can *prove* — currently level 1 everywhere |
+| **determinable** | the click | the deepest level an answer reaches, and by which method |
+
+```bash
+bench --site site1.local siraj-research depth-status
+bench --site site1.local siraj-research depth-status --country PS
+```
+
+The table prints, per country, the declared levels, the catalogue counts, the
+levels with geometry, and the *frontier*: the first level below what a boundary
+can prove, with `no_geometry` or `no_geometry_and_no_records` as the reason.
+
+**A click now reports its own depth.** `resolve_point` carries a `depth` block:
+
+```json
+"depth": {"configured": true, "declared": [0, 1, 2, 3],
+          "geometry_levels": [0, 1], "proof_depth": 1, "reached": 1,
+          "approximate": [],
+          "frontier": {"level": 2, "label": "Municipality", "catalogued": 61,
+                       "geometry": false, "reason": "no_geometry"},
+          "beyond_frontier_total": 71}
+```
+
+`reached` counts levels the chain actually returned; `approximate` lists the
+levels filled by the labelled nearest-record fallback — a suggestion, never a
+proof.
+
+**Selecting a unit below the boundary depth is no longer a dead end.** If the
+selected unit has no polygon of its own, `admin_extent` answers
+`found: false` with `geometry: false`, the catalogued `record`, and a
+`fallback`: the nearest ancestor that *does* have a boundary, with
+`via: "ancestor"`, `levels_up` and `requested`. The map frames that ancestor,
+draws it dashed, and says which step up it took — the status line reads
+"No boundary is stored for PS-JEN-JN — showing PS-JEN instead." followed by
+"Boundary data reaches level 1 of 3; 71 deeper units are catalogued without
+geometry." No boundary is invented for the unit asked about.
+
+**The picker speaks the country's vocabulary.** `region_children` accepts
+`country` and returns `level_name` from the per-country reference (Japan →
+Prefecture, Algeria → Wilaya) plus `has_geometry`, so a child that cannot move
+the map is marked as such instead of failing quietly.
+
 ### 10d. Entering and storing data: the reference (v2.7.1)
 
 **[Open Admin Data](https://openadmindata.org/)** is the reference for
@@ -482,6 +532,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.7.1` | `admin_outline` reports `bbox` (what it drew) separately from `bbox_all` (the true extent); detected units are labelled in their own vocabulary — Tokyo is a **Prefecture**, not a Governorate — from the Open Admin Data reference (2026-12-03) |
 | `v2.7.0` | Country-link audit (`world-audit`, read-only), detected-but-unregistered display in the map status line, and on-demand outline fetching so a world unit is drawn without shipping the world pack (2026-12-03) |
 | `v2.6.2` | the map fits a unit's **main part**, not its outlying islands: Tokyo Metropolis no longer zooms out to the North Pacific, while a country's archipelago extent is untouched (2026-12-03) |

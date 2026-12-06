@@ -193,6 +193,69 @@ def extent_payload(bbox, *, pcode: str | None = None, name_en: str | None = None
     }
 
 
+#: Deepest-first: which DocType stores a code at each level, and the Link field
+#: that points at its parent. Frappe names these DocTypes by code, so a parent's
+#: Link value *is* its P-code.
+CHAIN_DOCTYPES: tuple[tuple[int, str, str], ...] = (
+    (5, "Community", "village"),
+    (4, "Village", "municipality"),
+    (3, "Municipality", "district"),
+    (2, "District", "governorate"),
+    (1, "Governorate", "country"),
+)
+
+
+def _record_for_code(code: str) -> dict | None:
+    """The catalogued record behind a P-code, if the site has one."""
+    if frappe is None:  # pragma: no cover - pure tests
+        return None
+    for level, doctype, parent_field in CHAIN_DOCTYPES:
+        try:
+            row = frappe.db.get_value(
+                doctype, {"pcode": code},
+                ["name", "pcode", "label_en", "label_ar", parent_field],
+                as_dict=True)
+        except Exception:  # pragma: no cover - DocType absent on an old site
+            continue
+        if row:
+            return {"level": level, "doctype": doctype,
+                    "pcode": row.get("pcode") or code,
+                    "name_en": row.get("label_en"),
+                    "name_ar": row.get("label_ar"),
+                    "parent": row.get(parent_field)}
+    return None
+
+
+def _ancestor_with_geometry(code: str, max_steps: int = 4) -> dict | None:
+    """Walk up from a unit with no polygon to the nearest ancestor that has one.
+
+    Selecting a village used to be a dead end: no boundary row, no record bbox,
+    nothing to show. The nearest ancestor that *does* have geometry is a true
+    answer to "where is this", as long as it says which ancestor it is showing.
+    """
+    record = _record_for_code(code)
+    if not record:
+        return None
+    current, levels_up = record, 0
+    for _ in range(max_steps):
+        parent = (current.get("parent") or "").strip()
+        if not parent:
+            # No Link: fall back to the P-code's own hierarchy (PS-RBH-X → PS-RBH).
+            if "-" not in current["pcode"]:
+                return None
+            parent = current["pcode"].rsplit("-", 1)[0]
+        levels_up += 1
+        row = _admin_boundary_row(parent, _pick_dataset()) or _governorate_row(parent)
+        if row:
+            return {"record": {k: record[k] for k in
+                               ("level", "doctype", "pcode", "name_en", "name_ar")},
+                    "pcode": row.get("pcode") or parent,
+                    "levels_up": levels_up}
+        current = {"pcode": parent, "parent": parent.rsplit("-", 1)[0]
+                   if "-" in parent else ""}
+    return None
+
+
 def not_found(reason: str, **extra) -> dict:
     payload = {"found": False, "reason": reason, "bbox": None, "center": None, "zoom": None}
     payload.update(extra)
@@ -393,6 +456,21 @@ def _country_extent(code: str, width: float = DEFAULT_WIDTH,
                           width=width, height=height)
 
 
+def _depth_note(code: str | None, requested: str | None = None) -> dict:
+    """The one-sentence depth fact attached to a geometry-less selection."""
+    from siraj_research import geo_depth
+
+    country = (code or "")[:2].upper()
+    try:
+        levels = geo_depth.geometry_levels_for(country)
+    except Exception:  # pragma: no cover - never let a note break a click
+        levels = []
+    row = geo_depth.depth_row(country, levels)
+    return {key: row[key] for key in
+            ("configured", "declared", "declared_labels", "catalogued",
+             "geometry_levels", "proof_depth", "frontier", "beyond_frontier")}
+
+
 def resolve_extent(pcode: str | None = None, *, doctype: str | None = None,
                    name: str | None = None, width: float = DEFAULT_WIDTH,
                    height: float = DEFAULT_HEIGHT) -> dict:
@@ -459,7 +537,32 @@ def resolve_extent(pcode: str | None = None, *, doctype: str | None = None,
     configured = _country_extent(code, width=width, height=height)
     if configured:
         return configured
-    return not_found("no_geometry_for_code", pcode=code)
+
+    # Nothing shows this unit. Show the nearest ancestor that *can* be shown,
+    # and say so — a dead end is worse than an honest step up.
+    ancestor = _ancestor_with_geometry(code)
+    if ancestor:
+        shown = resolve_extent(pcode=ancestor["pcode"], width=width, height=height)
+        if shown.get("found"):
+            shown = {**shown, "via": "ancestor", "levels_up": ancestor["levels_up"],
+                     "requested": code}
+            payload = not_found("no_geometry_for_code", pcode=code)
+            payload.update({
+                "geometry": False,
+                "record": ancestor["record"],
+                "fallback": shown,
+                "depth": _depth_note(ancestor["record"].get("pcode"), code),
+            })
+            return payload
+
+    payload = not_found("no_geometry_for_code", pcode=code)
+    payload["geometry"] = False
+    record = _record_for_code(code)
+    if record:
+        payload["record"] = {k: record[k] for k in
+                             ("level", "doctype", "pcode", "name_en", "name_ar")}
+        payload["depth"] = _depth_note(code, code)
+    return payload
 
 
 def _level_for_doctype(doctype: str) -> int | None:

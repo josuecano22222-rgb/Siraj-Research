@@ -644,6 +644,12 @@ def _export_package() -> dict:
 
 def _flush_resolver_caches() -> None:
     try:
+        from siraj_research import geo_depth
+
+        geo_depth.clear_cache()
+    except Exception:  # pragma: no cover - defensive
+        pass
+    try:
         from siraj_research.api import geo_resolve
 
         cache = getattr(geo_resolve, "_CACHE", None)
