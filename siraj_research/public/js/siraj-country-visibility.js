@@ -1,20 +1,30 @@
 /* SIRAJ country-driven field visibility.
  *
- * When a country is selected on a SIRAJ form, this module hides
- * administrative fields that do not apply to that country's structure
- * and shows the ones that do. It uses Frappe's form APIs
- * (frm.set_df_property, frm.refresh_field) — not merely filtering a
- * config array — so the user actually sees the fields disappear.
+ * When a country is selected on a SIRAJ form, this module shows the
+ * administrative levels that country actually has and hides the ones it
+ * does not — and it hides *only* those.  Everything else on the form,
+ * including every field that already holds a value, stays visible.
  *
- * Behaviour:
- *   - On form load: applies visibility for the current country.
- *   - On country change: updates visibility, refreshes Link queries,
- *     and updates field labels to the country's terminology.
- *   - On form refresh: re-applies visibility (survives reloads).
- *   - Existing values in hidden fields are preserved — never erased.
- *   - Hidden fields cannot be populated by an incompatible resolution
- *     chain because the resolver's admin_fields are filtered to only
- *     applicable levels.
+ * The rules below are deliberately conservative because a form that hides
+ * too much is indistinguishable from a form that is broken:
+ *
+ *   1. A field is hidden only when the selected country is *configured*
+ *      (has an entry in the server's COUNTRY_ADMIN_CONFIG) and that
+ *      country's chain does not contain the field's level.
+ *   2. An unknown or unconfigured country hides nothing.  Knowledge of a
+ *      country's administrative structure is opt-in data; its absence is
+ *      not evidence that the fields should go away.
+ *   3. A field that already holds a value is never hidden.  Hiding data
+ *      makes it invisible to the user who needs to correct it.
+ *   4. Layout fields (Section / Column / Tab Break) are never touched, and
+ *      `country` and the always-visible fields are never hidden — so the
+ *      Location section can never become empty and therefore can never be
+ *      collapsed by Frappe's own layout refresh (layout.js refresh_sections
+ *      adds `.empty-section` to sections with no visible control, and
+ *      Tab.refresh() hides a tab whose sections are all empty).
+ *   5. Nothing is written when nothing changes: `set_df_property` triggers a
+ *      full layout refresh per call, so an idempotent pass keeps the form
+ *      still and the section/tab collapse cascade from ever starting.
  *
  * The authoritative config comes from the server boot payload
  * (window.sirajCountryAdmin), injected by record_icons.boot_session().
@@ -25,13 +35,23 @@
 	const t = s => (typeof __ === 'function' ? __(s) : s);
 
 	// Fields that are always visible regardless of country (coordinate,
-	// provenance, and special fields).
+	// provenance, and special fields). `country` itself is the anchor of the
+	// section: hiding it is what turns "some fields" into "the whole form".
 	const ALWAYS_VISIBLE = new Set([
+		'country',
 		'latitude', 'longitude', 'geo_point',
 		'geocoding_method', 'geometry_source',
 		'coordinate_origin_confirmed', 'geo_uncertainty_m',
 		'place_name', 'location',
 	]);
+
+	// Fieldtypes that own other fields. Hiding one of these hides a whole
+	// block, so they are never candidates for visibility control.
+	const LAYOUT_FIELDTYPES = new Set(['Section Break', 'Column Break', 'Tab Break']);
+
+	// Original labels per form, so a label can be restored when the country
+	// is cleared or changed to a country without that level.
+	const originalLabels = new WeakMap();
 
 	/**
 	 * Get the set of level IDs configured for a country code.
@@ -42,6 +62,22 @@
 			return null;
 		}
 		return new Set(window.sirajCountryAdmin.getCountryLevels(countryCode));
+	}
+
+	/**
+	 * True when the country declares its own administrative structure.
+	 * Unknown / unconfigured countries return false, and the form then
+	 * keeps every field visible.
+	 */
+	function isConfiguredCountry(countryCode) {
+		if (!countryCode || !window.sirajCountryAdmin) return false;
+		const admin = window.sirajCountryAdmin;
+		if (typeof admin.isCountryConfigured === 'function') {
+			return Boolean(admin.isCountryConfigured(countryCode));
+		}
+		// Older boot payloads: a country is configured iff its config carries
+		// more than the country level.
+		return (admin.getCountryLevels(countryCode) || ['country']).length > 1;
 	}
 
 	/**
@@ -59,99 +95,144 @@
 
 	/**
 	 * Detect the ISO country code from the form's country field.
-	 * Returns null when no country is selected.
+	 * Returns null when no country is selected, '' when the name cannot be
+	 * identified (both mean "apply no country-specific hiding").
 	 */
 	function detectCountryCode(frm) {
 		if (!frm || !frm.fields_dict || !frm.fields_dict['country']) return null;
 		const doc = frm.doc || {};
-		const name = (doc['country'] || '').trim();
+		const name = String(doc['country'] || '').trim();
 		if (!name) return null;
-		// Normalize full country names (e.g. "Israel") to ISO 2-letter
-		// codes (e.g. "IL") so the config lookup matches correctly.
 		if (window.sirajCountryAdmin && window.sirajCountryAdmin.normalizeCountryCode) {
-			return window.sirajCountryAdmin.normalizeCountryCode(name);
+			return window.sirajCountryAdmin.normalizeCountryCode(name) || '';
 		}
-		return name.toUpperCase().slice(0, 2);
+		return '';
+	}
+
+	/** Return the form control for a fieldname, or null. */
+	function controlFor(frm, fieldname) {
+		if (!frm || !frm.fields_dict || !fieldname) return null;
+		const control = frm.fields_dict[fieldname];
+		if (!control || !control.df) return null;
+		return control;
+	}
+
+	/** True when the doc holds a non-empty value for the field. */
+	function hasValue(frm, fieldname) {
+		const value = frm && frm.doc ? frm.doc[fieldname] : undefined;
+		if (value === undefined || value === null) return false;
+		if (typeof value === 'string') return value.trim() !== '';
+		return true;
+	}
+
+	/**
+	 * Set `hidden` only when it actually changes. Every `set_df_property`
+	 * call re-renders the field and re-runs the layout's section/tab
+	 * visibility pass, so writing no-op values on every refresh is what
+	 * makes a form flicker — or collapse.
+	 */
+	function setHidden(frm, fieldname, df, hidden, changed) {
+		const current = df.hidden ? 1 : 0;
+		if (current === hidden) return false;
+		frm.set_df_property(fieldname, 'hidden', hidden);
+		df.hidden = hidden;
+		(hidden ? changed.hidden : changed.shown).push(fieldname);
+		return true;
+	}
+
+	/** Apply (or restore) a field label, remembering the original one. */
+	function setLabel(frm, fieldname, df, label, changed) {
+		let store = originalLabels.get(frm);
+		if (!store) {
+			store = {};
+			originalLabels.set(frm, store);
+		}
+		if (!Object.prototype.hasOwnProperty.call(store, fieldname)) {
+			store[fieldname] = df.label;
+		}
+		const target = label || store[fieldname];
+		if (!target || df.label === target) return false;
+		frm.set_df_property(fieldname, 'label', target);
+		df.label = target;
+		changed.labelled.push(fieldname);
+		return true;
 	}
 
 	/**
 	 * Apply country-driven visibility to all admin fields on the form.
 	 *
-	 * For each admin field in the DocType's config:
-	 *   - If the field's chain key is in the country's configured levels →
-	 *     show it and set the country-specific label.
-	 *   - If not → hide it.
-	 *
-	 * Non-admin fields (coordinates, provenance, place_name) are left
-	 * untouched.
+	 * Returns a summary of what happened:
+	 *   { country, code, configured, hidden: [...], shown: [...], labelled: [...] }
+	 * `hidden`/`shown`/`labelled` list only the fields actually changed, so a
+	 * second call on an unchanged form returns three empty arrays.
 	 */
 	function applyCountryVisibility(frm, cfg) {
-		if (!frm || !frm.fields_dict || !frm.doc) return;
-		const countryCode = detectCountryCode(frm);
+		const changed = { hidden: [], shown: [], labelled: [] };
 		const adminFields = cfg && cfg.admin_fields;
-		if (!adminFields) return;
-
-		// No country selected: show all admin fields (legacy behaviour).
-		if (!countryCode) {
-			Object.entries(adminFields).forEach(([chainKey, fieldname]) => {
-				if (!fieldname || ALWAYS_VISIBLE.has(fieldname)) return;
-				const field = frm.fields_dict[fieldname];
-				if (field) {
-					frm.set_df_property(fieldname, 'hidden', 0);
-				}
-			});
-			return;
+		if (!frm || !frm.fields_dict || !frm.doc || !adminFields) {
+			return Object.assign(changed, { country: null, code: null, configured: false });
 		}
 
-		const configuredLevels = getConfiguredLevelIds(countryCode);
-		if (!configuredLevels) return; // module not loaded, don't touch fields
+		const countryName = String(frm.doc['country'] || '').trim();
+		const countryCode = detectCountryCode(frm);
+		const configured = Boolean(countryCode) && isConfiguredCountry(countryCode);
+		let configuredLevels = null;
+		if (configured) {
+			configuredLevels = getConfiguredLevelIds(countryCode);
+			// The country-admin module is missing: leave the form alone rather
+			// than guessing what to hide.
+			if (!configuredLevels) {
+				return Object.assign(changed, { country: countryName, code: countryCode, configured: false });
+			}
+		}
 
 		Object.entries(adminFields).forEach(([chainKey, fieldname]) => {
-			if (!fieldname || ALWAYS_VISIBLE.has(fieldname)) return;
-			const field = frm.fields_dict[fieldname];
-			if (!field) return;
+			const control = controlFor(frm, fieldname);
+			if (!control) return;
+			const df = control.df;
+			if (df.fieldtype && LAYOUT_FIELDTYPES.has(df.fieldtype)) return;
 
-			if (chainKey === 'place_name' || chainKey === 'location') {
-				// place_name / location are always visible.
-				frm.set_df_property(fieldname, 'hidden', 0);
-				return;
-			}
+			const isAlways = ALWAYS_VISIBLE.has(fieldname) || chainKey === 'country';
+			const applicable = configured && configuredLevels.has(chainKey);
 
-			const isApplicable = configuredLevels.has(chainKey);
-			if (isApplicable) {
-				// Show the field and update its label to country terminology.
-				frm.set_df_property(fieldname, 'hidden', 0);
-				const defaultLabel = field.df && field.df.label ? field.df.label : fieldname;
-				const countryLabel = getLevelLabel(countryCode, chainKey, defaultLabel);
-				if (countryLabel && countryLabel !== defaultLabel) {
-					frm.set_df_property(fieldname, 'label', countryLabel);
-				}
-				// Refresh the Link field to pick up country-specific options.
-				if (field.df && field.df.fieldtype === 'Link') {
-					frm.refresh_field(fieldname);
-				}
-			} else {
-				// Hide the field. Existing value is preserved in the doc —
-				// it will not be submitted if the field is hidden and
-				// the user doesn't interact with it.
-				frm.set_df_property(fieldname, 'hidden', 1);
+			// Rule 1–3: hide only levels the country declares it does not
+			// have, and never hide a field that carries data.
+			let hidden = 0;
+			if (!isAlways && configured && !applicable && !hasValue(frm, fieldname)) {
+				hidden = 1;
 			}
+			setHidden(frm, fieldname, df, hidden, changed);
+
+			// Labels follow the country's terminology; an unconfigured or
+			// unknown country restores the DocType's own labels.
+			const label = !isAlways && applicable
+				? getLevelLabel(countryCode, chainKey, null)
+				: null;
+			setLabel(frm, fieldname, df, label, changed);
+		});
+
+		return Object.assign(changed, {
+			country: countryName,
+			code: countryCode,
+			configured,
 		});
 	}
 
 	/**
-	 * Restore default labels for admin fields (when country is cleared).
+	 * Restore every admin field touched by this module to visible with the
+	 * DocType's own label. Used when a form is re-opened for a different
+	 * country and by tests; the same code path as "no country selected".
 	 */
-	function restoreDefaultLabels(frm, cfg) {
-		const adminFields = cfg && cfg.admin_fields;
-		if (!adminFields) return;
-		Object.entries(adminFields).forEach(([chainKey, fieldname]) => {
-			if (!fieldname || ALWAYS_VISIBLE.has(fieldname)) return;
-			const field = frm.fields_dict[fieldname];
-			if (!field) return;
-			// We can't easily recover the original label, so we leave it.
-			// The label will be correct again on next form refresh.
-		});
+	function restoreDefaults(frm, cfg) {
+		const doc = frm && frm.doc ? frm.doc : null;
+		if (!doc) return null;
+		const saved = doc['country'];
+		doc['country'] = '';
+		try {
+			return applyCountryVisibility(frm, cfg);
+		} finally {
+			doc['country'] = saved;
+		}
 	}
 
 	/**
@@ -176,20 +257,29 @@
 	}
 
 	/**
+	 * True when the form has administrative fields to manage. A form whose
+	 * only administrative field is `country` (standard Frappe DocTypes such
+	 * as Contact or Lead) is left completely alone.
+	 */
+	function hasAdminFields(frm, cfg) {
+		const adminFields = (cfg && cfg.admin_fields) || {};
+		return Object.entries(adminFields).some(([chainKey, fieldname]) => {
+			if (chainKey === 'country' || !fieldname) return false;
+			if (ALWAYS_VISIBLE.has(fieldname)) return false;
+			return Boolean(controlFor(frm, fieldname));
+		});
+	}
+
+	/**
 	 * Refresh visibility for a specific form. Called on form-refresh
 	 * and after the country field changes.
 	 */
 	function refreshVisibility(frm) {
-		if (!frm || !frm.doctype) return;
-		// Only act on SIRAJ coordinate DocTypes.
+		if (!frm || !frm.doctype) return null;
 		const cfg = getConfig(frm.doctype);
-		if (!cfg.admin_fields) return;
-		// Skip if no admin fields exist on this form.
-		const hasAdminField = Object.values(cfg.admin_fields).some(
-			fieldname => fieldname && frm.fields_dict && frm.fields_dict[fieldname]
-		);
-		if (!hasAdminField) return;
-		applyCountryVisibility(frm, cfg);
+		if (!cfg.admin_fields) return null;
+		if (!hasAdminFields(frm, cfg)) return null;
+		return applyCountryVisibility(frm, cfg);
 	}
 
 	// Track registered doctypes to avoid duplicate handlers.
@@ -217,19 +307,16 @@
 		const docs = window.sirajCoordinateDocs || {};
 		Object.keys(docs).forEach(dt => register(dt));
 
-		// Generic fallback: any form with a country field + coordinate
-		// fields gets visibility handling on refresh.
+		// Fallback for DocTypes added as Custom DocTypes or renamed after the
+		// bundle loaded. Only forms that actually carry SIRAJ administrative
+		// fields are touched (see hasAdminFields), so standard Frappe forms
+		// with a lone `country` field are never affected.
 		$(document).on('form-refresh.sirajCountryVisibility', (_event, frm) => {
-			if (!frm || !frm.doctype) return;
-			// Only handle forms that have a country field and at least
-			// one admin level field.
-			if (!frm.fields_dict || !frm.fields_dict['country']) return;
+			if (!frm || !frm.doctype || !frm.fields_dict) return;
+			if (!frm.fields_dict['country']) return;
 			const cfg = getConfig(frm.doctype);
 			if (!cfg.admin_fields) return;
-			const hasAdminField = Object.values(cfg.admin_fields).some(
-				fieldname => fieldname && frm.fields_dict && frm.fields_dict[fieldname]
-			);
-			if (!hasAdminField) return;
+			if (!hasAdminFields(frm, cfg)) return;
 			setTimeout(() => refreshVisibility(frm), 0);
 		});
 	}
@@ -237,12 +324,17 @@
 	window.SirajCountryVisibility = {
 		applyCountryVisibility,
 		refreshVisibility,
+		restoreDefaults,
 		detectCountryCode,
 		getConfiguredLevelIds,
+		isConfiguredCountry,
 		getLevelLabel,
+		getConfig,
+		hasAdminFields,
+		_internals: { ALWAYS_VISIBLE, LAYOUT_FIELDTYPES },
 	};
 
-	if (document.readyState === 'loading') {
+	if (typeof document !== 'undefined' && document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', boot, { once: true });
 	} else {
 		boot();

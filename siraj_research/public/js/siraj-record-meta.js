@@ -203,29 +203,46 @@
 	};
 	const countryAdminConfig = (boot && boot.country_admin_config) || COUNTRY_ADMIN_CONFIG_FALLBACK;
 
-	// Country name → ISO 3166-1 alpha-2 code mapping.
-	// Frappe's Country DocType stores full names (e.g. "Israel"), not codes.
-	const COUNTRY_NAME_TO_CODE = {
-		'israel': 'IL', 'israel/palestine': 'IL', 'palestine': 'IL',
-		'palestinian territory, occupied': 'IL', 'state of palestine': 'IL',
-		'egypt': 'EG', 'arab republic of egypt': 'EG',
-		'iraq': 'IQ', 'republic of iraq': 'IQ',
-		'lebanon': 'LB', 'republic of lebanon': 'LB',
-		'netherlands': 'NL', 'the netherlands': 'NL', 'holland': 'NL',
-	};
+	// Country identity index: folded name / alias / ISO2 / ISO3 → alpha-2.
+	// The server builds it from the bundled ISO 3166-1 dataset, the alias
+	// table, and this site's Country table, and ships it at boot, so the
+	// browser and the resolver always agree on what "Palestine" means.
+	// Never guess a code from the spelling: an unknown name must stay
+	// unknown, because "unknown" is what stops the form from hiding fields.
+	const countryIndexData = (countryAdminConfig && countryAdminConfig.index) || {};
+	const COUNTRY_NAMES = countryIndexData.names || {};
+	const COUNTRY_BY_CODE = countryIndexData.by_code || {};
+
+	/** Fold a country label/code to its match key (lowercase, no accents
+	 *  or punctuation). Mirrors country_admin_config._fold on the server. */
+	function foldCountryKey(value) {
+		let text = String(value == null ? '' : value);
+		try { text = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); } catch (_) {}
+		return text.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
+	}
 
 	/**
-	 * Normalize a country code or name to uppercase alpha-2 ISO code.
-	 * Checks the name-to-code map first, then falls back to 2-char truncation.
+	 * Normalize a country name or code to an uppercase alpha-2 ISO code.
+	 * Exact folded match first, then the longest whole-word alias contained
+	 * in the input (so "State of Palestine (PS)" matches while "Niger" never
+	 * matches inside "Nigeria"). Returns '' when the country is unknown.
 	 */
-	function normalizeCountryCode(code) {
-		const raw = (code || '').trim().toLowerCase();
+	function normalizeCountryCode(value) {
+		const raw = String(value == null ? '' : value).trim();
 		if (!raw) return '';
-		if (COUNTRY_NAME_TO_CODE[raw]) return COUNTRY_NAME_TO_CODE[raw];
-		for (const [name, iso] of Object.entries(COUNTRY_NAME_TO_CODE)) {
-			if (raw.includes(name)) return iso;
+		const key = foldCountryKey(raw);
+		if (!key) return '';
+		if (COUNTRY_NAMES[key]) return COUNTRY_NAMES[key];
+		const padded = ' ' + key + ' ';
+		let best = '';
+		let bestLen = 0;
+		for (const name of Object.keys(COUNTRY_NAMES)) {
+			if (name.length > bestLen && padded.indexOf(' ' + name + ' ') !== -1) {
+				best = COUNTRY_NAMES[name];
+				bestLen = name.length;
+			}
 		}
-		return raw.toUpperCase().slice(0, 2);
+		return best;
 	}
 
 	/**
@@ -239,11 +256,14 @@
 		if (normalized && countries[normalized]) {
 			return countries[normalized];
 		}
-		// Fallback: country-only — no fabricated hierarchy.
+		// Fallback: country-only — no fabricated hierarchy. ``configured``
+		// tells callers that this country declares *no* sub-levels, which is
+		// different from a country that declares a single level.
+		const labels = (normalized && COUNTRY_BY_CODE[normalized]) || {};
 		return {
-			code: code || null,
-			name_en: code || 'Unknown',
-			name_ar: null,
+			code: normalized || null,
+			name_en: labels.en || normalized || 'Unknown',
+			name_ar: labels.ar || null,
 			levels: [{
 				id: 'country', label_en: 'Country', label_ar: null,
 				doctype: 'Country', field: 'country', parent: null,
@@ -289,8 +309,12 @@
 		const levels = getCountryLevels(code);
 		const applicable = {};
 		for (const [key, field] of Object.entries(adminFields || {})) {
-			if (key === 'country' || levels.includes(key)) {
-				applicable[key] = field;
+			// `country` is the anchor of every chain; `place_name` is not a
+			// level at all (it is the nearest-place label), so both are
+			// always applicable — mirroring get_applicable_fields() on the
+			// server, which the resolver relies on.
+			if (key === 'country' || key === 'place_name' || levels.includes(key)) {
+				if (field) applicable[key] = field;
 			}
 		}
 		return applicable;
@@ -306,6 +330,12 @@
 
 	window.sirajCountryAdmin = {
 		config: countryAdminConfig,
+		index: countryIndexData,
+		countryLabel: (code) => {
+			const normalized = normalizeCountryCode(code);
+			const labels = (normalized && COUNTRY_BY_CODE[normalized]) || {};
+			return labels.en || normalized || '';
+		},
 		normalizeCountryCode,
 		getCountryConfig,
 		getCountryLevels,
@@ -320,7 +350,7 @@
 
 // Build stamp — bump on every bundle change so stale caches are obvious in the console.
 // Keep this string in lockstep with record_icons.py SIRAJ_BUILD.
-window.SIRAJ_BUILD = '2026-12-03.v2.3.0';
+window.SIRAJ_BUILD = '2026-12-03.v2.3.1';
 try { console.info('%c[SIRAJ]', 'color:#0c5e5b;font-weight:bold', 'build', window.SIRAJ_BUILD, "| Full coordinate-to-hierarchy UI with isolated map setup."); } catch (_) {}
 
 // ---------- Stale-bundle banner ----------

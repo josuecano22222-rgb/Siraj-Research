@@ -393,6 +393,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | Tag | Meaning |
 | --- | --- |
 | `v2.2.0` | Person phone table · name components · name decomposition · governorate geo fill · map filter builder (2026-11-24) |
+| `v2.3.1` | Country field never empties a form · full ISO 3166-1 country index on both sides · Palestine resolves to PS (2026-12-03) |
 | `v2.3.0` | Frappe v16 support · curated sidebar and tree-view controls · single-language sidebar labels translated at render time · Explorer identity card · ordered Leaflet/marker-cluster lease (2026-12-03) |
 | `v2.1.0` | GD/GC isolation · quiet boundary review · Arabic Desk controls · UI lifecycle fixes (2026-11-23) |
 | `V2.0.0` | Family · map search · onboarding · demo data · quality scoring (2026-11-18) |

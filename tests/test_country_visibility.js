@@ -1,12 +1,17 @@
 /* Node tests for siraj-country-visibility.js
  *
- * Verifies that the country-driven field visibility module correctly:
- * - Hides admin fields not in the country's configured levels
- * - Shows admin fields that are in the country's configured levels
- * - Updates labels to country-specific terminology
- * - Preserves existing values in hidden fields (does not erase them)
- * - Works on form load, country change, and form refresh
- * - Skips non-admin fields (coordinates, provenance, place_name)
+ * Regression suite for the "everything after Country disappears" defect:
+ * a SIRAJ form lost every administrative field as soon as a country was
+ * selected, on every DocType that carries the location block.
+ *
+ * The module must:
+ *   - hide only levels that a *configured* country declares it does not have
+ *   - hide nothing at all for unknown / unconfigured countries
+ *   - never hide `country`, `place_name`, coordinate fields or layout breaks
+ *   - never hide a field that already holds a value
+ *   - relabel fields to the country's terminology and restore the original
+ *     labels when the country is cleared
+ *   - be idempotent: an unchanged form receives no set_df_property writes
  *
  * Run with: node tests/test_country_visibility.js
  */
@@ -19,9 +24,8 @@ const MODULE_PATH = path.join(ROOT, 'siraj_research/public/js/siraj-country-visi
 
 // Minimal DOM/jQuery stubs.
 const _$handlers = {};
-function $(sel) {
+const $ = function (sel) {
   if (typeof sel === 'function') return $(document).on(sel);
-  if (sel && sel.__isEventTarget) return sel;
   return {
     on: (evt, fn) => { (_$handlers[evt] = _$handlers[evt] || []).push(fn); return this; },
     each: () => this,
@@ -32,18 +36,26 @@ function $(sel) {
     remove: () => this,
     find: () => $([]),
     length: 0,
-    $wrapper: { find: () => $([]) },
-    df: null,
   };
-}
+};
+
+/**
+ * Build a fake form.
+ * `fields` may be a list of names (Data controls) or of
+ * {fieldname, fieldtype, label} objects.
+ */
 function makeFrm(doctype, fields, doc) {
   const dfProps = {};
+  let writes = 0;
   const controls = {};
-  fields.forEach(f => {
-    controls[f] = {
-      df: { fieldname: f, label: f, fieldtype: f === 'country' ? 'Link' : 'Data' },
+  fields.forEach(spec => {
+    const def = typeof spec === 'string'
+      ? { fieldname: spec, label: spec, fieldtype: spec === 'country' ? 'Link' : 'Data' }
+      : Object.assign({ label: spec.fieldname, fieldtype: 'Data' }, spec);
+    controls[def.fieldname] = {
+      df: { fieldname: def.fieldname, label: def.label, fieldtype: def.fieldtype },
       get_status: () => 'Write',
-      $input: { val: () => doc[f] || '' },
+      $input: { val: () => (doc || {})[def.fieldname] || '' },
       $wrapper: $([]),
     };
   });
@@ -52,11 +64,13 @@ function makeFrm(doctype, fields, doc) {
     doc: doc || {},
     fields_dict: controls,
     set_df_property: (name, prop, val) => {
+      writes++;
       dfProps[name] = dfProps[name] || {};
       dfProps[name][prop] = val;
     },
     refresh_field: (name) => { dfProps[name] = dfProps[name] || {}; dfProps[name].refreshed = true; },
     _dfProps: dfProps,
+    _writes: () => writes,
   };
 }
 
@@ -68,54 +82,68 @@ const moduleWrap = `
   var frappe = { ui: { form: { on: function() {} } } };
   var document = { readyState: 'complete', addEventListener: function() {} };
   var window = {};
-  // Set up sirajCountryAdmin with normalizeCountryCode, matching the
-  // real siraj-record-meta.js boot payload.
-  var COUNTRY_NAME_TO_CODE = {
-    'israel': 'IL', 'israel/palestine': 'IL', 'palestine': 'IL',
-    'palestinian territory, occupied': 'IL', 'state of palestine': 'IL',
-    'egypt': 'EG', 'arab republic of egypt': 'EG',
-    'iraq': 'IQ', 'republic of iraq': 'IQ',
-    'lebanon': 'LB', 'republic of lebanon': 'LB',
-    'netherlands': 'NL', 'the netherlands': 'NL', 'holland': 'NL',
-  };
-  function normalizeCountryCode(code) {
-    var raw = (code || '').trim().toLowerCase();
-    if (!raw) return '';
-    if (COUNTRY_NAME_TO_CODE[raw]) return COUNTRY_NAME_TO_CODE[raw];
-    for (var name in COUNTRY_NAME_TO_CODE) {
-      if (raw.indexOf(name) !== -1) return COUNTRY_NAME_TO_CODE[name];
-    }
-    return raw.toUpperCase().slice(0, 2);
-  }
-  window.sirajCountryAdmin = { normalizeCountryCode: normalizeCountryCode };
   ${source}
   return { visibility: window.SirajCountryVisibility, window: window };
 })();
 `;
-const _loaded = eval(moduleWrap);
+const _loaded = eval(moduleWrap); // eslint-disable-line no-eval
 const SirajCountryVisibility = _loaded.visibility;
 const window = _loaded.window;
 
-let passed = 0, failed = 0;
+// The module only writes when a value changes, so "visible" is a property of
+// the control's df, not of the write log.
+function visible(frm, name) {
+  const control = frm.fields_dict[name];
+  return !control || !control.df.hidden;
+}
+function hidden(frm, name) {
+  const control = frm.fields_dict[name];
+  return Boolean(control && control.df.hidden);
+}
+function labelOf(frm, name) {
+  const control = frm.fields_dict[name];
+  return control ? control.df.label : undefined;
+}
 
+let passed = 0, failed = 0;
+function assert(cond, msg) {
+  if (cond) { passed++; console.log('  PASS: ' + msg); }
+  else { failed++; console.log('  FAIL: ' + msg); }
+}
+
+// A stand-in for window.sirajCountryAdmin that mirrors the real module's
+// contract, including the strict normaliser (unknown names → '').
 function resetAdmin() {
+  const NAMES = {
+    'israel': 'IL',
+    'palestinian territory occupied': 'PS',
+    'palestine': 'PS',
+    'state of palestine': 'PS',
+    'netherlands': 'NL', 'holland': 'NL',
+    'egypt': 'EG', 'iraq': 'IQ', 'lebanon': 'LB',
+    'united states': 'US', 'germany': 'DE', 'jordan': 'JO',
+    'il': 'IL', 'ps': 'PS', 'nl': 'NL', 'us': 'US', 'de': 'DE', 'jo': 'JO',
+  };
+  const CONFIGURED = { IL: 1, PS: 1, NL: 1, EG: 1, IQ: 1, LB: 1 };
   window.sirajCountryAdmin = {
-    normalizeCountryCode: (code) => {
-      var raw = (code || '').trim().toLowerCase();
-      if (!raw) return '';
-      var map = {
-        'israel': 'IL', 'palestinian territory, occupied': 'IL',
-        'netherlands': 'NL', 'egypt': 'EG', 'iraq': 'IQ',
-        'lebanon': 'LB',
-      };
-      if (map[raw]) return map[raw];
-      for (var name in map) { if (raw.indexOf(name) !== -1) return map[name]; }
-      return raw.toUpperCase().slice(0, 2);
+    normalizeCountryCode: (value) => {
+      const key = String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!key) return '';
+      if (NAMES[key]) return NAMES[key];
+      const padded = ' ' + key + ' ';
+      let best = '', bestLen = 0;
+      for (const name of Object.keys(NAMES)) {
+        if (name.length > bestLen && padded.indexOf(' ' + name + ' ') !== -1) {
+          best = NAMES[name]; bestLen = name.length;
+        }
+      }
+      return best; // unknown → '', never a fabricated code
     },
     getCountryLevels: (code) => {
       if (code === 'NL') return ['country', 'governorate', 'municipality'];
-      if (code === 'IL') return ['country', 'governorate', 'district', 'municipality', 'village', 'community'];
-      if (code === 'ZZ') return ['country'];
+      if (code === 'IL' || code === 'PS') return ['country', 'governorate', 'district', 'municipality', 'village', 'community'];
+      if (code === 'EG' || code === 'IQ') return ['country', 'governorate', 'district', 'municipality', 'village'];
+      if (code === 'LB') return ['country', 'governorate', 'district', 'municipality'];
       return ['country'];
     },
     getLevelLabels: (code) => {
@@ -123,136 +151,191 @@ function resetAdmin() {
         governorate: { en: 'Province', ar: 'المقاطعة' },
         municipality: { en: 'Municipality', ar: 'البلدية' },
       };
-      if (code === 'IL') return {
+      if (code === 'IL' || code === 'PS') return {
         governorate: { en: 'Governorate', ar: 'المحافظة' },
         district: { en: 'District', ar: 'المنطقة' },
-        municipality: { en: 'Municipality', ar: 'البلدية' },
-        village: { en: 'Village', ar: 'القرية' },
-        community: { en: 'Community', ar: 'المجتمع' },
       };
       return {};
     },
+    isCountryConfigured: (code) => Boolean(CONFIGURED[code]),
   };
 }
-function assert(cond, msg) {
-  if (cond) { passed++; console.log('  PASS: ' + msg); }
-  else { failed++; console.log('  FAIL: ' + msg); }
-}
 
-// --- Test 1: NL hides district, village, community ---
-console.log('Test: NL hides district, village, community');
-resetAdmin();
-window.sirajCoordinateDocs = {
-  'Person': {
-    admin_fields: {
+// The field order of the shipped DocTypes: country is immediately followed
+// by the whole administrative chain, then the rest of the record.
+const PERSON_FIELDS = [
+  { fieldname: 'sb_location', label: 'Location', fieldtype: 'Section Break' },
+  'latitude', 'longitude', 'geo_point', 'country',
+  'governorate', 'district', 'municipality', 'village', 'community',
+  'place_name', 'position_title', 'source_document',
+];
+
+function personConfig(extra) {
+  return {
+    admin_fields: Object.assign({
       country: 'country', governorate: 'governorate', district: 'district',
       municipality: 'municipality', village: 'village', community: 'community',
       place_name: 'place_name',
-    },
-  },
-};
+    }, extra || {}),
+  };
+}
 
-const fields = ['country', 'governorate', 'district', 'municipality', 'village', 'community', 'place_name', 'latitude', 'longitude'];
-const frm = makeFrm('Person', fields, { country: 'NL' });
-SirajCountryVisibility.applyCountryVisibility(frm, window.sirajCoordinateDocs['Person']);
-
-assert(frm._dfProps.governorate && frm._dfProps.governorate.hidden === 0, 'NL governorate is visible');
-assert(frm._dfProps.municipality && frm._dfProps.municipality.hidden === 0, 'NL municipality is visible');
-assert(frm._dfProps.district && frm._dfProps.district.hidden === 1, 'NL district is hidden');
-assert(frm._dfProps.village && frm._dfProps.village.hidden === 1, 'NL village is hidden');
-assert(frm._dfProps.community && frm._dfProps.community.hidden === 1, 'NL community is hidden');
-
-// --- Test 2: NL updates governorate label to "Province" ---
-console.log('Test: NL updates governorate label to "Province"');
-assert(frm._dfProps.governorate && frm._dfProps.governorate.label === 'Province', 'NL governorate label is "Province"');
-
-// --- Test 3: place_name always visible ---
-console.log('Test: place_name always visible');
-assert(!frm._dfProps.place_name || frm._dfProps.place_name.hidden !== 1, 'place_name is never hidden');
-
-// --- Test 4: coordinate fields untouched ---
-console.log('Test: coordinate fields untouched');
-assert(!frm._dfProps.latitude, 'latitude field not touched');
-assert(!frm._dfProps.longitude, 'longitude field not touched');
-
-// --- Test 5: IL shows all six levels ---
-console.log('Test: IL shows all six levels');
+// --- Test 1: NL hides district/village/community, keeps its own levels ---
+console.log('Test: NL hides only the levels it does not have');
 resetAdmin();
+let frm = makeFrm('Person', PERSON_FIELDS, { country: 'NL' });
+let result = SirajCountryVisibility.applyCountryVisibility(frm, personConfig());
 
-const frm2 = makeFrm('Person', fields, { country: 'IL' });
-SirajCountryVisibility.applyCountryVisibility(frm2, window.sirajCoordinateDocs['Person']);
+assert(visible(frm, 'governorate'), 'NL governorate visible');
+assert(visible(frm, 'municipality'), 'NL municipality visible');
+assert(hidden(frm, 'district'), 'NL district hidden');
+assert(hidden(frm, 'village'), 'NL village hidden');
+assert(hidden(frm, 'community'), 'NL community hidden');
+assert(result.country === 'NL' && result.code === 'NL' && result.configured === true,
+  'result reports NL as configured');
+assert(result.hidden.sort().join(',') === 'community,district,village', 'only 3 fields hidden');
 
-assert(frm2._dfProps.governorate.hidden === 0, 'IL governorate visible');
-assert(frm2._dfProps.district.hidden === 0, 'IL district visible');
-assert(frm2._dfProps.municipality.hidden === 0, 'IL municipality visible');
-assert(frm2._dfProps.village.hidden === 0, 'IL village visible');
-assert(frm2._dfProps.community.hidden === 0, 'IL community visible');
+// --- Test 2: label follows the country ---
+console.log('Test: label follows the country');
+assert(labelOf(frm, 'governorate') === 'Province', 'NL governorate labelled "Province"');
 
-// --- Test 6: unknown country hides all admin levels except country ---
-console.log('Test: unknown country hides all admin levels except country');
+// --- Test 3: always-visible fields are never touched ---
+console.log('Test: anchor fields are never touched');
+assert(visible(frm, 'country'), 'country never hidden');
+assert(visible(frm, 'place_name'), 'place_name never hidden');
+assert(!frm._dfProps.latitude, 'latitude not touched');
+assert(!frm._dfProps.longitude, 'longitude not touched');
+assert(visible(frm, 'sb_location'), 'Section Break never hidden');
+
+// --- Test 4: layout breaks named as admin fields are skipped ---
+console.log('Test: layout breaks in admin_fields are skipped');
 resetAdmin();
+const layoutFrm = makeFrm('Person', PERSON_FIELDS, { country: 'NL' });
+SirajCountryVisibility.applyCountryVisibility(layoutFrm, personConfig({ community: 'sb_location' }));
+assert(visible(layoutFrm, 'sb_location'),
+  'Section Break mapped as an admin field stays visible');
+assert(!layoutFrm._dfProps.position_title, 'unrelated trailing field never touched');
 
-const frm3 = makeFrm('Person', fields, { country: 'ZZ' });
-SirajCountryVisibility.applyCountryVisibility(frm3, window.sirajCoordinateDocs['Person']);
-
-assert(frm3._dfProps.governorate.hidden === 1, 'ZZ governorate hidden');
-assert(frm3._dfProps.district.hidden === 1, 'ZZ district hidden');
-assert(frm3._dfProps.municipality.hidden === 1, 'ZZ municipality hidden');
-assert(frm3._dfProps.village.hidden === 1, 'ZZ village hidden');
-assert(frm3._dfProps.community.hidden === 1, 'ZZ community hidden');
-assert(!frm3._dfProps.place_name || frm3._dfProps.place_name.hidden !== 1, 'ZZ place_name never hidden');
-
-// --- Test 7: no country selected shows all admin fields ---
-console.log('Test: no country selected shows all admin fields');
+// --- Test 5: IL/PS show the full six-level chain ---
+console.log('Test: IL and PS show the full chain');
 resetAdmin();
-
-const frm4 = makeFrm('Person', fields, {}); // no country
-SirajCountryVisibility.applyCountryVisibility(frm4, window.sirajCoordinateDocs['Person']);
-
-assert(frm4._dfProps.governorate.hidden === 0, 'no country: governorate visible');
-assert(frm4._dfProps.district.hidden === 0, 'no country: district visible');
-assert(frm4._dfProps.community.hidden === 0, 'no country: community visible');
-
-// --- Test 8: existing values preserved in hidden fields ---
-console.log('Test: existing values preserved in hidden fields');
-const frm5 = makeFrm('Person', fields, {
-  country: 'NL',
-  district: 'SomeOldDistrict',
-  village: 'SomeOldVillage',
-  municipality: 'Amsterdam',
+const ilFrm = makeFrm('Person', PERSON_FIELDS, { country: 'IL' });
+SirajCountryVisibility.applyCountryVisibility(ilFrm, personConfig());
+['governorate', 'district', 'municipality', 'village', 'community'].forEach(f => {
+  assert(visible(ilFrm, f), 'IL ' + f + ' visible');
 });
-SirajCountryVisibility.applyCountryVisibility(frm5, window.sirajCoordinateDocs['Person']);
+const psFrm = makeFrm('Person', PERSON_FIELDS, { country: 'Palestinian Territory, Occupied' });
+const psResult = SirajCountryVisibility.applyCountryVisibility(psFrm, personConfig());
+assert(psResult.code === 'PS', 'Palestinian Territory normalises to PS (not IL)');
+assert(visible(psFrm, 'district'), 'PS keeps the district level');
 
-assert(frm5.doc.district === 'SomeOldDistrict', 'hidden field value preserved in doc');
-assert(frm5.doc.village === 'SomeOldVillage', 'hidden field value preserved in doc');
-assert(frm5._dfProps.district.hidden === 1, 'district field is hidden');
-assert(frm5._dfProps.village.hidden === 1, 'village field is hidden');
+// --- Test 6: THE REGRESSION — unknown country hides nothing ---
+console.log('Test: unknown country hides nothing');
+resetAdmin();
+const unknownFrm = makeFrm('Person', PERSON_FIELDS, { country: 'Zzyzx' });
+const unknownResult = SirajCountryVisibility.applyCountryVisibility(unknownFrm, personConfig());
+assert(unknownResult.code === '', 'unknown country normalises to "" (no fabricated code)');
+assert(unknownResult.configured === false, 'unknown country is not configured');
+['country', 'governorate', 'district', 'municipality', 'village', 'community'].forEach(f => {
+  assert(visible(unknownFrm, f), 'unknown: ' + f + ' stays visible');
+});
+assert(unknownResult.hidden.length === 0, 'unknown country hides no field at all');
 
-// --- Test 9: getConfiguredLevelIds ---
-console.log('Test: getConfiguredLevelIds');
-const ids = SirajCountryVisibility.getConfiguredLevelIds('NL');
-assert(ids instanceof Set, 'returns a Set');
-assert(ids.has('country'), 'contains country');
-assert(ids.has('governorate'), 'contains governorate');
-assert(ids.has('municipality'), 'contains municipality');
-assert(!ids.has('district'), 'does not contain district');
+// --- Test 7: unconfigured real country hides nothing either ---
+console.log('Test: unconfigured real country hides nothing');
+['United States', 'Germany', 'Jordan'].forEach(name => {
+  resetAdmin();
+  const f = makeFrm('Person', PERSON_FIELDS, { country: name });
+  const r = SirajCountryVisibility.applyCountryVisibility(f, personConfig());
+  assert(r.configured === false && r.hidden.length === 0,
+    name + ' resolves to a real code but hides nothing');
+});
 
-// --- Test 10: getLevelLabel ---
-console.log('Test: getLevelLabel');
-const label = SirajCountryVisibility.getLevelLabel('NL', 'governorate', 'Governorate');
-assert(label === 'Province', 'returns country-specific label');
-const fallback = SirajCountryVisibility.getLevelLabel('ZZ', 'governorate', 'Governorate');
-assert(fallback === 'Governorate', 'returns default label for unknown country');
+// --- Test 8: a field holding data is never hidden ---
+console.log('Test: a field holding data is never hidden');
+resetAdmin();
+const dataFrm = makeFrm('Person', PERSON_FIELDS, {
+  country: 'NL', district: 'SomeOldDistrict', municipality: 'Amsterdam',
+});
+const dataResult = SirajCountryVisibility.applyCountryVisibility(dataFrm, personConfig());
+assert(dataResult.hidden.indexOf('district') === -1, 'district with a value stays visible');
+assert(visible(dataFrm, 'district'), 'district with a value stays visible');
+assert(dataFrm.doc.district === 'SomeOldDistrict', 'value preserved');
+
+// --- Test 9: idempotent — a second pass writes nothing ---
+console.log('Test: idempotent');
+resetAdmin();
+const idemFrm = makeFrm('Person', PERSON_FIELDS, { country: 'NL' });
+SirajCountryVisibility.applyCountryVisibility(idemFrm, personConfig());
+const before = idemFrm._writes();
+const second = SirajCountryVisibility.applyCountryVisibility(idemFrm, personConfig());
+assert(idemFrm._writes() === before, 'second pass performs no set_df_property calls');
+assert(second.hidden.length === 0 && second.shown.length === 0 && second.labelled.length === 0,
+  'second pass reports no changes');
+
+// --- Test 10: clearing the country restores fields and labels ---
+console.log('Test: clearing the country restores fields and labels');
+resetAdmin();
+const clearFrm = makeFrm('Person', PERSON_FIELDS, { country: 'NL' });
+SirajCountryVisibility.applyCountryVisibility(clearFrm, personConfig());
+assert(labelOf(clearFrm, 'governorate') === 'Province', 'NL label applied');
+clearFrm.doc.country = '';
+const cleared = SirajCountryVisibility.applyCountryVisibility(clearFrm, personConfig());
+assert(cleared.configured === false, 'cleared form is unconfigured');
+assert(visible(clearFrm, 'district'), 'district visible again after clearing');
+assert(labelOf(clearFrm, 'governorate') === 'governorate', 'original label restored');
+
+// --- Test 10b: switching to an unconfigured country restores the fields ---
+console.log('Test: switching NL → United States restores the hidden fields');
+resetAdmin();
+const switchFrm = makeFrm('Person', PERSON_FIELDS, { country: 'NL' });
+SirajCountryVisibility.applyCountryVisibility(switchFrm, personConfig());
+assert(hidden(switchFrm, 'district'), 'NL hides district');
+switchFrm.doc.country = 'United States';
+const switched = SirajCountryVisibility.applyCountryVisibility(switchFrm, personConfig());
+assert(switched.code === 'US' && switched.configured === false, 'United States is not configured');
+assert(visible(switchFrm, 'district'), 'district comes back');
+assert(visible(switchFrm, 'village') && visible(switchFrm, 'community'), 'village and community come back');
+assert(labelOf(switchFrm, 'governorate') === 'governorate', 'the Dutch label is gone');
 
 // --- Test 11: detectCountryCode ---
 console.log('Test: detectCountryCode');
+resetAdmin();
 assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'NL' }, fields_dict: { country: {} } }) === 'NL', 'detects NL');
 assert(SirajCountryVisibility.detectCountryCode({ doc: {}, fields_dict: {} }) === null, 'returns null for no country');
+assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Israel' }, fields_dict: { country: {} } }) === 'IL', 'normalises Israel to IL');
+assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Palestinian Territory, Occupied' }, fields_dict: { country: {} } }) === 'PS', 'normalises Palestinian Territory to PS');
+assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Nowhere' }, fields_dict: { country: {} } }) === '', 'unknown name → ""');
 
-// Full country names should normalize to ISO codes
-assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Israel' }, fields_dict: { country: {} } }) === 'IL', 'normalizes Israel to IL');
-assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Netherlands' }, fields_dict: { country: {} } }) === 'NL', 'normalizes Netherlands to NL');
-assert(SirajCountryVisibility.detectCountryCode({ doc: { country: 'Palestinian Territory, Occupied' }, fields_dict: { country: {} } }) === 'IL', 'normalizes Palestinian Territory to IL');
+// --- Test 12: standard Frappe forms with a lone country field are ignored ---
+console.log('Test: forms with only a country field are ignored');
+resetAdmin();
+window.sirajCoordinateDocs = {};
+const contactFrm = makeFrm('Contact', ['first_name', 'country', 'email'], { country: 'Germany' });
+assert(SirajCountryVisibility.hasAdminFields(contactFrm, SirajCountryVisibility.getConfig('Contact')) === false,
+  'Contact has no SIRAJ admin fields');
+assert(SirajCountryVisibility.refreshVisibility(contactFrm) === null, 'refreshVisibility is a no-op');
+assert(contactFrm._writes() === 0, 'no writes on a standard Frappe form');
+
+// --- Test 13: getConfiguredLevelIds / getLevelLabel / isConfiguredCountry ---
+console.log('Test: config helpers');
+const ids = SirajCountryVisibility.getConfiguredLevelIds('NL');
+assert(ids instanceof Set, 'returns a Set');
+assert(ids.has('country') && ids.has('governorate') && ids.has('municipality'), 'contains NL levels');
+assert(!ids.has('district'), 'does not contain district');
+assert(SirajCountryVisibility.getLevelLabel('NL', 'governorate', 'Governorate') === 'Province', 'country-specific label');
+assert(SirajCountryVisibility.getLevelLabel('ZZ', 'governorate', 'Governorate') === 'Governorate', 'default label for unknown country');
+assert(SirajCountryVisibility.isConfiguredCountry('NL') === true, 'NL is configured');
+assert(SirajCountryVisibility.isConfiguredCountry('US') === false, 'US is not configured');
+assert(SirajCountryVisibility.isConfiguredCountry('') === false, 'no country is not configured');
+
+// --- Test 14: no country selected shows every admin field ---
+console.log('Test: no country selected shows every admin field');
+resetAdmin();
+const blankFrm = makeFrm('Person', PERSON_FIELDS, {});
+SirajCountryVisibility.applyCountryVisibility(blankFrm, personConfig());
+assert(visible(blankFrm, 'governorate'), 'no country: governorate visible');
+assert(visible(blankFrm, 'community'), 'no country: community visible');
 
 // --- Summary ---
 console.log('');

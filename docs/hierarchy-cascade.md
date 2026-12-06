@@ -33,6 +33,19 @@ raw code/label into a Link field.
    code to each polygon row). No OSM, Esri, Nominatim or GeoNames host is
    contacted.
 
+## Which fields a country shows
+
+The configured chain decides what the *resolver* may fill; it also decides what
+the *form* shows — but only for countries that actually declare a chain. An
+unknown or unconfigured country hides nothing, a field that already holds a
+value is never hidden, and layout breaks plus `country` / `place_name` /
+coordinates are always visible, so the location section can never be collapsed
+by Frappe's layout refresh. Country names are resolved through a full ISO
+3166-1 index on both the server and the browser; nothing is guessed from the
+spelling of a name. See
+[`country-field-visibility.md`](country-field-visibility.md) for the analysis
+and the rules.
+
 ## Countries with a configured hierarchy
 
 `country_admin_config.py` decides which levels exist for a country, which

@@ -293,6 +293,29 @@ def test_client_explains_an_empty_hierarchy_in_words():
     )
 
 
+def test_hierarchy_note_describes_what_actually_resolved():
+    """The form must not claim "only the country" when Admin-1 resolved.
+
+    ``no_active_dataset`` means "no polygon dataset", not "nothing was
+    resolved": the server still answers the country from the bundled 1:110m
+    pack and the first administrative level from the configured bounding
+    boxes (the operator's own bench run returns PS-RBH with
+    ``provenance: ["governorate_bbox"]``). The old single sentence told those
+    users their governorate had not been resolved.
+    """
+    coord = (JS / "coordinate_map.js").read_text(encoding="utf-8")
+    assert "const countryOnly = resolved <= 1 || !(deepest >= 1);" in coord, (
+        "the note must branch on what actually resolved"
+    )
+    for sentence in (
+        "No boundary dataset is active; the country and the top administrative "
+        "level come from configured bounding boxes.",
+        "The active boundary dataset has no polygons; only the country and "
+        "the top administrative level could be resolved.",
+    ):
+        assert sentence in coord, sentence
+
+
 def test_palestine_is_configured_so_its_governorate_is_ever_attempted():
     """Before this, PS had no config entry.
 

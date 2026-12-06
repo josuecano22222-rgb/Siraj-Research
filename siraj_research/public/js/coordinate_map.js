@@ -640,10 +640,22 @@
 		if (!res) return '';
 		const warnings = res.warnings || [];
 		const parts = [];
+		// The warning says "no boundary dataset", not "nothing resolved": the
+		// server can still fill the country (bundled 1:110m pack) and the first
+		// administrative level from the configured Governorate/District
+		// bounding boxes. Describe what actually happened, otherwise an
+		// operator who *did* get their governorate is told they did not.
+		const resolved = Number(res.resolved_count || 0);
+		const deepest = Number(res.deepest_level);
+		const countryOnly = resolved <= 1 || !(deepest >= 1);
 		if (warnings.includes('no_active_dataset')) {
-			parts.push(t('No boundary dataset is active, so only the country could be resolved. Import or activate one under Geography.'));
+			parts.push(countryOnly
+				? t('No boundary dataset is active, so only the country could be resolved. Import or activate one under Geography.')
+				: t('No boundary dataset is active; the country and the top administrative level come from configured bounding boxes. Import or activate a dataset under Geography for the deeper levels.'));
 		} else if (warnings.includes('empty_dataset')) {
-			parts.push(t('The active boundary dataset has no polygons, so only the country could be resolved.'));
+			parts.push(countryOnly
+				? t('The active boundary dataset has no polygons, so only the country could be resolved.')
+				: t('The active boundary dataset has no polygons; only the country and the top administrative level could be resolved.'));
 		}
 		if (warnings.includes('country_from_natural_earth')) {
 			parts.push(t('Country taken from the bundled 1:110m world map — approximate near borders.'));

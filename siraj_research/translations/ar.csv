@@ -2128,3 +2128,5 @@ The offline index is empty on this browser.,الفهرس المحلي فارغ �
 This point could not be resolved.,تعذّر تحديد هذا الموقع.
 This point is close to a boundary.,هذا الموقع قريب من حدّ إداري.
 Those coordinates are not valid.,هذه الإحداثيات غير صالحة.
+"No boundary dataset is active; the country and the top administrative level come from configured bounding boxes. Import or activate a dataset under Geography for the deeper levels.",لا توجد مجموعة بيانات حدودية نشطة؛ حُدِّدت الدولة وأعلى مستوى إداري من المربّعات الحدودية المهيّأة. استورد مجموعة بيانات أو فعِّلها من قسم الجغرافيا لتحديد المستويات الأعمق.
+"The active boundary dataset has no polygons; only the country and the top administrative level could be resolved.",المجموعة الحدودية النشطة لا تحتوي على مضلعات؛ حُدِّدت الدولة وأعلى مستوى إداري فقط.

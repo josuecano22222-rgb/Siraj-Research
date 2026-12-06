@@ -45,6 +45,10 @@ The ``field`` values on content DocTypes are the chain keys consumed by
 
 from __future__ import annotations
 
+import json
+import re
+import unicodedata
+from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -196,53 +200,265 @@ COUNTRY_ADMIN_CONFIG: dict[str, dict[str, Any]] = {
 # ---------------------------------------------------------------------------
 
 
-# Country name → ISO 3166-1 alpha-2 code mapping.
-# Frappe's Country DocType stores full names (e.g. "Israel"), not codes.
-# This lets the resolver and client correctly resolve a country selected
-# by name to its configured hierarchy.
-COUNTRY_NAME_TO_CODE: dict[str, str] = {
-    # Israel / Palestine
-    "israel": "IL",
-    "israel/palestine": "IL",
-    "palestine": "IL",
-    "palestinian territory, occupied": "IL",
-    "state of palestine": "IL",
-    # Egypt
-    "egypt": "EG",
-    "arab republic of egypt": "EG",
-    # Iraq
-    "iraq": "IQ",
-    "republic of iraq": "IQ",
-    # Lebanon
-    "lebanon": "LB",
-    "republic of lebanon": "LB",
-    # Netherlands
-    "netherlands": "NL",
-    "the netherlands": "NL",
-    "holland": "NL",
+# ---------------------------------------------------------------------------
+# Country identity index (name/alias/code → ISO 3166-1 alpha-2)
+# ---------------------------------------------------------------------------
+#
+# A country on a SIRAJ record is a *Link to Frappe's Country DocType*, whose
+# records are named with human-readable labels ("Israel", "Palestinian
+# Territory, Occupied", "United States").  Every consumer of the country —
+# field visibility, label localisation, the resolver's admin_fields filter,
+# the map — needs the ISO alpha-2 code, and every consumer must agree.
+#
+# Fabricating a code from the first two letters of a name (the historical
+# behaviour) is not merely "lossy": it silently maps most of the world onto
+# *wrong* countries ("United States" → "UN", "Germany" → "GE" = Georgia,
+# "Switzerland" → "SW").  Unknown countries must stay unknown, because
+# "unknown" is what tells the form "do not hide anything".
+#
+# The index therefore has three layers, later layers winning:
+#   1. the bundled ISO 3166-1 dataset (249 countries: en/ar labels + ISO3),
+#   2. aliases for names Frappe / CLDR / users actually type,
+#   3. this site's own ``Country`` table (the only authoritative source for
+#      the exact strings stored on records).
+
+_REFERENCE_COUNTRIES_PATH = Path(__file__).parent / "setup" / "reference_data" / "countries.json"
+
+#: Extra names that are not the canonical ISO label but are used by Frappe's
+#: Country fixtures, CLDR, UN documents, or plain users.  Keys are alpha-2.
+COUNTRY_ALIASES: dict[str, tuple[str, ...]] = {
+    "PS": ("Palestinian Territory, Occupied", "Occupied Palestinian Territory",
+           "Palestinian Territories", "State of Palestine", "Palestine",
+           "West Bank", "Gaza Strip", "فلسطين"),
+    "IL": ("Israel", "Israel/Palestine", "إسرائيل"),
+    "US": ("United States", "United States of America", "USA", "U.S.A.",
+           "United States Minor Outlying Islands"),
+    "GB": ("United Kingdom", "Great Britain", "Britain", "UK", "England",
+           "Scotland", "Wales", "Northern Ireland"),
+    "NL": ("Netherlands", "The Netherlands", "Holland"),
+    "AE": ("United Arab Emirates", "UAE"),
+    "KR": ("South Korea", "Republic of Korea"),
+    "KP": ("North Korea", "Democratic People's Republic of Korea"),
+    "RU": ("Russia", "Russian Federation"),
+    "IR": ("Iran", "Islamic Republic of Iran"),
+    "SY": ("Syria", "Syrian Arab Republic"),
+    "EG": ("Egypt", "Arab Republic of Egypt"),
+    "IQ": ("Iraq", "Republic of Iraq"),
+    "LB": ("Lebanon", "Lebanese Republic"),
+    "TR": ("Turkey", "Türkiye", "Turkiye"),
+    "CZ": ("Czechia", "Czech Republic"),
+    "CI": ("Côte d'Ivoire", "Ivory Coast"),
+    "CD": ("DR Congo", "Democratic Republic of the Congo", "Congo, Democratic Republic"),
+    "CG": ("Republic of the Congo", "Congo"),
+    "VA": ("Vatican City", "Holy See"),
+    "BO": ("Bolivia", "Plurinational State of Bolivia"),
+    "VE": ("Venezuela", "Bolivarian Republic of Venezuela"),
+    "TZ": ("Tanzania", "United Republic of Tanzania"),
+    "MD": ("Moldova", "Republic of Moldova"),
+    "LA": ("Laos", "Lao People's Democratic Republic"),
+    "BN": ("Brunei", "Brunei Darussalam"),
+    "VN": ("Vietnam", "Viet Nam"),
+    "MK": ("North Macedonia", "Macedonia"),
+    "SZ": ("Eswatini", "Swaziland"),
+    "CV": ("Cabo Verde", "Cape Verde"),
+    "MM": ("Myanmar", "Burma"),
+    "TL": ("Timor-Leste", "East Timor"),
+    "XK": ("Kosovo", "Republic of Kosovo"),
 }
+
+_INDEX_CACHE: dict[str, Any] = {}
+
+
+def _fold(value: Any) -> str:
+    """Return a match key: lowercase, accent-free, punctuation-free."""
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = text.replace("\u2019", "'").replace("\u2013", "-").replace("\u2014", "-")
+    text = text.lower()
+    # Keep Latin, digits and the Arabic block; everything else is a separator.
+    text = re.sub(r"[^a-z0-9\u0600-\u06ff]+", " ", text)
+    return " ".join(text.split())
+
+
+def _reference_countries() -> list[dict[str, str]]:
+    """Load the bundled ISO 3166-1 dataset as ``[{code, en, ar, iso3}]``."""
+    try:
+        rows = json.loads(_REFERENCE_COUNTRIES_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out: list[dict[str, str]] = []
+    for row in rows or []:
+        code = str(row.get("code") or "").strip().upper()
+        if len(code) != 2:
+            continue
+        out.append({
+            "code": code,
+            "en": str(row.get("label_en") or code),
+            "ar": str(row.get("label_ar") or ""),
+            "iso3": str(row.get("iso3") or ""),
+        })
+    return out
+
+
+def _site_country_rows() -> list[tuple[str, str]]:
+    """Return ``(name, iso2)`` pairs from this site's Country table.
+
+    Frappe stores the country *label* as the record name and the ISO code in
+    the ``code`` field, so this is the only place that knows what a record's
+    ``country`` value will literally be.  Returns an empty list outside a
+    site / during install.
+    """
+    try:
+        import frappe  # local import: this module is imported by pure-python tests
+
+        get_all = getattr(frappe, "get_all", None)
+        if get_all is None or getattr(frappe, "db", None) is None:
+            return []
+        if getattr(getattr(frappe, "local", None), "site", None) is None:
+            return []
+        rows = get_all("Country", fields=["name", "code"], limit_page_length=0)
+    except Exception:
+        return []
+    pairs: list[tuple[str, str]] = []
+    for row in rows or []:
+        code = str((row.get("code") if isinstance(row, dict) else None) or "").strip().upper()
+        name = (row.get("name") if isinstance(row, dict) else None) or ""
+        if len(code) == 2 and name:
+            pairs.append((name, code))
+    return pairs
+
+
+def _build_country_index(site_rows: list[tuple[str, str]]) -> dict[str, dict]:
+    names: dict[str, str] = {}
+    by_code: dict[str, dict[str, str]] = {}
+
+    def add(name: Any, code: str) -> None:
+        key = _fold(name)
+        if key and len(code) == 2:
+            names.setdefault(key, code)
+
+    # Layer 1: the bundled ISO 3166-1 dataset (English label, Arabic label,
+    # ISO alpha-2 and ISO alpha-3 all resolve).
+    for row in _reference_countries():
+        code = row["code"]
+        by_code[code] = {"en": row["en"], "ar": row["ar"]}
+        add(row["en"], code)
+        add(row["ar"], code)
+        add(row["iso3"], code)
+        add(code, code)
+    # Layer 2a: configured countries declare their own names, which win.
+    for code, cfg in COUNTRY_ADMIN_CONFIG.items():
+        by_code.setdefault(code, {})
+        by_code[code].setdefault("en", cfg.get("name_en") or code)
+        by_code[code].setdefault("ar", cfg.get("name_ar") or "")
+        names[_fold(cfg.get("name_en"))] = code
+        add(cfg.get("name_ar"), code)
+    # Layer 2b: aliases win over anything derived.
+    for code, variants in COUNTRY_ALIASES.items():
+        by_code.setdefault(code, {"en": variants[0], "ar": ""})
+        for variant in variants:
+            names[_fold(variant)] = code
+    # Layer 3: this site's Country table wins over everything.
+    for name, code in site_rows:
+        names[_fold(name)] = code
+        by_code.setdefault(code, {"en": name, "ar": ""})
+    names.pop("", None)
+    return {"names": names, "by_code": by_code}
+
+
+def _current_site() -> str | None:
+    """Return the site this process is serving, or None outside a site."""
+    try:
+        import frappe
+
+        return getattr(getattr(frappe, "local", None), "site", None)
+    except Exception:
+        return None
+
+
+def _probed_site_rows() -> list[tuple[str, str]]:
+    """Read the Country table at most once per site, not once per lookup.
+
+    ``normalize_country_code`` is called for every record the resolver
+    touches, so the table must never be queried per call.
+    """
+    site = _current_site()
+    if _INDEX_CACHE.get("probed_site") == site and "site_rows" in _INDEX_CACHE:
+        return _INDEX_CACHE["site_rows"]
+    rows = _site_country_rows()
+    _INDEX_CACHE["probed_site"] = site
+    _INDEX_CACHE["site_rows"] = rows
+    return rows
+
+
+def country_index(use_cache: bool = True) -> dict[str, dict]:
+    """Return ``{"names": {folded name|code → iso2}, "by_code": {iso2 → labels}}``.
+
+    The index is cached per process.  It is rebuilt when the process starts
+    serving a different site, so a worker that booted without a site never
+    serves a site-blind index, and the site's Country table is read once per
+    site rather than once per lookup.
+    """
+    site = _current_site()
+    if use_cache:
+        cached = _INDEX_CACHE.get("index")
+        if cached is not None and _INDEX_CACHE.get("index_site") == site:
+            return cached
+    index = _build_country_index(_probed_site_rows())
+    _INDEX_CACHE["index"] = index
+    _INDEX_CACHE["index_site"] = site
+    return index
+
+
+def clear_country_index_cache() -> None:
+    """Drop the cached index (call after installing/migrating Country rows)."""
+    _INDEX_CACHE.clear()
+
+
+def normalize_country_code(value: Any) -> str:
+    """Return the ISO alpha-2 code for a country name or code, or ``""``.
+
+    Matching order: exact folded name / ISO2 / ISO3, then the longest
+    whole-word alias contained in the input (so "State of Palestine (PS)"
+    resolves while "Niger" never matches inside "Nigeria").
+
+    Returns an empty string when the value cannot be identified — callers
+    must treat that as "unknown", never as "some country".
+    """
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    index = country_index()
+    names: dict[str, str] = index["names"]
+    key = _fold(raw)
+    if not key:
+        return ""
+    if key in names:
+        return names[key]
+    padded = f" {key} "
+    best_code = ""
+    best_len = 0
+    for alias, code in names.items():
+        if len(alias) > best_len and f" {alias} " in padded:
+            best_code, best_len = code, len(alias)
+    return best_code
 
 
 def _normalize_code(code: Any) -> str:
-    """Normalize a country code or name to uppercase alpha-2 ISO code.
+    """Backwards-compatible alias of :func:`normalize_country_code`."""
+    return normalize_country_code(code)
 
-    First checks ``COUNTRY_NAME_TO_CODE`` for known country names.
-    If no name match, truncates to the first 2 uppercase characters
-    (handles raw 2-letter codes and 3-letter codes).
-    """
-    raw = str(code or "").strip().lower()
-    if not raw:
-        return ""
-    # Exact name match.
-    if raw in COUNTRY_NAME_TO_CODE:
-        return COUNTRY_NAME_TO_CODE[raw]
-    # Try matching without diacritics / extra punctuation by checking
-    # if any configured name is a substring of the input.
-    for name, iso in COUNTRY_NAME_TO_CODE.items():
-        if name in raw:
-            return iso
-    # Fallback: assume it's already a code (IL, EG, IQ, LB, NL, US, etc.)
-    return raw.upper()[:2]
+
+#: Derived name → ISO2 map, kept for callers that introspect it.
+#: Built lazily so importing this module never touches the filesystem twice.
+COUNTRY_NAME_TO_CODE: dict[str, str] = {}
+
+
+def _country_name_map() -> dict[str, str]:
+    """Return (and memoise) the full name → ISO2 map."""
+    if not COUNTRY_NAME_TO_CODE:
+        COUNTRY_NAME_TO_CODE.update(country_index()["names"])
+    return COUNTRY_NAME_TO_CODE
 
 
 def get_country_config(country_code: Any) -> dict[str, Any]:
@@ -256,10 +472,15 @@ def get_country_config(country_code: Any) -> dict[str, Any]:
     cfg = COUNTRY_ADMIN_CONFIG.get(code)
     if cfg is not None:
         return cfg
-    # Fallback: country only, no sub-levels.
+    # Fallback: country only, no sub-levels.  ``configured`` is False so every
+    # consumer can tell "no hierarchy declared" from "hierarchy with one level"
+    # — the form layer relies on it to never hide anything for such countries.
+    labels = (country_index()["by_code"].get(code) if code else None) or {}
     return {
-        "name_en": code or "Unknown",
-        "name_ar": code or "غير معروف",
+        "code": code or None,
+        "name_en": labels.get("en") or code or "Unknown",
+        "name_ar": labels.get("ar") or code or "غير معروف",
+        "configured": False,
         "levels": [
             {"id": "country", "label_en": "Country", "label_ar": "الدولة",
              "doctype": "Country", "field": "country", "parent": None,

@@ -5,6 +5,39 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.3.1] — 2026-12-03
+
+Patch release. `__version__ = "2.3.1"`, build stamp `2026-12-03.v2.3.1`.
+
+### Fixed
+
+- **Selecting a country no longer hides the rest of the form.** The form layer
+  hid *every* administrative level whenever a country was not one of the six
+  configured ones — which, because country names were truncated to two letters
+  to invent a code, was almost every country ("United States" → `UN`,
+  "Germany" → `GE`, "Switzerland" → `SW`). Since the chain sits immediately
+  after `country` in the layout, and Frappe collapses a section whose visible
+  controls drop to zero (`layout.js refresh_sections`) and then the tab
+  (`tab.js refresh`), the whole location block — and on some DocTypes the rest
+  of the form — disappeared. `applyCountryVisibility` now hides only levels a
+  *configured* country declares it does not have, never hides a field that
+  holds a value, never touches layout breaks or `country`/`place_name`, and is
+  idempotent so it stops re-triggering the layout refresh. See
+  [`docs/country-field-visibility.md`](docs/country-field-visibility.md).
+- **`country_admin_config.COUNTRY_NAME_TO_CODE` / `_normalize_code`** replaced by
+  a real identity index built from the bundled ISO 3166-1 dataset (249
+  countries, en + ar labels, ISO3), an alias table, and the site's own
+  `Country` table. Unknown values now return `""` instead of a guessed code.
+- **Palestine maps to `PS`, not `IL`** on both the server
+  (`normalize_country_code`) and the client (`sirajCountryAdmin`), so a
+  Palestinian record gets the Palestinian chain and labels.
+- **`sirajCountryAdmin.getApplicableFields` keeps `place_name`** (the server
+  always did), so the nearest-place label is no longer dropped from the
+  resolution chain in the browser.
+- **Map status note describes what resolved.** `no_active_dataset` no longer
+  claims "only the country could be resolved" when the top administrative
+  level came from the configured bounding boxes.
+
 ## [2.3.0] — 2026-12-03
 
 Frappe v16 target release (`v16.62.2`). `__version__ = "2.3.0"`, build stamp
