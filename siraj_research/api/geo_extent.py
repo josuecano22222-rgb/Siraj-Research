@@ -597,6 +597,27 @@ def _outline_source(code: str, dataset: str | None):
     return None
 
 
+def _payload_bounds(payload: dict) -> list[float]:
+    """Bounding box of the GeoJSON that was actually returned."""
+    xs: list[float] = []
+    ys: list[float] = []
+
+    def walk(node):
+        if isinstance(node, (list, tuple)):
+            if (len(node) >= 2 and isinstance(node[0], (int, float))
+                    and isinstance(node[1], (int, float))):
+                xs.append(float(node[0]))
+                ys.append(float(node[1]))
+                return
+            for item in node:
+                walk(item)
+
+    walk((payload or {}).get("geometry", {}).get("coordinates"))
+    if not xs:
+        return []
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
 def build_outline(pcode: str | None = None, *, dataset: str | None = None,
                   max_points: int = OUTLINE_MAX_POINTS) -> dict:
     """GeoJSON outline of one administrative unit, for the browser map.
@@ -637,7 +658,11 @@ def build_outline(pcode: str | None = None, *, dataset: str | None = None,
         "bytes": size,
         "tolerance_deg": tolerance,
         "precision": OUTLINE_PRECISION,
-        "bbox": list(geometry.bounds),
+        # Two boxes, same convention as admin_extent: ``bbox`` frames what the
+        # browser receives, ``bbox_all`` is the unit's true extent including
+        # parts too small to draw (Tokyo reaches 154°E through Minami-Torishima).
+        "bbox": _payload_bounds(body),
+        "bbox_all": [round(v, 6) for v in geometry.bounds],
         "parts_used": parts_used,
         "parts_total": parts_total,
         "area_retained": round(area_ratio, 4),

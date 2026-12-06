@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.7.0            # the release you are deploying — keep this current
+TAG=v2.7.1            # the release you are deploying — keep this current
 ```
 
 ---
@@ -96,7 +96,7 @@ grep -c 'install-offline-pack' siraj_research/commands.py
 grep -c 'install-world-pack' siraj_research/commands.py
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.7.0"` — the world
+Every line must print `OK`, and `__version__` must read `"2.7.1"` — the world
 pack ships inside the app, so a missing `world_pack.py` means the checkout is
 stale and every later command would run old code. If they
 do not, **stop here** — every later command would run the old code, and the
@@ -120,6 +120,40 @@ git log --oneline -3
 
 > Local edits? `git stash` first, then re-run. Do **not** `git reset --hard` on
 > a tree you have edited by hand.
+
+### A tag checkout leaves a detached HEAD — `bench update` then fails
+
+`git checkout "$TAG"` detaches HEAD. `bench update` starts by asking every app
+for its branch (`git symbolic-ref -q --short HEAD`), so on a tag-pinned app it
+aborts with:
+
+```text
+ERROR: Command 'git symbolic-ref -q --short HEAD' returned non-zero exit status 1
+```
+
+This is not an error in the app and nothing is corrupted — but the update stops
+halfway: frappe is reset, `migrate` never runs. Two things follow.
+
+**Defuse it before any update.** Return the app to a branch (the branch and the
+tag currently point at the same commit, so nothing changes in the code):
+
+```bash
+cd ~/frappe-bench/apps/siraj_research
+git switch arena/528970d5-siraj-research      # or: git switch -c <any-branch> "$TAG"
+git log --oneline -1                          # must still be the release commit
+git diff --stat "$TAG" HEAD                   # must be empty
+```
+
+**If an update already aborted, finish it** (idempotent — patches already
+applied are skipped):
+
+```bash
+cd ~/frappe-bench
+bench --site "$SITE" migrate
+bench build --app siraj_research
+bench --site "$SITE" clear-cache
+bench restart
+```
 
 ## 2. Build and migrate
 
@@ -266,6 +300,10 @@ echo "### 4.15 on-demand outline of a world unit (expect found, <= 2000 points, 
 bench --site "$SITE" execute siraj_research.api.geo_extent.admin_outline \
   --kwargs '{"pcode": "JP-13"}'
 
+echo "### 4.16b the box that was drawn, next to the unit's true extent (expect bbox max lon < 145, bbox_all max lon > 150)"
+bench --site "$SITE" execute siraj_research.api.geo_extent.admin_outline \
+  --kwargs '{"pcode": "JP-13"}' | grep -o '"bbox[_a-z]*": \[[^]]*\]'
+
 echo "### 4.16 Country-link audit of the world dataset (read-only; writes nothing)"
 bench --site "$SITE" siraj-research world-audit
 
@@ -298,7 +336,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.7.0"` (and `"version": "2.7.0"`) |
+| 4.1 | `"build": "2026-12-03.v2.7.1"` (and `"version": "2.7.1"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
@@ -313,6 +351,8 @@ done
 | 4.12 | `admin_chain.country.pcode: "JP"`, `admin_chain.governorate.pcode: "JP-13"`, `fallback_dataset: "SIRAJ-OFFLINE-WORLD"`, `warnings` contains `world_pack_fallback` |
 | 4.13 | `admin_chain.governorate.pcode: "PS-RBH"` and **no** `fallback_dataset` key — the detail layer answers first |
 | 4.15 | `found: true`, `dataset: "SIRAJ-OFFLINE-WORLD"`, `points` ≤ 2000, `bytes` under 400 000, `area_retained` > 0.9, geometry type `Polygon`/`MultiPolygon` |
+| 4.16b | two boxes, and they differ: `bbox` ends below 145 °E, `bbox_all` above 150 °E. One box for both was the v2.7.0 defect — a client framing on it would zoom to the Pacific |
+| 4.16c | a Tokyo click prints `Prefecture`, not `Governorate`; a Ramallah click still prints `Governorate` (registered configuration wins) |
 | 4.16 | `total: 4727`, `with_country` + `missing_country` = 4727, `clean: true` — or a short `table` naming each exception and its recommended action; nothing is written either way |
 | 4.14 | `found: true`, `source: "admin_boundary_other"`, `fit: "largest_part"`, `bbox: [138.923, 35.49, 139.886, 35.877]`, `zoom: 10`, and `bbox_all` holding the untrimmed box (Tokyo Metropolis reaches the Ogasawara group) |
 | 4.10 | `exists: True`, a size close to 190 000 bytes; the export payload also carries `"asset": {"readable": true, "url": "/assets/siraj_research/data/geo-package.json"}` |

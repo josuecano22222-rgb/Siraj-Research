@@ -265,7 +265,10 @@ def test_a_world_answer_reports_what_was_detected_not_registered(monkeypatch, ro
     result = geo_resolve._resolve_one(35.6762, 139.6503)
     detected = result["detected"]
     assert [entry["level"] for entry in detected] == [0, 1]
-    assert [entry["level_label"] for entry in detected] == ["Country", "Governorate"]
+    # Tokyo is a Prefecture, not a Governorate: the detection carries the
+    # country's own vocabulary, not the app's Palestinian taxonomy.
+    assert [entry["level_label"] for entry in detected] == ["Country", "Prefecture"]
+    assert [entry["label_source"] for entry in detected] == ["registered", "reference"]
     assert [entry["code"] for entry in detected] == ["JP", "JP-13"]
     assert {entry["dataset"] for entry in detected} == {"SIRAJ-OFFLINE-WORLD"}
     assert {entry["status"] for entry in detected} == {"detected"}
@@ -277,6 +280,7 @@ def test_a_detail_answer_reports_nothing_detected(monkeypatch, rows):
     geo_resolve = _install(monkeypatch, _FakeDB(rows))
     assert geo_resolve._detected_entries({}, "X") == []
     assert geo_resolve._detected_entries({"country": {"pcode": "PS"}}, None) == [
-        {"level": 0, "level_label": "Country", "code": "PS", "name_en": None,
-         "name_ar": None, "dataset": None, "status": "detected"},
+        {"level": 0, "level_label": "Country", "label_source": "registered",
+         "code": "PS", "name_en": None, "name_ar": None, "dataset": None,
+         "status": "detected"},
     ]

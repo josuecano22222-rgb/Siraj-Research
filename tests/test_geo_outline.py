@@ -215,3 +215,39 @@ def test_the_build_is_offline(monkeypatch):
     db = _install(monkeypatch, _row("JP-13"), wkb.dumps(box(1, 2, 3, 4)).hex())
     ge.build_outline("JP-13")
     assert any(read[0] == "Admin Boundary Geom" for read in db.reads)
+
+
+def test_the_reported_box_is_the_box_that_was_drawn():
+    """``bbox`` frames the payload; ``bbox_all`` is the unit's true extent.
+
+    v2.7.0 shipped one box — the source geometry's — so Tokyo's outline claimed
+    to reach 154°E (Minami-Torishima, dropped as a 0.4 % part) while every
+    vertex drawn sat west of 143°E. A client framing on that box would zoom to
+    the middle of the Pacific.
+    """
+    from pathlib import Path
+
+    pack = (Path(__file__).resolve().parents[1] / "siraj_research" / "offline_data"
+            / "world_pack_v1" / "pack.geojson.gz")
+    if not pack.is_file():
+        pytest.skip("world pack not present")
+    import gzip
+
+    from shapely.geometry import shape
+
+    features = json.loads(gzip.decompress(pack.read_bytes()).decode("utf-8"))["features"]
+    geometry = shape(next(f for f in features
+                          if f["properties"]["pcode"] == "JP-13")["geometry"])
+    payload, _tol, _points, _used, _total, _ratio = ge.outline_geometry(geometry)
+    drawn = ge._payload_bounds({"geometry": payload})
+
+    west, south, east, north = geometry.bounds
+    assert drawn[0] >= west - 1e-6 and drawn[2] <= east + 1e-6
+    # The true extent really is much wider than the drawn one here.
+    assert east > 150 and drawn[2] < 145, (east, drawn[2])
+    assert drawn[1] > south and drawn[3] <= north + 1e-6
+
+
+def test_an_empty_payload_has_no_box():
+    assert ge._payload_bounds({"geometry": {"coordinates": []}}) == []
+    assert ge._payload_bounds({}) == []

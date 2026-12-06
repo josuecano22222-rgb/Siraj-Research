@@ -60,6 +60,7 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure-Python tests
 	frappe = None  # type: ignore[assignment]
 
+from siraj_research.admin_level_names import level_label
 from siraj_research.geo_import import geometry_ok, shapely  # shapely is required for resolve
 
 _CACHE: dict[str, tuple] = {}
@@ -882,13 +883,19 @@ def _detected_entries(chain: dict, dataset: str | None) -> list[dict]:
     and the fact that it is a detection — and the form decides what to show.
     """
     entries = []
-    for level, key, label in DEFAULT_LEVELS:
+    country_code = (chain.get("country") or {}).get("pcode")
+    for level, key, _label in DEFAULT_LEVELS:
         node = chain.get(key)
         if not node:
             continue
+        # The app's taxonomy is Palestinian; a detected Tokyo is a Prefecture.
+        # Registered configuration wins, then the reference vocabulary, then a
+        # neutral name — never a wrong institutional one.
+        detected_label, label_source = level_label(country_code, level)
         entries.append({
             "level": level,
-            "level_label": label,
+            "level_label": detected_label,
+            "label_source": label_source,
             "code": node.get("pcode"),
             "name_en": node.get("name_en"),
             "name_ar": node.get("name_ar"),
