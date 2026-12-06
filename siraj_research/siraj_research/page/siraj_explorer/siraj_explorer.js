@@ -560,18 +560,24 @@ class SirajExplorer {
 			try {
 				const minZ = (layerCfg.minZoom != null) ? layerCfg.minZoom : 0;
 				const maxZ = layerCfg.maxZoom || 19;
+				// The offline pack stops at the depth that was actually
+				// downloaded. Overzoom from there instead of requesting tiles
+				// that will 404 and leave blank squares.
+				const nativeZ = Math.min(maxZ, layerCfg.maxNativeZoom || maxZ);
+				const overlayNativeZ = Math.min(maxZ, layerCfg.overlayMaxNativeZoom || nativeZ);
 				map.options.minZoom = minZ;
 				map.options.maxZoom = 22;
 				standardLayer = onlineLayer = L.tileLayer(layerCfg.url, {
-					minZoom: minZ, maxZoom: maxZ, maxNativeZoom: maxZ,
+					minZoom: minZ, maxZoom: maxZ, maxNativeZoom: nativeZ,
 					attribution: layerCfg.attribution || '',
 				});
 				if (layerCfg.overlayUrl) {
 					standardOverlay = overlayLayer = L.tileLayer(layerCfg.overlayUrl, {
-						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: maxZ,
+						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: overlayNativeZ,
 						pane: 'overlayPane',
 					});
 				}
+				if (layerCfg.caps) window.sirajTileCaps = layerCfg.caps;
 				if (layerCfg.attribution) map.attributionControl.addAttribution(layerCfg.attribution);
 			} catch (e) {
 				console.error('[SIRAJ] cached tile layer failed:', e);

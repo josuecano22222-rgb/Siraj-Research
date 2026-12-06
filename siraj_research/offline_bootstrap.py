@@ -86,10 +86,44 @@ class BootstrapStopped(RuntimeError):
     """Raised when an administrator requests a cooperative stop."""
 
 
+def _ensure_db() -> bool:
+    """Make sure the Geo Settings connection is alive before touching it.
+
+    A tile pass runs for many minutes without a single query. MariaDB drops the
+    idle connection, and the *next* write raises
+    ``OperationalError: (2006, 'Server has gone away')`` — which used to happen
+    at the very end of a successful download, when the run records its status.
+    That failure then masked the real result and left ``bootstrap_running``
+    stuck at 1, blocking the next run (seen on 2026-12-04 at zoom 11 of
+    OSM-IL-PS). Reconnect instead of giving up.
+    """
+    if frappe is None:
+        return False
+    try:
+        frappe.db.sql("select 1")
+        return True
+    except Exception:
+        pass
+    try:
+        frappe.connect()
+        frappe.db.sql("select 1")
+        return True
+    except Exception:
+        return False
+
+
 def _settings_value(field: str):
     if frappe is None:
         return None
-    return frappe.db.get_value("Geo Settings", "Geo Settings", field)
+    try:
+        return frappe.db.get_value("Geo Settings", "Geo Settings", field)
+    except Exception:
+        if not _ensure_db():
+            return None
+        try:
+            return frappe.db.get_value("Geo Settings", "Geo Settings", field)
+        except Exception:
+            return None
 
 
 def stop_requested() -> bool:
@@ -108,12 +142,37 @@ def check_stop(stage: str) -> None:
 
 
 def _set_status(**values) -> None:
+    """Record bootstrap status without ever failing the run that reports it.
+
+    Status is bookkeeping. If the connection died during a long download, a
+    raise here would replace the real outcome with a connection error (and skip
+    the ``finally`` that clears ``bootstrap_running``), so retry once on a fresh
+    connection and otherwise only warn.
+    """
     if frappe is None:
         return
+    _ensure_db()
     for field, value in values.items():
-        frappe.db.set_value("Geo Settings", "Geo Settings", field, value,
-                            update_modified=False)
-    frappe.db.commit()
+        try:
+            frappe.db.set_value("Geo Settings", "Geo Settings", field, value,
+                                update_modified=False)
+            continue
+        except Exception as exc:
+            if not _ensure_db():
+                print(f"[SIRAJ offline] warning: could not record {field}: {exc}",
+                      file=sys.stderr)
+                continue
+        try:
+            frappe.db.set_value("Geo Settings", "Geo Settings", field, value,
+                                update_modified=False)
+        except Exception as exc:
+            print(f"[SIRAJ offline] warning: could not record {field}: {exc}",
+                  file=sys.stderr)
+    try:
+        frappe.db.commit()
+    except Exception as exc:
+        print(f"[SIRAJ offline] warning: could not commit status: {exc}",
+              file=sys.stderr)
 
 
 if frappe is not None:  # pragma: no cover - bench only
@@ -310,9 +369,7 @@ def prewarm_tiles(dataset: str | None = None, max_zoom: int = 11,
                                   "run while online to complete the cache", level="warning")
             emit("tiles", f"Layer {layer}: complete")
     finally:
-        frappe.db.set_value("Geo Settings", "Geo Settings", "allow_tile_fetch", int(previous),
-                            update_modified=False)
-        frappe.db.commit()
+        _set_status(allow_tile_fetch=int(previous))
     emit("tiles", f"Tile pass finished ({written} written, {cached} cached, {failed} failed)",
          written=written, cached=cached, failed=failed, level="warning" if failed else "info")
     # Disabled layers are intentional, not failed downloads: only real

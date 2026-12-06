@@ -1102,17 +1102,21 @@
 				const r = await frappe.call({ method: 'siraj_research.tile_cache.active_layer', type: 'GET' });
 				const cfg = (r && r.message) || {};
 				if (cfg.layer && cfg.url) {
-					const minZ = (cfg.minZoom != null) ? cfg.minZ : 0;
+					const minZ = (cfg.minZoom != null) ? cfg.minZoom : 0;
 					const maxZ = cfg.maxZoom || 19;
+					// Cached depth, not catalog depth: overzoom past it.
+					const nativeZ = Math.min(maxZ, cfg.maxNativeZoom || maxZ);
+					const overlayNativeZ = Math.min(maxZ, cfg.overlayMaxNativeZoom || nativeZ);
 					map.options.minZoom = minZ;
 					state.tileLayer = L.tileLayer(cfg.url, {
-						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: maxZ,
+						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: nativeZ,
 						attribution: cfg.attribution || '',
 					});
 					let overlay = null;
 					if (cfg.overlayUrl) {
-						overlay = L.tileLayer(cfg.overlayUrl, { minZoom:minZ, maxZoom:maxZ, maxNativeZoom:maxZ, pane:'overlayPane' });
+						overlay = L.tileLayer(cfg.overlayUrl, { minZoom:minZ, maxZoom:maxZ, maxNativeZoom:overlayNativeZ, pane:'overlayPane' });
 					}
+					if (cfg.caps) window.sirajTileCaps = cfg.caps;
 					if (cfg.attribution && map.attributionControl) map.attributionControl.addAttribution(cfg.attribution);
 					basemap.setStandardLayer(state.tileLayer, overlay);
 				} else {

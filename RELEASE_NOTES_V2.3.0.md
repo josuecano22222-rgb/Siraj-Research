@@ -70,6 +70,21 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
 - `SirajLeaflet.diagnostics()` returns the live picture
   (`{hasGlobal, isLeaflet, version, cluster, …}`) for bug reports.
 
+### Offline pack
+
+- `active_layer()` reports **`maxNativeZoom`** — the deepest zoom actually on
+  disk — instead of advertising the catalog's 19 while the pack stops at 14.
+  Explorer, the coordinate map and the basemap switcher use it, so zooming past
+  the packed depth overzooms cached tiles instead of requesting missing ones
+  and painting blank squares.
+- `prepare_offline_site` reconnects to MariaDB before writing status and never
+  lets a status write mask the run's real result. A long tile pass previously
+  ended in `OperationalError: (2006, 'Server has gone away')` *after* a
+  successful download, and left `bootstrap_running = 1` blocking the next run.
+- `docs/offline-region-pack.md` documents Israel/Palestine end to end: the
+  bbox, the exact tile pyramid per zoom, a staged plan, verification and what
+  is deliberately not cached. The runbook's `frappe.com` placeholder is fixed.
+
 ### Data and patches
 
 - `v2_1/delete_research_event` + `v2_2/drop_research_event_table` retire the
@@ -131,6 +146,8 @@ the 2.x line are listed above.
 - [ ] `/app/siraj-diagnostics` opens with a populated check table, no
       `SyntaxError`, all three stamp rows green and every pin row PASS — the
       image-marker row judges only maps this app owns (KI-27, fixed here).
+- [ ] `active_layer()` reports `maxNativeZoom` equal to the packed depth, and
+      zooming past it overzooms instead of showing blank tiles.
 - [ ] `bench --site <site> migrate` clean on a disposable site, Patch Log
       reviewed.
 

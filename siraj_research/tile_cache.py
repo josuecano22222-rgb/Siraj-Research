@@ -189,6 +189,26 @@ def _cache_path(layer: str, z: int, x: int, y: int, ext: str, variant: str = "")
     return _cache_root() / layer / safe_variant / str(z) / str(x) / f"{y}.{ext}"
 
 
+def cached_max_zoom(layer: str, variant: str = "") -> int | None:
+    """Highest zoom level actually present on disk for a layer variant.
+
+    The offline pack is bounded (offline bootstrap caps at 14) while the
+    catalog's own ``max_zoom`` is much higher (19). Clients must be told the
+    cached ceiling so Leaflet can set ``maxNativeZoom``: without it the map
+    keeps requesting tiles that were never downloaded and paints blank squares
+    from the cached depth upward — the difference between "the region is
+    loaded" and "the region is loaded and stays usable when the user zooms in".
+    """
+    try:
+        safe_variant = re.sub(r"[^A-Za-z0-9_.-]", "_", variant) if variant else "_"
+        layer_dir = _cache_root() / layer / safe_variant
+        zooms = [int(child.name) for child in layer_dir.iterdir()
+                 if child.is_dir() and _COORD.match(child.name)]
+    except (OSError, ValueError):
+        return None
+    return max(zooms) if zooms else None
+
+
 def _valid_coord(z, x, y):
     if not (_COORD.match(str(z)) and _COORD.match(str(x)) and _COORD.match(str(y))):
         return False
@@ -276,22 +296,61 @@ def active_layer():
     spec = LAYERS[name]
     # Build a variant suffix for cache path + URL date/key resolution.
     variant_key = ""
+    serve_variant = "base"
     if spec.get("needs_date"):
         date_val = s.get(spec.get("date_field", ""), "") or _dt.datetime.utcnow().strftime("%Y-%m-%d")
-        variant_key = date_val
+        variant_key = serve_variant = date_val
+    max_zoom = int(spec["max_zoom"])
+    cached = cached_max_zoom(name, serve_variant)
+    native = min(max_zoom, cached) if cached is not None else max_zoom
+    overlay_native = None
+    if "overlay_url" in spec:
+        overlay_cached = cached_max_zoom(name, "overlay")
+        overlay_native = min(max_zoom, overlay_cached) if overlay_cached is not None else max_zoom
     return {
         "layer": name,
         "url": f"/api/method/siraj_research.tile_cache.tile?layer={name}&z={{z}}&x={{x}}&y={{y}}",
         "overlayUrl": (f"/api/method/siraj_research.tile_cache.tile?layer={name}_labels&z={{z}}&x={{x}}&y={{y}}"
                        if name == "hybrid" else None),
         "attribution": spec["attribution"],
-        "maxZoom": spec["max_zoom"],
+        "maxZoom": max_zoom,
+        # The deepest zoom the pack actually holds. Clients use this as
+        # maxNativeZoom so deeper zooms overzoom the cached tiles instead of
+        # asking for tiles that were never downloaded.
+        "maxNativeZoom": native,
+        "cachedMaxZoom": cached,
+        "overlayMaxNativeZoom": overlay_native,
         "minZoom": spec["min_zoom"],
         "variant": variant_key,
+        "caps": _layer_caps(s),
         # Offer the list of enabled layers so a future admin UI can build a
         # dropdown; clients don't render a switcher today.
         "layers": _enabled_layers(s),
     }
+
+
+def _layer_caps(s) -> dict:
+    """Per-layer zoom ceilings, cached vs catalog, for client overzoom."""
+    caps = {}
+    for entry in _enabled_layers(s):
+        key = entry["key"]
+        spec = LAYERS.get(key)
+        if not spec:
+            continue
+        variant = "base"
+        if spec.get("needs_date"):
+            variant = (s.get(spec.get("date_field", ""), "")
+                       or _dt.datetime.utcnow().strftime("%Y-%m-%d"))
+        max_zoom = int(spec["max_zoom"])
+        cached = cached_max_zoom(key, variant)
+        cap = {"maxZoom": max_zoom,
+               "maxNativeZoom": min(max_zoom, cached) if cached is not None else max_zoom}
+        if "overlay_url" in spec:
+            overlay_cached = cached_max_zoom(key, "overlay")
+            cap["overlayMaxNativeZoom"] = (min(max_zoom, overlay_cached)
+                                           if overlay_cached is not None else max_zoom)
+        caps[key] = cap
+    return caps
 
 
 def _enabled_layers(s):
@@ -333,8 +392,10 @@ def cache_purge():
         if child.is_dir():
             shutil.rmtree(child, ignore_errors=True)
         else:
-            try: child.unlink()
-            except OSError: pass
+            try:
+                child.unlink()
+            except OSError:
+                pass
     return {"ok": True}
 
 
@@ -379,7 +440,7 @@ def tile(layer, z, x, y):
         return _serve(b"", "image/png", hit=False)
     try:
         data = _fetch(url, spec["user_agent"])
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         try:
             if path.is_file():
                 return _serve(path.read_bytes(), ctype, hit=True)  # stale-while-revalidate

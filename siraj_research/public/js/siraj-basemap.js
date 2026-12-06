@@ -18,6 +18,16 @@
 	'use strict';
 
 	const STORAGE_KEY = 'siraj.basemap.mode';
+	// Deepest zoom the offline pack holds for a layer, from the caps that
+	// active_layer() publishes; falls back to the catalog zoom when the pack has
+	// not been built, so behaviour is unchanged online.
+	function cachedNativeZoom(layer, catalogMax, overlay) {
+		const caps = (window.sirajTileCaps || {})[layer];
+		if (!caps) return catalogMax;
+		const value = overlay ? caps.overlayMaxNativeZoom : caps.maxNativeZoom;
+		return Math.min(catalogMax, value || catalogMax);
+	}
+
 	const BASEMAPS = {
 		standard: {
 			label: () => __('Standard'),
@@ -100,19 +110,22 @@
 			} else if (which === 'satellite') {
 				if (!state.satelliteLayer) {
 					const cfg = BASEMAPS.satellite;
+					const nativeZ = cachedNativeZoom('aerial', cfg.maxZoom);
 					state.satelliteLayer = L.tileLayer(cfg.tileUrl, {
-						maxZoom: cfg.maxZoom, maxNativeZoom: cfg.maxZoom, attribution: cfg.attribution,
+						maxZoom: cfg.maxZoom, maxNativeZoom: nativeZ, attribution: cfg.attribution,
 					});
 				}
 				state.satelliteLayer.addTo(map);
 			} else if (which === 'hybrid') {
 				if (!state.hybridLayer) {
 					const cfg = BASEMAPS.hybrid;
+					const nativeZ = cachedNativeZoom('hybrid', cfg.maxZoom);
+					const overlayZ = cachedNativeZoom('hybrid', cfg.maxZoom, true);
 					state.hybridLayer = L.tileLayer(cfg.tileUrl, {
-						maxZoom: cfg.maxZoom, maxNativeZoom: cfg.maxZoom, attribution: cfg.attribution,
+						maxZoom: cfg.maxZoom, maxNativeZoom: nativeZ, attribution: cfg.attribution,
 					});
 					state.hybridOverlay = L.tileLayer(cfg.overlayUrl, {
-						maxZoom: cfg.maxZoom, maxNativeZoom: cfg.maxZoom, pane: 'overlayPane',
+						maxZoom: cfg.maxZoom, maxNativeZoom: overlayZ, pane: 'overlayPane',
 					});
 				}
 				state.hybridLayer.addTo(map);

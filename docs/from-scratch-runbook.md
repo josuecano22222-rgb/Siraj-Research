@@ -178,8 +178,13 @@ bench --site frappe.com execute frappe.delete_doc \
 
 ### 3.1 Run the full bootstrap
 
+> `frappe.com` in older copies of this page is a placeholder: `bench --site`
+> needs a site that exists in `~/frappe-bench/sites`. For the reference bench
+> that is `site1.local`. Region-specific guidance, tile counts and the staged
+> zoom plan for Israel/Palestine are in `docs/offline-region-pack.md`.
+
 ```bash
-bench --site frappe.com execute siraj_research.offline_bootstrap.prepare_offline_site \
+bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11}'
 ```
 
@@ -213,7 +218,7 @@ If the summary shows `failed > 0` or `locked.skipped = incomplete_downloads`:
 
 ```bash
 # run again while online — already-cached tiles are skipped
-bench --site frappe.com execute siraj_research.offline_bootstrap.prepare_offline_site \
+bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11}'
 ```
 
@@ -227,7 +232,7 @@ online_geocoder_enabled = 0
 ### 3.3 Force lock (only if you accept partial tile cache)
 
 ```bash
-bench --site frappe.com execute siraj_research.offline_bootstrap.prepare_offline_site \
+bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11,"force_lock":True}'
 ```
 
