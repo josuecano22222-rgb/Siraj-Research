@@ -5,6 +5,41 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.4] — 2026-12-03
+
+Patch release. `__version__ = "2.4.4"`, build stamp `2026-12-03.v2.4.4`.
+
+### Fixed
+
+- **`install-offline-pack` could not create its dataset on a real bench.**
+  `Boundary Dataset.source` is a 120-character Data field and the constant was
+  172, so `doc.save()` raised `CharacterLengthExceededError` *before* the
+  insert: no dataset, no polygons, no active layer, no browser package — a
+  verified pack that could never be imported. `DATASET_SOURCE` is now 88
+  characters; the full attribution (Natural Earth public domain + OpenStreetMap
+  ODbL 1.0, © OpenStreetMap contributors) moved to `import_log`, which is Long
+  Text. Every value written to a length-limited column passes through
+  `offline_admin._fit`, so a future manifest or label change cannot abort an
+  import.
+- **The import path is now exercised end to end without a bench.** `import_pack`
+  resolves its Admin Boundary writer through `_admin_boundary_writer()`, a
+  documented test seam (`_UPSERT_OVERRIDE`), because `geo_import` imports
+  frappe at module import time. `tests/test_offline_admin.py` drives a fake
+  bench that reproduces Frappe's own length validation on assignment and on
+  save, and asserts: 95 rows written, `per_level {"0": 6, "1": 89}`,
+  `import_status Complete`, `feature_count 95`, `import_progress 100`,
+  `index_version` bumped, full attribution in `import_log`, second run
+  `{"skipped": "up_to_date"}`, `--force` re-imports, and a mid-import failure
+  rolls back and marks the dataset `Failed`. A dedicated regression test feeds
+  a 400-character source and asserts the row still lands (truncated to 120).
+
+### Added
+
+- **Column-length guards.** Tests read `boundary_dataset.json` /
+  `admin_boundary.json` and assert every constant and every value derived from
+  the pack fits its declared length, so a shortened column fails the suite
+  instead of a deploy.
+
 ## [2.4.3] — 2026-12-03
 
 Patch release. `__version__ = "2.4.3"`, build stamp `2026-12-03.v2.4.3`.

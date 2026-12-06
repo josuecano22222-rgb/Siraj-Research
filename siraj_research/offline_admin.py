@@ -66,10 +66,19 @@ PACK_DIRNAME = "admin_pack_v1"
 DATASET_CODE = "SIRAJ-OFFLINE-ADMIN"
 DATASET_LABEL_EN = "SIRAJ offline administrative pack"
 DATASET_LABEL_AR = "حزمة التقسيمات الإدارية دون اتصال في سراج"
+#: ``Boundary Dataset.source`` is a 120-character Data field. Keep the table
+#: value short and put the full attribution in ``import_log`` (Long Text) —
+#: a longer string aborts the insert with CharacterLengthExceededError before
+#: a single polygon is written.
 DATASET_SOURCE = (
+    "Natural Earth 1:10m (public domain) + OpenStreetMap via "
+    "country-levels-export (ODbL 1.0)"
+)
+#: Full attribution, written to ``import_log`` and documented in the manifest.
+DATASET_PROVENANCE = (
     "Bundled pack: Natural Earth 1:10m admin-0 countries (public domain) + "
-    "OpenStreetMap ISO 3166-2 boundaries via country-levels-export (ODbL 1.0, "
-    "© OpenStreetMap contributors)"
+    "OpenStreetMap ISO 3166-2 boundaries via country-levels-export "
+    "(ODbL 1.0, © OpenStreetMap contributors)"
 )
 DATASET_LICENSE = "Other (see notes)"
 #: Rows per commit while importing. Small enough to keep one transaction from
@@ -337,21 +346,35 @@ def _country_lookup() -> tuple[dict[str, str], dict[str, str]]:
     return lookup()
 
 
+def _fit(value, limit: int):
+    """Truncate a Data-field value to the column's declared length.
+
+    Frappe raises ``CharacterLengthExceededError`` *before* an insert when a
+    value exceeds ``df.length``; one over-long constant then aborts an import
+    that would otherwise have succeeded. Truncating here keeps a manifest or
+    label change from becoming a deploy failure.
+    """
+    if value is None:
+        return None
+    text = str(value)
+    return text if len(text) <= limit else text[: max(0, limit - 1)] + "…"
+
+
 def _ensure_dataset(info: dict) -> Any:
     """Create (or refresh) the ``Boundary Dataset`` that holds the pack."""
     if frappe.db.exists("Boundary Dataset", DATASET_CODE):
         doc = frappe.get_doc("Boundary Dataset", DATASET_CODE)
     else:
         doc = frappe.new_doc("Boundary Dataset")
-        doc.code = DATASET_CODE
+        doc.code = _fit(DATASET_CODE, 64)
         doc.level = 0
-    doc.label_en = DATASET_LABEL_EN
-    doc.label_ar = DATASET_LABEL_AR
-    doc.source = DATASET_SOURCE
+    doc.label_en = _fit(DATASET_LABEL_EN, 200)
+    doc.label_ar = _fit(DATASET_LABEL_AR, 200)
+    doc.source = _fit(DATASET_SOURCE, 120)
     doc.license_id = DATASET_LICENSE
     doc.release_date = info.get("generated")
-    doc.version_tag = str(info.get("sha256") or "")[:16]
-    doc.url = "https://github.com/josuecano22222-rgb/Siraj-Research"
+    doc.version_tag = _fit(str(info.get("sha256") or "")[:16], 64)
+    doc.url = _fit("https://github.com/josuecano22222-rgb/Siraj-Research", 500)
     doc.simplification_tolerance_m = 0
     doc.flags.ignore_permissions = True
     doc.save(ignore_permissions=True)
@@ -382,6 +405,22 @@ def _resolve_country_names() -> dict[str, str]:
         if name:
             resolved[code] = name
     return resolved
+
+
+#: Test seam: when set, ``import_pack`` uses this callable instead of
+#: ``geo_import._upsert_admin_boundary``. ``geo_import`` imports frappe at
+#: module import time, so without this seam the import path could only be
+#: exercised on a live bench — and that is exactly how a 172-character source
+#: string in a 120-character column reached production.
+_UPSERT_OVERRIDE = None
+
+
+def _admin_boundary_writer():
+    if _UPSERT_OVERRIDE is not None:
+        return _UPSERT_OVERRIDE
+    from siraj_research.geo_import import _upsert_admin_boundary
+
+    return _upsert_admin_boundary
 
 
 def import_pack(activate: int | bool = 1, export: int | bool = 1,
@@ -426,9 +465,9 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
             result["export"] = _export_package()
         return result
 
-    # Imported only when rows are actually written: the up-to-date path must
+    # Resolved only when rows are actually written: the up-to-date path must
     # stay importable (and testable) without the geo importer's dependencies.
-    from siraj_research.geo_import import _upsert_admin_boundary
+    upsert_admin_boundary = _admin_boundary_writer()
 
     doc = _ensure_dataset(info)
     doc.db_set("import_status", "Running", update_modified=False)
@@ -444,7 +483,7 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
             if record.get("geom_full") is None:
                 unresolved.append(str(record.get("pcode")))
                 continue
-            if _upsert_admin_boundary(DATASET_CODE, level, record, store_geojson=True):
+            if upsert_admin_boundary(DATASET_CODE, level, record, store_geojson=True):
                 written += 1
                 per_level[level] = per_level.get(level, 0) + 1
             if written and written % BATCH_SIZE == 0:
@@ -459,9 +498,8 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
         doc.db_set("imported_at", frappe.utils.now(), update_modified=False)
         doc.db_set("index_version", int(doc.index_version or 0) + 1, update_modified=False)
         doc.db_set("import_log", (
-            "Bundled offline pack {pack} ({sha}); {count} polygons at levels {levels}; "
-            "{gaps} documented gap(s); sources: Natural Earth 1:10m (public domain) + "
-            "OpenStreetMap (ODbL 1.0, © OpenStreetMap contributors)."
+            DATASET_PROVENANCE + " Pack {pack} ({sha}); {count} polygons at levels "
+            "{levels}; {gaps} documented gap(s); sha256 {sha} verified before import."
         ).format(
             pack=info.get("pack"), sha=str(info.get("sha256"))[:16], count=written,
             levels=", ".join(str(k) for k in sorted(per_level)),

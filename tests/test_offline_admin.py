@@ -21,6 +21,7 @@ Run with::
 import gzip
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -305,3 +306,296 @@ def test_bench_commands_print_their_result():
         assert "_emit(_with_site(context, run))" in body, command
     assert 'siraj_research.command("install-offline-pack")' in source
     assert 'siraj_research.command("offline-pack-status")' in source
+
+
+#: Field lengths the import writes into. Read from the DocTypes themselves, so
+#: a shortened column turns into a failing test rather than a broken deploy.
+def _doctype_schema(doctype: str) -> dict[str, int | None]:
+    """Every fieldname → declared length (None when the column is unbounded).
+
+    Frappe returns ``None`` for a declared-but-unset field, so the fake docs
+    below must know the full field list, not just their values.
+    """
+    path = (Path(__file__).resolve().parents[1] / "siraj_research" / "siraj_research"
+            / "doctype" / doctype / f"{doctype}.json")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return {field["fieldname"]: field.get("length") for field in doc["fields"]}
+
+
+def _doctype_lengths(doctype: str) -> dict[str, int]:
+    path = (Path(__file__).resolve().parents[1] / "siraj_research" / "siraj_research"
+            / "doctype" / doctype / f"{doctype}.json")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return {field["fieldname"]: field.get("length") for field in doc["fields"]
+            if field.get("length")}
+
+
+def test_dataset_constants_fit_their_columns():
+    """A 172-character source in a 120-character field aborted a real deploy."""
+    limits = _doctype_lengths("boundary_dataset")
+    assert len(oa.DATASET_CODE) <= limits["code"]
+    assert len(oa.DATASET_LABEL_EN) <= limits["label_en"]
+    assert len(oa.DATASET_LABEL_AR) <= limits["label_ar"]
+    assert len(oa.DATASET_SOURCE) <= limits["source"], (
+        f"DATASET_SOURCE is {len(oa.DATASET_SOURCE)} chars, column is {limits['source']}")
+    # the full attribution must still be preserved somewhere
+    assert len(oa.DATASET_PROVENANCE) > limits["source"]
+    for token in ("Natural Earth", "OpenStreetMap", "ODbL", "public domain"):
+        assert token in oa.DATASET_PROVENANCE, token
+    assert oa.DATASET_LICENSE in (
+        "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-SA-4.0", "ODbL-1.0",
+        "Public Domain", "Other (see notes)")
+
+
+def test_fit_truncates_without_exceeding():
+    assert oa._fit("short", 10) == "short"
+    assert oa._fit(None, 10) is None
+    fitted = oa._fit("x" * 50, 10)
+    assert len(fitted) == 10 and fitted.endswith("…")
+
+
+def test_every_imported_value_fits_the_admin_boundary_columns():
+    limits = _doctype_lengths("admin_boundary")
+    longest = {}
+    for feature in oa.iter_features():
+        record = oa.feature_record(feature, "Palestinian Territory, Occupied")
+        for field in ("name_en", "name_ar", "pcode", "parent_pcode", "bbox"):
+            value = record.get(field)
+            if value is None:
+                continue
+            longest[field] = max(longest.get(field, 0), len(str(value)))
+        longest["source_id"] = max(longest.get("source_id", 0), len(str(record.get("source_id") or "")))
+    for field, length in longest.items():
+        assert field in limits, f"{field} has no length in the DocType"
+        assert length <= limits[field], f"{field}: {length} > {limits[field]}"
+
+
+# ---------------------------------------------------------------------------
+# End-to-end import against a fake bench.
+#
+# The v2.4.0 pack shipped with a 172-character ``source`` written into a
+# 120-character column: Frappe refuses such an insert *before* writing
+# anything, so the import died with CharacterLengthExceededError and no unit
+# test noticed. The fake below reproduces Frappe's length validation, so this
+# class of defect fails here instead of on the operator's bench.
+# ---------------------------------------------------------------------------
+class _LengthExceeded(Exception):
+    pass
+
+
+class FakeDoc:
+    """A Document with Frappe's length validation on assignment."""
+
+    _own = ("doctype", "name", "flags", "data", "schema", "saves", "on_save")
+
+    def __init__(self, doctype, name=None, schema=None, on_save=None):
+        object.__setattr__(self, "doctype", doctype)
+        object.__setattr__(self, "name", name)
+        object.__setattr__(self, "flags", SimpleNamespace())
+        object.__setattr__(self, "data", {})
+        object.__setattr__(self, "schema", schema or {})
+        object.__setattr__(self, "saves", 0)
+        object.__setattr__(self, "on_save", on_save)
+
+    def __getattr__(self, item):
+        # Frappe returns None for a declared-but-unset field and raises only
+        # for a fieldname the DocType does not have.
+        schema = object.__getattribute__(self, "schema")
+        if item in schema:
+            return object.__getattribute__(self, "data").get(item)
+        raise AttributeError(item)
+
+    def __setattr__(self, key, value):
+        if key in FakeDoc._own:
+            object.__setattr__(self, key, value)
+            return
+        limit = self.schema.get(key)
+        if limit and isinstance(value, str) and len(value) > limit:
+            raise _LengthExceeded(
+                f"{self.doctype} {self.name}: '{key}' is {len(value)} chars, "
+                f"column allows {limit}")
+        self.data[key] = value
+
+    def get(self, key, default=None):
+        return self.data.get(key, default)
+
+    def save(self, **kwargs):
+        for key, value in self.data.items():
+            limit = self.schema.get(key)
+            if limit and isinstance(value, str) and len(value) > limit:
+                raise _LengthExceeded(key)
+        object.__setattr__(self, "saves", self.saves + 1)
+        if self.on_save:
+            self.on_save(self)
+        return self
+
+    def db_set(self, key, value, update_modified=True):
+        setattr(self, key, value)
+
+    def reload(self):
+        return self
+
+
+class FakeDb:
+    def __init__(self, parent):
+        self.parent = parent
+
+    def exists(self, doctype, name=None):
+        if doctype == "Boundary Dataset":
+            return name in self.parent.datasets
+        return False
+
+    def get_value(self, doctype, name, fields=None, as_dict=False):
+        if doctype != "Boundary Dataset":
+            return None
+        doc = self.parent.datasets.get(name)
+        if doc is None:
+            return None
+        if isinstance(fields, str):
+            fields = [fields]
+        if as_dict:
+            return {field: doc.get(field) for field in (fields or [])}
+        return doc.get(fields)
+
+    def set_value(self, doctype, name, values, update_modified=True):
+        doc = self.parent.datasets.get(name)
+        for key, value in (values or {}).items():
+            doc.db_set(key, value)
+
+    def commit(self):
+        self.parent.commits += 1
+
+    def rollback(self):
+        self.parent.rollbacks += 1
+
+
+class FakeFrappe:
+    def __init__(self, limits):
+        self.limits = limits
+        self.datasets = {}
+        self.commits = 0
+        self.rollbacks = 0
+        self.db = FakeDb(self)
+        self.settings = FakeDoc("Geo Settings", "Geo Settings", {})
+        self.utils = SimpleNamespace(now=lambda: "2026-12-03 12:00:00")
+
+    def new_doc(self, doctype):
+        assert doctype == "Boundary Dataset", doctype
+        return FakeDoc(doctype, None, self.limits.get("boundary_dataset"),
+                       on_save=lambda doc: self.datasets.__setitem__(doc.code, doc))
+
+    def get_doc(self, doctype, name=None):
+        return self.datasets[name]
+
+    def get_single(self, doctype):
+        return self.settings
+
+    def exists(self, doctype, name=None):
+        return self.db.exists(doctype, name)
+
+    def throw(self, message, *args, **kwargs):
+        raise RuntimeError(message)
+
+
+def _wire_fake_bench(monkeypatch):
+    fake = FakeFrappe({
+        "boundary_dataset": _doctype_schema("boundary_dataset"),
+        "admin_boundary": _doctype_schema("admin_boundary"),
+    })
+    written = []
+
+    def record(dataset, level, row, store_geojson=True):
+        written.append((dataset, level, row))
+        return True
+
+    monkeypatch.setattr(oa, "frappe", fake)
+    monkeypatch.setattr(oa, "_UPSERT_OVERRIDE", record)
+    monkeypatch.setattr(oa, "_resolve_country_names",
+                        lambda: {"IL": "Israel", "PS": "Palestinian Territory, Occupied",
+                                 "EG": "Egypt", "IQ": "Iraq", "LB": "Lebanon",
+                                 "NL": "Netherlands"})
+    monkeypatch.setattr(oa, "_activate", lambda dataset: {"active": dataset, "previous": None})
+    monkeypatch.setattr(oa, "_export_package", lambda: {"written": True, "polygons": 95})
+    return fake, written
+
+
+def test_import_pack_end_to_end(monkeypatch):
+    fake, written = _wire_fake_bench(monkeypatch)
+
+    result = oa.import_pack(activate=1, export=1, force=0)
+
+    assert result["dataset"] == "SIRAJ-OFFLINE-ADMIN"
+    assert result["feature_count"] == 95
+    assert result["per_level"] == {"0": 6, "1": 89}
+    assert result["unresolved"] == []
+    assert result["activation"] == {"active": "SIRAJ-OFFLINE-ADMIN", "previous": None}
+    assert result["export"] == {"written": True, "polygons": 95}
+    assert len(written) == 95
+    assert {level for _, level, _ in written} == {0, 1}
+    assert all(dataset == "SIRAJ-OFFLINE-ADMIN" for dataset, _, _ in written)
+    # the dataset row is complete, counted and indexed
+    doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
+    assert doc.get("import_status") == "Complete"
+    assert doc.get("feature_count") == 95
+    assert doc.get("import_progress") == 100
+    assert doc.get("index_version") == 1
+    assert doc.get("imported_at") == "2026-12-03 12:00:00"
+    assert doc.get("version_tag") == oa.manifest()["sha256"][:16]
+    assert doc.get("license_id") == oa.DATASET_LICENSE
+    # full attribution lives in the Long Text log, not the 120-char column
+    assert len(doc.get("source")) <= 120
+    assert "OpenStreetMap" in doc.get("import_log")
+    assert "Natural Earth" in doc.get("import_log")
+    assert fake.commits > 0
+
+
+def test_import_pack_second_run_is_a_no_op(monkeypatch):
+    _fake, written = _wire_fake_bench(monkeypatch)
+    oa.import_pack(activate=1, export=0, force=0)
+    first = len(written)
+
+    result = oa.import_pack(activate=1, export=0, force=0)
+
+    assert result["skipped"] == "up_to_date"
+    assert len(written) == first, "a second run must not rewrite polygons"
+
+    forced = oa.import_pack(activate=0, export=0, force=1)
+    assert "skipped" not in forced
+    assert len(written) == first * 2, "--force must re-import"
+
+
+def test_import_pack_marks_failure_and_rolls_back(monkeypatch):
+    fake, written = _wire_fake_bench(monkeypatch)
+
+    calls = {"n": 0}
+
+    def explode(dataset, level, row, store_geojson=True):
+        calls["n"] += 1
+        if calls["n"] > 3:
+            raise RuntimeError("disk full")
+        written.append((dataset, level, row))
+        return True
+
+    monkeypatch.setattr(oa, "_UPSERT_OVERRIDE", explode)
+    with pytest.raises(RuntimeError):
+        oa.import_pack(activate=1, export=0, force=0)
+
+    assert fake.rollbacks >= 1
+    doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
+    assert doc.get("import_status") == "Failed"
+
+
+def test_import_survives_an_over_long_source(monkeypatch):
+    """The exact v2.4.0 bench failure: 172 chars into a 120-char column.
+
+    Without ``_fit`` this raises CharacterLengthExceededError on save and no
+    polygon is ever written.
+    """
+    fake, written = _wire_fake_bench(monkeypatch)
+    monkeypatch.setattr(oa, "DATASET_SOURCE", "Bundled pack: " + "x" * 300)
+
+    oa.import_pack(activate=0, export=0, force=1)
+
+    doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
+    assert len(doc.get("source")) == 120
+    assert len(written) == 95

@@ -43,6 +43,14 @@ The pack stops at level 1 on purpose:
 | Level 0 | Natural Earth 1:10m `admin_0_countries` | Public domain |
 | Level 1 | OpenStreetMap administrative boundaries, exported per ISO 3166-2 code by [`hyperknot/country-levels-export`](https://github.com/hyperknot/country-levels-export) (`geojson/medium/iso2/<CC>/<ISO3166-2>.geojson`) | ODbL 1.0, © OpenStreetMap contributors |
 
+`Boundary Dataset.source` is a **120-character** Data field, so the dataset row
+carries the short form ("Natural Earth 1:10m (public domain) + OpenStreetMap
+via country-levels-export (ODbL 1.0)") and the full attribution above goes into
+`import_log` (Long Text). Frappe refuses an over-long value *before* the
+insert, which is how v2.4.0 shipped a pack that could not be imported; every
+value written to a length-limited column now passes through `_fit` and is
+asserted against the DocType in `tests/test_offline_admin.py`.
+
 Both are recorded in `manifest.json`, copied onto the `Boundary Dataset`
 (`source`, `license_id`, `version_tag`, `url`) and written into the dataset's
 `import_log`, so attribution travels with the data. The `Boundary Dataset`

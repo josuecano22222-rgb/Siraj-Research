@@ -392,6 +392,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.4.4` | `install-offline-pack` can create its dataset (`source` fits the 120-char column) · import path covered end to end by a fake bench (2026-12-03) |
 | `v2.4.3` | Deploy runbook corrected: remote name (`upstream`), shallow clone, positional `setup requirements`, prove-the-checkout step (2026-12-03) |
 | `v2.4.2` | Bench commands print their result · operator runbook for the 2.4.x geography deploy (2026-12-03) |
 | `v2.4.1` | Selecting an administrative unit fits the map to its extent (`geo_extent`) · Web-Mercator zoom computed server-side · programmatic chain fills never move the map (2026-12-03) |
