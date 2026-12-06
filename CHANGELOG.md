@@ -5,6 +5,34 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.5] — 2026-12-03
+
+Patch release. `__version__ = "2.4.5"`, build stamp `2026-12-03.v2.4.5`.
+
+### Fixed
+
+- **`Admin Boundary.area_m2` could not hold a country.** `Float` is
+  `decimal(21,9)` in MariaDB, which stops at `999,999,999,999.999999999` m² —
+  one million km². Egypt is 1,006,261 km², so the very first row of the pack
+  import died with `MySQLdb.DataError: (1264, "Out of range value for column
+  'area_m2'")` and nothing was written. The field is now **`Long Int`** (m² in
+  a bigint, 64-bit), areas are written as whole square metres, and the upload
+  importer rounds before writing so a float never reaches the column.
+- **The import no longer depends on `migrate` having run.** `_area_capacity()`
+  reads the live column type from `information_schema`; on a bench that still
+  has the decimal column, values above its ceiling are stored as `NULL`
+  (never truncated, never faked) and listed in the command's
+  `area_overflow` plus the dataset's `import_log`. On a migrated column every
+  area is stored exactly.
+
+### Added
+
+- Tests: decimal vs bigint capacity arithmetic, Egypt's area pinned above
+  `1e12`, `_area_value`/`_whole` rounding, and two fake-bench imports — one
+  against a **decimal** column (completes, `area_overflow == ["EG"]`, log
+  records it) and one against a **bigint** column (every area stored, Egypt
+  exact at 1.006e12 m²). 41 tests in the pack suite.
+
 ## [2.4.4] — 2026-12-03
 
 Patch release. `__version__ = "2.4.4"`, build stamp `2026-12-03.v2.4.4`.

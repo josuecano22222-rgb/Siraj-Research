@@ -506,7 +506,10 @@ def _upsert_admin_boundary(dataset: str, level: int, record: dict, store_geojson
     for field in ("bbox_min_lon", "bbox_min_lat", "bbox_max_lon", "bbox_max_lat"):
         if hasattr(doc, field) and record.get(field) is not None:
             doc.set(field, record[field])
-    doc.area_m2 = record.get("area_m2")
+    # area_m2 is a bigint: write whole square metres so a float never reaches
+    # the column (and so values above decimal(21,9)'s 1e12 ceiling are legal).
+    area = record.get("area_m2")
+    doc.area_m2 = None if area is None else round(float(area))
     hierarchy_doctype = {
         1: "Governorate", 2: "District", 3: "Municipality",
         4: "Village", 5: "Community",

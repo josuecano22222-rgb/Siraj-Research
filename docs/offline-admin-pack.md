@@ -146,6 +146,20 @@ Palestine → Ramallah; Tel Aviv → Israel → Tel Aviv; Cairo → Egypt → Ca
 `rows` must equal `feature_count`; a lower `rows` means a partial import —
 re-run with `--force` and check the bench log.
 
+## Areas: why `area_m2` is a bigint
+
+`Admin Boundary.area_m2` stores square metres as a **`Long Int`** (64-bit).
+Frappe's `Float` is `decimal(21,9)` in MariaDB, which tops out at
+`999,999,999,999.999999999` m² — exactly one million km². Egypt is 1,006,261
+km², so the first row of the pack import failed with
+`Out of range value for column 'area_m2'` and nothing was written. Areas are
+now always whole square metres (`round()`, since a fraction of a m² is noise
+at this scale), and the import reads the live column type first: on a bench
+that has not migrated yet, a value above the ceiling is stored as `NULL` and
+reported in `area_overflow` — never truncated, because "Egypt = 1,000,000 km²"
+would be a lie, and never rounded up into an overlap. The exact value is
+always in the pack (`area_km2` per feature) and in the manifest.
+
 ## Why this shape
 
 * **Deterministic file.** Coordinates rounded to 1e-5° (~1 m), features sorted

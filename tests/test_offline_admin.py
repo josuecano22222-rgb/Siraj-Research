@@ -462,6 +462,9 @@ class FakeDb:
         for key, value in (values or {}).items():
             doc.db_set(key, value)
 
+    def sql(self, query, values=None, as_dict=False):
+        return self.parent.column_rows
+
     def commit(self):
         self.parent.commits += 1
 
@@ -470,8 +473,10 @@ class FakeDb:
 
 
 class FakeFrappe:
-    def __init__(self, limits):
+    def __init__(self, limits, column_rows=None):
         self.limits = limits
+        self.column_rows = column_rows if column_rows is not None else [
+            {"data_type": "bigint", "precision": 64, "scale": 0}]
         self.datasets = {}
         self.commits = 0
         self.rollbacks = 0
@@ -497,11 +502,11 @@ class FakeFrappe:
         raise RuntimeError(message)
 
 
-def _wire_fake_bench(monkeypatch):
+def _wire_fake_bench(monkeypatch, column_rows=None):
     fake = FakeFrappe({
         "boundary_dataset": _doctype_schema("boundary_dataset"),
         "admin_boundary": _doctype_schema("admin_boundary"),
-    })
+    }, column_rows=column_rows)
     written = []
 
     def record(dataset, level, row, store_geojson=True):
@@ -599,3 +604,73 @@ def test_import_survives_an_over_long_source(monkeypatch):
     doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
     assert len(doc.get("source")) == 120
     assert len(written) == 95
+
+
+# ---------------------------------------------------------------------------
+# area_m2 and the 12-digit decimal ceiling.
+# ---------------------------------------------------------------------------
+def _egypt_area():
+    for feature in oa.iter_features([0]):
+        if feature["properties"]["pcode"] == "EG":
+            return oa.feature_record(feature)["area_m2"]
+    raise AssertionError("Egypt is missing from the pack")
+
+
+def test_area_column_is_a_bigint():
+    """Float is decimal(21,9): it cannot hold Egypt's 1.0e12 m²."""
+    schema = _doctype_schema("admin_boundary")
+    assert "area_m2" in schema
+    path = (Path(__file__).resolve().parents[1] / "siraj_research" / "siraj_research"
+            / "doctype" / "admin_boundary" / "admin_boundary.json")
+    fields = {field["fieldname"]: field
+              for field in json.loads(path.read_text(encoding="utf-8"))["fields"]}
+    assert fields["area_m2"]["fieldtype"] == "Long Int", (
+        "area_m2 must be a bigint; a Float column overflows above 1e12 m²")
+    assert oa._capacity_from_column("decimal", 21, 9) == 1_000_000_000_000.0
+    assert oa._capacity_from_column("bigint", None, None) > 9e18
+    assert oa._capacity_from_column("double", None, None) is None
+    assert oa._capacity_from_column(None, None, None) is None
+
+
+def test_egypt_would_overflow_a_decimal_column():
+    """The real bench failure, pinned as a number."""
+    area = _egypt_area()
+    assert isinstance(area, int), "areas are written as whole square metres"
+    assert area > 1_000_000_000_000, f"Egypt is {area} m², expected > 1e12"
+    assert area == pytest.approx(1_006_261 * 1e6, rel=0.02)
+    assert oa._area_value(area, oa._capacity_from_column("decimal", 21, 9)) is None
+    assert oa._area_value(area, oa._capacity_from_column("bigint", None, None)) == area
+
+
+def test_area_value_keeps_none_and_rounds():
+    assert oa._area_value(None, 1e12) is None
+    assert oa._area_value(1234.4, 1e12) == 1234
+    assert oa._area_value(1234.6, 1e12) == 1235
+    assert oa._whole(None) is None and isinstance(oa._whole(3.2), int)
+
+
+def test_import_survives_a_decimal_area_column(monkeypatch):
+    """A bench that has not migrated keeps a decimal column: the import must
+    still complete, with the overflowing areas recorded instead of crashing."""
+    fake, written = _wire_fake_bench(
+        monkeypatch, column_rows=[{"data_type": "decimal", "precision": 21, "scale": 9}])
+
+    result = oa.import_pack(activate=0, export=0, force=1)
+
+    assert result["feature_count"] == 95
+    assert result["area_capacity_m2"] == 1_000_000_000_000.0
+    overflow = {row["pcode"] for row in result["area_overflow"]}
+    assert overflow == {"EG"}, f"only Egypt exceeds 1e12 m², got {overflow}"
+    assert result["area_overflow"][0]["area_km2"] == pytest.approx(1006_261, rel=0.02)
+    doc = fake.datasets["SIRAJ-OFFLINE-ADMIN"]
+    assert "stored as NULL" in doc.get("import_log")
+    assert len(written) == 95
+
+
+def test_import_writes_every_area_on_a_migrated_column(monkeypatch):
+    fake, written = _wire_fake_bench(monkeypatch)  # bigint column
+    result = oa.import_pack(activate=0, export=0, force=1)
+    assert result["area_overflow"] == []
+    assert all(row[2].get("area_m2") is not None for row in written)
+    assert [row[2]["area_m2"] for row in written
+            if row[2]["pcode"] == "EG"][0] > 1_000_000_000_000

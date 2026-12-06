@@ -172,7 +172,7 @@ def feature_record(feature: dict, country_name: str | None = None) -> dict:
         "bbox_min_lat": bounds[1],
         "bbox_max_lon": bounds[2],
         "bbox_max_lat": bounds[3],
-        "area_m2": _area_m2(geometry),
+        "area_m2": _whole(_area_m2(geometry)),
         "geom_full": geometry,
     })
     return record
@@ -191,6 +191,11 @@ def iter_records(countries: dict[str, str]) -> Iterator[tuple[int, dict]]:
         level = int(props.get("lvl") or 0)
         code = props.get("parent") if level else props.get("pcode")
         yield level, feature_record(feature, countries.get(code))
+
+
+def _whole(value):
+    """Round to a whole unit, preserving ``None`` (``round`` returns an int)."""
+    return None if value is None else round(float(value))
 
 
 def _area_m2(geometry) -> float | None:
@@ -407,6 +412,71 @@ def _resolve_country_names() -> dict[str, str]:
     return resolved
 
 
+def _capacity_from_column(data_type, precision, scale):
+    """Largest value a numeric column holds, from its declared type.
+
+    Pure, so the arithmetic is testable without a database. MariaDB's
+    ``decimal(21,9)`` — Frappe's type for Float — stops at
+    ``999999999999.999999999``, i.e. one million km² in square metres, which
+    is why an Egyptian country polygon overflowed it. ``None`` means
+    "unbounded" (double/float).
+    """
+    if not data_type:
+        return None
+    kind = str(data_type).lower()
+    if kind in ("decimal", "numeric"):
+        digits = int(precision or 0)
+        decimals = int(scale or 0)
+        if digits <= 0:
+            return None
+        return 10 ** (digits - decimals) - 10 ** (-decimals)
+    if kind == "bigint":
+        return float(2**63 - 1)
+    if kind in ("int", "integer", "mediumint"):
+        return 2147483647.0
+    if kind == "smallint":
+        return 32767.0
+    if kind == "tinyint":
+        return 127.0
+    return None
+
+
+def _area_capacity():
+    """Read the live ``Admin Boundary.area_m2`` column capacity.
+
+    The DocType now declares ``Long Int``; a bench that has not migrated yet
+    still has a decimal column. Reading the real type lets the import succeed
+    either way instead of dying on the widest polygon.
+    """
+    if frappe is None:  # pragma: no cover - pure tests
+        return None
+    try:
+        rows = frappe.db.sql(
+            "SELECT DATA_TYPE AS data_type, NUMERIC_PRECISION AS `precision`, "
+            "NUMERIC_SCALE AS `scale` FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tabAdmin Boundary' "
+            "AND COLUMN_NAME = 'area_m2'", as_dict=True)
+    except Exception:  # pragma: no cover - defensive
+        return None
+    if not rows:
+        return None
+    row = rows[0]
+    return _capacity_from_column(
+        row.get("data_type") or row.get("DATA_TYPE"),
+        row.get("precision") or row.get("NUMERIC_PRECISION"),
+        row.get("scale") or row.get("NUMERIC_SCALE"))
+
+
+def _area_value(area, capacity):
+    """Whole square metres, or ``None`` when the column cannot hold it."""
+    if area is None:
+        return None
+    value = _whole(area)
+    if capacity is not None and abs(value) > capacity:
+        return None
+    return value
+
+
 #: Test seam: when set, ``import_pack`` uses this callable instead of
 #: ``geo_import._upsert_admin_boundary``. ``geo_import`` imports frappe at
 #: module import time, so without this seam the import path could only be
@@ -478,11 +548,21 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
     written = 0
     per_level: dict[int, int] = {}
     unresolved: list[str] = []
+    area_overflow: list[dict] = []
+    area_capacity = _area_capacity()
     try:
         for level, record in iter_records(countries):
             if record.get("geom_full") is None:
                 unresolved.append(str(record.get("pcode")))
                 continue
+            area = record.get("area_m2")
+            record["area_m2"] = _area_value(area, area_capacity)
+            if area is not None and record["area_m2"] is None:
+                area_overflow.append({
+                    "pcode": record.get("pcode"),
+                    "area_m2": _whole(area),
+                    "area_km2": round(float(area) / 1e6, 1),
+                })
             if upsert_admin_boundary(DATASET_CODE, level, record, store_geojson=True):
                 written += 1
                 per_level[level] = per_level.get(level, 0) + 1
@@ -499,11 +579,14 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
         doc.db_set("index_version", int(doc.index_version or 0) + 1, update_modified=False)
         doc.db_set("import_log", (
             DATASET_PROVENANCE + " Pack {pack} ({sha}); {count} polygons at levels "
-            "{levels}; {gaps} documented gap(s); sha256 {sha} verified before import."
+            "{levels}; {gaps} documented gap(s); {overflow} area(s) above the column "
+            "capacity stored as NULL (exact values remain in the pack manifest); "
+            "sha256 {sha} verified before import."
         ).format(
             pack=info.get("pack"), sha=str(info.get("sha256"))[:16], count=written,
             levels=", ".join(str(k) for k in sorted(per_level)),
             gaps=len(info.get("gaps") or []),
+            overflow=len(area_overflow),
         ), update_modified=False)
         frappe.db.commit()
     except Exception:
@@ -524,6 +607,8 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
         "feature_count": written,
         "per_level": {str(k): v for k, v in sorted(per_level.items())},
         "unresolved": unresolved,
+        "area_overflow": area_overflow,
+        "area_capacity_m2": area_capacity,
         "gaps": info.get("gaps") or [],
         "coverage": coverage_report(),
     }
@@ -597,6 +682,7 @@ def status() -> dict:
         ["import_status", "feature_count", "index_version", "version_tag", "imported_at"],
         as_dict=True) if frappe.db.exists("Boundary Dataset", DATASET_CODE) else None
     report["dataset"] = dict(row) if row else None
+    report["area_capacity_m2"] = _area_capacity()
     try:
         settings = frappe.get_single("Geo Settings")
         report["active_boundary"] = settings.active_boundary_dataset
