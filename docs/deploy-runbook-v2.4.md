@@ -1,4 +1,4 @@
-# Deploy runbook — SIRAJ v2.4.2 (offline geography + map extent)
+# Deploy runbook — SIRAJ v2.4.3 (offline geography + map extent)
 
 Everything below runs **on the bench machine**, in the bench directory. There
 are no downloads from the internet, no uploads, and no manual file copies: the
@@ -37,43 +37,77 @@ cd ~/frappe-bench && ./env/bin/pip install "shapely>=2"
 
 ## 1. Get the code
 
-The app tracks `github.com/josuecano22222-rgb/Siraj-Research`. Two equivalent
-options — pick **one**.
-
-**Option A — the release tag (recommended, pinned):**
+The app tracks `github.com/josuecano22222-rgb/Siraj-Research`. **Use the remote
+name the clone actually has** — reference benches clone it as `upstream`, not
+`origin`, and `git fetch origin` then fails with
+`fatal: 'origin' does not appear to be a git repository`. The block below
+detects it.
 
 ```bash
 cd ~/frappe-bench/apps/siraj_research
-git fetch --tags --prune origin
-git checkout v2.4.2
-git log --oneline -1
-git describe --tags
+
+REMOTE=$(git remote | head -1)
+echo "remote: $REMOTE"                       # upstream on the reference bench
+git remote -v | head -2
+git rev-parse --is-shallow-repository        # true on reference benches
 ```
 
-**Option B — the working branch (gets future commits with `git pull`):**
+### Fetch the release tag
 
 ```bash
 cd ~/frappe-bench/apps/siraj_research
-git fetch origin
+REMOTE=$(git remote | head -1)
+
+git fetch --tags "$REMOTE" || git fetch --unshallow "$REMOTE"
+git tag --list 'v2.4.*' | sort -V
+git checkout v2.4.3
+```
+
+A shallow clone (`… (grafted, HEAD, tag: v2.3.1)`) is fine: fetching the tag
+brings that commit and its tree. If the fetch is refused, run
+`git fetch --unshallow "$REMOTE"` once (full history, ~a few MB) and repeat.
+
+### Prove the code actually landed — before building anything
+
+```bash
+cd ~/frappe-bench/apps/siraj_research
+git log --oneline -1
+git describe --tags
+grep -n '__version__' siraj_research/__init__.py
+test -f siraj_research/api/geo_extent.py     && echo "geo_extent   OK"
+test -d siraj_research/offline_data/admin_pack_v1 && echo "pack         OK"
+test -f siraj_research/offline_admin.py      && echo "offline_admin OK"
+grep -c 'install-offline-pack' siraj_research/commands.py
+```
+
+All four lines must print `OK` and `__version__` must read `"2.4.3"`. If they
+do not, **stop here** — every later command would run the old code, and the
+symptoms are exactly a missing module and an unknown command.
+
+Expected `git log --oneline -1`: `v2.4.3 … deploy runbook: remote name, shallow clone, positional requirements`
+at the top of a history that also contains `v2.4.2 … silent bench commands
+fixed`, `v2.4.1 … selecting an administrative unit fits the map` and
+`v2.4.0 … bundled offline administrative pack`.
+
+**Option B — the working branch** (gets future commits with `git pull`):
+
+```bash
+cd ~/frappe-bench/apps/siraj_research
+REMOTE=$(git remote | head -1)
+git fetch "$REMOTE"
 git checkout arena/528970d5-siraj-research
-git pull --ff-only origin arena/528970d5-siraj-research
+git pull --ff-only "$REMOTE" arena/528970d5-siraj-research
 git log --oneline -3
 ```
 
-Expected: `git log` shows `v2.4.2 … silent bench commands fixed` at the top,
-above `v2.4.1 … selecting an administrative unit fits the map` and
-`v2.4.0 … bundled offline administrative pack`.
-
-> If `git` complains about local changes: `git -C ~/frappe-bench/apps/siraj_research stash`
-> and re-run. Do **not** `git reset --hard` on a tree you have edited by hand.
-
----
+> Local edits? `git stash` first, then re-run. Do **not** `git reset --hard` on
+> a tree you have edited by hand.
 
 ## 2. Build and migrate
 
 ```bash
 cd ~/frappe-bench
-bench setup requirements --app siraj_research       # only installs if requirements changed
+bench setup requirements siraj_research             # positional, NOT --app
 bench build --app siraj_research                    # asset build (JS/CSS)
 bench --site "$SITE" migrate                        # safe: no schema change in 2.4.x
 bench --site "$SITE" clear-cache
@@ -178,7 +212,7 @@ curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.4.2"` (and `"version": "2.4.2"`) |
+| 4.1 | `"build": "2026-12-03.v2.4.3"` (and `"version": "2.4.3"`) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
 | 4.3 | `found: true`, `level: 1`, `source: "admin_boundary"`, `zoom: 11`, bbox `[34.85, 31.83, 35.30, 32.10]` |
 | 4.4 | `found: true`, `level: 0`, `zoom: 7` |
@@ -250,7 +284,7 @@ Paste the file back — it is plain text, a few hundred lines at most.
 ## 6. Browser check (the only part a command cannot prove)
 
 1. Hard-reload the Desk (`Ctrl+Shift+R`), open the console, confirm
-   `[SIRAJ] build 2026-12-03.v2.4.2`.
+   `[SIRAJ] build 2026-12-03.v2.4.3`.
 2. Open any record with a map (**Person**, **Place**, **Event**…).
 3. **Click** a point in the West Bank → the administrative fields fill
    (country, governorate) and the map does **not** zoom.
@@ -266,11 +300,25 @@ console output is enough.
 
 ---
 
+## 6b. If something below looks wrong
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `fatal: 'origin' does not appear to be a git repository` | the clone's remote is named `upstream` | use `REMOTE=$(git remote \| head -1)` as in §1 |
+| `error: pathspec 'v2.4.3' did not match any file(s)` | the tag was never fetched (wrong remote name, or fetch refused on a shallow clone) | `git fetch --unshallow "$REMOTE"` then re-fetch |
+| `No such command 'install-offline-pack'` | the app on disk is still 2.3.x | re-run §1's "prove the code landed" block |
+| `ModuleNotFoundError: No module named 'siraj_research.api.geo_extent'` | same: old code | as above |
+| `Error: No such option: --app` on `bench setup requirements` | this bench takes apps positionally | `bench setup requirements siraj_research` |
+| `bench restart` asks for a sudo password | supervisor is system-owned | enter it, or run `sudo supervisorctl restart frappe-bench-web: frappe-bench-workers:` |
+| `install-offline-pack` prints nothing | you are on v2.4.1 or older (Click discards return values) | v2.4.2+ prints JSON; check `grep -n '__version__' siraj_research/__init__.py` |
+| `NameError: name 'siraj_research' is not defined` right after a `bench execute` traceback | a **cascade** of the `ModuleNotFoundError` above, not a second problem | fix the checkout; do not touch `--kwargs` quoting |
+| `build_info` still shows the old stamp | the browser/worker is serving cached assets or old code | `bench build --app siraj_research && bench --site "$SITE" clear-cache && bench restart`, then hard-reload |
+
 ## 7. Rollback
 
 ```bash
 cd ~/frappe-bench/apps/siraj_research
-git checkout v2.3.1          # previous published release
+git checkout v2.3.1          # last release before the 2.4.x line
 cd ~/frappe-bench
 bench build --app siraj_research && bench --site site1.local clear-cache && bench restart
 ```

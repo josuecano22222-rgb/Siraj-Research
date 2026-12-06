@@ -5,6 +5,33 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.3] — 2026-12-03
+
+Patch release. `__version__ = "2.4.3"`, build stamp `2026-12-03.v2.4.3`.
+
+Documentation-only: the 2.4.x deploy instructions did not survive contact with
+a real bench. The code in 2.4.0–2.4.2 is unchanged.
+
+### Fixed
+
+- **The runbook assumed a remote named `origin`.** Reference benches clone the
+  repo as `upstream`, so `git fetch --tags --prune origin` failed with
+  `fatal: 'origin' does not appear to be a git repository` and the checkout
+  silently left the app on 2.3.x — the deploy then ran the *old* code, showing
+  `No such command 'install-offline-pack'` and
+  `No module named 'siraj_research.api.geo_extent'`. Section 1 now detects the
+  remote (`REMOTE=$(git remote | head -1)`) and documents the shallow clone
+  (`… (grafted, HEAD, tag: v2.3.1)`) with `git fetch --unshallow` as the
+  fallback.
+- **`bench setup requirements --app siraj_research` is not accepted by this
+  bench** (`Error: No such option: --app`); apps are positional.
+- **The runbook now proves the checkout before building.** Four `test -f`
+  checks plus the `__version__` line must pass before `bench build`; without
+  them a failed fetch looks like a broken feature.
+- **Troubleshooting table added** (nine symptoms → cause → fix), including the
+  cascade `NameError: name 'siraj_research' is not defined` that follows a
+  `ModuleNotFoundError` in `bench execute` and is *not* a second problem.
+
 ## [2.4.2] — 2026-12-03
 
 Patch release. `__version__ = "2.4.2"`, build stamp `2026-12-03.v2.4.2`.
