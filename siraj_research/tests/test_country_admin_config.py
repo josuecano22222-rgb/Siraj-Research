@@ -108,6 +108,12 @@ class TestCountryLevelCounts(unittest.TestCase):
                          ["country", "governorate", "district",
                           "municipality"])
 
+    def test_palestine_has_four_levels(self):
+        """PS: country → governorate → municipality → village (no district tier)."""
+        levels = [l["id"] for l in get_country_levels("PS")]
+        self.assertEqual(levels, ["country", "governorate", "municipality", "village"])
+        self.assertNotIn("district", levels)
+
     def test_netherlands_has_three_levels(self):
         """NL: country → governorate → municipality."""
         levels = [l["id"] for l in get_country_levels("NL")]
@@ -306,11 +312,14 @@ class TestLevelParentReferences(unittest.TestCase):
 class TestConfigCompleteness(unittest.TestCase):
     """The config must cover all five countries with real-world datasets."""
 
-    def test_five_countries_configured(self):
-        self.assertEqual(len(COUNTRY_ADMIN_CONFIG), 5)
+    def test_six_countries_configured(self):
+        # PS was missing, which silently reduced Palestine to country-only:
+        # get_applicable_fields("PS", …) dropped governorate before the
+        # resolver could ever attempt it.
+        self.assertEqual(len(COUNTRY_ADMIN_CONFIG), 6)
 
     def test_expected_countries(self):
-        expected = {"IL", "EG", "IQ", "LB", "NL"}
+        expected = {"IL", "PS", "EG", "IQ", "LB", "NL"}
         self.assertEqual(set(COUNTRY_ADMIN_CONFIG.keys()), expected)
 
     def test_all_countries_configured_flag(self):

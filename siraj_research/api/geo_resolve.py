@@ -644,6 +644,66 @@ def _coverage_hole_chain(lat, lon, cfg):
 	return None, None, []
 
 
+def _apply_country_fallback(result: dict, lat: float, lon: float) -> bool:
+	"""Fill ``admin_chain["country"]`` from bundled Natural Earth geometry.
+
+	Called on every path that ends with no country of its own: no active
+	dataset, an empty one, and a point no imported polygon contains. Without
+	this, a site that has never imported a boundary dataset resolved *nothing*
+	and still reported success, so the country and governorate fields stayed
+	blank with no error anywhere. 1:110m is coarse, so the entry carries
+	``confidence: low`` and the caller records ``country_from_natural_earth``.
+	"""
+	chain = result.setdefault("admin_chain", {})
+	if chain.get("country"):
+		return False
+	try:
+		from siraj_research.geo_country_fallback import chain_entry
+	except Exception:  # pragma: no cover - bundled pack missing/corrupt
+		return False
+	entry = chain_entry(lat, lon)
+	if not entry:
+		return False
+	chain["country"] = entry
+	provenance = result.setdefault("provenance", [])
+	if entry["source"] not in provenance:
+		provenance.append(entry["source"])
+	warnings = result.setdefault("warnings", [])
+	if "country_from_natural_earth" not in warnings:
+		warnings.append("country_from_natural_earth")
+	return True
+
+
+def _data_free_chain(result: dict, lat: float, lon: float, cfg: dict) -> None:
+	"""Best chain available without any imported boundary dataset.
+
+	Two sources need no dataset: the gazetteer (nearest place carries an
+	``admin1_pcode``) and the Governorate bbox registry. Both were unreachable
+	before because ``_resolve_one`` returned as soon as it saw no active
+	dataset — the exact configuration a fresh site starts with.
+	"""
+	try:
+		hole_chain, hole_place, hole_prov = _coverage_hole_chain(lat, lon, cfg)
+	except Exception:  # pragma: no cover - shapely absent or registry unreadable
+		hole_chain, hole_place, hole_prov = None, None, []
+	if hole_chain:
+		result["admin_chain"] = hole_chain
+		result["on_land"] = True
+		if hole_place:
+			result["nearest_place"] = hole_place
+			result["provenance"].append("gazetteer_nearest")
+		for tag in hole_prov:
+			if tag not in result["provenance"]:
+				result["provenance"].append(tag)
+		for tag in _fill_chain_gaps(lat, lon, result["admin_chain"], result, cfg):
+			if tag not in result["provenance"]:
+				result["provenance"].append(tag)
+	if _apply_country_fallback(result, lat, lon):
+		# A country polygon contains the point, so it is land even when no
+		# imported boundary does.
+		result["on_land"] = True
+
+
 def _resolve_one(lat, lon, country_code=None):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
@@ -664,15 +724,20 @@ def _resolve_one(lat, lon, country_code=None):
 	lat, lon = point
 	if not cfg["active_dataset"]:
 		result["warnings"].append("no_active_dataset")
+		_data_free_chain(result, lat, lon, cfg)
 		return result
 	ok, missing = deps_ok()
 	if not ok:
+		# The bundled country geometry needs no third-party libraries, so a
+		# bench without shapely/pyproj can still answer "which country".
 		result["error"] = "server missing geospatial libs: " + ",".join(missing)
+		_apply_country_fallback(result, lat, lon)
 		return result
 	cache = _load_trees(cfg["active_dataset"])
 	tree = cache["tree"]
 	if tree is None:
 		result["warnings"].append("empty_dataset")
+		_data_free_chain(result, lat, lon, cfg)
 		return result
 	pt = shapely.geometry.Point(lon, lat)  # x=lon, y=lat
 
@@ -728,7 +793,9 @@ def _resolve_one(lat, lon, country_code=None):
 				result["warnings"].append("far_from_boundary_polygon")
 			return result
 		# True sea / no data: no polygon, no governorate bbox, no gazetteer.
-		result["on_land"] = False
+		# The bundled country geometry is the last honest word on "is this on
+		# land, and in which country" without any imported dataset.
+		result["on_land"] = _apply_country_fallback(result, lat, lon)
 		if nearest_d > cfg["sea_gap_m"]:
 			result["warnings"].append("over_water_or_no_data")
 		else:

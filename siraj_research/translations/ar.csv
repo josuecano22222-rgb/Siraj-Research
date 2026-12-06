@@ -2115,3 +2115,16 @@ Precision unknown,دقة غير معروفة
 Region-level,مستوى المنطقة
 Scroll the list to load more,مرّر القائمة لتحميل المزيد
 Sort records,ترتيب السجلات
+Country taken from the bundled 1:110m world map — approximate near borders.,أُخذت الدولة من خريطة العالم المرفقة بمقياس 1:110 مليون — تقديرية قرب الحدود.
+"Latitude and longitude are both zero — an unset value, not a location.",خط العرض وخط الطول كلاهما صفر — قيمة غير محدَّدة وليست موقعاً.
+Neither the server nor the offline index could resolve this point.,لم يتمكن الخادم ولا الفهرس المحلي من تحديد هذا الموقع.
+"No boundary dataset is active, so only the country could be resolved.",لا توجد مجموعة بيانات حدودية نشطة، لذا حُدِّدت الدولة فقط.
+"No boundary dataset is active, so only the country could be resolved. Import or activate one under Geography.",لا توجد مجموعة بيانات حدودية نشطة، لذا حُدِّدت الدولة فقط. استورد مجموعة أو فعِّلها من قسم الجغرافيا.
+No boundary polygon at this point.,لا يوجد مضلع حدودي عند هذا الموقع.
+No boundary polygon here; filled from the nearest gazetteer place or governorate bounds.,لا يوجد مضلع حدودي هنا؛ تم الاستكمال من أقرب معلم جغرافي أو من نطاق المحافظة.
+Offline and no local index is loaded.,وضع عدم الاتصال ولا يوجد فهرس محلي محمَّل.
+"The active boundary dataset has no polygons, so only the country could be resolved.",المجموعة الحدودية النشطة لا تحتوي على مضلعات، لذا حُدِّدت الدولة فقط.
+The offline index is empty on this browser.,الفهرس المحلي فارغ في هذا المتصفح.
+This point could not be resolved.,تعذّر تحديد هذا الموقع.
+This point is close to a boundary.,هذا الموقع قريب من حدّ إداري.
+Those coordinates are not valid.,هذه الإحداثيات غير صالحة.

@@ -81,6 +81,27 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   `localStorage`, and **Collapse all** / **Expand all** reach nested blocks.
   Blocks that are empty by nature (cascade, active filters) hide instead of
   showing an empty fold.
+- **Coordinates resolve to a country on a site that has imported nothing.**
+  `Geo Settings.active_boundary_dataset` is empty by default, and the resolver
+  returned an empty chain in that state — successfully, with the warning
+  `no_active_dataset` — so the country and governorate fields stayed blank on
+  every form, from every map click, with no error anywhere, while the browser
+  package was built empty and the worker logged `0 polygons, 0 places`. The
+  country now comes from the bundled 1:110m Natural Earth pack (no import, no
+  download, no library), the gazetteer and Governorate bbox fallbacks are
+  reachable again, and the form says in words why only the country was filled.
+  A point the coarse pack cannot place stays unresolved rather than being
+  snapped to a neighbouring country. The browser worker refuses to cache or
+  load an empty package and reports `offline_ready: false` with the reason.
+- **Palestine is configured** in `country_admin_config` (country → governorate
+  → municipality → village). Without an entry, `get_applicable_fields("PS", …)`
+  dropped the governorate before resolution, so no amount of boundary data
+  could ever have filled it.
+- **`decompose_full_name` no longer 417s.** The Person DocType declared it as a
+  `Server Action` while it was really a client handler, so Frappe POSTed
+  `/api/method/decompose_full_name` and the server answered `Failed to get
+  method for command decompose_full_name`. It is a client button now, and a
+  guard fails any `Server Action` that is not a dotted method path.
 - **Mapped records** is now an index of the pins rather than a flat list of
   buttons: a sticky header per DocType carrying its true total, the record name
   on a second line, and a precision (`±250 m`) or `Inferred` chip **only** when

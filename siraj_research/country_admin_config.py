@@ -78,6 +78,30 @@ COUNTRY_ADMIN_CONFIG: dict[str, dict[str, Any]] = {
              "resolvable": False, "boundary_level": 5},
         ],
     },
+    # ----- Palestine ------------------------------------------------------
+    # Governorate → Municipality → Village. Palestine's 16 governorates are
+    # the first subdivision; there is no separate district tier beneath them
+    # (municipalities and village councils sit directly under the governorate),
+    # so no district or community level is declared — an undeclared level is
+    # hidden rather than filled with something invented.
+    "PS": {
+        "name_en": "Palestine",
+        "name_ar": "فلسطين",
+        "levels": [
+            {"id": "country", "label_en": "Country", "label_ar": "الدولة",
+             "doctype": "Country", "field": "country", "parent": None,
+             "resolvable": True, "boundary_level": 0},
+            {"id": "governorate", "label_en": "Governorate", "label_ar": "المحافظة",
+             "doctype": "Governorate", "field": "governorate", "parent": "country",
+             "resolvable": True, "boundary_level": 1},
+            {"id": "municipality", "label_en": "Municipality", "label_ar": "البلدية",
+             "doctype": "Municipality", "field": "municipality", "parent": "governorate",
+             "resolvable": True, "boundary_level": 2},
+            {"id": "village", "label_en": "Village", "label_ar": "القرية",
+             "doctype": "Village", "field": "village", "parent": "municipality",
+             "resolvable": True, "boundary_level": 3},
+        ],
+    },
     # ----- Egypt ----------------------------------------------------------
     # Governorate → District → City (municipality) → Village
     # No community level in Egypt's administrative structure.

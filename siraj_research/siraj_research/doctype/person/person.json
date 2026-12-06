@@ -5,13 +5,6 @@
    "action_type": "Route",
    "group": "Geography",
    "label": "Open geographic explorer"
-  },
-  {
-   "action": "decompose_full_name",
-   "action_type": "Server Action",
-   "custom": 1,
-   "group": "Name",
-   "label": "Decompose full name into components"
   }
  ],
  "allow_copy": 1,

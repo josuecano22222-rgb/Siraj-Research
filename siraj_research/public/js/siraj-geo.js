@@ -36,7 +36,8 @@
 	let pending = {};     // pending query promises by id
 	let nextId = 1;
 	let currentPackage = null;
-	let status_ = { online: true, offline_ready: false, version: 0, polyCount: 0, placeCount: 0 };
+	let status_ = { online: true, offline_ready: false, version: 0, polyCount: 0,
+		placeCount: 0, index_reason: '' };
 	let initPromise = null;
 
 	function openDB() {
@@ -69,6 +70,33 @@
 		}));
 	}
 
+	// A package with no polygons and no places is not an index: it is what the
+	// server builds when no boundary dataset is active. Loading it made the
+	// worker answer `no_index` to every query while the console said "index
+	// ready" — the fields then stayed blank with nothing to show for it.
+	function packageHasIndex(pkg) {
+		if (!pkg) return false;
+		const polys = pkg.polygons || pkg.rows || [];
+		const places = pkg.places || [];
+		return (polys.length + places.length) > 0;
+	}
+
+	let emptyWarned = false;
+	function explainEmptyIndex(why) {
+		status_.offline_ready = false;
+		status_.index_reason = why;
+		if (emptyWarned) return;
+		emptyWarned = true;
+		if (why === 'empty_package') {
+			console.warn('[SIRAJ] offline geo index unavailable: the site package is empty ' +
+				'(no active boundary dataset on the server). The country still resolves on the ' +
+				'server from the bundled 1:110m pack; deeper levels need an imported dataset.');
+		} else {
+			console.warn('[SIRAJ] offline geo index unavailable: no package in IndexedDB ' +
+				'and none served. The country still resolves on the server.');
+		}
+	}
+
 	function spawnWorker() {
 		if (worker) return;
 		try {
@@ -81,11 +109,15 @@
 		worker.onmessage = (ev) => {
 			const m = ev.data || {};
 			if (m.type === 'ready') {
-				workerReady = true;
-				status_.offline_ready = true;
 				status_.polyCount = m.count|0;
 				status_.placeCount = m.places|0;
 				status_.version = m.version|0;
+				// "Ready" with an empty index is not ready: every query would answer
+				// no_index while the caller believes it can work offline.
+				workerReady = status_.polyCount > 0 || status_.placeCount > 0;
+				status_.offline_ready = workerReady;
+				if (!workerReady) { explainEmptyIndex('empty_package'); return; }
+				status_.index_reason = '';
 				console.info('[SIRAJ] offline geo index ready:', m.count, 'polygons,', m.places, 'places, version', m.version);
 			} else if (m.type === 'result') {
 				const p = pending[m.id];
@@ -144,17 +176,23 @@
 		spawnWorker();
 		try {
 			const cached = await dbGet('package', 'current');
-			let pkg = cached && cached.payload;
-			let etag = cached && cached.etag;
+			// An empty cached payload is residue from an earlier empty export;
+			// ignore it rather than letting it mask a good package forever.
+			let pkg = packageHasIndex(cached && cached.payload) ? cached.payload : null;
+			let etag = pkg ? (cached && cached.etag) : null;
 			if (navigator.onLine !== false) {
 				try {
 					const res = await fetchPackage(etag);
 					if (res.__notModified) {
 						// cached copy still fresh; ensure loaded in worker
-					} else if (res.body) {
+					} else if (packageHasIndex(res.body)) {
 						pkg = res.body;
 						etag = res.etag;
 						await dbPut('package', 'current', { version: pkg.version|0, etag, payload: pkg, savedAt: Date.now() });
+					} else if (res.body) {
+						// Served, but empty. Keep whatever good copy we had and say why
+						// the index is not there.
+						explainEmptyIndex('empty_package');
 					}
 				} catch (e) {
 					console.warn('[SIRAJ] geo package fetch failed, using cache:', e && e.message);
@@ -162,6 +200,7 @@
 				}
 			}
 			if (pkg) loadIntoWorker(pkg);
+			else explainEmptyIndex(status_.index_reason || 'no_package');
 		} catch (e) {
 			console.warn('[SIRAJ] geo sync failed:', e);
 		}

@@ -1,11 +1,41 @@
 // Copyright (c) 2026, SIRAJ and contributors
 // For license information, please see license.txt
+// "Decompose full name" is a *client* handler below. It used to be declared in
+// person.json as action_type "Server Action", so Frappe POSTed
+// /api/method/decompose_full_name — a bare name has no module path to import —
+// and the server answered 417 "Failed to get method for command
+// decompose_full_name". The JSON entry is gone; this installs the same action
+// as a proper client button under the Name group.
+function install_decompose_action(frm) {
+	const label = __("Decompose full name into components");
+	const group = __("Name");
+	try {
+		// A site that has not reloaded the DocType metadata yet still carries the
+		// stale server action in its menu. Drop it so the broken entry cannot be
+		// clicked again before the operator runs reload_doc.
+		if (frm.page && typeof frm.page.remove_action_item === "function") {
+			frm.page.remove_action_item(label);
+		} else if (frm.page && frm.page.menu && frm.page.menu.find) {
+			frm.page.menu.find("a").filter((_, el) => $(el).text().trim() === label).remove();
+		}
+	} catch (e) {
+		/* menu shape differs between Frappe versions; the button below is the fix */
+	}
+	try {
+		frm.remove_custom_button(label, group);
+	} catch (e) {
+		/* not present yet */
+	}
+	frm.add_custom_button(label, () => frm.events.decompose_full_name(frm), group);
+}
+
 frappe.ui.form.on("Person", {
 	// The military section is shown by `depends_on` in metadata; this only keeps the
 	// tab title honest, because a hidden section still leaves a tab behind.
 	refresh(frm) {
 		frm.toggle_display("sb_military", frm.doc.category === "Military");
 		refresh_grandchild_options(frm);
+		install_decompose_action(frm);
 	},
 	marital_status(frm) {
 		if (frm.doc.marital_status === "Single") {

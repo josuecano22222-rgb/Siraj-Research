@@ -547,6 +547,12 @@
 				}
 				if (controller.signal.aborted) return;
 				applyAdminChain(frm, countryFilteredCfg, r);
+				const note = hierarchyNote(r);
+				const currentState = () => [...states.values()].find(st => st.frm === frm && st.cfg === cfg);
+				if (note && !(window.SirajHierarchy && window.SirajHierarchy.refreshForm)) {
+					const st = currentState();
+					if (st) st.status.text(note);
+				}
 				if (window.SirajHierarchy && window.SirajHierarchy.refreshForm) {
 					window.SirajHierarchy.refreshForm(frm, cfg, lat, lon).then(h => {
 						if (!h || controller.signal.aborted) return;
@@ -557,8 +563,10 @@
 						const missing = (h.gaps || []).length;
 						if (deepest) state.status.text(
 							t('Resolved to {0}.', [deepest]) +
-							(missing ? ' ' + t('{0} levels not covered by the dataset.', [missing]) : '')
+							(missing ? ' ' + t('{0} levels not covered by the dataset.', [missing]) : '') +
+							(note ? ' ' + note : '')
 						);
+						else if (note) state.status.text(note);
 					}).catch(() => {});
 				}
 			} catch (e) {
@@ -623,6 +631,24 @@
 				'title', t('Detected administrative values differ from this record. Review them when convenient.')
 			);
 		} catch (_) { /* forms without custom-button support */ }
+	}
+
+	// A resolution that fills only the country is not a failure, but it must
+	// say why: before this, a site with no active dataset wrote nothing and
+	// showed nothing, and the blank fields looked like a broken feature.
+	function hierarchyNote(res) {
+		if (!res) return '';
+		const warnings = res.warnings || [];
+		const parts = [];
+		if (warnings.includes('no_active_dataset')) {
+			parts.push(t('No boundary dataset is active, so only the country could be resolved. Import or activate one under Geography.'));
+		} else if (warnings.includes('empty_dataset')) {
+			parts.push(t('The active boundary dataset has no polygons, so only the country could be resolved.'));
+		}
+		if (warnings.includes('country_from_natural_earth')) {
+			parts.push(t('Country taken from the bundled 1:110m world map — approximate near borders.'));
+		}
+		return parts.join(' ');
 	}
 
 	function applyAdminChain(frm, cfg, res) {

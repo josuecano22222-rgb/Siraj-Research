@@ -25,6 +25,28 @@ class FormIntegrityTest(unittest.TestCase):
 							).exists()
 						)
 
+	def test_server_actions_are_importable_method_paths(self):
+		"""A ``Server Action`` must be a dotted method path, never a bare name.
+
+		``decompose_full_name`` was declared as ``action_type: "Server Action"``
+		while it was really a client handler in ``person.js``. Frappe POSTs
+		``/api/method/<action>``, and a bare name has no module path to import,
+		so the menu item answered
+		``417 Failed to get method for command decompose_full_name``.
+		Client handlers belong in ``frm.add_custom_button``, not in the JSON.
+		"""
+		for path in (ROOT / "siraj_research/siraj_research/doctype").glob("*/*.json"):
+			data = json.loads(path.read_text(encoding="utf-8"))
+			for action in data.get("actions", []):
+				if action.get("action_type") != "Server Action":
+					continue
+				with self.subTest(doctype=data["name"], action=action.get("action")):
+					target = str(action.get("action") or "")
+					self.assertIn(".", target, (
+						"A Server Action must be a dotted path such as "
+						"'siraj_research.api.x.y'; a bare name 417s."
+					))
+
 	def test_relationship_direction_is_server_derived(self):
 		document_module = types.ModuleType("frappe.model.document")
 		document_module.Document = type("Document", (), {})
