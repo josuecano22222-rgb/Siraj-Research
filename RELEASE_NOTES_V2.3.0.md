@@ -81,10 +81,16 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   `localStorage`, and **Collapse all** / **Expand all** reach nested blocks.
   Blocks that are empty by nature (cascade, active filters) hide instead of
   showing an empty fold.
-- The panel is a bounded scroll region with a **visible** scrollbar (overlay
-  scrollbars hid it, so the panel read as cut off), a stable gutter, and sticky
-  **Collapse all / Expand all**. The duplicated "Showing all 4 types · 4
-  records" caption moved to the section header.
+- The panel is a **fixed shell with one scroll region** (`.sx-panel-scroll`)
+  rather than one growing, scrolling block. Fully expanded, the old layout let
+  the sticky tools row slide over the first section header and the sections
+  spill past the clamped box; the tools now sit outside the scroller and the
+  region declares `min-height: 0` so it is the only thing that scrolls. The
+  folding wrapper is no longer `position: relative`, which had re-anchored
+  absolutely positioned children (the search results menu). Scrollbar painted,
+  gutter stable. The duplicated "Showing all 4 types · 4 records" caption moved
+  to the section header, and record names clamp to two lines with the full text
+  in `title`.
 - Every scroll region inside the panel paints its bar: the record list
   (`max-height: 30vh`) and the list/table containers share `.sx-scroll` — 10px,
   stable gutter, contained overscroll — instead of an invisible overlay bar.

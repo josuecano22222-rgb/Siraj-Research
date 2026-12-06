@@ -116,14 +116,38 @@ Relationship primary-source identifiers are returned only when the Source appear
 
 ## Panel layout and folding
 
-The panel is a **scroll region**, not a growing sheet: it is bounded to the
-canvas (`max-height: calc(100% - 20px)`), declares an explicit thin scrollbar
-(`scrollbar-color` plus the WebKit pseudo-elements) because overlay scrollbars
-hide until hovered, and uses `scrollbar-gutter: stable` so the width does not
-jump as blocks fold. **Collapse all / Expand all** are sticky: they are the way
-out of a long panel, so they stay put while the content scrolls. The record
-caption that used to repeat "Showing all 4 types · 4 records" inside the body is
-gone — the same sentence is the section header's summary.
+The panel is a **fixed shell with one scroll region inside it**, not a single
+growing, scrolling block:
+
+```
+.sx-app-panel      flex column, overflow hidden, max-height: calc(100% - 20px)
+├─ .sx-panel-tools   Collapse all / Expand all — outside the scroll area
+└─ .sx-panel-scroll  flex: 1 1 auto; min-height: 0; overflow-y: auto   ← the only scroller
+   └─ .sx-app-section × 3
+```
+
+Three failures followed from having one scrolling box, and each is now
+structurally impossible:
+
+- **Tools covered a header.** The row was `position: sticky` *inside* the
+  scroller; expanding everything let it slide over "Advanced search". It now
+  sits above the scroll region.
+- **Sections overlapped.** A flex child without `min-height: 0` refuses to
+  shrink, so the sections spilled out of a box that was already clamped. The
+  scroll region declares it.
+- **Folding wrapper re-anchored absolute children.** `.sx-collapse` was
+  `position: relative`, which makes it the containing block for anything
+  absolutely positioned inside it — the search results menu anchors to
+  `.siraj-map-search` and would have moved. The wrapper is unpositioned now.
+
+The scrollbar is painted (10px, `scrollbar-color` + WebKit pseudo-elements)
+because overlay bars hide until hovered, with `scrollbar-gutter: stable` so rows
+do not shift when it appears. The record caption that repeated "Showing all 4
+types · 4 records" is gone — the same sentence is the section header's summary.
+
+Record names are clamped to two lines with an ellipsis, the full text staying in
+the row's `title`: three-line names turned four records into a list that already
+overflowed a 30vh box.
 
 Every scroll region inside the panel paints its scrollbar: `.sx-scroll` (used
 by the record list) and the list/table containers under it share a 10px bar,

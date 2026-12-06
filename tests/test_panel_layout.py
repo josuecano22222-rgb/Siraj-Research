@@ -45,28 +45,67 @@ def _css(path: Path, selector: str) -> str:
     return text[start:end]
 
 
-def test_panel_declares_a_visible_scrollbar():
-    rule = _norm(_css(ICONS, ".sx-app-panel {"))
-    assert "overflow:auto" in rule
-    assert "scrollbar-gutter:stable" in rule, (
-        "without a stable gutter the panel resizes every time a block folds"
+def test_panel_is_a_fixed_shell_with_one_scroll_region():
+    """The panel must not be a single growing, scrolling block.
+
+    It was: one absolutely positioned box with `overflow:auto` and a sticky
+    tools bar inside it. Fully expanded, the tools slid over the first section
+    header and the sections spilled out of a box with no definite height. The
+    shell is now a flex column with `overflow:hidden`, and `.sx-panel-scroll`
+    is the only thing that scrolls.
+    """
+    panel = _norm(_css(ICONS, ".sx-app-panel {"))
+    assert "display:flex" in panel
+    assert "flex-direction:column" in panel
+    assert "overflow:hidden" in panel, (
+        "the shell must clip; scrolling belongs to .sx-panel-scroll"
     )
-    assert "scrollbar-width:thin" in rule
-    assert "max-height:calc(100%-20px)" in rule, (
+    assert "max-height:calc(100%-20px)" in panel, (
         "the panel must stay bounded to the canvas, not grow past it"
     )
-    styles = ICONS.read_text(encoding="utf-8")
-    assert ".sx-app-panel::-webkit-scrollbar" in styles, (
+
+    scroll = _norm(_css(ICONS, ".sx-panel-scroll {"))
+    assert "flex:11auto" in scroll, "the scroll region must take the leftover height"
+    assert "min-height:0" in scroll, (
+        "without min-height:0 a flex child refuses to shrink and spills out"
+    )
+    assert "overflow-y:auto" in scroll
+    assert "scrollbar-gutter:stable" in scroll, (
+        "without a stable gutter the content shifts when the bar appears"
+    )
+    assert "scrollbar-width:thin" in scroll
+    assert ".sx-panel-scroll::-webkit-scrollbar" in ICONS.read_text(encoding="utf-8"), (
         "Chrome-on-Windows and Safari hide overlay scrollbars without this"
     )
 
 
-def test_fold_controls_stay_reachable_while_scrolling():
+def test_fold_controls_live_outside_the_scroll_region():
+    """Not sticky: sticky inside the scroller is what let it cover a header."""
     rule = _css(EXPLORER_CSS, ".sx-panel-tools {")
-    assert "position: sticky" in rule, (
-        "Collapse/Expand are the way out of a long panel, so they must not "
-        "scroll away with the content"
+    assert "position: sticky" not in rule, (
+        "the tools row must be outside the scroll region, not pinned inside it"
     )
+    assert "flex: 0 0 auto" in rule
+    js = EXPLORER_JS.read_text(encoding="utf-8")
+    assert "const panelScroll = $('<div class=\"sx-panel-scroll\"></div>').appendTo(appPanel)" in js
+    assert "Collapse.install(panelScroll[0]" in js, (
+        "sections must be installed inside the scroll region"
+    )
+    for section in ("search", "records", "data"):
+        marker = f'data-sx-collapse-id="{section}"></div>\').appendTo(panelScroll)'
+        assert marker in js, f"the {section} section must be in the scroll region"
+
+
+def test_folding_wrapper_never_becomes_a_containing_block():
+    """`position: relative` on .sx-collapse moved absolutely placed children.
+
+    The search results menu anchors to `.siraj-map-search`; wrapping a block in
+    a positioned element would re-anchor anything absolute inside it, which is
+    exactly the kind of overlap this file exists to prevent.
+    """
+    rule = _css(EXPLORER_CSS, ".sx-collapse {")
+    assert "position: relative" not in rule
+    assert "min-width: 0" in rule
 
 
 def test_stats_dock_is_docked_under_the_canvas_not_over_the_panel():

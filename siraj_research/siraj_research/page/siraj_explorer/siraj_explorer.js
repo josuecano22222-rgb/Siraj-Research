@@ -621,6 +621,10 @@ class SirajExplorer {
 		if (this.records) this.records.hide();
 		// ------ App panel (records + filters + export) — overlay over the map canvas ------
 		const appPanel = $('<div class="sx-app-panel"></div>');
+		// One scroll region inside the shell. Tools sit above it, so nothing
+		// can slide over a section header, and the sections stack inside a box
+		// with a definite height instead of spilling out of a shrinking one.
+		const panelScroll = $('<div class="sx-panel-scroll"></div>').appendTo(appPanel);
 		// Filled in once the panel is in the DOM; renderFilters() reports the
 		// record count into the section header through it.
 		let collapseApi = null;
@@ -634,7 +638,7 @@ class SirajExplorer {
 		let filterState = Filters.initialState(types, FILTER_PAGE);
 		const filterStore = Filters.createStore(filterState);
 		// ------ Advanced search (coordinates · regions · places · records) ------
-		const searchSection = $('<div class="sx-app-section" data-sx-collapse-id="search"></div>').appendTo(appPanel);
+		const searchSection = $('<div class="sx-app-section" data-sx-collapse-id="search"></div>').appendTo(panelScroll);
 		$('<h5></h5>').text(__('Advanced search')).appendTo(searchSection);
 		const searchHost = $('<div></div>').appendTo(searchSection);
 		const searchLayer = L.layerGroup().addTo(map);
@@ -818,7 +822,7 @@ class SirajExplorer {
 			searchSection.hide();
 		}
 
-		const recSection = $('<div class="sx-app-section" data-sx-collapse-id="records"></div>').appendTo(appPanel);
+		const recSection = $('<div class="sx-app-section" data-sx-collapse-id="records"></div>').appendTo(panelScroll);
 		const recordHeading = $('<h5></h5>').text(__('Mapped records')).appendTo(recSection);
 		// Kept out of the body on purpose: the same sentence is the section
 		// header's summary now, and repeating it costs a line of a panel that
@@ -880,7 +884,7 @@ class SirajExplorer {
 		};
 		searchBox.on('input', () => { filterStore.dispatch({type:'SET_SEARCH', value: searchBox.val()}); });
 
-		const dataSection = $('<div class="sx-app-section" data-sx-collapse-id="data"></div>').appendTo(appPanel);
+		const dataSection = $('<div class="sx-app-section" data-sx-collapse-id="data"></div>').appendTo(panelScroll);
 		$('<h5></h5>').text(__('Data')).appendTo(dataSection);
 		const exportBtn = this.button(__('Export GeoJSON'), () => {
 			const visible = currentPoints;
@@ -897,7 +901,7 @@ class SirajExplorer {
 		if (window.SirajPanelCollapse) {
 			const Collapse = window.SirajPanelCollapse;
 			const scope = 'siraj-explorer.geography';
-			collapseApi = Collapse.install(appPanel[0], { scope: scope });
+			collapseApi = Collapse.install(panelScroll[0], { scope: scope });
 			const group = (host, opts) => Collapse.group(host, Object.assign({ scope: scope }, opts));
 			// --- Advanced search sub-blocks ---
 			group(searchHost[0], {
@@ -936,6 +940,7 @@ class SirajExplorer {
 				elements: [recordList[0], listMore[0]],
 			});
 			// --- Panel tools: fold or unfold everything in one click ---
+			// In the shell, above the scroll region (never sticky inside it).
 			const tools = $('<div class="sx-panel-tools"></div>').prependTo(appPanel);
 			$('<button type="button" class="btn btn-xs btn-default"></button>')
 				.text(__('Collapse all'))
