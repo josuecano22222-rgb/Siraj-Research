@@ -117,6 +117,41 @@ def install_offline_pack(context, no_activate, no_export, force):
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("install-world-pack")
+@click.option("--force", is_flag=True, default=False,
+              help="Re-import every polygon instead of resuming what is already there.")
+@click.option("--limit", default=0, type=int, show_default=True,
+              help="Write at most this many polygons and stop (0 = no limit); "
+                   "run it again to continue.")
+@pass_context
+def install_world_pack(context, force, limit):
+    """Import the bundled **world** pack: every country, every first-level unit.
+
+    A fallback layer, not a replacement: it never becomes the active dataset and
+    never rebuilds the browser package, so the detail pack keeps answering first
+    and the map payload stays small. 239 countries + 4 488 first-level units from
+    Natural Earth 1:10m (public domain), fully offline.
+    """
+
+    def run():
+        from siraj_research.world_pack import import_world_pack
+        return import_world_pack(force=force, limit=limit)
+
+    return _emit(_with_site(context, run))
+
+
+@siraj_research.command("world-pack-status")
+@pass_context
+def world_pack_status(context):
+    """Report the bundled world pack, its dataset row and row count."""
+
+    def run():
+        from siraj_research.world_pack import status
+        return status()
+
+    return _emit(_with_site(context, run))
+
+
 @siraj_research.command("offline-pack-status")
 @pass_context
 def offline_pack_status(context):

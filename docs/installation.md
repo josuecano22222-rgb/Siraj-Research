@@ -274,6 +274,30 @@ applied on a stopped run.
 A run is complete when the summary shows `failed: 0`. Incomplete runs skip
 the lock (`skipped: incomplete_downloads`) — rerun while online to finish.
 
+### 10b. Worldwide coverage (v2.6.0)
+
+The detail pack answers six countries. The world pack answers everywhere else —
+offline, from the database:
+
+```bash
+cd ~/frappe-bench
+for i in 1 2 3 4 5 6; do
+  bench --site site1.local siraj-research install-world-pack --limit 1000
+done
+bench --site site1.local siraj-research world-pack-status
+```
+
+4 727 polygons in chunks of 1 000; every chunk resumes from what is already
+written, and the layer answers no clicks until the last chunk marks it
+`Complete`. Pass: `dataset.import_status: "Complete"`, `rows: 4727`,
+`countries: 239`, `active_is_world: false`.
+
+What it does **not** do: it never becomes the active dataset, never rebuilds the
+browser package (`geo-package.json` stays the small detail pack), and never
+overwrites a detail boundary — a Ramallah click still returns `PS-RBH`, not the
+world layer's coarser `PS-WBK`. Data: Natural Earth 1:10m, public domain,
+"Made with Natural Earth.".
+
 **What the lock does** (`lock_offline_mode`):
 
 ```text
@@ -392,6 +416,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.6.0` | **the map is global**: `world_pack_v1` (239 countries, 4 488 first-level units, Natural Earth 1:10m) imported by `install-world-pack` as the database-only fallback for clicks outside the detail pack; the detail layer always answers first (2026-12-03) |
 | `v2.5.1` | extent payload names the country for display (`country_code`/`country_name`) instead of only the Frappe `Country` link value (2026-12-03) |
 | `v2.5.0` | **Palestine complete**: 16/16 governorates, `PS-BTH`/`PS-JEM` from geoBoundaries gbOpen ADM2 (CC-BY-4.0), one coherent tiling; rival claims surfaced in `candidates` (2026-12-03) |
 | `v2.4.8` | pack repair: `name_ar` holds Arabic or nothing (`IL-TA`, `NL-BQ3` were Hebrew/Dutch); re-import bumps `index_version` so cached packages refresh (2026-12-03) |

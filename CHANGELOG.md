@@ -5,6 +5,66 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.6.0] — 2026-12-03
+
+Minor release. `__version__ = "2.6.0"`, build stamp `2026-12-03.v2.6.0`.
+
+**The map is global.** Until now a click outside the six configured countries
+answered "on land, country unknown" from a coarsened country outline and left
+the administrative chain empty. A second dataset now answers those clicks:
+239 countries and 4 488 first-level units from Natural Earth 1:10m (public
+domain), imported with `install-world-pack` and consulted by `resolve_point`
+only when no active-dataset polygon contains the point. A click in Tokyo
+returns `JP` + `JP-13` offline; a click in Ramallah still returns `PS-RBH` from
+the detail pack, because the detail layer is answered first and the world layer
+is coarser by design (`PS-WBK`).
+
+### Added
+
+- `world_pack_v1` (6 215 542 B, sha256 `b5aab8a13b693e35…`): 4 727 polygons —
+  239 countries (level 0) and 4 488 first-level units (level 1). Every unit
+  carries an ISO 3166-2 code; 4 481 of 4 488 carry an Arabic name; the 91
+  documented gaps are duplicate listings merged with `unary_union` (never
+  "keep the largest part", which silently deleted territory) and malformed
+  Natural Earth codes (`AE-X01~`, `-99-X17~`) that cannot be stored as a key.
+- `tools/build_world_pack.py`: rebuilds the pack from the two Natural Earth
+  GeoJSON layers; `SIMPLIFY_LEVEL0=0.005`, `SIMPLIFY_LEVEL1=0.003`, 4 decimals.
+- `siraj_research/world_pack.py`: dataset `SIRAJ-OFFLINE-WORLD`;
+  `import_world_pack(force, limit)`, `status()`, `coverage()`. It never
+  activates a dataset and never rebuilds the browser package.
+- `bench siraj-research install-world-pack [--limit N] [--force]` and
+  `bench siraj-research world-pack-status`. `--limit` writes one chunk and
+  leaves the dataset `Running`; the next run resumes from the rows already
+  written (keyed by P-code), so a slow bench can import in pieces.
+- `resolve_point` world fallback: per-country STRtree (only the clicked
+  country's units are loaded — 4 488 geometries in one index would cost
+  hundreds of megabytes), provenance `["polygon_containment", "world_pack"]`,
+  `fallback_dataset`, warning `world_pack_fallback`. Land Natural Earth leaves
+  uncoded (Somaliland, Northern Cyprus, the sovereign base areas, Guantánamo)
+  answers the nearest country within 25 km, flagged `nearest_country` with
+  `country_distance_m`.
+- 47 tests: `tests/test_world_pack.py` (artifact: codes, Arabic names, no
+  duplicates, size budget, 17 world cities at both levels, open water),
+  `tests/test_world_pack_resolver.py` (Tokyo, per-country loading, precedence,
+  incomplete-import refusal, water) and `tests/test_world_pack_import.py`
+  (writes its own dataset, never activates or exports, chunked resume, failure
+  marking).
+
+### Changed
+
+- `docs/deploy-runbook-v2.4.md` gains step 3b (chunked world import with a
+  verification command per chunk) and 4.12–4.13 (a world click and the
+  precedence proof).
+
+### Fixed
+
+- A resumed world import reported only its own chunk as `feature_count`;
+  it now reports the whole dataset, so the release check cannot pass on a
+  half-imported layer.
+- Country links are written from the `Country` document or left empty — never
+  from the bare ISO code, which would fail Link validation on a site whose
+  country list lacks the record.
+
 ## [2.5.1] — 2026-12-03
 
 Patch release. `__version__ = "2.5.1"`, build stamp `2026-12-03.v2.5.1`.

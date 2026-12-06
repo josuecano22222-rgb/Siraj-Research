@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.5.1            # the release you are deploying — keep this current
+TAG=v2.6.0            # the release you are deploying — keep this current
 ```
 
 ---
@@ -90,10 +90,15 @@ grep -n '__version__' siraj_research/__init__.py
 test -f siraj_research/api/geo_extent.py     && echo "geo_extent   OK"
 test -d siraj_research/offline_data/admin_pack_v1 && echo "pack         OK"
 test -f siraj_research/offline_admin.py      && echo "offline_admin OK"
+test -f siraj_research/world_pack.py         && echo "world_pack  OK"
+test -d siraj_research/offline_data/world_pack_v1 && echo "world pack  OK"
 grep -c 'install-offline-pack' siraj_research/commands.py
+grep -c 'install-world-pack' siraj_research/commands.py
 ```
 
-All four lines must print `OK` and `__version__` must read `"2.5.1"`. If they
+Every line must print `OK`, and `__version__` must read `"2.6.0"` — the world
+pack ships inside the app, so a missing `world_pack.py` means the checkout is
+stale and every later command would run old code. If they
 do not, **stop here** — every later command would run the old code, and the
 symptoms are exactly a missing module and an unknown command.
 
@@ -163,6 +168,49 @@ the browser package.
 
 ---
 
+## 3b. The world layer (new in 2.6.0) — chunked, resumable
+
+The detail pack covers six countries. This second, coarser dataset answers
+clicks everywhere else on the planet (239 countries, 4 488 first-level units,
+Natural Earth 1:10m, public domain). It goes into the database only: it never
+becomes the active dataset and never rebuilds the browser package, so the map
+payload stays the small detail pack.
+
+The import touches 4 727 rows. Run it in chunks of 1 000 — each chunk commits,
+and the next one resumes from what is already written (`pcode` is the key, so
+nothing is redone). Until the last chunk, the dataset reads `Running` and the
+resolver ignores it: a half-imported world layer can never answer a click.
+
+```bash
+cd ~/frappe-bench
+for i in 1 2 3 4 5 6; do
+  echo "### 3b.$i import chunk"
+  bench --site "$SITE" siraj-research install-world-pack --limit 1000
+done
+```
+
+Then confirm the layer is complete and ask the site what it now holds:
+
+```bash
+echo "### 3b.final world layer status"
+bench --site "$SITE" siraj-research world-pack-status
+```
+
+Pass looks like:
+
+| Step | Pass looks like |
+| --- | --- |
+| Chunk output | `"written"` > 0 (except a rerun, where `"skipped"` > 0), `"status": "Running"`, `"remaining"` decreasing by ~1 000 |
+| Final status | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 4727`, `rows: 4727`, `countries: 239`, `active_is_world: false`, `active_dataset: "SIRAJ-OFFLINE-ADMIN"` |
+
+Re-running `install-world-pack` with no `--limit` finishes whatever is left in
+one go; `--force` rewrites every polygon (only needed after a pack upgrade).
+
+If your bench is slow and a chunk times out, just run the same `for` loop again:
+the skipped rows are counted, not rewritten.
+
+---
+
 ## 4. Verify (paste all of this back)
 
 ```bash
@@ -202,6 +250,14 @@ echo "### 4.9 full linked hierarchy (creates/reuses the link rows)"
 bench --site "$SITE" execute siraj_research.geo_hierarchy_ui.hierarchy_for_point \
   --kwargs '{"latitude": 31.9038, "longitude": 35.2034}'
 
+echo "### 4.12 a click outside the detail pack: Tokyo (expect JP + JP-13, world_pack_fallback)"
+bench --site "$SITE" execute siraj_research.api.geo_resolve.resolve_point \
+  --kwargs '{"latitude": 35.6762, "longitude": 139.6503}'
+
+echo "### 4.13 precedence: Ramallah must still come from the detail pack (PS-RBH, no world fallback)"
+bench --site "$SITE" execute siraj_research.api.geo_resolve.resolve_point \
+  --kwargs '{"latitude": 31.9038, "longitude": 35.2034}'
+
 echo "### 4.10 browser package on disk"
 python3 - <<'PY'
 import json, pathlib
@@ -231,7 +287,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.5.1"` (and `"version": "2.5.1"`) |
+| 4.1 | `"build": "2026-12-03.v2.6.0"` (and `"version": "2.6.0"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
@@ -243,6 +299,8 @@ done
 | 4.7 | `country_code: "PS"`, chain contains `PS-RBH` |
 | 4.8 | `country_code: "IL"`, chain contains `IL-TA` |
 | 4.9 | `levels` with country + governorate rows that have `status: "linked"` (not `"gap"`) |
+| 4.12 | `admin_chain.country.pcode: "JP"`, `admin_chain.governorate.pcode: "JP-13"`, `fallback_dataset: "SIRAJ-OFFLINE-WORLD"`, `warnings` contains `world_pack_fallback` |
+| 4.13 | `admin_chain.governorate.pcode: "PS-RBH"` and **no** `fallback_dataset` key — the detail layer answers first |
 | 4.10 | `exists: True`, a size close to 190 000 bytes; the export payload also carries `"asset": {"readable": true, "url": "/assets/siraj_research/data/geo-package.json"}` |
 | 4.10 | `exists: True`, `polygons` ≥ 95, `levels` includes `0` and `1` |
 | 4.11 | `port 80: status=200` with a size; `port 8000: status=404` is **normal** in production (gunicorn serves no `/assets`) |
