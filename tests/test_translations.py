@@ -13,6 +13,7 @@ from siraj_research.setup.translation_audit import (
     audit_reference_data,
     audit_workspace_content,
     coverage_gaps,
+    extract_app_sources,
 )
 
 
@@ -38,3 +39,30 @@ def test_workspace_content_is_bilingual():
     """EditorJS headers/paragraphs render raw — they must carry Arabic too."""
     findings = audit_workspace_content(Path("siraj_research"))
     assert not findings, f"workspace content not bilingual: {findings}"
+
+
+def test_records_view_strings_reach_the_audit():
+    """siraj-records-view.js takes its translator as an argument.
+
+    That keeps it testable without Frappe, but it also means its literals never
+    appear inside a bare __(...) call. The audit matches tr(<expr>, '...') so
+    they are still caught: without that, a new chip could ship untranslated and
+    every existing check would stay green.
+    """
+    sources = extract_app_sources(Path("siraj_research"))
+    required = {
+        "Approximate",
+        "City-level",
+        "Region-level",
+        "Country-level",
+        "Centroid",
+        "Precision unknown",
+        "Inferred",
+        "Coordinates are approximate (±{0} m)",
+        "No records match the filters.",
+        "No located records in this dataset.",
+        "Scroll the list to load more",
+        "Sort records",
+    }
+    missing = required - sources
+    assert not missing, f"records view strings invisible to the audit: {sorted(missing)}"

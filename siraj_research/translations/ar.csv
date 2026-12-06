@@ -2099,3 +2099,19 @@ Configuration,الإعدادات
 "Collapse all",طيّ الكل
 "Expand all",توسيع الكل
 "Map statistics",إحصاءات الخريطة
+Centroid,المركز الهندسي
+City-level,مستوى المدينة
+Coordinates are approximate,الإحداثيات تقريبية
+Coordinates are approximate (±{0} m),الإحداثيات تقريبية (±{0} متر)
+Country-level,مستوى الدولة
+Grouped by type,مجمّعة حسب النوع
+Inferred,مُستنتج
+"Location inferred from a related record, not entered directly",الموقع مُستنتج من سجل مرتبط ولم يُدخل مباشرةً
+"Name, A–Z",الاسم، أ–ي
+Nearest to map centre,الأقرب إلى مركز الخريطة
+No located records in this dataset.,لا توجد سجلات ذات موقع في هذه البيانات.
+No records match the filters.,لا توجد سجلات مطابقة لعوامل التصفية.
+Precision unknown,دقة غير معروفة
+Region-level,مستوى المنطقة
+Scroll the list to load more,مرّر القائمة لتحميل المزيد
+Sort records,ترتيب السجلات

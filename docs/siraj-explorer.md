@@ -149,6 +149,49 @@ Record names are clamped to two lines with an ellipsis, the full text staying in
 the row's `title`: three-line names turned four records into a list that already
 overflowed a 30vh box.
 
+### The Mapped-records list
+
+The list is an **index of the pins**, not a data dump: after the pin count, the
+question it has to answer is *which record is this, and how much can I trust the
+pin?* It is drawn by `public/js/siraj-records-view.js` — ordering and grouping
+are pure functions there, so they are tested against a DOM with no map, no
+server and no browser (`tests/test_records_view.js`).
+
+| Element | What it says |
+| --- | --- |
+| Group header (sticky) | DocType, its swatch colour, and the **true** total for that type — not just the visible page |
+| Row, line 1 | The record label, clamped to two lines (`title` has the whole thing) |
+| Row, line 2 | The record **name** in monospace — the identity you can search for elsewhere |
+| Row chip, only when needed | `±250 m`-style precision chip, or `Inferred` when the location came from a related record |
+| Toolbar | `Showing 40 of 1 284` and the sort choice |
+| Footer | `Scroll the list to load more` + **Show more** |
+
+Three things follow from that structure:
+
+- **Chips appear only when the coordinate is not exact.** A row with an exact,
+  directly entered coordinate carries no chip at all — a badge on every row says
+  nothing. `exact` / `rooftop` / `precise` / `building` all count as exact.
+- **Grouping is by legend order, then by name, numerically** (`PRC-2` before
+  `PRC-10`). Sorting can be switched to *Name, A–Z* or *Nearest to map centre*
+  in the toolbar; the choice is stored under
+  `siraj-explorer.geography.record-sort` and re-applied on the next load. An
+  unknown DocType sorts after the known ones instead of vanishing, and
+  `order()` never mutates the caller's array.
+- **The list keeps its own scroll position.** Loading the next page, or picking
+  a pin, does not throw you back to the top; a filter change does start at the
+  top, because the contents are different. Reaching the end of the list loads
+  the next hundred rows automatically; **Show more** stays as the
+  keyboard-accessible path, and both share `listLimit`.
+
+Selection is shared both ways: clicking a row selects the pin, and selecting a
+pin anywhere else marks the row (`aria-current="true"`, `.is-selected`) and
+scrolls it into view **only when it is actually out of view**, so clicking a
+visible row does not shift the list under the cursor.
+
+An empty list says which kind of empty it is: *No records match the filters* —
+with a **Clear filters** button, the only way out on a phone — or *No located
+records in this dataset* when there is nothing to show at all.
+
 Every scroll region inside the panel paints its scrollbar: `.sx-scroll` (used
 by the record list) and the list/table containers under it share a 10px bar,
 `scrollbar-gutter: stable`, and `overscroll-behavior: contain`. The record list

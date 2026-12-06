@@ -456,6 +456,7 @@ class SirajExplorer {
 			'/assets/siraj_research/js/siraj-basemap.js',
 			'/assets/siraj_research/js/siraj-map-search.js',
 			'/assets/siraj_research/js/siraj-panel-collapse.js',
+			'/assets/siraj_research/js/siraj-records-view.js',
 			'/assets/siraj_research/css/siraj-map-search.css',
 			'/assets/siraj_research/css/siraj-map-toolbar.css',
 			'/assets/siraj_research/css/siraj-map-advanced.css',
@@ -610,6 +611,10 @@ class SirajExplorer {
 		const types = [...new Set(data.points.map(p => p.doctype))];
 		this.showLegend(types, window.sirajIcons ? window.sirajIcons.types : null);
 		let clustered = true, overlayEnabled = false, currentPoints = [], listLimit = 100;
+		// Set by the records section once it exists; called by selection so the
+		// list can mark and reveal the row that was just picked on the map.
+		// Declared here so `typeof` never meets a binding in its temporal dead zone.
+		let syncRecordSelection = () => {};
 		const pointsById = new Map();
 		data.points.forEach(p => pointsById.set(this.id(p), p));
 
@@ -635,6 +640,8 @@ class SirajExplorer {
 		// buggy build so the page loads instead of "Page not found".
 		if (Filters.migrateLegacyHash) Filters.migrateLegacyHash();
 		const FILTER_PAGE = 'siraj-explorer.geography';
+		// Sort choice is a view preference, like the filter state: local only.
+		const RECORD_SORT_KEY = FILTER_PAGE + '.record-sort';
 		let filterState = Filters.initialState(types, FILTER_PAGE);
 		const filterStore = Filters.createStore(filterState);
 		// ------ Advanced search (coordinates · regions · places · records) ------
@@ -832,11 +839,34 @@ class SirajExplorer {
 		const presetRow = $('<div class="siraj-preset-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipRow = $('<div class="siraj-chip-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipActions = $('<div style="display:flex;gap:4px;margin-bottom:6px;font-size:11px"></div>').appendTo(recSection);
+		// --- Record list chrome: count + sort on top, load-more underneath ---
+		// The list itself is the scroll region; its height is bounded so a
+		// thousand rows cannot push the panel sections off screen, and the
+		// painted bar (.sx-scroll) says so.
+		const recToolbar = $('<div class="sx-rec-toolbar"></div>').appendTo(recSection);
+		const recCount = $('<span class="sx-rec-count" role="status" aria-live="polite"></span>').appendTo(recToolbar);
+		const savedSort = (() => {
+			try { return localStorage.getItem(RECORD_SORT_KEY) || 'type'; } catch (_) { return 'type'; }
+		})();
+		let recordSort = ['type', 'name', 'distance'].includes(savedSort) ? savedSort : 'type';
+		const sortSelect = $('<select class="form-control input-xs sx-rec-sort"></select>')
+			.attr('aria-label', __('Sort records')).appendTo(recToolbar);
+		[['type', __('Grouped by type')], ['name', __('Name, A–Z')], ['distance', __('Nearest to map centre')]]
+			.forEach(([value, label]) => $('<option></option>').val(value).text(label).appendTo(sortSelect));
+		sortSelect.val(recordSort);
+		sortSelect.on('change', () => {
+			recordSort = String(sortSelect.val() || 'type');
+			try { localStorage.setItem(RECORD_SORT_KEY, recordSort); } catch (_) {}
+			listLimit = 100;
+			renderList();
+		});
 		// A class, not inline styles: the inline version scrolled with an
 		// invisible overlay bar, so the list looked truncated. .sx-scroll paints
 		// the bar and keeps a stable gutter.
-		const recordList = $('<div class="sx-scroll sx-record-list-scroll"></div>').appendTo(recSection);
-		const listMore = this.button(__('Show more'), () => { listLimit += 100; renderList(); }).appendTo(recSection);
+		const recordList = $('<div class="sx-scroll sx-record-list-scroll"></div>')
+			.attr('aria-label', __('Mapped records')).appendTo(recSection);
+		const recFooter = $('<div class="sx-rec-footer"></div>').appendTo(recSection);
+		const listMore = this.button(__('Show more'), () => { listLimit += 100; renderList({keepScroll: true}); }).appendTo(recFooter);
 
 		const renderFilters = () => {
 			const st = filterStore.get();
@@ -1133,12 +1163,14 @@ class SirajExplorer {
 			// which was previously letting edge pins bleed outside the canvas.
 			map.panInside([Number(p.latitude),Number(p.longitude)], { padding: [60, 60] });
 			loadEgo(egoDepth);
+			if (typeof syncRecordSelection === 'function') syncRecordSelection(p);
 		};
 		const clearSelection = () => {
 			selectedNode = null;
 			egoData = null;
 			clearSelectionVisuals();
 			applyPinSelection(null);
+			if (typeof syncRecordSelection === 'function') syncRecordSelection(null);
 			styleDim(false);
 			$(document).off('keydown.sxPanel');
 			this.showDetails(__('Geographic map'),[[__('About this view'),__('Map tools are docked on the right edge. Click a pin to see its connections.')]]);
@@ -1709,19 +1741,87 @@ class SirajExplorer {
 			$(document).off('keydown.sxPanel').on('keydown.sxPanel', onKey);
 		};
 		const selectPoint = selectNode; // backward alias used by markers/renderList
-		const renderList = () => {
-			recordHeading.text(__('Mapped records ({0})',[currentPoints.length]));
-			recordList.empty();
-			currentPoints.slice(0, listLimit).forEach(p => {
-				const b = $('<button type="button"></button>').on('click', () => {
-					selectPoint(p); map.panTo([Number(p.latitude),Number(p.longitude)]);
-				}).appendTo(recordList);
-				b.addClass('sx-record-item').attr('title',__(p.doctype)+' · '+p.name)
-					.html(itemGlyph(p.doctype) + '<span class="sx-item-label">' + this.escape(p.label) + '</span>'
-						+ '<span class="sx-item-type" style="margin-inline-start:auto;font-size:10px;color:var(--text-muted);padding:2px 6px;border-radius:999px;background:'+this.colors[p.doctype]+';color:#fff;opacity:0.85">'+__(p.doctype)+'</span>');
-			});
-			listMore.toggle(currentPoints.length > listLimit);
+		// --- Mapped records: the list is an index, not a data dump -----------
+		// Ordering, grouping and row markup live in siraj-records-view.js so
+		// they can be tested without a map; this method only feeds it and wires
+		// selection, the scroll position and the load-more footer.
+		const RecordList = window.SirajRecordsView;
+		const rowGlyph = doctype => {
+			const holder = document.createElement('span');
+			holder.innerHTML = itemGlyph(doctype);
+			return holder.firstChild;
 		};
+		let listRendering = false;
+		const selectedByName = () => selectedNode;
+		const markSelectedRow = p => {
+			recordList.find('.sx-record-item').removeClass('is-selected').removeAttr('aria-current');
+			if (!p) return;
+			const row = recordList.find('.sx-record-item').filter((_, node) =>
+				node.getAttribute('data-sx-name') === String(p.name));
+			if (!row.length) return;
+			row.addClass('is-selected').attr('aria-current', 'true');
+			// Bring it into view only when it is actually out of view: a click on
+			// a visible row must not shift the list under the user.
+			const el = row[0], box = recordList[0];
+			if (!box) return;
+			const top = el.offsetTop - box.offsetTop;
+			if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) {
+				box.scrollTop = Math.max(0, top - ((box.clientHeight - el.offsetHeight) / 2));
+			}
+		};
+		syncRecordSelection = p => { markSelectedRow(p); };
+		const renderList = (opts) => {
+			opts = opts || {};
+			const box = recordList[0];
+			const prevScroll = opts.keepScroll && box ? box.scrollTop : 0;
+			const total = currentPoints.length;
+			listRendering = true;
+			recordHeading.text(__('Mapped records ({0})', [total]));
+			const res = RecordList ? RecordList.render(recordList[0], {
+				points: currentPoints,
+				total: total,
+				limit: listLimit,
+				mode: recordSort,
+				types: types,
+				center: map.getCenter ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null,
+				colors: this.colors,
+				translate: __,
+				glyph: rowGlyph,
+				selected: selectedByName(),
+				hasUnfilteredData: !!(data.points && data.points.length),
+				onSelect: p => {
+					selectPoint(p);
+					map.panTo([Number(p.latitude), Number(p.longitude)]);
+				},
+				onClearFilters: () => {
+					filterStore.dispatch({ type: 'SELECT_ALL_TYPES' });
+					filterStore.dispatch({ type: 'SET_SEARCH', value: '' });
+					searchBox.val('');
+				},
+			}) : { shown: 0, total, hasMore: total > listLimit };
+			recCount.text(__('Showing {0} of {1}', [res.shown, total]));
+			recFooter.find('.sx-rec-hint').remove();
+			if (res.hasMore) {
+				$('<span class="sx-rec-hint"></span>')
+					.text(__('Scroll the list to load more'))
+					.prependTo(recFooter);
+			}
+			listMore.toggle(!!res.hasMore);
+			if (box) box.scrollTop = prevScroll;
+			listRendering = false;
+		};
+		// Infinite scroll: reaching the end loads the next page, so a large
+		// dataset never needs a click per hundred rows. The button stays as the
+		// keyboard-accessible path, and both go through the same limit.
+		recordList.on('scroll', () => {
+			if (listRendering) return;
+			const el = recordList[0];
+			if (!el || currentPoints.length <= listLimit) return;
+			if (el.scrollTop + el.clientHeight >= el.scrollHeight - 48) {
+				listLimit += 100;
+				renderList({ keepScroll: true });
+			}
+		});
 
 		// Relationship overlay (shared RelLayer).
 		let relData = null;

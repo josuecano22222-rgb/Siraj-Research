@@ -145,6 +145,41 @@ def test_the_record_caption_is_not_duplicated_in_the_body():
     )
 
 
+def test_record_list_is_drawn_by_its_own_view_module():
+    """The list renderer is a module, and the page must load it.
+
+    Ordering, grouping and row markup moved to siraj-records-view.js so they
+    can be tested against a real DOM without a map; a page that forgets to
+    require it would render an empty list, so the require list is pinned.
+    """
+    module = Path("siraj_research/public/js/siraj-records-view.js")
+    assert module.exists(), "the records view module is missing"
+    js = EXPLORER_JS.read_text(encoding="utf-8")
+    assert "'/assets/siraj_research/js/siraj-records-view.js'" in js, (
+        "the page must require the records view before drawing the list"
+    )
+    assert "RecordList.render(recordList[0]" in js, (
+        "the page must delegate drawing to the view module"
+    )
+
+
+def test_record_list_offers_sort_count_and_load_more():
+    """Large datasets need a way to be read, not just scrolled."""
+    js = EXPLORER_JS.read_text(encoding="utf-8")
+    for needle in (
+        "sx-rec-toolbar",              # count + sort above the list
+        "sx-rec-count",
+        "sx-rec-sort",
+        "RECORD_SORT_KEY",             # the choice survives a reload
+        "'distance'",                  # nearest-to-centre ordering
+        "Scroll the list to load more",
+        "listLimit += 100",            # infinite scroll and the button share one limit
+        "keepScroll: true",            # the list does not jump when a page loads
+        "recordList.on('scroll'",
+    ):
+        assert needle in js, f"records list chrome is missing {needle!r}"
+
+
 def test_record_list_scrolls_with_a_visible_bar():
     """The list the user pointed at: it scrolled, but the bar was invisible.
 
@@ -161,7 +196,9 @@ def test_record_list_scrolls_with_a_visible_bar():
     )
 
     css = EXPLORER_CSS.read_text(encoding="utf-8")
-    assert ".sx-record-list-scroll { max-height: 30vh; }" in css
+    assert "max-height:min(46vh,420px)" in _norm(css), (
+        "the list is the scroll region; it must stay bounded"
+    )
     assert ":is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)" in css
     assert ".sx-scroll" in css and "::-webkit-scrollbar" in css
     assert "scrollbar-gutter: stable" in css, (

@@ -81,6 +81,18 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   `localStorage`, and **Collapse all** / **Expand all** reach nested blocks.
   Blocks that are empty by nature (cascade, active filters) hide instead of
   showing an empty fold.
+- **Mapped records** is now an index of the pins rather than a flat list of
+  buttons: a sticky header per DocType carrying its true total, the record name
+  on a second line, and a precision (`±250 m`) or `Inferred` chip **only** when
+  the coordinate is not exact. `Showing N of M` plus a sort choice (grouped by
+  type · name A–Z · nearest to the map centre, remembered across reloads) sit
+  above the list; reaching its end loads the next hundred rows, with **Show
+  more** kept as the keyboard path. The list is a bounded scroll region with a
+  painted bar, keeps its scroll position when a page loads, marks the selected
+  row with `aria-current`, and distinguishes *no records match the filters*
+  (with a **Clear filters** button) from an empty dataset. Rendering lives in
+  `public/js/siraj-records-view.js`, whose ordering/grouping are pure functions
+  covered by `tests/test_records_view.js`.
 - The panel is a **fixed shell with one scroll region** (`.sx-panel-scroll`)
   rather than one growing, scrolling block. Fully expanded, the old layout let
   the sticky tools row slide over the first section header and the sections
