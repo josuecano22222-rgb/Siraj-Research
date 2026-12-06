@@ -39,7 +39,7 @@ DATASET_CODE = "SIRAJ-OFFLINE-WORLD"
 DATASET_LABEL_EN = "SIRAJ offline world pack"
 DATASET_LABEL_AR = "حزمة العالم دون اتصال في سراج"
 DATASET_SOURCE = "Natural Earth 1:10m (public domain) — countries + first-level units"
-DATASET_LICENSE = "CC0 1.0"
+DATASET_LICENSE = "Public Domain"  # the `license_id` Select's own wording
 BATCH_SIZE = 100
 
 DATASET_PROVENANCE = (

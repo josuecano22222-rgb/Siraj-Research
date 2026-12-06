@@ -5,6 +5,25 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.6.1] — 2026-12-03
+
+Patch release. `__version__ = "2.6.1"`, build stamp `2026-12-03.v2.6.1`.
+
+### Fixed
+
+- **`install-world-pack` died on its first chunk**: the world dataset was
+  written with `license_id = "CC0 1.0"` — accurate about the data, rejected by
+  the `Boundary Dataset` Select, whose own wording for it is `Public Domain`.
+  The import now writes `Public Domain`. Nothing else changed: the pack itself
+  (`pack_ok: true`), the resolver and the detail pack were never at fault, and
+  a re-run imports from scratch.
+- `tests/test_world_pack_schema.py` (7 tests) makes the class of failure
+  impossible to repeat: every value the importer writes is validated against
+  the shipped DocType JSON — Select options, column lengths, field existence,
+  integer areas — over all 4 727 features rather than a sample. A stub document
+  validates nothing, which is why v2.6.0's suite was green while the bench was
+  not.
+
 ## [2.6.0] — 2026-12-03
 
 Minor release. `__version__ = "2.6.0"`, build stamp `2026-12-03.v2.6.0`.

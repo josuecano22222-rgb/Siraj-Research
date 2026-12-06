@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.6.0            # the release you are deploying — keep this current
+TAG=v2.6.1            # the release you are deploying — keep this current
 ```
 
 ---
@@ -96,7 +96,7 @@ grep -c 'install-offline-pack' siraj_research/commands.py
 grep -c 'install-world-pack' siraj_research/commands.py
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.6.0"` — the world
+Every line must print `OK`, and `__version__` must read `"2.6.1"` — the world
 pack ships inside the app, so a missing `world_pack.py` means the checkout is
 stale and every later command would run old code. If they
 do not, **stop here** — every later command would run the old code, and the
@@ -287,7 +287,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.6.0"` (and `"version": "2.6.0"`) |
+| 4.1 | `"build": "2026-12-03.v2.6.1"` (and `"version": "2.6.1"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
