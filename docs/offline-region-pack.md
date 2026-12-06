@@ -170,3 +170,46 @@ In the browser, on the site with the network off:
 * Tiles outside the bbox: the pack is the region, not the planet. Panning out
   of Israel/Palestine offline shows the Natural Earth fallback polygons, which
   ship with the app.
+
+## 6. A world pack, and why it is bounded
+
+There is no single command that downloads "the whole world" at usable detail,
+because the numbers are not close:
+
+| target | tiles per layer | four layers | disk at ~15 KB/tile | realistic |
+| --- | ---: | ---: | ---: | --- |
+| world z0–6 | 5 461 | 21 844 | ~0.3 GB | under an hour |
+| world z0–7 | 21 845 | 87 380 | ~1.3 GB | a few hours |
+| world z0–8 | 87 381 | 349 524 | ~5 GB | about a day |
+| world z0–10 | 1 398 101 | 5 592 404 | ~84 GB | weeks |
+| world z0–12 | 22 369 621 | 89 478 484 | ~1.3 TB | months |
+| world z0–14 | 357 913 941 | 1 431 655 764 | ~21 TB | not a thing |
+
+A world overview (z0–6, ~5 500 tiles per layer) is genuinely useful as a
+backdrop: countries, coastlines, city labels — enough to see where you are when
+panning out of the region pack, at a fraction of a percent of the disk.
+
+```bash
+bench --site site1.local execute siraj_research.offline_bootstrap.prepare_offline_site \
+  --kwargs '{"world": True, "max_zoom": 6, "wheels": False, "lock": False}'
+```
+
+Notes:
+
+- `world=True` uses Web Mercator's full extent (`WORLD_BBOX`) and skips the
+  hierarchy stage, which is boundary-driven and meaningless for a tile pack.
+  The manifest records `"dataset": "WORLD"` so the pack is self-describing.
+- `bbox=[lat_min, lon_min, lat_max, lon_max]` works the same way for any
+  rectangle that is not a dataset — a country group, a corridor, a city.
+- A run is refused when it would exceed **250 000 tiles per layer**
+  (`MAX_TILE_BUDGET`). World to 8 passes; world to 9 needs
+  `"allow_huge": True` and a free couple of days. The refusal happens before
+  anything downloads and before `bootstrap_running` is set, so a typo cannot
+  leave a half-started multi-day run behind.
+- Tiles from the world pack and the region pack share one cache: the region
+  tiles win at their zooms, the world tiles fill everything else. `active_layer`
+  reports the packed depth of the layer as a whole, so pack the region first if
+  you want street detail inside it.
+- Providers rate-limit. A world z0–8 pass is hundreds of thousands of requests
+  against OpenStreetMap or Esri; expect throttling, and treat `failed` counts as
+  retryable rather than fatal.

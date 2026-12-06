@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 
 class _OperationalError(Exception):
     pass
@@ -297,3 +299,68 @@ def test_manifest_writer_merges_staged_runs(tmp_path):
     assert manifest["layers"]["standard"]["max_zoom"] == 13
     assert manifest["layers"]["standard"]["zooms"] == [0, 12]
     assert manifest["dataset"] == "OSM-IL-PS"
+
+
+def test_world_plan_matches_the_tile_pyramid():
+    """The plan numbers the docs quote must be the numbers the code computes."""
+    db = _FakeDB()
+    db.dead = False
+    _install_frappe_stub(db, Path("/tmp") / "siraj-world-plan")
+    _reset_modules()
+    import siraj_research.offline_bootstrap as ob
+
+    importlib.reload(ob)
+
+    assert ob.plan_tiles(ob.WORLD_BBOX, 6)["per_layer"] == 5_461
+    assert ob.plan_tiles(ob.WORLD_BBOX, 8)["per_layer"] == 87_381
+    assert ob.plan_tiles(ob.WORLD_BBOX, 9)["per_layer"] == 349_525
+    assert ob.plan_tiles(ob.WORLD_BBOX, 8)["total"] == 87_381 * len(ob.OFFLINE_LAYERS)
+
+
+def test_budget_refuses_a_multi_day_download_by_default(tmp_path):
+    db = _FakeDB()
+    db.dead = False
+    _install_frappe_stub(db, tmp_path)
+    _reset_modules()
+    import siraj_research.offline_bootstrap as ob
+
+    importlib.reload(ob)
+
+    # World to 8 is a day's work and allowed; to 9 is past the per-run limit.
+    assert ob._assert_tile_budget(ob.WORLD_BBOX, 8)["per_layer"] == 87_381
+    with pytest.raises(Exception, match="Plan refused"):
+        ob._assert_tile_budget(ob.WORLD_BBOX, 9)
+    # The override is explicit, never accidental.
+    assert ob._assert_tile_budget(ob.WORLD_BBOX, 9, allow_huge=True)["per_layer"] == 349_525
+    # A region pack is nowhere near the limit.
+    assert ob._assert_tile_budget(ob.DEFAULT_BBOX, 14)["per_layer"] == 22_497
+
+
+def test_world_run_hands_its_bbox_to_the_tile_pass(tmp_path):
+    db = _FakeDB()
+    db.dead = False
+    _install_frappe_stub(db, tmp_path)
+    _reset_modules()
+    import siraj_research.offline_bootstrap as ob
+
+    importlib.reload(ob)
+
+    seen = {}
+
+    def fake_step(stage, fn, **kwargs):
+        seen[stage] = (fn.__name__, kwargs)
+        return {"ok": True, "written": 0, "cached": 0, "failed": 0}
+
+    original = ob._step
+    ob._step = fake_step
+    try:
+        out = ob.prepare_offline_site(world=True, max_zoom=6, wheels=False,
+                                      hierarchy=False, package=False, lock=False)
+    finally:
+        ob._step = original
+
+    name, kwargs = seen["tiles"]
+    assert name == "prewarm_tiles"
+    assert kwargs["bbox"] == ob.WORLD_BBOX, "a world run must not fall back to DEFAULT_BBOX"
+    assert kwargs["max_zoom"] == 6
+    assert out["dataset"] == "WORLD"

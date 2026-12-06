@@ -84,6 +84,11 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   lets a status write mask the run's real result. A long tile pass previously
   ended in `OperationalError: (2006, 'Server has gone away')` *after* a
   successful download, and left `bootstrap_running = 1` blocking the next run.
+- `prepare_offline_site(world=True)` packs the whole world's overview (Web
+  Mercator extent, hierarchy skipped, manifest labelled `WORLD`), and
+  `bbox=[lat_min, lon_min, lat_max, lon_max]` packs any rectangle. Runs beyond
+  `MAX_TILE_BUDGET` (250 000 tiles per layer) are refused before downloading —
+  world z0–8 passes, z0–9 needs `allow_huge=True` and days.
 - `docs/offline-region-pack.md` documents Israel/Palestine end to end: the
   bbox, the exact tile pyramid per zoom, a staged plan, verification and what
   is deliberately not cached. The runbook's `frappe.com` placeholder is fixed.
