@@ -5,6 +5,28 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.5.1] — 2026-12-03
+
+Patch release. `__version__ = "2.5.1"`, build stamp `2026-12-03.v2.5.1`.
+
+### Fixed
+
+- **Two halves of the UI disagreed about the country's name.** The bench
+  reported `"country": "Palestinian Territory, Occupied"` for an extent of
+  `PS-BTH` while the chain for the same point said `"name_en": "Palestine"`.
+  Both were "correct" — `country` is a Link to the `Country` DocType and Frappe
+  ships that document name — but only one of them is a place name a human
+  should read next to the other. `extent_payload` now also returns
+  `country_code` (the ISO code declared by the P-code) and `country_name` (the
+  shipped reference label, e.g. "Palestine"), leaving `country` untouched for
+  Link writes.
+
+### Added
+
+- 4 tests in `tests/test_geo_extent.py`: link value vs display name, a country
+  extent naming itself, another reference country (`IL-TA` → Israel), and an
+  unknown prefix reporting the structural code without fabricating a label.
+
 ## [2.5.0] — 2026-12-03
 
 Minor release. `__version__ = "2.5.0"`, build stamp `2026-12-03.v2.5.0`.

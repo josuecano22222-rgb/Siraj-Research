@@ -392,6 +392,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.5.1` | extent payload names the country for display (`country_code`/`country_name`) instead of only the Frappe `Country` link value (2026-12-03) |
 | `v2.5.0` | **Palestine complete**: 16/16 governorates, `PS-BTH`/`PS-JEM` from geoBoundaries gbOpen ADM2 (CC-BY-4.0), one coherent tiling; rival claims surfaced in `candidates` (2026-12-03) |
 | `v2.4.8` | pack repair: `name_ar` holds Arabic or nothing (`IL-TA`, `NL-BQ3` were Hebrew/Dutch); re-import bumps `index_version` so cached packages refresh (2026-12-03) |
 | `v2.4.7` | the exported package is verified reachable through `sites/assets` (link repaired, `asset.readable` reported); bootstrap mode falls back to the API instead of dying on a 404 (2026-12-03) |

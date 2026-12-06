@@ -80,6 +80,12 @@ bench --site site1.local execute siraj_research.api.geo_extent.admin_extent \
   --kwargs "{'pcode': 'PS-RBH'}"
 ```
 
+The payload separates the country **link value** from its **display name**:
+`country` is the `Country` document name (Frappe ships "Palestinian Territory,
+Occupied" for PS) while `country_code` / `country_name` carry the ISO code and
+the human label ("Palestine"), so an extent and a resolved chain never disagree
+about what the country is called.
+
 Expect `{"found": true, "level": 1, "source": "admin_boundary",
 "bbox": [34.85, 31.83, 35.30, 32.10], "center": [31.96, 35.08], "zoom": 11, …}`.
 Try `PS` (a country → zoom 7), a district of Israel, `PS-BTH` (Bethlehem —

@@ -131,6 +131,38 @@ def span_km(bbox) -> dict:
     }
 
 
+def _country_display(pcode: str | None, level: int | None,
+                    name_en: str | None) -> tuple[str | None, str | None]:
+    """``(iso2, english_label)`` for the country an extent belongs to.
+
+    ``country`` is a **Link** to the ``Country`` DocType, so its value is
+    whatever the site's Country records are named — Frappe ships
+    "Palestinian Territory, Occupied" while the map chain says "Palestine".
+    Printing the link value as a place name next to that chain is confusing,
+    so the payload carries both: ``country`` (link) and ``country_name``
+    (display). Neither is invented: the label comes from the shipped
+    reference countries, and for a country extent from its own name.
+    """
+    code = None
+    if pcode:
+        head = str(pcode).split("-")[0].strip().upper()
+        if 2 <= len(head) <= 3 and head.isalpha():
+            code = head
+    if level == 0 and not name_en:
+        return code, None
+    label = None
+    if level == 0:
+        label = (name_en or "").strip() or None
+    if code and not label:
+        try:
+            from siraj_research.geo_hierarchy import _reference_country_name
+
+            label = _reference_country_name(code)
+        except Exception:  # pragma: no cover - reference data missing
+            label = None
+    return code, label
+
+
 def extent_payload(bbox, *, pcode: str | None = None, name_en: str | None = None,
                    name_ar: str | None = None, level: int | None = None,
                    source: str | None = None, country: str | None = None,
@@ -142,13 +174,17 @@ def extent_payload(bbox, *, pcode: str | None = None, name_en: str | None = None
     could not find anything return ``{"found": False, ...}`` themselves.
     """
     west, south, east, north = bbox
+    country_code, country_name = _country_display(pcode, level, name_en)
     return {
         "found": True,
         "pcode": pcode,
         "name_en": name_en,
         "name_ar": name_ar,
         "level": level,
+        # `country` is the Link value; `country_name` is for display.
         "country": country,
+        "country_code": country_code,
+        "country_name": country_name,
         "bbox": [west, south, east, north],
         "center": [(south + north) / 2.0, (west + east) / 2.0],  # Leaflet [lat, lon]
         "zoom": zoom_for_bbox(bbox, width=width, height=height, padding=padding),

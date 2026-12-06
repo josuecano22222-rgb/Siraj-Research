@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.5.0            # the release you are deploying — keep this current
+TAG=v2.5.1            # the release you are deploying — keep this current
 ```
 
 ---
@@ -93,7 +93,7 @@ test -f siraj_research/offline_admin.py      && echo "offline_admin OK"
 grep -c 'install-offline-pack' siraj_research/commands.py
 ```
 
-All four lines must print `OK` and `__version__` must read `"2.5.0"`. If they
+All four lines must print `OK` and `__version__` must read `"2.5.1"`. If they
 do not, **stop here** — every later command would run the old code, and the
 symptoms are exactly a missing module and an unknown command.
 
@@ -231,14 +231,14 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.5.0"` (and `"version": "2.5.0"`) |
+| 4.1 | `"build": "2026-12-03.v2.5.1"` (and `"version": "2.5.1"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 97`, `rows: 97`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, **PS 16/16**, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
 | 4.3 | `found: true`, `level: 1`, `zoom: 11`; `source: "admin_boundary"` after the import (before it: `governorate_bbox`) |
 | 4.4 | `found: true`, `level: 0`, `zoom: 7–8` (the exact number follows the stored polygon; before the import the configured/Natural-Earth box gives 8) |
-| 4.5 | `found: true`, `source: "admin_boundary"`, `zoom: 11` — Bethlehem has its own polygon since v2.5.0 |
+| 4.5 | `found: true`, `source: "admin_boundary"`, `zoom: 11`, `country: "Palestinian Territory, Occupied"` (the Country link) **and** `country_name: "Palestine"` (display) |
 | 4.6 | `found: false`, `reason: "no_geometry_for_code"` |
 | 4.7 | `country_code: "PS"`, chain contains `PS-RBH` |
 | 4.8 | `country_code: "IL"`, chain contains `IL-TA` |

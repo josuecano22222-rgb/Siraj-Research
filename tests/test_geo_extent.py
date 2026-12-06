@@ -213,3 +213,52 @@ def test_resolve_extent_reads_a_selected_document(monkeypatch):
     assert extent["source"] == "record_bbox"
     assert extent["pcode"] == "PS-NBS"
     assert extent["level"] == 1
+
+
+# -- country: link value vs display name --------------------------------------
+
+def test_extent_separates_the_country_link_from_its_display_name():
+    """`country` is a Link; `country_name` is what a human should read.
+
+    On site1.local the Country document for PS is named "Palestinian
+    Territory, Occupied" (Frappe's list), while the chain and the pack say
+    "Palestine". An extent that returned only the link value left the two
+    halves of the same UI disagreeing about the country's name.
+    """
+    payload = ge.extent_payload(
+        [35.04886, 31.46284, 35.48161, 31.74502], pcode="PS-BTH",
+        name_en="Beit Laḥm", name_ar="بيت لحم", level=1,
+        country="Palestinian Territory, Occupied", source="admin_boundary")
+
+    assert payload["country"] == "Palestinian Territory, Occupied"  # link value
+    assert payload["country_code"] == "PS"
+    assert payload["country_name"] == "Palestine"                   # display
+
+
+def test_a_country_extent_names_itself():
+    payload = ge.extent_payload(PALESTINE, pcode="PS", level=0,
+                                name_en="Palestine",
+                                country="Palestinian Territory, Occupied")
+    assert payload["country_code"] == "PS"
+    assert payload["country_name"] == "Palestine"
+
+
+def test_other_reference_countries_are_labelled_too():
+    payload = ge.extent_payload([34.7, 31.9, 34.9, 32.2], pcode="IL-TA",
+                                name_en="Tel Aviv District", level=1,
+                                country="Israel")
+    assert payload["country_code"] == "IL"
+    assert payload["country_name"] == "Israel"
+
+
+def test_an_unknown_prefix_does_not_invent_a_name():
+    """The two-letter prefix is read from the P-code; the *name* is not guessed.
+
+    An operator dataset can carry a country outside the shipped reference list,
+    so the structural code is still reported — but no label is fabricated for
+    a code we know nothing about.
+    """
+    payload = ge.extent_payload(RAMALLAH, pcode="ZZ-XX", name_en="Nowhere", level=1)
+    assert payload["country"] is None
+    assert payload["country_code"] == "ZZ"
+    assert payload["country_name"] is None
