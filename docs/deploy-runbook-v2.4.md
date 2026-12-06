@@ -1,4 +1,4 @@
-# Deploy runbook — SIRAJ v2.4.3 (offline geography + map extent)
+# Deploy runbook — SIRAJ 2.4.x (offline geography + map extent)
 
 Everything below runs **on the bench machine**, in the bench directory. There
 are no downloads from the internet, no uploads, and no manual file copies: the
@@ -12,6 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
+TAG=v2.4.4            # the release you are deploying — keep this current
 ```
 
 ---
@@ -60,7 +61,7 @@ REMOTE=$(git remote | head -1)
 
 git fetch --tags "$REMOTE" || git fetch --unshallow "$REMOTE"
 git tag --list 'v2.4.*' | sort -V
-git checkout v2.4.3
+git checkout "$TAG"
 ```
 
 A shallow clone (`… (grafted, HEAD, tag: v2.3.1)`) is fine: fetching the tag
@@ -80,11 +81,11 @@ test -f siraj_research/offline_admin.py      && echo "offline_admin OK"
 grep -c 'install-offline-pack' siraj_research/commands.py
 ```
 
-All four lines must print `OK` and `__version__` must read `"2.4.3"`. If they
+All four lines must print `OK` and `__version__` must read `"2.4.4"`. If they
 do not, **stop here** — every later command would run the old code, and the
 symptoms are exactly a missing module and an unknown command.
 
-Expected `git log --oneline -1`: `v2.4.3 … deploy runbook: remote name, shallow clone, positional requirements`
+Expected `git log --oneline -1`: `v2.4.4 … the import can create its dataset on a real bench`
 at the top of a history that also contains `v2.4.2 … silent bench commands
 fixed`, `v2.4.1 … selecting an administrative unit fits the map` and
 `v2.4.0 … bundled offline administrative pack`.
@@ -212,7 +213,7 @@ curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.4.3"` (and `"version": "2.4.3"`) |
+| 4.1 | `"build": "2026-12-03.v2.4.4"` (and `"version": "2.4.4"`) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
 | 4.3 | `found: true`, `level: 1`, `source: "admin_boundary"`, `zoom: 11`, bbox `[34.85, 31.83, 35.30, 32.10]` |
 | 4.4 | `found: true`, `level: 0`, `zoom: 7` |
@@ -284,7 +285,7 @@ Paste the file back — it is plain text, a few hundred lines at most.
 ## 6. Browser check (the only part a command cannot prove)
 
 1. Hard-reload the Desk (`Ctrl+Shift+R`), open the console, confirm
-   `[SIRAJ] build 2026-12-03.v2.4.3`.
+   `[SIRAJ] build 2026-12-03.v2.4.4`.
 2. Open any record with a map (**Person**, **Place**, **Event**…).
 3. **Click** a point in the West Bank → the administrative fields fill
    (country, governorate) and the map does **not** zoom.
@@ -305,7 +306,7 @@ console output is enough.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `fatal: 'origin' does not appear to be a git repository` | the clone's remote is named `upstream` | use `REMOTE=$(git remote \| head -1)` as in §1 |
-| `error: pathspec 'v2.4.3' did not match any file(s)` | the tag was never fetched (wrong remote name, or fetch refused on a shallow clone) | `git fetch --unshallow "$REMOTE"` then re-fetch |
+| `error: pathspec 'v2.4.x' did not match any file(s)` | the tag was never fetched (wrong remote name, or fetch refused on a shallow clone) | `git fetch --unshallow "$REMOTE"` then re-fetch |
 | `No such command 'install-offline-pack'` | the app on disk is still 2.3.x | re-run §1's "prove the code landed" block |
 | `ModuleNotFoundError: No module named 'siraj_research.api.geo_extent'` | same: old code | as above |
 | `Error: No such option: --app` on `bench setup requirements` | this bench takes apps positionally | `bench setup requirements siraj_research` |
