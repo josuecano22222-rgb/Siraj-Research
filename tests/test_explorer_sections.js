@@ -221,6 +221,9 @@ w.frappe = {
 
 w.eval(fs.readFileSync(root + 'siraj_research/public/js/siraj-map/siraj-filters.js', 'utf8'));
 w.eval(fs.readFileSync(root + 'siraj_research/public/js/siraj-profile-fields.js', 'utf8'));
+// The Mapped-records list is drawn by its own module; a page load includes it,
+// so the harness has to as well (frappe.require is stubbed out here).
+w.eval(fs.readFileSync(root + 'siraj_research/public/js/siraj-records-view.js', 'utf8'));
 w.eval(fs.readFileSync(root + 'siraj_research/siraj_research/page/siraj_explorer/siraj_explorer.js', 'utf8'));
 const wait = () => new Promise((resolve) => setTimeout(resolve, 40));
 const waitForSelector = (selector, timeoutMs = 8000) => new Promise((resolve, reject) => {
