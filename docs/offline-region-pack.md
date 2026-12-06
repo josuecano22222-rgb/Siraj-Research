@@ -65,6 +65,11 @@ downloaded and painting blank squares.
 
 ## 3. Download in stages, without locking yet
 
+`--kwargs` is evaluated as **Python**, not parsed as JSON: `False`, `True` and
+`None` with capital letters. `"lock": false` fails with
+`NameError: name 'false' is not defined` before the function is even called —
+the failure is in `bench execute`, not in the app.
+
 Run one stage at a time. Each stage is short, so a dropped MariaDB connection
 cannot take the whole run with it, and cached tiles are skipped on the next
 call. Keep `lock` off until the coverage is what you want — locking sets
@@ -75,19 +80,19 @@ cd ~/frappe-bench
 
 # ~0.6 h for the coarse pyramid (z0-11, all four layers)
 bench --site site1.local execute siraj_research.offline_bootstrap.prepare_offline_site \
-  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 11, "lock": false}'
+  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 11, "lock": False}'
 
 # + city level (z12)
 bench --site site1.local execute siraj_research.offline_bootstrap.prepare_offline_site \
-  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 12, "lock": false}'
+  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 12, "lock": False}'
 
 # + neighbourhood level (z13)
 bench --site site1.local execute siraj_research.offline_bootstrap.prepare_offline_site \
-  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 13, "lock": false}'
+  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 13, "lock": False}'
 
 # + street level (z14) — ~90k tiles for four layers, the practical ceiling
 bench --site site1.local execute siraj_research.offline_bootstrap.prepare_offline_site \
-  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 14, "lock": false}'
+  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 14, "lock": False}'
 ```
 
 Each stage prints `Layer <name> zoom <z>: done (n written, n cached, n failed)`.
@@ -112,7 +117,7 @@ After the last stage, finish the remaining stages and lock:
 
 ```bash
 bench --site site1.local execute siraj_research.offline_bootstrap.prepare_offline_site \
-  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 14, "wheels": false, "lock": true}'
+  --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 14, "wheels": False, "lock": true}'
 ```
 
 Verification, in order:
@@ -129,8 +134,22 @@ ls ~/frappe-bench/sites/site1.local/private/siraj_tile_cache/standard/base/ | so
 bench --site site1.local execute siraj_research.tile_cache.cache_stats
 ```
 
-`active_layer` must report `"maxNativeZoom": 14` (not 19) once the pack exists —
-that is the field that makes deep zoom work offline.
+`active_layer` reports two different things on purpose:
+
+| field | online (`allow_tile_fetch = 1`) | locked offline |
+| --- | --- | --- |
+| `maxZoom` | catalog depth (19) | catalog depth (19) |
+| `cachedMaxZoom` | deepest tile on disk | deepest tile on disk |
+| `maxNativeZoom` | 19 — the server fills gaps on request | the packed depth (14) |
+| `packedMaxZoom` | `null` | the manifest's depth, or `null` if unknown |
+| `offline` | `false` | `true` |
+
+A sparse cache is *not* a pack: browsing the map online leaves single tiles at
+zoom 16, and a `maxNativeZoom` of 16 there would be a lie that shows up as blank
+squares the moment the site goes offline. That is why the bootstrap writes
+`private/offline-cache/pack-manifest.json` — recording only zooms that
+downloaded with zero failures — and why a locked site falls back to the
+bootstrap's own ceiling (14) when no manifest exists.
 
 In the browser, on the site with the network off:
 

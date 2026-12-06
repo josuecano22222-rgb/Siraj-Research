@@ -19,8 +19,10 @@ Two failures from the 2026-12-04 OSM-IL-PS run on `site1.local` are pinned here.
 from __future__ import annotations
 
 import importlib
+import json
 import sys
 import types
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -57,21 +59,17 @@ class _FakeDB:
         self._check()
 
 
-def _install_frappe_stub(db: _FakeDB, site: Path):
-    global _SITE
+def _install_frappe_stub(db: _FakeDB, site: Path, allow_fetch: int = 1):
+    global _SITE, _SETTINGS
     _SITE = site
+    _SETTINGS = _Geo(allow_tile_fetch=allow_fetch)
     frappe = types.ModuleType("frappe")
     frappe.session = SimpleNamespace(user="admin@example.com")
     frappe.local = SimpleNamespace(site="test.site")
     frappe.get_site_path = lambda *parts: str(_SITE.joinpath(*parts))
     frappe.get_roles = lambda user=None: ["System Manager"]
     frappe.has_permission = lambda *a, **k: True
-    frappe.get_single = lambda dt: SimpleNamespace(
-        default_tile_layer="standard",
-        enable_standard_layer=1,
-        enable_aerial_layer=0,
-        enable_hybrid_layer=0,
-    )
+    frappe.get_single = lambda dt: _SETTINGS
 
     frappe.db = db
     frappe._ = lambda msg: msg
@@ -151,6 +149,18 @@ def _install_frappe_stub(db: _FakeDB, site: Path):
 
 _SITE = Path("/tmp") / "siraj-offline-resilience-site"
 
+@dataclass
+class _Geo:
+    default_tile_layer: str = "standard"
+    enable_standard_layer: int = 1
+    enable_aerial_layer: int = 0
+    enable_hybrid_layer: int = 0
+    allow_tile_fetch: int = 1
+    active_boundary_dataset: str | None = None
+
+
+_SETTINGS = _Geo()
+
 
 def _reset_modules():
     for name in ("siraj_research.offline_bootstrap", "siraj_research.tile_cache"):
@@ -194,45 +204,96 @@ def test_status_write_never_masks_the_real_outcome(tmp_path):
     assert ob.stop_requested() is False
 
 
-def test_active_layer_reports_cached_depth_for_overzoom(tmp_path):
+def _make_tiles(root: Path, layer: str, zoom: int, count: int = 1) -> None:
+    for i in range(count):
+        tile = root / "private" / "siraj_tile_cache" / layer / "base" / str(zoom) / str(i)
+        tile.mkdir(parents=True, exist_ok=True)
+        (tile / "0.png").write_bytes(b"png")
+
+
+def _write_manifest(root: Path, layers: dict) -> None:
+    path = root / "private" / "offline-cache" / "pack-manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"dataset": "OSM-IL-PS", "layers": layers}), encoding="utf-8")
+
+
+def test_online_site_keeps_the_catalog_depth(tmp_path):
+    """While tiles can be fetched, a sparse cache must not limit the map.
+
+    The server fills any missing tile on request, so advertising the pack depth
+    here would only blur a map that works fine.
+    """
     db = _FakeDB()
     db.dead = False
-    _install_frappe_stub(db, tmp_path)
-
-    # A pack downloaded to zoom 12, as in the failing run.
-    root = _SITE / "private" / "siraj_tile_cache" / "standard" / "base"
-    for z in (8, 10, 12):
-        tile_dir = root / str(z) / "1"
-        tile_dir.mkdir(parents=True, exist_ok=True)
-        (tile_dir / "1.png").write_bytes(b"png")
+    _install_frappe_stub(db, tmp_path, allow_fetch=1)
+    _make_tiles(tmp_path, "standard", 12)
 
     _reset_modules()
     import siraj_research.tile_cache as tc
 
     importlib.reload(tc)
 
-    assert tc.cached_max_zoom("standard", "base") == 12
-    assert tc.cached_max_zoom("aerial", "base") is None
-
     payload = tc.active_layer()
-    assert payload["maxZoom"] == 19, "the catalog depth is unchanged"
+    assert payload["offline"] is False
     assert payload["cachedMaxZoom"] == 12
-    assert payload["maxNativeZoom"] == 12, (
-        "clients must be told the depth the pack actually holds, or they "
-        "request missing tiles past it and the map goes blank"
-    )
-    assert payload["caps"]["standard"]["maxNativeZoom"] == 12
+    assert payload["maxNativeZoom"] == payload["maxZoom"] == 19
 
 
-def test_active_layer_without_a_pack_keeps_the_catalog_zoom(tmp_path):
+def test_locked_site_uses_the_pack_manifest(tmp_path):
+    """Locked: the manifest decides, not the deepest directory on disk."""
     db = _FakeDB()
     db.dead = False
-    _install_frappe_stub(db, tmp_path)
+    _install_frappe_stub(db, tmp_path, allow_fetch=0)
+    # Browsing litter at 16, a real pack to 13.
+    _make_tiles(tmp_path, "standard", 16)
+    _make_tiles(tmp_path, "standard", 13)
+    _write_manifest(tmp_path, {"standard": {"max_zoom": 13, "zooms": [0, 13]}})
+
     _reset_modules()
     import siraj_research.tile_cache as tc
 
     importlib.reload(tc)
 
     payload = tc.active_layer()
-    assert payload["cachedMaxZoom"] is None
-    assert payload["maxNativeZoom"] == payload["maxZoom"] == 19
+    assert payload["offline"] is True
+    assert payload["cachedMaxZoom"] == 16, "the raw directory is still reported"
+    assert payload["packedMaxZoom"] == 13
+    assert payload["maxNativeZoom"] == 13, "the packed depth wins over the litter"
+    assert payload["caps"]["standard"]["maxNativeZoom"] == 13
+
+
+def test_locked_site_without_a_manifest_never_trusts_a_sparse_directory(tmp_path):
+    """No manifest, no bbox: fall back to the bootstrap's own ceiling, not 16."""
+    db = _FakeDB()
+    db.dead = False
+    _install_frappe_stub(db, tmp_path, allow_fetch=0)
+    _make_tiles(tmp_path, "standard", 16)
+
+    _reset_modules()
+    import siraj_research.tile_cache as tc
+
+    importlib.reload(tc)
+
+    payload = tc.active_layer()
+    assert payload["cachedMaxZoom"] == 16
+    assert payload["packedMaxZoom"] is None, "a guess is worse than saying nothing"
+    assert payload["maxNativeZoom"] == tc._offline_ceiling() == 14
+
+
+def test_manifest_writer_merges_staged_runs(tmp_path):
+    """Stage 2 (z12) must not lower a depth recorded by stage 3 (z13)."""
+    db = _FakeDB()
+    db.dead = False
+    _install_frappe_stub(db, tmp_path)
+    _reset_modules()
+    import siraj_research.offline_bootstrap as ob
+
+    importlib.reload(ob)
+
+    ob._write_pack_manifest("OSM-IL-PS", (29.4, 34.2, 33.4, 35.9), {"standard": [0, 13]})
+    ob._write_pack_manifest("OSM-IL-PS", (29.4, 34.2, 33.4, 35.9), {"standard": [0, 12]})
+
+    manifest = json.loads(ob.pack_manifest_path().read_text(encoding="utf-8"))
+    assert manifest["layers"]["standard"]["max_zoom"] == 13
+    assert manifest["layers"]["standard"]["zooms"] == [0, 12]
+    assert manifest["dataset"] == "OSM-IL-PS"

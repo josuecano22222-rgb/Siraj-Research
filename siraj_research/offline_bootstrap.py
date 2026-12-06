@@ -232,6 +232,56 @@ def dataset_bbox(dataset: str | None) -> tuple[float, float, float, float]:
     return DEFAULT_BBOX
 
 
+def pack_manifest_path() -> Path:
+    """Where the offline pack's real coverage is recorded."""
+    base = Path(frappe.get_site_path("private")) if frappe else Path("/tmp")
+    return base / "offline-cache" / "pack-manifest.json"
+
+
+def _write_pack_manifest(dataset: str | None, bbox, completed: dict[str, list[int]]) -> dict:
+    """Record the deepest zoom that downloaded completely, per layer.
+
+    ``active_layer()`` reads this to set ``maxNativeZoom`` on a locked site. A
+    directory name cannot stand in for it: browsing the map online leaves single
+    tiles at zoom 16, and a sparse directory is not a pack. Only zooms that
+    finished with zero failures are recorded, and staged runs merge by maximum
+    so re-running a lower zoom never lowers the recorded depth.
+    """
+    path = pack_manifest_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    layers = dict(data.get("layers") or {})
+    for layer, zooms in completed.items():
+        if not zooms:
+            continue
+        previous = layers.get(layer)
+        if isinstance(previous, dict):
+            previous_depth = previous.get("max_zoom")
+        elif isinstance(previous, int):
+            previous_depth = previous
+        else:
+            previous_depth = None
+        depth = max(zooms)
+        if isinstance(previous_depth, int):
+            depth = max(depth, previous_depth)
+        layers[layer] = {"max_zoom": int(depth), "zooms": sorted(set(zooms))}
+    manifest = {
+        "dataset": dataset,
+        "bbox": list(bbox) if bbox else None,
+        "updated_at": dt.datetime.utcnow().isoformat(timespec="seconds"),
+        "layers": layers,
+    }
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+    emit("tiles", "Pack manifest updated", path=str(path),
+         depths={k: v["max_zoom"] for k, v in layers.items()})
+    return manifest
+
+
 def _lon_to_x(lon: float, z: int) -> int:
     n = 2 ** z
     return max(0, min(n - 1, int((lon + 180.0) / 360.0 * n)))
@@ -310,6 +360,7 @@ def prewarm_tiles(dataset: str | None = None, max_zoom: int = 11,
     cached = 0
     failed = 0
     skipped_layers: list[str] = []
+    completed: dict[str, list[int]] = {}
     emit("tiles", f"Starting tile download for {dataset or 'active dataset'}", bbox=bbox, layers=list(layers))
     try:
         for layer in layers:
@@ -367,7 +418,12 @@ def prewarm_tiles(dataset: str | None = None, max_zoom: int = 11,
                 if layer_failed:
                     emit("tiles", f"Layer {layer} zoom {z}: {layer_failed} tiles failed - "
                                   "run while online to complete the cache", level="warning")
+                elif not layer.endswith("_labels"):
+                    # Only a zoom that came down whole counts as packed depth.
+                    completed.setdefault(layer, []).append(z)
             emit("tiles", f"Layer {layer}: complete")
+        if completed:
+            _write_pack_manifest(dataset, bbox, completed)
     finally:
         _set_status(allow_tile_fetch=int(previous))
     emit("tiles", f"Tile pass finished ({written} written, {cached} cached, {failed} failed)",

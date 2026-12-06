@@ -72,11 +72,14 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
 
 ### Offline pack
 
-- `active_layer()` reports **`maxNativeZoom`** — the deepest zoom actually on
-  disk — instead of advertising the catalog's 19 while the pack stops at 14.
-  Explorer, the coordinate map and the basemap switcher use it, so zooming past
-  the packed depth overzooms cached tiles instead of requesting missing ones
-  and painting blank squares.
+- `active_layer()` reports **`maxNativeZoom`** and a per-layer `caps` map.
+  Online, that is the catalog depth — the server fills any missing tile on
+  request. On a locked site it is the depth the offline pack actually holds,
+  from `private/offline-cache/pack-manifest.json` (written by the bootstrap,
+  recording only zooms that downloaded with zero failures) or, failing that,
+  the bootstrap's own ceiling of 14. A sparse directory from online browsing is
+  never mistaken for a pack. Explorer, the coordinate map and the basemap
+  switcher all overzoom from it.
 - `prepare_offline_site` reconnects to MariaDB before writing status and never
   lets a status write mask the run's real result. A long tile pass previously
   ended in `OperationalError: (2006, 'Server has gone away')` *after* a

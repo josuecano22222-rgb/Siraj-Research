@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
+import json
 import re
 import time
 from pathlib import Path
@@ -209,6 +210,76 @@ def cached_max_zoom(layer: str, variant: str = "") -> int | None:
     return max(zooms) if zooms else None
 
 
+def _manifest_path() -> Path:
+    return Path(frappe.get_site_path("private")).resolve() / "offline-cache" / "pack-manifest.json"
+
+
+def pack_manifest() -> dict:
+    """What the offline bootstrap actually packed, written after each pass.
+
+    A tile directory's existence says nothing about coverage: browsing the map
+    online leaves single tiles at zoom 16, and treating that as "packed to 16"
+    is how the map ends up requesting tiles that were never downloaded. The
+    manifest is the honest record — written by the bootstrap, read here.
+    """
+    try:
+        data = json.loads(_manifest_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _tiles_on_disk(layer: str, variant: str, z: int) -> int:
+    try:
+        safe_variant = re.sub(r"[^A-Za-z0-9_.-]", "_", variant) if variant else "_"
+        zoom_dir = _cache_root() / layer / safe_variant / str(z)
+        if not zoom_dir.is_dir():
+            return 0
+        return sum(1 for x_dir in zoom_dir.iterdir() if x_dir.is_dir()
+                   for _ in x_dir.iterdir())
+    except OSError:
+        return 0
+
+
+def _measured_depth(layer: str, s, threshold: float = 0.9) -> int | None:
+    """Deepest zoom whose tiles cover the active dataset's bbox.
+
+    Fallback for a locked site with no manifest: sample the cache instead of
+    trusting the highest directory name. A zoom counts only when at least
+    ``threshold`` of the bbox's tiles are present, so the sporadic tiles left by
+    online browsing can never pass for a pack.
+    """
+    spec = LAYERS.get(layer)
+    if not spec:
+        return None
+    highest = cached_max_zoom(layer, "base")
+    if highest is None:
+        return None
+    try:
+        from siraj_research.offline_bootstrap import dataset_bbox, tile_range
+        bbox = dataset_bbox(getattr(s, "active_boundary_dataset", None))
+        for z in range(highest, -1, -1):
+            xs, ys = tile_range(bbox, z)
+            expected = len(xs) * len(ys)
+            if expected and _tiles_on_disk(layer, "base", z) >= threshold * expected:
+                return z
+    except Exception:
+        # No bbox to measure against: report nothing rather than the highest
+        # directory, which is exactly the sparse-browsing trap.
+        return None
+    return 0
+
+
+def packed_depth(layer: str, s) -> int | None:
+    """Zoom ceiling for a locked (offline) site: manifest first, then a survey."""
+    entry = (pack_manifest().get("layers") or {}).get(layer)
+    if isinstance(entry, dict) and isinstance(entry.get("max_zoom"), int):
+        return entry["max_zoom"]
+    if isinstance(entry, int):
+        return entry
+    return _measured_depth(layer, s)
+
+
 def _valid_coord(z, x, y):
     if not (_COORD.match(str(z)) and _COORD.match(str(x)) and _COORD.match(str(y))):
         return False
@@ -302,11 +373,23 @@ def active_layer():
         variant_key = serve_variant = date_val
     max_zoom = int(spec["max_zoom"])
     cached = cached_max_zoom(name, serve_variant)
-    native = min(max_zoom, cached) if cached is not None else max_zoom
+    # maxNativeZoom only has to describe the pack when the site cannot fetch
+    # missing tiles. While fetching is allowed the server fills any gap on
+    # request, so the catalog depth stands and the map stays sharp.
+    locked = not bool(getattr(s, "allow_fetch", True))
+    depth = packed_depth(name, s) if locked else None
+    if not locked:
+        native = max_zoom
+    elif depth is not None:
+        native = min(max_zoom, depth)
+    else:
+        native = min(max_zoom, cached if cached is not None else max_zoom,
+                     _offline_ceiling())
     overlay_native = None
     if "overlay_url" in spec:
         overlay_cached = cached_max_zoom(name, "overlay")
-        overlay_native = min(max_zoom, overlay_cached) if overlay_cached is not None else max_zoom
+        overlay_native = (min(max_zoom, overlay_cached) if overlay_cached is not None
+                          else max_zoom)
     return {
         "layer": name,
         "url": f"/api/method/siraj_research.tile_cache.tile?layer={name}&z={{z}}&x={{x}}&y={{y}}",
@@ -319,36 +402,54 @@ def active_layer():
         # asking for tiles that were never downloaded.
         "maxNativeZoom": native,
         "cachedMaxZoom": cached,
+        "packedMaxZoom": depth,
+        "offline": locked,
         "overlayMaxNativeZoom": overlay_native,
         "minZoom": spec["min_zoom"],
         "variant": variant_key,
-        "caps": _layer_caps(s),
+        "caps": _layer_caps(s, locked),
         # Offer the list of enabled layers so a future admin UI can build a
         # dropdown; clients don't render a switcher today.
         "layers": _enabled_layers(s),
     }
 
 
-def _layer_caps(s) -> dict:
-    """Per-layer zoom ceilings, cached vs catalog, for client overzoom."""
+def _offline_ceiling() -> int:
+    """Highest zoom an offline pack can legitimately contain.
+
+    A locked site has no way to fetch a missing tile, so the only pack that can
+    exist was built by the bootstrap, which caps at MAX_BOOTSTRAP_ZOOM. Without
+    a manifest this is the safe ceiling: never above what a real pack can hold,
+    never below it.
+    """
+    try:
+        from siraj_research.offline_bootstrap import MAX_BOOTSTRAP_ZOOM
+        return int(MAX_BOOTSTRAP_ZOOM)
+    except Exception:
+        return 14
+
+
+def _layer_caps(s, locked: bool = False) -> dict:
+    """Per-layer zoom ceilings for client overzoom (see active_layer)."""
     caps = {}
     for entry in _enabled_layers(s):
         key = entry["key"]
         spec = LAYERS.get(key)
         if not spec:
             continue
-        variant = "base"
-        if spec.get("needs_date"):
-            variant = (s.get(spec.get("date_field", ""), "")
-                       or _dt.datetime.utcnow().strftime("%Y-%m-%d"))
         max_zoom = int(spec["max_zoom"])
-        cached = cached_max_zoom(key, variant)
-        cap = {"maxZoom": max_zoom,
-               "maxNativeZoom": min(max_zoom, cached) if cached is not None else max_zoom}
+        depth = packed_depth(key, s) if locked else None
+        if not locked:
+            native = max_zoom
+        elif depth is not None:
+            native = min(max_zoom, depth)
+        else:
+            cached = cached_max_zoom(key, "base")
+            native = min(max_zoom, cached if cached is not None else max_zoom,
+                         _offline_ceiling())
+        cap = {"maxZoom": max_zoom, "maxNativeZoom": native}
         if "overlay_url" in spec:
-            overlay_cached = cached_max_zoom(key, "overlay")
-            cap["overlayMaxNativeZoom"] = (min(max_zoom, overlay_cached)
-                                           if overlay_cached is not None else max_zoom)
+            cap["overlayMaxNativeZoom"] = native
         caps[key] = cap
     return caps
 

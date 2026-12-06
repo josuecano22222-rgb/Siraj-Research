@@ -188,6 +188,9 @@ bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_sit
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11}'
 ```
 
+`--kwargs` is Python-eval'd by `bench execute`, so booleans are `True` /
+`False`, not `true` / `false`.
+
 Or from Desk: **Geo Settings → Online Setup → Run Online Setup**.
 
 Progress streams immediately:
