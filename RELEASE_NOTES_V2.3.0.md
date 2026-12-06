@@ -81,6 +81,15 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   `localStorage`, and **Collapse all** / **Expand all** reach nested blocks.
   Blocks that are empty by nature (cascade, active filters) hide instead of
   showing an empty fold.
+- The panel is a bounded scroll region with a **visible** scrollbar (overlay
+  scrollbars hid it, so the panel read as cut off), a stable gutter, and sticky
+  **Collapse all / Expand all**. The duplicated "Showing all 4 types · 4
+  records" caption moved to the section header.
+- Map counts render in a **dock under the canvas** instead of floating over the
+  panel: `sx-stats-dock` was `position: absolute; z-index: 950` inside the map,
+  above the panel's 500, and covered its controls. Canvas and dock now share a
+  `.sx-map-shell` grid cell; `.is-docked` uses static positioning. Record-form
+  coordinate maps keep the in-map dock.
 
 ### Offline pack
 

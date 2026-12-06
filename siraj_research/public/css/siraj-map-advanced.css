@@ -12,6 +12,19 @@
 	pointer-events: none;           /* children opt in */
 	max-width: calc(100% - 280px);
 }
+/* Docked form: the same chips, in their own strip under the canvas. No
+ * absolute positioning, no z-index, no pointer-events tricks — it cannot cover
+ * the app panel because it is not inside the map any more. */
+.sx-stats-dock.is-docked {
+	position: static; z-index: auto; max-width: none; width: 100%;
+	flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+	pointer-events: auto; gap: 6px; padding: 2px 0 4px;
+	scrollbar-width: thin; scrollbar-color: #b7c7c5 transparent;
+}
+.sx-stats-dock.is-docked::-webkit-scrollbar { height: 8px; }
+.sx-stats-dock.is-docked::-webkit-scrollbar-thumb { background: #c3d2d0; border-radius: 8px; }
+.sx-stats-dock.is-docked .sx-stat-chip { flex: 0 0 auto; box-shadow: none; }
+
 .sx-stat-chip {
 	pointer-events: auto;
 	background: rgba(255,255,255,0.94);

@@ -430,7 +430,24 @@
 .siraj-edge-tooltip { background:#233b37 !important; color:#fff !important; border:0 !important; font-size:11px; padding:3px 6px; border-radius:3px; box-shadow:0 2px 6px #0006; }
 
 /* --- Application side panel (distinct from the in-canvas map-tool dock) --- */
-.sx-app-panel { position:absolute; top:10px; left:10px; z-index:500; background:#fff; border-radius:8px; box-shadow:0 2px 12px #263c4033; padding:8px; min-width:200px; max-width:320px; max-height:calc(100% - 20px); overflow:auto; font-size:12px; }
+/* The panel is a scroll region, not a growing sheet: bound its height to the
+ * canvas and make the scrollbar *visible*. Overlay scrollbars (macOS, Chrome
+ * on Windows) hide until hover, which reads as "the panel is cut off and there
+ * is no way down". scrollbar-gutter keeps the width stable as content folds.
+ */
+.sx-app-panel {
+	position:absolute; top:10px; left:10px; z-index:500; background:#fff;
+	border-radius:8px; box-shadow:0 2px 12px #263c4033; padding:8px;
+	min-width:200px; max-width:320px; max-height:calc(100% - 20px);
+	overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
+	scrollbar-width:thin; scrollbar-color:#b7c7c5 #eef3f2; font-size:12px;
+}
+.sx-app-panel::-webkit-scrollbar { width:10px; }
+.sx-app-panel::-webkit-scrollbar-track { background:#eef3f2; border-radius:8px; }
+.sx-app-panel::-webkit-scrollbar-thumb {
+	background:#b7c7c5; border-radius:8px; border:2px solid #fff;
+}
+.sx-app-panel:hover::-webkit-scrollbar-thumb { background:#93a8a6; }
 .sx-app-panel h5 { margin:2px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#3c5054; }
 .sx-app-panel .sx-record-item { display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:4px; width:100%; text-align:left; background:transparent; border:0; cursor:pointer; font-size:12px; }
 .sx-app-panel .sx-record-item:hover { background:#eaf1f1; }

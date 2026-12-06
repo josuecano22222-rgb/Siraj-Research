@@ -116,6 +116,25 @@ Relationship primary-source identifiers are returned only when the Source appear
 
 ## Panel layout and folding
 
+The panel is a **scroll region**, not a growing sheet: it is bounded to the
+canvas (`max-height: calc(100% - 20px)`), declares an explicit thin scrollbar
+(`scrollbar-color` plus the WebKit pseudo-elements) because overlay scrollbars
+hide until hovered, and uses `scrollbar-gutter: stable` so the width does not
+jump as blocks fold. **Collapse all / Expand all** are sticky: they are the way
+out of a long panel, so they stay put while the content scrolls. The record
+caption that used to repeat "Showing all 4 types · 4 records" inside the body is
+gone — the same sentence is the section header's summary.
+
+Map counts (Records · Selected · Visible · Links, then the per-type chips) render
+in a **dock under the canvas**, not inside the map. They used to be an absolutely
+positioned, `z-index: 950` dock inside the map container, 450 levels above the
+panel, which is why they covered its fold controls. Canvas and dock now share one
+grid cell (`.sx-map-shell`), so the dock is its own row and cannot overlap the
+panel; `.sx-stats-dock.is-docked` drops the absolute positioning entirely. The
+coordinate map on record forms keeps the in-map dock, where there is no panel to
+collide with.
+
+
 The app panel over the map canvas holds three sections — **Advanced search**,
 **Mapped records**, **Data** — and, inside them, the blocks that eat vertical
 space: the query row, quick filters, region/type chips, the country cascade,

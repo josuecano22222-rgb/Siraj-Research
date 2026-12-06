@@ -820,7 +820,10 @@ class SirajExplorer {
 
 		const recSection = $('<div class="sx-app-section" data-sx-collapse-id="records"></div>').appendTo(appPanel);
 		const recordHeading = $('<h5></h5>').text(__('Mapped records')).appendTo(recSection);
-		const activeFilterBar = $('<div class="siraj-filter-bar" style="font-size:11px;color:var(--text-muted);margin-bottom:4px"></div>').appendTo(recSection);
+		// Kept out of the body on purpose: the same sentence is the section
+		// header's summary now, and repeating it costs a line of a panel that
+		// has none to spare. Still updated by renderFilters() below.
+		const activeFilterBar = $('<div class="siraj-filter-bar"></div>');
 		const searchBox = $('<input type="search" class="form-control input-sm" style="width:100%;box-sizing:border-box;margin-bottom:6px" placeholder="' + __('Search records') + '" aria-label="' + __('Search records') + '">').appendTo(recSection);
 		const presetRow = $('<div class="siraj-preset-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipRow = $('<div class="siraj-chip-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
@@ -2127,7 +2130,20 @@ class SirajExplorer {
 		/* ----- Advanced overlays (stats, readout, minimap, box-select) ----- */
 		if (window.SirajMapAdvanced) {
 			const self2 = this;
+			// Counts belong under the map, not on top of the panel: canvas and
+			// dock share one grid cell (a shell), so the dock is a real row
+			// instead of a third grid item landing in the details column.
+			let shell = this.canvas.parent('.sx-map-shell');
+			if (!shell.length) {
+				shell = this.canvas.wrap('<div class="sx-map-shell"></div>').parent();
+			}
+			let statsHost = shell.children('.sx-map-dock');
+			if (!statsHost.length) {
+				statsHost = $('<div class="sx-map-dock" role="status" aria-live="polite" aria-label="'
+					+ __('Map statistics') + '"></div>').appendTo(shell);
+			}
 			const adv = window.SirajMapAdvanced.attach(map, {
+				statsHost: statsHost[0],
 				getData: () => {
 					const st = filterStore.get();
 					const visible = currentPoints.filter(p => {

@@ -639,7 +639,28 @@ button.sx-edge-link.btn-primary { background:#267b77; border-color:#267b77; }
 .sx-collapse-group > .sx-collapse-head { padding: 2px 4px; }
 .sx-collapse-group > .sx-collapse-head .sx-collapse-label { font-weight: 500; font-size: 11px; }
 .sx-collapse-group[hidden] { display: none; }
-.sx-panel-tools { display: flex; gap: 2px; justify-content: flex-end; padding: 0 18px 2px 0; }
+/* Stays reachable while the panel scrolls: the fold controls are the way out
+ * of a long panel, so they must not scroll away with the content. */
+.sx-panel-tools {
+	position: sticky; top: -8px; z-index: 2;
+	display: flex; gap: 2px; justify-content: flex-end;
+	margin: -8px -8px 4px; padding: 6px 26px 4px 8px;
+	background: #fff; border-bottom: 1px solid #e6ecec;
+}
+/* A dock strip under the canvas instead of chips floating over it. */
+/* One grid cell holding the canvas and the dock row under it. Without the
+ * wrapper the dock would become a second grid item and land in the details
+ * column. */
+.sx-map-shell { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+.sx-map-shell > .sx-canvas { flex: 0 0 auto; }
+.sx-map-dock {
+	display: flex; align-items: center; gap: 6px;
+	margin-top: 6px; padding: 0 2px;
+	min-height: 0; overflow-x: auto; overflow-y: hidden;
+	scrollbar-width: thin; scrollbar-color: #b7c7c5 transparent;
+}
+.sx-map-dock::-webkit-scrollbar { height: 8px; }
+.sx-map-dock::-webkit-scrollbar-thumb { background: #c3d2d0; border-radius: 8px; }
 .sx-panel-tools .btn { padding: 1px 6px; font-size: 10px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .sx-collapse-caret { transition: none; } }
 @media (max-width: 720px) {

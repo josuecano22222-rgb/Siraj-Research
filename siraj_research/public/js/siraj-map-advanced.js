@@ -40,10 +40,14 @@
 	}
 
 	// ---------- Stats dock ----------
-	function StatsDock(map, getData) {
+	function StatsDock(map, getData, options) {
+		const opts = options || {};
 		const el = document.createElement('div');
-		el.className = 'sx-stats-dock';
-		map.getContainer().appendChild(el);
+		// With a host the chips live in their own strip under the canvas; that
+		// is the form the Explorer uses, because chips floating inside the map
+		// sat on top of the app panel (z-index 950 over 500).
+		el.className = 'sx-stats-dock' + (opts.host ? ' is-docked' : '');
+		(opts.host || map.getContainer()).appendChild(el);
 		function render() {
 			const d = getData() || {};
 			const counts = d.typeCounts || {};
@@ -353,7 +357,7 @@
 		attach(map, opts) {
 			opts = opts || {};
 			if (map._sirajAdvanced) return map._sirajAdvanced;
-			const stats = StatsDock(map, opts.getData || (() => ({})));
+			const stats = StatsDock(map, opts.getData || (() => ({})), { host: opts.statsHost });
 			const readout = CoordReadout(map, opts.readout);
 			const minimap = Minimap(map, opts.minimap);
 			const multi = MultiBar(map);
