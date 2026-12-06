@@ -668,9 +668,9 @@ def test_import_survives_a_decimal_area_column(monkeypatch):
 
 
 def test_import_writes_every_area_on_a_migrated_column(monkeypatch):
-    fake, written = _wire_fake_bench(monkeypatch)  # bigint column
+    _fake, written = _wire_fake_bench(monkeypatch)  # bigint column
     result = oa.import_pack(activate=0, export=0, force=1)
     assert result["area_overflow"] == []
     assert all(row[2].get("area_m2") is not None for row in written)
-    assert [row[2]["area_m2"] for row in written
-            if row[2]["pcode"] == "EG"][0] > 1_000_000_000_000
+    egypt = next(row[2]["area_m2"] for row in written if row[2]["pcode"] == "EG")
+    assert egypt > 1_000_000_000_000
