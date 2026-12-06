@@ -5,6 +5,49 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.4.6] — 2026-12-03
+
+Patch release. `__version__ = "2.4.6"`, build stamp `2026-12-03.v2.4.6`.
+
+### Fixed
+
+- **A bench with shapely alone could not resolve a point or export the
+  offline package.** `build_package` and `resolve_point` gated on
+  `deps_ok()`, which requires shapely **and pyproj and pyogrio/fiona** — the
+  *upload* stack. Reading stored WKB, building an STRtree and doing
+  point-in-polygon need shapely and nothing else, so a perfectly functional
+  bench exported `{"written": false, "error": "missing_dependencies"}` and
+  answered every click with
+  `server missing geospatial libs: pyproj,pyogrio (preferred) or fiona`.
+  The gate is now split: `geo_import.geometry_ok()` (shapely) for resolution,
+  package export and hierarchy sync; `deps_ok()` (all three) stays on the
+  upload path where it belongs.
+- **A failed geometry gate no longer swallows the bbox fallback.**
+  `resolve_point` returned the country and an error, dropping the governorate
+  the configured bounding boxes could still supply (observed live: Ramallah
+  lost `PS-RBH` the moment a dataset was active). It now takes the same
+  degraded path as "no active dataset" — country + governorate via bbox — with
+  a `missing_geometry_lib` warning and an install hint.
+- **Error messages name the command.** `missing_dependencies` payloads and the
+  degradation message now carry `./env/bin/pip install shapely` (or the full
+  upload set), instead of only listing package names.
+
+### Added
+
+- **`siraj_research/geo_capabilities.py`** — the frappe-free source of truth
+  for "which library buys which capability": `geometry_missing`,
+  `io_backend_missing`, `upload_missing`, `install_hint`, `status`. Upload
+  requirements are asserted to be a superset of geometry requirements across
+  the whole matrix.
+- **`tests/test_geo_capabilities.py`** (23 tests): the full presence matrix,
+  superset invariant, install-hint deduplication, capability report, and
+  wiring — resolution/export/hierarchy must ask `geometry_ok`, the upload
+  importer must keep `deps_ok`, and the shapely-less branch must call
+  `_data_free_chain`.
+- `boundary_import.dependencies()` now reports **both** capabilities
+  (`geometry_ok`, `upload_ok`, `install_hint`) as well as the legacy
+  `ok`/`missing` keys.
+
 ## [2.4.5] — 2026-12-03
 
 Patch release. `__version__ = "2.4.5"`, build stamp `2026-12-03.v2.4.5`.

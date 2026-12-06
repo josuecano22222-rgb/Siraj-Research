@@ -897,9 +897,11 @@ def sync_hierarchy_from_boundaries(dataset: str, *, levels: Iterable[int] | None
     """
     if frappe is None:
         return {"error": "frappe unavailable", "dataset": dataset}
-    from siraj_research.geo_import import deps_ok, shapely
-    ok, missing = deps_ok()
+    from siraj_research.geo_import import geometry_ok, shapely
+    ok, missing = geometry_ok()
     if not ok or shapely is None:
+        # Reading stored WKB needs shapely only; pyproj/pyogrio belong to the
+        # upload pipeline and must not block hierarchy synchronisation.
         return {"error": "geospatial dependencies missing: " + ",".join(missing),
                 "dataset": dataset}
     from shapely import wkb as shapely_wkb

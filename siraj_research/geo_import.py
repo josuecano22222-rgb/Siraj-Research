@@ -63,8 +63,27 @@ except Exception:
         _MISSING.append("pyogrio (preferred) or fiona")
 
 
+def geometry_ok() -> tuple[bool, list[str]]:
+    """Whether shapely is present — enough for offline resolution and export.
+
+    Uploads additionally need pyproj and pyogrio/fiona (see ``deps_ok``).
+    Keeping the two questions apart matters: a bench with shapely alone can
+    resolve every click and export the browser package, and demanding the
+    upload stack there produced an empty package and a false
+    "missing geospatial libs" error.
+    """
+    from siraj_research.geo_capabilities import geometry_missing
+
+    missing = geometry_missing(shapely is not None)
+    return (not missing), missing
+
+
 def deps_ok() -> tuple[bool, list[str]]:
-    return (not _MISSING), list(_MISSING)
+    """Whether the *upload* pipeline can run (shapely + pyproj + OGR reader)."""
+    from siraj_research.geo_capabilities import upload_missing
+
+    missing = upload_missing(shapely is not None, pyproj is not None, _IO_BACKEND)
+    return (not missing), missing
 
 
 # ---------------------------------------------------------------------------

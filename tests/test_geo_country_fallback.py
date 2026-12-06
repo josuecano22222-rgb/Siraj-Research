@@ -204,7 +204,7 @@ def test_empty_dataset_takes_the_same_degraded_path(resolver, monkeypatch):
         "country_code": "PS",
         "sea_gap_m": 5000,
     }
-    monkeypatch.setattr(resolver, "deps_ok", lambda: (True, []))
+    monkeypatch.setattr(resolver, "geometry_ok", lambda: (True, []))
     monkeypatch.setattr(resolver, "_load_trees", lambda dataset: {"tree": None, "records": [], "geoms": [], "geom_for": {}, "by_pcode": {}})
     result = resolver._resolve_one(32.0853, 34.7818)  # Tel Aviv
     assert "empty_dataset" in result["warnings"]
@@ -213,8 +213,14 @@ def test_empty_dataset_takes_the_same_degraded_path(resolver, monkeypatch):
 
 
 def test_missing_geospatial_libraries_still_answer_the_country(resolver, monkeypatch):
-    """shapely/pyproj are optional; the bundled country pack is not."""
-    monkeypatch.setattr(resolver, "deps_ok", lambda: (False, ["pyproj", "pyogrio"]))
+    """shapely is optional; the bundled country pack and the configured
+    bounding boxes are not.
+
+    The read paths ask ``geometry_ok`` (shapely only) — pyproj and pyogrio
+    belong to uploads. When even shapely is absent the answer degrades to the
+    bounding boxes instead of returning nothing, and says so.
+    """
+    monkeypatch.setattr(resolver, "geometry_ok", lambda: (False, ["shapely"]))
     resolver._settings = lambda: {
         "active_dataset": "OSM-IL-PS",
         "gazetteer_dataset": None,
@@ -226,6 +232,8 @@ def test_missing_geospatial_libraries_still_answer_the_country(resolver, monkeyp
     }
     result = resolver._resolve_one(31.9038, 35.2034)
     assert result.get("error"), "the operator must still be told the libs are missing"
+    assert "shapely" in result["error"]
+    assert "missing_geometry_lib" in result["warnings"]
     assert result["admin_chain"]["country"]["pcode"] == "PS"
 
 

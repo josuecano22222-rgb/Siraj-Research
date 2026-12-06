@@ -49,7 +49,13 @@ def dependencies() -> dict:
 	"""
 	_assert_admin()
 	ok, missing = deps_ok()
-	return {"ok": ok, "missing": missing}
+	# Two capabilities, two answers: shapely resolves points and exports the
+	# offline package; pyproj/pyogrio are required only to import files.
+	from siraj_research.geo_capabilities import status as capability_status
+	from siraj_research.geo_import import _IO_BACKEND, pyproj, shapely
+
+	report = capability_status(shapely is not None, pyproj is not None, _IO_BACKEND)
+	return {"ok": ok, "missing": missing, **report}
 
 
 @frappe.whitelist(methods=["POST"])

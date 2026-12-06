@@ -79,6 +79,20 @@ polygons is a data task, not a code task: OCHA's COD-AB for oPt
 can import them as the active dataset at any time — the pack never wins over a
 better local dataset, it only fills the gap *below* it.
 
+## Requirements
+
+| Library | Needed for | Needed by the pack? |
+| --- | --- | --- |
+| `shapely` | WKB decode, STRtrees, point-in-polygon, areas, browser-package packing | **yes** |
+| `pyproj` | reprojecting uploaded shapefiles in other CRSs | no |
+| `pyogrio` or `fiona` | reading SHP/GPKG files | no |
+
+`./env/bin/pip install shapely` is the entire requirement for resolving points
+and exporting the offline index. `pyproj` plus an OGR reader are only needed
+when an operator imports a boundary file. Before v2.4.6 the read paths demanded
+all three, which made a shapely-only bench export an empty package and fail
+every click with a misleading "missing geospatial libs: pyproj,pyogrio".
+
 ## Importing it
 
 Nothing is downloaded and nothing is uploaded. On the bench:

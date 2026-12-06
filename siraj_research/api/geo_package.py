@@ -56,7 +56,7 @@ from typing import Optional
 import frappe
 
 from siraj_research.geo_hierarchy import LEVELS, _country_names, level_spec, make_code, normalize_code
-from siraj_research.geo_import import deps_ok, shapely
+from siraj_research.geo_import import geometry_ok, shapely
 
 # Bump when the polygon row shape changes so browsers re-fetch the static
 # package after an app update. Format 2 adds the Country code at row[7].
@@ -219,12 +219,16 @@ def build_package(dataset: str | None, gazetteer: str | None = None) -> dict:
     if not dataset:
         return {"dataset": None, "version": 0, "format": PACKAGE_FORMAT,
                 "levels": [], "polygons": [], "places": [], "etag": "none:0"}
-    ok, missing = deps_ok()
+    # Packing polygons reads stored WKB and nothing else: shapely is the whole
+    # requirement. pyproj/pyogrio belong to uploads, not to the offline package.
+    ok, missing = geometry_ok()
     if not ok:
+        from siraj_research.geo_capabilities import install_hint
+
         return {"dataset": dataset, "version": 0, "format": PACKAGE_FORMAT,
                 "levels": [], "polygons": [], "places": [],
                 "etag": f"{dataset}:0.{PACKAGE_FORMAT}", "error": "missing_dependencies",
-                "missing": missing}
+                "missing": missing, "install": install_hint(missing)}
     polygons, version = _pack_polygons(dataset)
     places = _pack_places(gazetteer)
     return {

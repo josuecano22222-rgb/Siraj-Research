@@ -60,7 +60,7 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure-Python tests
 	frappe = None  # type: ignore[assignment]
 
-from siraj_research.geo_import import deps_ok, shapely  # shapely is required for resolve
+from siraj_research.geo_import import geometry_ok, shapely  # shapely is required for resolve
 
 _CACHE: dict[str, tuple] = {}
 _COORD_CACHE: OrderedDict[tuple, dict] = OrderedDict()
@@ -726,12 +726,18 @@ def _resolve_one(lat, lon, country_code=None):
 		result["warnings"].append("no_active_dataset")
 		_data_free_chain(result, lat, lon, cfg)
 		return result
-	ok, missing = deps_ok()
+	ok, missing = geometry_ok()
 	if not ok:
-		# The bundled country geometry needs no third-party libraries, so a
-		# bench without shapely/pyproj can still answer "which country".
-		result["error"] = "server missing geospatial libs: " + ",".join(missing)
-		_apply_country_fallback(result, lat, lon)
+		# Polygon containment needs shapely and nothing else. Without it the
+		# configured bounding boxes and the bundled country layer still answer
+		# -- degrading to them is the difference between "country + governorate
+		# via bbox" and "country only, with an error".
+		from siraj_research.geo_capabilities import install_hint
+
+		result["warnings"].append("missing_geometry_lib")
+		result["error"] = ("polygon resolution needs shapely (" + install_hint(missing)
+		                   + "); answered from bounding boxes instead")
+		_data_free_chain(result, lat, lon, cfg)
 		return result
 	cache = _load_trees(cfg["active_dataset"])
 	tree = cache["tree"]

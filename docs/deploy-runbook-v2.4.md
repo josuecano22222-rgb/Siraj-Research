@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.4.5            # the release you are deploying — keep this current
+TAG=v2.4.6            # the release you are deploying — keep this current
 ```
 
 ---
@@ -28,10 +28,22 @@ echo "### shapely"; ./env/bin/python -c "import shapely, sys; print('shapely', s
 echo "### site"; ls sites | grep -v -e assets -e apps.txt -e common_site_config -e '^$'
 ```
 
-`shapely` must print a version. If the command fails:
+`shapely` is the **only** library the offline map needs: it decodes the
+stored WKB, builds the STRtrees, answers point-in-polygon and packs the browser
+package. `pyproj` and `pyogrio`/`fiona` are needed **only to import a
+shapefile** — an offline bench can leave them out indefinitely:
 
 ```bash
-cd ~/frappe-bench && ./env/bin/pip install "shapely>=2"
+./env/bin/python -c "import pyproj; print('pyproj', pyproj.__version__)"     # optional
+./env/bin/python -c "import pyogrio; print('pyogrio', pyogrio.__version__)"  # optional
+```
+
+If the command fails:
+
+```bash
+cd ~/frappe-bench
+./env/bin/pip install "shapely>=2"               # required
+./env/bin/pip install pyproj pyogrio             # only before a shapefile upload
 ```
 
 ---
@@ -81,7 +93,7 @@ test -f siraj_research/offline_admin.py      && echo "offline_admin OK"
 grep -c 'install-offline-pack' siraj_research/commands.py
 ```
 
-All four lines must print `OK` and `__version__` must read `"2.4.5"`. If they
+All four lines must print `OK` and `__version__` must read `"2.4.6"`. If they
 do not, **stop here** — every later command would run the old code, and the
 symptoms are exactly a missing module and an unknown command.
 
@@ -213,7 +225,8 @@ curl -sk -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.4.5"` (and `"version": "2.4.5"`) |
+| 4.1 | `"build": "2026-12-03.v2.4.6"` (and `"version": "2.4.6"`) |
+| import | `"export": {"written": true, "polygons": 95, …}` — shapely alone is enough |
 | import | `feature_count: 95`, `per_level {"0": 6, "1": 89}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
 | 4.2 | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 95`, `rows: 95`, `active_boundary: "SIRAJ-OFFLINE-ADMIN"`, `coverage` IL 6/6, PS 14/16, EG 27/27, LB 8/8, IQ 18/19, NL 16/18 |
 | 4.3 | `found: true`, `level: 1`, `zoom: 11`; `source: "admin_boundary"` after the import (before it: `governorate_bbox`) |
@@ -313,6 +326,7 @@ console output is enough.
 | `Error: No such option: --app` on `bench setup requirements` | this bench takes apps positionally | `bench setup requirements siraj_research` |
 | `bench restart` asks for a sudo password | supervisor is system-owned | enter it, or run `sudo supervisorctl restart frappe-bench-web: frappe-bench-workers:` |
 | `install-offline-pack` prints nothing | you are on v2.4.1 or older (Click discards return values) | v2.4.2+ prints JSON; check `grep -n '__version__' siraj_research/__init__.py` |
+| export says `"error": "missing_dependencies", "missing": ["pyproj", …]`, or resolve says `server missing geospatial libs: pyproj,pyogrio` | v2.4.5 and older gated the read paths on the upload stack | v2.4.6 asks `geometry_ok` (shapely) for resolve/export/hierarchy and keeps `deps_ok` for uploads; install the hint it prints |
 | `MySQLdb.DataError: (1264, "Out of range value for column 'area_m2'")` | the column is still `decimal(21,9)`, which stops at 1M km² (v2.4.4 and older) | v2.4.5 stores exact-or-NULL, so it completes even before `migrate`; run `bench --site "$SITE" migrate` to store every area |
 | `NameError: name 'siraj_research' is not defined` right after a `bench execute` traceback | a **cascade** of the `ModuleNotFoundError` above, not a second problem | fix the checkout; do not touch `--kwargs` quoting |
 | `build_info` still shows the old stamp | the browser/worker is serving cached assets or old code | `bench build --app siraj_research && bench --site "$SITE" clear-cache && bench restart`, then hard-reload |
