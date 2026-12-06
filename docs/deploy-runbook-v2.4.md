@@ -72,7 +72,7 @@ cd ~/frappe-bench/apps/siraj_research
 REMOTE=$(git remote | head -1)
 
 git fetch --tags "$REMOTE" || git fetch --unshallow "$REMOTE"
-git tag --list 'v2.4.*' | sort -V
+git tag --list 'v2.[4-6].*' | sort -V
 git checkout "$TAG"
 ```
 
