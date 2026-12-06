@@ -202,6 +202,70 @@ def not_found(reason: str, **extra) -> dict:
 # ---------------------------------------------------------------------------
 # Site resolution
 # ---------------------------------------------------------------------------
+#: A sub-national unit whose stored box is this wide is usually trailed by
+#: outlying islands: Tokyo Metropolis reaches 1 000 km into the Pacific for the
+#: Ogasawara group, Alaska's box crosses the antimeridian, and fitting either
+#: zooms out to an ocean. Above this width the main part decides the fit.
+OUTLIER_SPAN_DEGREES = 3.0
+#: ...but only when the main part's box is a small share of the whole one. A
+#: mainland-shaped unit (Queensland, New South Wales) keeps its full extent.
+OUTLIER_BOX_SHARE = 0.5
+
+
+def _box_area(bbox) -> float:
+    west, south, east, north = bbox
+    return max(east - west, 0.0) * max(north - south, 0.0)
+
+
+def _largest_part_bounds(row: dict) -> list[float] | None:
+    """Bounds of the largest polygon of a row's stored full-precision geometry."""
+    if frappe is None:
+        return None
+    name = row.get("name")
+    if not name:
+        return None
+    try:
+        hex_text = frappe.db.get_value("Admin Boundary Geom",
+                                       {"parent": name, "precision": "full"},
+                                       "geom_wkb_hex")
+    except Exception:  # pragma: no cover - defensive
+        return None
+    if not hex_text:
+        return None
+    try:
+        from shapely import wkb
+
+        geom = wkb.loads(bytes.fromhex(str(hex_text)))
+    except Exception:  # pragma: no cover - defensive
+        return None
+    parts = list(getattr(geom, "geoms", [geom]))
+    if len(parts) < 2:
+        return None
+    biggest = max(parts, key=lambda part: part.area)
+    return list(biggest.bounds)
+
+
+def fit_bounds(row: dict, bbox, level) -> tuple[list[float], str, list[float] | None]:
+    """Decide which rectangle the map should fit, and say which rule won.
+
+    Returns ``(bbox, fit, bbox_all)``: ``fit`` is ``"stored"`` when the row's own
+    box is used, ``"largest_part"`` when outlying parts were dropped, and
+    ``bbox_all`` carries the untrimmed box (``None`` when nothing was trimmed)
+    so nothing is hidden from a caller that wants the whole territory.
+    """
+    stored = list(bbox)
+    if level is None or int(level) < 1:
+        return stored, "stored", None  # a country's full extent is its extent
+    if max(stored[2] - stored[0], stored[3] - stored[1]) <= OUTLIER_SPAN_DEGREES:
+        return stored, "stored", None
+    core = _largest_part_bounds(row)
+    if core is None:
+        return stored, "stored", None
+    if _box_area(core) >= OUTLIER_BOX_SHARE * _box_area(stored):
+        return stored, "stored", None
+    return core, "largest_part", stored
+
+
 def _pick_dataset() -> str | None:
     """Active boundary dataset, when one is configured and complete."""
     try:
@@ -369,13 +433,18 @@ def resolve_extent(pcode: str | None = None, *, doctype: str | None = None,
     if row:
         parsed = bbox_from_row(row)
         if parsed:
-            return extent_payload(
-                parsed, pcode=row.get("pcode") or code, level=row.get("level"),
+            fitted, fit, whole = fit_bounds(row, parsed, row.get("level"))
+            payload = extent_payload(
+                fitted, pcode=row.get("pcode") or code, level=row.get("level"),
                 name_en=row.get("name_en"), name_ar=row.get("name_ar"),
                 country=row.get("country"),
                 source="admin_boundary" if dataset and row.get("dataset") == dataset
                 else "admin_boundary_other",
                 width=width, height=height)
+            payload["fit"] = fit
+            if whole is not None:
+                payload["bbox_all"] = whole
+            return payload
 
     governorate = _governorate_row(code)
     if governorate:

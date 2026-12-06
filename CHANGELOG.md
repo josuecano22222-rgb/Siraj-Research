@@ -5,6 +5,32 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.6.2] — 2026-12-03
+
+Patch release. `__version__ = "2.6.2"`, build stamp `2026-12-03.v2.6.2`.
+
+### Fixed
+
+- **Selecting Tokyo zoomed out to the North Pacific.** Tokyo Metropolis owns
+  the Izu and Ogasawara islands, so its stored box is 15.1° × 11.7°; fitting it
+  gave `zoom: 5` over empty ocean — the map showed nothing after a form had
+  just resolved "Tokyo". `admin_extent` now fits the largest polygon part when
+  a *sub-national* unit's box is wider than 3° and the main part covers less
+  than half of it: `JP-13` returns `bbox [138.923, 35.49, 139.886, 35.877]`,
+  `zoom: 10`, 87 × 43 km. Countries are never trimmed — Indonesia and the
+  Philippines keep their archipelago extent — and the untrimmed box stays in
+  `bbox_all`, with `fit` saying which rule answered (`stored` or
+  `largest_part`).
+- The geometry read that decides this only happens for boxes wider than 3°:
+  `PS-RBH` (0.45°) never touches `Admin Boundary Geom`, so the verified detail
+  extents are byte-identical.
+
+### Added
+
+- 4 tests in `tests/test_geo_extent.py`: an island-trailed unit fits its main
+  part; a mainland-shaped unit keeps its extent; a country is never trimmed;
+  a small unit triggers no geometry read.
+
 ## [2.6.1] — 2026-12-03
 
 Patch release. `__version__ = "2.6.1"`, build stamp `2026-12-03.v2.6.1`.

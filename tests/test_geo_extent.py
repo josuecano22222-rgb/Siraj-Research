@@ -107,10 +107,11 @@ def test_country_bbox_reads_the_bundled_natural_earth_layer():
 
 
 class FakeDb:
-    def __init__(self, rows, datasets=None, governorates=None):
+    def __init__(self, rows, datasets=None, governorates=None, geometry=None):
         self.rows = rows
         self.datasets = datasets or {}
         self.governorates = governorates or {}
+        self.geometry = geometry or {}
 
     def exists(self, doctype, name):
         return doctype == "Governorate" and name in self.governorates
@@ -120,6 +121,11 @@ class FakeDb:
             return self.datasets.get(name)
         if doctype == "Governorate":
             return self.governorates.get(name)
+        if doctype == "Admin Boundary Geom":
+            filters = name if isinstance(name, dict) else {"parent": name}
+            if filters.get("precision") not in (None, "full"):
+                return None
+            return self.geometry.get(filters.get("parent"))
         return None
 
 
@@ -287,3 +293,88 @@ def test_a_unit_only_the_world_pack_has_still_fits_the_map(monkeypatch):
     assert extent["source"] == "admin_boundary_other"
     assert extent["bbox"] == [138.94, 35.53, 139.92, 35.90]
     assert extent["zoom"] >= 9
+
+
+def _wkb_hex(*polygons):
+    """A MultiPolygon's WKB hex, so the fit rule reads real geometry."""
+    from shapely import wkb
+    from shapely.geometry import MultiPolygon, Polygon
+
+    parts = [Polygon([(w, s), (e, s), (e, n), (w, n)]) for w, s, e, n in polygons]
+    return wkb.dumps(MultiPolygon(parts)).hex()
+
+
+def test_a_unit_trailed_by_islands_fits_its_main_part(monkeypatch):
+    """Tokyo Metropolis reaches the Ogasawara group 1 000 km south.
+
+    Fitting its stored box put the map at zoom 4 in the middle of the Pacific,
+    so a form that had just resolved "Tokyo" showed empty ocean. The main part
+    is what a user means by the unit; the whole box is still reported.
+    """
+    rows = [_boundary("JP-13", 1, "138.9230,24.2121,153.9856,35.8773",
+                      dataset="SIRAJ-OFFLINE-WORLD")]
+    geometry = {"JP-13": _wkb_hex((138.923, 35.490, 139.886, 35.877),   # Honshu part
+                                  (142.1, 27.0, 142.2, 27.1),           # an island
+                                  (153.9, 24.2, 154.0, 24.3))}          # another
+    fake = FakeFrappe(FakeDb(rows, datasets={"SIRAJ-OFFLINE-WORLD": "Complete"},
+                             geometry=geometry),
+                      settings=SimpleNamespace(active_boundary_dataset="SIRAJ-OFFLINE-ADMIN"))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("JP-13")
+    assert extent["found"] is True
+    assert extent["fit"] == "largest_part"
+    assert extent["bbox"] == [138.923, 35.49, 139.886, 35.877]
+    assert extent["bbox_all"] == [138.923, 24.2121, 153.9856, 35.8773]
+    assert extent["zoom"] >= 9   # downtown Tokyo, not the North Pacific
+    assert extent["span"]["width_km"] < 200
+
+
+def test_a_mainland_shaped_unit_keeps_its_whole_extent(monkeypatch):
+    """Queensland is 12° wide because it *is* 12° wide — no trimming."""
+    rows = [_boundary("AU-QLD", 1, "138.0,-29.2,153.6,-9.9")]
+    geometry = {"AU-QLD": _wkb_hex((138.0, -29.2, 153.6, -10.0))}
+    fake = FakeFrappe(FakeDb(rows, datasets={"SIRAJ-OFFLINE-ADMIN": "Complete"},
+                             geometry=geometry),
+                      settings=SimpleNamespace(active_boundary_dataset="SIRAJ-OFFLINE-ADMIN"))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("AU-QLD")
+    assert extent["fit"] == "stored"
+    assert extent["bbox"] == [138.0, -29.2, 153.6, -9.9]
+    assert "bbox_all" not in extent
+
+
+def test_a_country_is_never_trimmed_to_its_largest_part(monkeypatch):
+    """Indonesia is an archipelago; its country extent must stay an archipelago."""
+    rows = [_boundary("ID", 0, "95.0,-11.0,141.0,6.1")]
+    geometry = {"ID": _wkb_hex((95.0, -11.0, 106.0, 6.1), (130.0, -8.0, 141.0, 0.0))}
+    fake = FakeFrappe(FakeDb(rows, datasets={"SIRAJ-OFFLINE-ADMIN": "Complete"},
+                             geometry=geometry),
+                      settings=SimpleNamespace(active_boundary_dataset="SIRAJ-OFFLINE-ADMIN"))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("ID")
+    assert extent["fit"] == "stored"
+    assert extent["bbox"] == [95.0, -11.0, 141.0, 6.1]
+
+
+def test_a_small_unit_is_not_even_asked_for_its_geometry(monkeypatch):
+    """PS-RBH is 0.45° wide; the fit rule must not cost a geometry read."""
+    calls = []
+
+    class CountingDb(FakeDb):
+        def get_value(self, doctype, name, fields=None, as_dict=False):
+            if doctype == "Admin Boundary Geom":
+                calls.append(name)
+            return super().get_value(doctype, name, fields, as_dict)
+
+    rows = [_boundary("PS-RBH", 1, "34.85,31.83,35.30,32.10")]
+    fake = FakeFrappe(CountingDb(rows, datasets={"SIRAJ-OFFLINE-ADMIN": "Complete"}),
+                      settings=SimpleNamespace(active_boundary_dataset="SIRAJ-OFFLINE-ADMIN"))
+    monkeypatch.setattr(ge, "frappe", fake)
+
+    extent = ge.resolve_extent("PS-RBH")
+    assert extent["fit"] == "stored"
+    assert extent["bbox"] == [34.85, 31.83, 35.30, 32.10]
+    assert calls == []

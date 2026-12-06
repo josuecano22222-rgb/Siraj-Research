@@ -416,6 +416,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.6.2` | the map fits a unit's **main part**, not its outlying islands: Tokyo Metropolis no longer zooms out to the North Pacific, while a country's archipelago extent is untouched (2026-12-03) |
 | `v2.6.1` | fix: the world dataset's `license_id` is `Public Domain` (the Select's own wording), so `install-world-pack` no longer dies on its first chunk; schema-contract tests (2026-12-03) |
 | `v2.6.0` | **the map is global**: `world_pack_v1` (239 countries, 4 488 first-level units, Natural Earth 1:10m) imported by `install-world-pack` as the database-only fallback for clicks outside the detail pack; the detail layer always answers first (2026-12-03) |
 | `v2.5.1` | extent payload names the country for display (`country_code`/`country_name`) instead of only the Frappe `Country` link value (2026-12-03) |
