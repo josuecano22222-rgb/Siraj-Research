@@ -85,9 +85,9 @@ Local gate (this repository):
 
 ```
 $ PYTHONPATH=. python -m pytest tests/test_offline_admin.py -q
-27 passed
+28 passed
 $ python -m pytest tests/ -q
-768 passed, 414 subtests passed
+796 passed, 414 subtests passed
 $ node tests/test_country_visibility.js   → 66 checks, 0 failed
 $ node tests/test_country_index.js        → 47 checks, 0 failed
 ```
