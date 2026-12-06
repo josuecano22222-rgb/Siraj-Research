@@ -70,6 +70,35 @@
 .sx-layout-geo.sx-no-details { grid-template-columns: 220px minmax(0, 1fr); }
 .sx-layout-geo.sx-no-records.sx-no-details { grid-template-columns: minmax(0, 1fr); }
 .sx-records { padding: 14px; border: 1px solid var(--sx-line); border-radius: 8px; background: var(--sx-bg); min-width: 0; }
+/* ---- Visible scrollbars for every in-panel scroll region -----------------
+ * Overlay scrollbars are invisible until hovered, which is why a clipped list
+ * reads as broken rather than scrollable. Any region that scrolls gets the
+ * same bar: 10px, always painted, with a stable gutter so rows do not shift
+ * when it appears, and contained overscroll so the wheel does not leak into
+ * the panel or zoom the map behind it.
+ */
+.sx-scroll {
+	overflow-y: auto; overflow-x: hidden;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap) {
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
+	scrollbar-width: thin;
+	scrollbar-color: #b7c7c5 #eef3f2;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)::-webkit-scrollbar { width: 10px; }
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)::-webkit-scrollbar-track {
+	background: #eef3f2; border-radius: 8px;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)::-webkit-scrollbar-thumb {
+	background: #b7c7c5; border-radius: 8px; border: 2px solid #fff;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap):hover::-webkit-scrollbar-thumb {
+	background: #93a8a6;
+}
+/* The record list inside the app panel. */
+.sx-record-list-scroll { max-height: 30vh; }
+
 .sx-record-list { max-height: min(58vh, 650px); overflow: auto; }
 .sx-record-item { display: flex; width: 100%; align-items: center; gap: 6px; text-align: start; margin: 2px 0; padding: 5px 6px; border-radius: 5px; background: transparent; border: 0; cursor: pointer; font-size: 12px; color: var(--text-color, #233b37); }
 .sx-record-item:hover { background: #eaf1f1; }

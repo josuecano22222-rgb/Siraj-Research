@@ -85,6 +85,9 @@ Four defects found on a clean v16 site were fixed in product code, not in tests:
   scrollbars hid it, so the panel read as cut off), a stable gutter, and sticky
   **Collapse all / Expand all**. The duplicated "Showing all 4 types · 4
   records" caption moved to the section header.
+- Every scroll region inside the panel paints its bar: the record list
+  (`max-height: 30vh`) and the list/table containers share `.sx-scroll` — 10px,
+  stable gutter, contained overscroll — instead of an invisible overlay bar.
 - Map counts render in a **dock under the canvas** instead of floating over the
   panel: `sx-stats-dock` was `position: absolute; z-index: 950` inside the map,
   above the panel's 500, and covered its controls. Canvas and dock now share a

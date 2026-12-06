@@ -104,3 +104,30 @@ def test_the_record_caption_is_not_duplicated_in_the_body():
     assert "collapseApi.byId.records.setSummary(activeFilterBar.text())" in js, (
         "the summary must still track the filter state"
     )
+
+
+def test_record_list_scrolls_with_a_visible_bar():
+    """The list the user pointed at: it scrolled, but the bar was invisible.
+
+    `style="max-height:30vh; overflow:auto"` renders an overlay scrollbar that
+    only appears while hovering — a truncated list with no affordance. The list
+    now carries .sx-scroll, which paints a 10px bar and reserves its gutter.
+    """
+    js = EXPLORER_JS.read_text(encoding="utf-8")
+    assert 'class="sx-scroll sx-record-list-scroll"' in js, (
+        "the record list must use the scroll utility, not inline overflow"
+    )
+    assert "maxHeight:'30vh',overflow:'auto'" not in js, (
+        "inline overflow:auto is what produced the invisible bar"
+    )
+
+    css = EXPLORER_CSS.read_text(encoding="utf-8")
+    assert ".sx-record-list-scroll { max-height: 30vh; }" in css
+    assert ":is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)" in css
+    assert ".sx-scroll" in css and "::-webkit-scrollbar" in css
+    assert "scrollbar-gutter: stable" in css, (
+        "rows must not shift sideways the moment the bar appears"
+    )
+    assert "overscroll-behavior: contain" in css, (
+        "a wheel at the end of the list must not scroll the panel or zoom the map"
+    )

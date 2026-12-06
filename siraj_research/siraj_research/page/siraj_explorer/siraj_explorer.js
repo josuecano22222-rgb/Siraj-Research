@@ -828,7 +828,10 @@ class SirajExplorer {
 		const presetRow = $('<div class="siraj-preset-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipRow = $('<div class="siraj-chip-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipActions = $('<div style="display:flex;gap:4px;margin-bottom:6px;font-size:11px"></div>').appendTo(recSection);
-		const recordList = $('<div></div>').css({maxHeight:'30vh',overflow:'auto'}).appendTo(recSection);
+		// A class, not inline styles: the inline version scrolled with an
+		// invisible overlay bar, so the list looked truncated. .sx-scroll paints
+		// the bar and keeps a stable gutter.
+		const recordList = $('<div class="sx-scroll sx-record-list-scroll"></div>').appendTo(recSection);
 		const listMore = this.button(__('Show more'), () => { listLimit += 100; renderList(); }).appendTo(recSection);
 
 		const renderFilters = () => {

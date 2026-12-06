@@ -125,6 +125,14 @@ out of a long panel, so they stay put while the content scrolls. The record
 caption that used to repeat "Showing all 4 types · 4 records" inside the body is
 gone — the same sentence is the section header's summary.
 
+Every scroll region inside the panel paints its scrollbar: `.sx-scroll` (used
+by the record list) and the list/table containers under it share a 10px bar,
+`scrollbar-gutter: stable`, and `overscroll-behavior: contain`. The record list
+used to be `style="max-height:30vh; overflow:auto"` — it scrolled, but with an
+overlay bar that only appears while hovering, so a truncated list had no
+affordance at all. A region with nothing to scroll still shows no bar; that is
+the correct signal, not a missing one.
+
 Map counts (Records · Selected · Visible · Links, then the per-type chips) render
 in a **dock under the canvas**, not inside the map. They used to be an absolutely
 positioned, `z-index: 950` dock inside the map container, 450 levels above the
