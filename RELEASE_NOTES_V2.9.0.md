@@ -154,7 +154,7 @@ the form and `"missing": 0` in the command, the browser is serving a stale bundl
 
 ## Gate
 
-* Python: **1 035 passed, 414 subtests** (`pytest tests/`, Python 3.14 / frappe 16 target).
+* Python: **1 036 passed, 414 subtests** (`pytest tests/`, Python 3.14 / frappe 16 target).
 * JavaScript: **66 assertions** across 21 files, including the new
   `tests/test_country_catalogue_panel.js`.
 * Ruff clean on every touched file.

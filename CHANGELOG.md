@@ -39,7 +39,7 @@ migration of existing fields, no re-import of existing data.
   country** for System Manager where a request can honestly finish (under
   5 000 records). Larger countries get the bench command instead.
 - **Four whitelisted endpoints** (`api/civil_catalogue.py`): `coverage` and
-  `levels` (read), `preview` and `run` (write, administrator).
+  `levels` (read), `preview` (dry run, read) and `run` (administrator).
 
 ### Changed
 
@@ -66,7 +66,7 @@ migration of existing fields, no re-import of existing data.
 
 ### Tests
 
-1 035 passed, 414 subtests (was 1 008 / 414), plus 66 JS assertions (was 65
+1 036 passed, 414 subtests (was 1 008 / 414), plus 66 JS assertions (was 65
 files' worth, +8 in `tests/test_country_catalogue_panel.js`). `tests/test_civil_catalogue.py`
 builds a fake site from the real DocType JSON, so a column that does not exist
 (Community has no `source_feature_id`) fails the import instead of the insert.

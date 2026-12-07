@@ -11,7 +11,8 @@ it, without leaving the form.
 Deliberate limits
 -----------------
 * ``coverage`` and ``levels`` are read-only and cheap (five GROUP BYs total).
-* ``preview`` is a dry run: it computes every row, writes none.
+* ``preview`` is a dry run: it computes every row, writes none, and is open to
+  the same readers as ``coverage``.
 * ``run`` refuses a country larger than :data:`MAX_INLINE_ROWS`. 88 000 rows in
   an HTTP request is not an import, it is a timeout; those countries are stored
   by ``bench --site <site> siraj-research civil-catalogue-import``, which commits
@@ -141,11 +142,9 @@ def preview(country: str, levels=None):
     _require_reader()
     if not country:
         frappe.throw("A country code is required.", frappe.ValidationError)
-    report = catalogue.import_country(country.strip().upper(),
-                                      levels=_levels_arg(levels), dry_run=True)
-    if report.get("created") or report.get("matched"):
-        _require_administrator()
-    return _trim(report)
+    # A dry run writes nothing, so it is a read: any reader may ask.
+    return _trim(catalogue.import_country(country.strip().upper(),
+                                          levels=_levels_arg(levels), dry_run=True))
 
 
 @frappe.whitelist(methods=["POST"])

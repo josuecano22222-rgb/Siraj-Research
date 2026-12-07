@@ -412,8 +412,9 @@ def test_guest_may_not_read_or_store(monkeypatch):
         api.run(country="PS")
 
 
-def test_a_reader_who_cannot_write_may_still_read(monkeypatch):
+def test_a_reader_who_cannot_write_may_read_and_preview_but_not_store(monkeypatch):
     _install(monkeypatch, user="viewer@example.com", can_write=False)
     assert api.coverage(country="PS")["totals"]["countries"] == 1
+    assert api.preview(country="PS")["created"] == 16  # a dry run is a read
     with pytest.raises(_PermissionError):
         api.run(country="PS")
