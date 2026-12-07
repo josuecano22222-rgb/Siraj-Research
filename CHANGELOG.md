@@ -5,6 +5,34 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.10.3] — 2026-12-03
+
+Patch release. `__version__ = "2.10.3"`, build stamp `2026-12-03.v2.10.3`.
+
+The pull request's CI never went green, and the red was not this app's data: it
+was the gate telling the truth about three things.
+
+### Fixed
+
+- **The whitelisted-endpoint census was stale.** `ALL_WHITELISTED_ENDPOINTS`
+  grew from 52 to 58 between v2.8.0 and v2.9.0; the assertion still said 56, so
+  `test_api_data_group_isolation` failed on every run since. The tripwire now
+  reads 58 — the number the fixtures actually list.
+- **A new marriage row's date is a string until it is reloaded.** The bench-side
+  test compared a freshly set `marriage_date` (text) with a reloaded one (a
+  `date`), which can never be equal. It compares the text of both now.
+- **`ar.csv` was appended with CRLF.** The 31 translated rows added in v2.10.0/
+  v2.10.2 ended `\r\n`, and `git diff --check` refuses trailing whitespace.
+  The file is LF throughout again.
+- **`tests/test_form_integrity.py`** carried a mutable class attribute
+  (`LAYOUT = {...}`), which ruff 0.17.6 reports as RUF012 in the changed-files
+  gate. It is a `ClassVar` now.
+
+### Tests
+
+1 098 passed / 414 subtests · JS 66 / 21 files · ruff clean on every Python file
+this branch touches · `git diff --check` clean.
+
 ## [2.10.2] — 2026-12-03
 
 Patch release. `__version__ = "2.10.2"`, build stamp `2026-12-03.v2.10.2`.

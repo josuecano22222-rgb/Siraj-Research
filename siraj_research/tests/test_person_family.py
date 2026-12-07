@@ -290,7 +290,10 @@ class TestMarriages(FrappeTestCase):
 
 		self.assertEqual(len(two.marriages), 1, "the reciprocal row was written")
 		self.assertEqual(two.marriages[0].person, one.name)
-		self.assertEqual(two.marriages[0].marriage_date, one.marriages[0].marriage_date)
+		# one's row is still the value just set (a string); two's came back from the
+		# database (a date). Compare the text, not the Python types.
+		self.assertEqual(str(two.marriages[0].marriage_date),
+						 str(one.marriages[0].marriage_date))
 
 	def test_saving_the_same_union_twice_does_not_duplicate_the_mirror(self):
 		one = self.make_person("Omar Said")

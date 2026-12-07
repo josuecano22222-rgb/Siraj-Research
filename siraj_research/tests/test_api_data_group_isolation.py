@@ -95,7 +95,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_01_all_56_whitelisted_callables_registered_in_frappe_whitelisted(self):
+	def test_01_all_58_whitelisted_callables_registered_in_frappe_whitelisted(self):
 		"""Every endpoint in ALL_WHITELISTED_ENDPOINTS is registered in frappe.whitelisted."""
 		geo_meta = frappe.get_meta("Geo Settings")
 		for fn in (
@@ -112,7 +112,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 56)
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 58)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)

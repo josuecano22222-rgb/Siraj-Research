@@ -6,6 +6,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,7 +92,7 @@ class AdminFieldMappingTest(unittest.TestCase):
 	therefore a form-destroying bug, and it must fail here instead.
 	"""
 
-	LAYOUT = {"Section Break", "Column Break", "Tab Break"}
+	LAYOUT: ClassVar[set[str]] = {"Section Break", "Column Break", "Tab Break"}
 
 	def _doctype_json(self, name):
 		slug = name.lower().replace(" ", "_")
