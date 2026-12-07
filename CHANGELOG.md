@@ -5,6 +5,52 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.4] — 2026-12-03
+
+Patch release. `__version__ = "2.9.4"`, build stamp `2026-12-03.v2.9.4`.
+
+A `git switch` moved a bench app directory onto a branch left over from the 2.2.0
+era while the site held a 2.9.1 database. `migrate` then tried to turn
+`tabAdmin Boundary.area_m2` — a bigint holding square metres since 2.4.5 — back
+into `decimal(21,9)`, which cannot hold a country:
+
+```text
+MySQLdb.DataError: (1264, "Out of range value for column 'area_m2' at row 2")
+```
+
+Nothing was lost, because that ALTER failed. The next stale checkout could drop
+columns instead of overflowing on them.
+
+### Added
+
+- **`before_migrate` guard** (`siraj_research/guards.py`) — runs in Frappe's
+  `pre_schema_updates`, before the first DocType is synced. For the seven
+  hierarchy and geometry DocTypes it compares the columns the site has with the
+  columns this checkout's JSON defines; more than two columns that only the
+  database knows about, in a table that holds rows, stops the migrate and prints
+  the columns, the reason and the recovery. Custom fields are excluded (they are
+  a site's own work), and an unreadable JSON means "cannot tell", never "stale".
+- `bench --site <site> set-config allow_siraj_downgrade 1` is the recorded way to
+  migrate backwards anyway.
+
+### Documentation
+
+- `docs/deploy-runbook-v2.4.md`: the "branch is on another history" case — a
+  diverged local branch cannot be fast-forwarded, and `git switch` may move the
+  tree *backwards*; recovery is `git reset --hard` onto the release after proving
+  `git status` is clean and tagging the old tip. The pre-flight checklist now also
+  proves `civil_catalogue.py` and the civil pack exist, and one bench command
+  proves the commands themselves landed (`civil-catalogue-status --help` lists
+  `--summary`).
+
+### Tests
+
+1 063 passed, 414 subtests (2.9.3: 1 055); 8 in `tests/test_guards.py`. The guard
+is pinned on: a matching site passes, an older checkout is stopped with the
+columns named, one removed field is not a downgrade, an empty table never blocks,
+custom fields are not evidence, a missing JSON is not evidence, the way out
+works, and the hook is wired to the function.
+
 ## [2.9.3] — 2026-12-03
 
 Patch release. `__version__ = "2.9.3"`, build stamp `2026-12-03.v2.9.3`.

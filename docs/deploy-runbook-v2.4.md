@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.9.3            # the release you are deploying — keep this current
+TAG=v2.9.4            # the release you are deploying — keep this current
 ```
 
 ---
@@ -94,18 +94,81 @@ test -f siraj_research/world_pack.py         && echo "world_pack  OK"
 test -d siraj_research/offline_data/world_pack_v1 && echo "world pack  OK"
 grep -c 'install-offline-pack' siraj_research/commands.py
 grep -c 'install-world-pack' siraj_research/commands.py
+test -f siraj_research/civil_catalogue.py    && echo "catalogue   OK"
+test -d siraj_research/offline_data/civil_catalogue_v1 && echo "civil pack  OK"
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.9.3"` — the world
-pack ships inside the app, so a missing `world_pack.py` means the checkout is
-stale and every later command would run old code. If they
-do not, **stop here** — every later command would run the old code, and the
-symptoms are exactly a missing module and an unknown command.
+Every line must print `OK`, and `__version__` must read `"2.9.4"` — the world
+pack and the civil catalogue ship inside the app, so a missing
+`civil_catalogue.py` means the checkout is stale and every later command would
+run old code. If they do not, **stop here**: do not migrate, do not build. The
+symptoms are a missing module and an unknown command, and a migrate run with old
+code is what turns a stale checkout into a broken site.
 
-Expected `git log --oneline -1`: `v2.4.5 … area_m2 fits a country`
-at the top of a history that also contains `v2.4.2 … silent bench commands
-fixed`, `v2.4.1 … selecting an administrative unit fits the map` and
-`v2.4.0 … bundled offline administrative pack`.
+One command proves the commands themselves came along (run it after
+`bench build`, from `~/frappe-bench`):
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-status --help | grep -q -- --summary \
+  && echo "commands    OK"
+```
+
+Expected `git log --oneline -1` for this release:
+`v2.9.4 … a migrate that cannot run backwards`.
+
+### The branch here is on another history — reset, never merge
+
+`git switch <branch>` moves the working tree to whatever the *local* branch
+points at, which can be years behind the release you just fetched. On a bench
+whose app was installed from a tag checkout, the local branch may not even share
+the release's history:
+
+```text
+Your branch and 'upstream/arena/…' have diverged,
+and have 451 and 25 different commits each, respectively.
+fatal: Not possible to fast-forward, aborting.
+__version__ = "2.2.0"
+```
+
+Do **not** merge and do **not** rebase: the 451 commits are an older line, not
+work to keep. Put the branch on the release, keeping the old tip recoverable:
+
+```bash
+cd ~/frappe-bench/apps/siraj_research
+REMOTE=$(git remote | head -1)
+
+git status --short          # must be empty; if not: git stash push -m before-update
+git tag "rescue/$(date +%F)-$(git rev-parse --short HEAD)"   # keeps the old tip
+git fetch "$REMOTE"
+git reset --hard "$REMOTE/arena/528970d5-siraj-research"
+
+git log --oneline -1                                   # the release commit
+grep -n '__version__' siraj_research/__init__.py       # "2.9.4"
+test -f siraj_research/civil_catalogue.py && echo "catalogue OK"
+```
+
+`git reset --hard` here is deliberate and safe *because* `git status` was empty
+and the old tip is now a tag. It moves a branch, so HEAD stays attached and
+`bench update` keeps working.
+
+**Migrating with an older checkout is now refused.** `before_migrate` runs
+`guards.before_migrate()` in Frappe's `pre_schema_updates`, before a single
+DocType is synced: if the database has columns this checkout's DocType JSONs do
+not define (more than two, and holding rows, excluding custom fields), the
+migrate stops with the list of columns and the commands above. On 2026-12-03 the
+same mistake ran the 2.2.0 schema sync against a 2.9.1 site and died on:
+
+```text
+MySQLdb.DataError: (1264, "Out of range value for column 'area_m2' at row 2")
+```
+
+`area_m2` is a bigint in 2.4.5+ precisely because `decimal(21,9)` cannot hold a
+country's square metres. It failed, so nothing was lost — the next stale checkout
+would not necessarily be so lucky. The escape hatch is explicit and recorded:
+
+```bash
+bench --site site1.local set-config allow_siraj_downgrade 1
+```
 
 **Option B — the working branch** (gets future commits with `git pull`):
 
@@ -347,7 +410,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.9.3"` (and `"version": "2.9.3"`) |
+| 4.1 | `"build": "2026-12-03.v2.9.4"` (and `"version": "2.9.4"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |

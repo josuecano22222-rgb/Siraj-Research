@@ -11,6 +11,11 @@ app_license = "mit"
 # required_apps = []
 
 after_install = "siraj_research.setup.install.after_install"
+
+# Runs in Frappe's pre_schema_updates, before any DocType is synced: a checkout
+# older than the database must not drop the columns the database is built on.
+# See siraj_research/guards.py and docs/deploy-runbook-v2.4.md.
+before_migrate = "siraj_research.guards.before_migrate"
 after_migrate = [
 	"siraj_research.setup.install.ensure_default_workflow_state",
 	"siraj_research.setup.install.sync_insight_widgets",
