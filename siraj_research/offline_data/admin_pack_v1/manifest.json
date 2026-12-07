@@ -1,0 +1,80 @@
+{
+  "pack": "siraj-offline-admin-1",
+  "pack_version": 1,
+  "generated": "2026-12-03",
+  "crs": "EPSG:4326",
+  "file": "pack.geojson.gz",
+  "bytes": 82897,
+  "uncompressed_bytes": 278148,
+  "sha256": "ba7861aea5d408b6f328e6ed08416a215f786080e2ef6a2da55d24dfd40301d9",
+  "feature_count": 97,
+  "counts": {
+    "level_0": 6,
+    "level_1": 91
+  },
+  "countries": [
+    "EG",
+    "IL",
+    "IQ",
+    "LB",
+    "NL",
+    "PS"
+  ],
+  "gaps": [
+    "IQ-KR: no level-1 polygon in the OSM source (falls back to the configured bounding box)",
+    "NL-BQ1: no level-1 polygon in the OSM source (falls back to the configured bounding box)",
+    "NL-BQ2: no level-1 polygon in the OSM source (falls back to the configured bounding box)"
+  ],
+  "sources": {
+    "natural-earth:10m": {
+      "name": "Natural Earth 1:10m Admin 0 - Countries",
+      "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+      "license": "Public domain (CC0 1.0)",
+      "attribution": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."
+    },
+    "osm-country-levels:medium": {
+      "name": "OSM administrative boundaries (country-levels-export, iso2 medium)",
+      "url": "https://github.com/hyperknot/country-levels-export",
+      "license": "ODbL 1.0",
+      "attribution": "© OpenStreetMap contributors, ODbL 1.0 — https://www.openstreetmap.org/copyright"
+    },
+    "geoboundaries:gbOpen-ADM2": {
+      "name": "geoBoundaries gbOpen ADM2 (OCHA COD-derived governorates)",
+      "url": "https://www.geoboundaries.org/",
+      "license": "CC-BY-4.0",
+      "attribution": "Administrative boundaries: geoBoundaries gbOpen (CC-BY-4.0) — https://www.geoboundaries.org/"
+    }
+  },
+  "supplements": {
+    "PS": {
+      "source": "geoboundaries:gbOpen-ADM2",
+      "replaced_units": [
+        "PS-BTH",
+        "PS-DEB",
+        "PS-GZA",
+        "PS-HBN",
+        "PS-JEM",
+        "PS-JEN",
+        "PS-JRH",
+        "PS-KYS",
+        "PS-NBS",
+        "PS-NGZ",
+        "PS-QQA",
+        "PS-RBH",
+        "PS-RFH",
+        "PS-SLT",
+        "PS-TBS",
+        "PS-TKM"
+      ],
+      "still_missing": [],
+      "skipped_in_source": []
+    }
+  },
+  "renormalized": {
+    "arabic_only_names_cleared": [
+      "IL-TA",
+      "NL-BQ3"
+    ],
+    "rule": "name_ar holds Arabic script or nothing"
+  }
+}

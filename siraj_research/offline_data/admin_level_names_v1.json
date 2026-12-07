@@ -1,0 +1,2533 @@
+{
+ "meta": {
+  "source": "https://openadmindata.org",
+  "source_repositories": "github.com/open-admin-data/*-administrative-divisions",
+  "licence": "CC BY 4.0",
+  "attribution": "Administrative level names derived from Open Admin Data (https://openadmindata.org), CC BY 4.0.",
+  "generated": "2026-12-06",
+  "countries": 194,
+  "note": "Level names only. Codes, geometry and the record set are NOT included, and these labels never become a Link value: SIRAJ's P-codes stay the identifiers."
+ },
+ "countries": {
+  "AD": {
+   "name_en": "Andorra",
+   "name_local": "Andorra",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    7,
+    56
+   ]
+  },
+  "AE": {
+   "name_en": "United Arab Emirates",
+   "name_local": "الإمارات",
+   "levels": [
+    "Emirate",
+    "City"
+   ],
+   "counts": [
+    7,
+    107
+   ]
+  },
+  "AF": {
+   "name_en": "Afghanistan",
+   "name_local": "افغانستان",
+   "levels": [
+    "Province",
+    "District"
+   ],
+   "counts": [
+    34,
+    401
+   ]
+  },
+  "AG": {
+   "name_en": "Antigua and Barbuda",
+   "name_local": "Antigua and Barbuda",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    8,
+    117
+   ]
+  },
+  "AL": {
+   "name_en": "Albania",
+   "name_local": "Shqipëri",
+   "levels": [
+    "County",
+    "Municipality",
+    "Administrative Unit"
+   ],
+   "counts": [
+    12,
+    61,
+    374
+   ]
+  },
+  "AM": {
+   "name_en": "Armenia",
+   "name_local": "Հայաստան",
+   "levels": [
+    "Region",
+    "Community",
+    "Settlement"
+   ],
+   "counts": [
+    11,
+    71,
+    767
+   ]
+  },
+  "AO": {
+   "name_en": "Angola",
+   "name_local": "Angola",
+   "levels": [
+    "Province",
+    "Municipality",
+    "Commune"
+   ],
+   "counts": [
+    18,
+    161,
+    539
+   ]
+  },
+  "AR": {
+   "name_en": "Argentina",
+   "name_local": "Argentina",
+   "levels": [
+    "Province",
+    "Department",
+    "Locality"
+   ],
+   "counts": [
+    24,
+    525,
+    2381
+   ]
+  },
+  "AT": {
+   "name_en": "Austria",
+   "name_local": "Österreich",
+   "levels": [
+    "State",
+    "District"
+   ],
+   "counts": [
+    9,
+    97
+   ]
+  },
+  "AU": {
+   "name_en": "Australia",
+   "name_local": "Australia",
+   "levels": [
+    "State/Territory",
+    "Local Government Area"
+   ],
+   "counts": [
+    8,
+    550
+   ]
+  },
+  "AZ": {
+   "name_en": "Azerbaijan",
+   "name_local": "Azərbaycan",
+   "levels": [
+    "District",
+    "Settlement"
+   ],
+   "counts": [
+    84,
+    4587
+   ]
+  },
+  "BA": {
+   "name_en": "Bosnia and Herzegovina",
+   "name_local": "Bosna i Hercegovina",
+   "levels": [
+    "Entity/Canton",
+    "Municipality"
+   ],
+   "counts": [
+    12,
+    141
+   ]
+  },
+  "BB": {
+   "name_en": "Barbados",
+   "name_local": "Barbados",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    11,
+    499
+   ]
+  },
+  "BD": {
+   "name_en": "Bangladesh",
+   "name_local": "বাংলাদেশ",
+   "levels": [
+    "Division",
+    "District",
+    "Upazila"
+   ],
+   "counts": [
+    8,
+    64,
+    495
+   ]
+  },
+  "BE": {
+   "name_en": "Belgium",
+   "name_local": "België / Belgique",
+   "levels": [
+    "Province",
+    "Arrondissement",
+    "Municipality"
+   ],
+   "counts": [
+    11,
+    43,
+    308
+   ]
+  },
+  "BF": {
+   "name_en": "Burkina Faso",
+   "name_local": "Burkina Faso",
+   "levels": [
+    "Region",
+    "Province",
+    "Commune"
+   ],
+   "counts": [
+    17,
+    47,
+    351
+   ]
+  },
+  "BH": {
+   "name_en": "Bahrain",
+   "name_local": "البحرين",
+   "levels": [
+    "Governorate"
+   ],
+   "counts": [
+    4
+   ]
+  },
+  "BI": {
+   "name_en": "Burundi",
+   "name_local": "Burundi",
+   "levels": [
+    "Province",
+    "Commune",
+    "Colline"
+   ],
+   "counts": [
+    18,
+    119,
+    2917
+   ]
+  },
+  "BJ": {
+   "name_en": "Benin",
+   "name_local": "Bénin",
+   "levels": [
+    "Department",
+    "Commune",
+    "Arrondissement",
+    "Village"
+   ],
+   "counts": [
+    12,
+    77,
+    545,
+    3770
+   ]
+  },
+  "BN": {
+   "name_en": "Brunei",
+   "name_local": "Brunei Darussalam",
+   "levels": [
+    "District",
+    "Subdistrict",
+    "Village"
+   ],
+   "counts": [
+    4,
+    42,
+    438
+   ]
+  },
+  "BO": {
+   "name_en": "Bolivia",
+   "name_local": "Bolivia",
+   "levels": [
+    "Department",
+    "Province",
+    "Municipality"
+   ],
+   "counts": [
+    9,
+    112,
+    339
+   ]
+  },
+  "BR": {
+   "name_en": "Brazil",
+   "name_local": "Brasil",
+   "levels": [
+    "State",
+    "Municipality"
+   ],
+   "counts": [
+    27,
+    5572
+   ]
+  },
+  "BS": {
+   "name_en": "Bahamas",
+   "name_local": "The Bahamas",
+   "levels": [
+    "District",
+    "Locality"
+   ],
+   "counts": [
+    32,
+    349
+   ]
+  },
+  "BT": {
+   "name_en": "Bhutan",
+   "name_local": "འབྲུག",
+   "levels": [
+    "District",
+    "Sub-district"
+   ],
+   "counts": [
+    20,
+    205
+   ]
+  },
+  "BW": {
+   "name_en": "Botswana",
+   "name_local": "Botswana",
+   "levels": [
+    "District",
+    "Sub-district",
+    "Locality"
+   ],
+   "counts": [
+    17,
+    28,
+    519
+   ]
+  },
+  "BY": {
+   "name_en": "Belarus",
+   "name_local": "Беларусь",
+   "levels": [
+    "Region",
+    "District"
+   ],
+   "counts": [
+    7,
+    119
+   ]
+  },
+  "BZ": {
+   "name_en": "Belize",
+   "name_local": "Belize",
+   "levels": [
+    "District",
+    "Locality"
+   ],
+   "counts": [
+    6,
+    462
+   ]
+  },
+  "CA": {
+   "name_en": "Canada",
+   "name_local": "Canada",
+   "levels": [
+    "Province/Territory",
+    "Census Division"
+   ],
+   "counts": [
+    13,
+    323
+   ]
+  },
+  "CD": {
+   "name_en": "DR Congo",
+   "name_local": "République démocratique du Congo",
+   "levels": [
+    "Province",
+    "Territory",
+    "Sector"
+   ],
+   "counts": [
+    26,
+    164,
+    519
+   ]
+  },
+  "CF": {
+   "name_en": "Central African Republic",
+   "name_local": "République centrafricaine",
+   "levels": [
+    "Prefecture",
+    "Sub-prefecture",
+    "Commune"
+   ],
+   "counts": [
+    20,
+    85,
+    170
+   ]
+  },
+  "CG": {
+   "name_en": "Republic of the Congo",
+   "name_local": "République du Congo",
+   "levels": [
+    "Department",
+    "District"
+   ],
+   "counts": [
+    12,
+    89
+   ]
+  },
+  "CH": {
+   "name_en": "Switzerland",
+   "name_local": "Schweiz",
+   "levels": [
+    "Canton",
+    "District"
+   ],
+   "counts": [
+    26,
+    148
+   ]
+  },
+  "CI": {
+   "name_en": "Ivory Coast",
+   "name_local": "Côte d&#39;Ivoire",
+   "levels": [
+    "Region",
+    "Department",
+    "Sub-prefecture"
+   ],
+   "counts": [
+    33,
+    108,
+    510
+   ]
+  },
+  "CL": {
+   "name_en": "Chile",
+   "name_local": "Chile",
+   "levels": [
+    "Region",
+    "Province",
+    "Commune"
+   ],
+   "counts": [
+    16,
+    56,
+    345
+   ]
+  },
+  "CM": {
+   "name_en": "Cameroon",
+   "name_local": "Cameroun",
+   "levels": [
+    "Region",
+    "Division",
+    "Subdivision"
+   ],
+   "counts": [
+    10,
+    58,
+    360
+   ]
+  },
+  "CN": {
+   "name_en": "China",
+   "name_local": "中国",
+   "levels": [
+    "Province",
+    "Prefecture"
+   ],
+   "counts": [
+    32,
+    351
+   ]
+  },
+  "CO": {
+   "name_en": "Colombia",
+   "name_local": "Colombia",
+   "levels": [
+    "Department",
+    "Municipality"
+   ],
+   "counts": [
+    33,
+    1122
+   ]
+  },
+  "CR": {
+   "name_en": "Costa Rica",
+   "name_local": "Costa Rica",
+   "levels": [
+    "Province",
+    "Canton",
+    "District"
+   ],
+   "counts": [
+    7,
+    84,
+    492
+   ]
+  },
+  "CU": {
+   "name_en": "Cuba",
+   "name_local": "Cuba",
+   "levels": [
+    "Province",
+    "Municipality"
+   ],
+   "counts": [
+    16,
+    168
+   ]
+  },
+  "CV": {
+   "name_en": "Cape Verde",
+   "name_local": "Cabo Verde",
+   "levels": [
+    "Municipality",
+    "Parish"
+   ],
+   "counts": [
+    22,
+    32
+   ]
+  },
+  "CY": {
+   "name_en": "Cyprus",
+   "name_local": "Κύπρος",
+   "levels": [
+    "District",
+    "Locality"
+   ],
+   "counts": [
+    6,
+    67
+   ]
+  },
+  "CZ": {
+   "name_en": "Czechia",
+   "name_local": "Česko",
+   "levels": [
+    "Region",
+    "Locality"
+   ],
+   "counts": [
+    14,
+    303
+   ]
+  },
+  "DE": {
+   "name_en": "Germany",
+   "name_local": "Deutschland",
+   "levels": [
+    "State",
+    "County"
+   ],
+   "counts": [
+    16,
+    378
+   ]
+  },
+  "DJ": {
+   "name_en": "Djibouti",
+   "name_local": "جيبوتي",
+   "levels": [
+    "Region",
+    "District"
+   ],
+   "counts": [
+    6,
+    20
+   ]
+  },
+  "DK": {
+   "name_en": "Denmark",
+   "name_local": "Danmark",
+   "levels": [
+    "Region",
+    "Municipality"
+   ],
+   "counts": [
+    5,
+    99
+   ]
+  },
+  "DM": {
+   "name_en": "Dominica",
+   "name_local": "Dominica",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    10,
+    106
+   ]
+  },
+  "DO": {
+   "name_en": "Dominican Republic",
+   "name_local": "República Dominicana",
+   "levels": [
+    "Region",
+    "Province",
+    "Municipality",
+    "Section"
+   ],
+   "counts": [
+    10,
+    32,
+    155,
+    386
+   ]
+  },
+  "DZ": {
+   "name_en": "Algeria",
+   "name_local": "الجزائر",
+   "levels": [
+    "Wilaya",
+    "Daira",
+    "Commune"
+   ],
+   "counts": [
+    58,
+    548,
+    1541
+   ]
+  },
+  "EC": {
+   "name_en": "Ecuador",
+   "name_local": "Ecuador",
+   "levels": [
+    "Province",
+    "Canton",
+    "Parish"
+   ],
+   "counts": [
+    24,
+    221,
+    1042
+   ]
+  },
+  "EE": {
+   "name_en": "Estonia",
+   "name_local": "Eesti",
+   "levels": [
+    "County",
+    "Locality"
+   ],
+   "counts": [
+    15,
+    662
+   ]
+  },
+  "EG": {
+   "name_en": "Egypt",
+   "name_local": "مصر",
+   "levels": [
+    "Governorate",
+    "District",
+    "Shiyakha"
+   ],
+   "counts": [
+    27,
+    365,
+    5716
+   ]
+  },
+  "ER": {
+   "name_en": "Eritrea",
+   "name_local": "ኤርትራ",
+   "levels": [
+    "Region",
+    "Sub-region"
+   ],
+   "counts": [
+    6,
+    58
+   ]
+  },
+  "ES": {
+   "name_en": "Spain",
+   "name_local": "España",
+   "levels": [
+    "Autonomous Community",
+    "Province"
+   ],
+   "counts": [
+    19,
+    53
+   ]
+  },
+  "ET": {
+   "name_en": "Ethiopia",
+   "name_local": "ኢትዮጵያ",
+   "levels": [
+    "Region",
+    "Zone",
+    "Woreda"
+   ],
+   "counts": [
+    15,
+    107,
+    1148
+   ]
+  },
+  "FI": {
+   "name_en": "Finland",
+   "name_local": "Suomi",
+   "levels": [
+    "Region",
+    "Municipality"
+   ],
+   "counts": [
+    19,
+    313
+   ]
+  },
+  "FJ": {
+   "name_en": "Fiji",
+   "name_local": "Fiji",
+   "levels": [
+    "Division",
+    "Province",
+    "Tikina"
+   ],
+   "counts": [
+    4,
+    15,
+    86
+   ]
+  },
+  "FM": {
+   "name_en": "Micronesia",
+   "name_local": "Micronesia",
+   "levels": [
+    "State",
+    "Municipality"
+   ],
+   "counts": [
+    4,
+    75
+   ]
+  },
+  "FR": {
+   "name_en": "France",
+   "name_local": "France",
+   "levels": [
+    "Region",
+    "Department"
+   ],
+   "counts": [
+    13,
+    96
+   ]
+  },
+  "GA": {
+   "name_en": "Gabon",
+   "name_local": "Gabon",
+   "levels": [
+    "Province",
+    "Department",
+    "Settlement"
+   ],
+   "counts": [
+    9,
+    48,
+    4192
+   ]
+  },
+  "GB": {
+   "name_en": "United Kingdom",
+   "name_local": "United Kingdom",
+   "levels": [
+    "Nation",
+    "County/Council"
+   ],
+   "counts": [
+    4,
+    361
+   ]
+  },
+  "GD": {
+   "name_en": "Grenada",
+   "name_local": "Grenada",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    8,
+    279
+   ]
+  },
+  "GE": {
+   "name_en": "Georgia",
+   "name_local": "საქართველო",
+   "levels": [
+    "Region",
+    "Municipality"
+   ],
+   "counts": [
+    13,
+    70
+   ]
+  },
+  "GH": {
+   "name_en": "Ghana",
+   "name_local": "Ghana",
+   "levels": [
+    "Region",
+    "District",
+    "Town"
+   ],
+   "counts": [
+    16,
+    260,
+    2079
+   ]
+  },
+  "GM": {
+   "name_en": "Gambia",
+   "name_local": "Gambia",
+   "levels": [
+    "Local Government Area",
+    "District",
+    "Ward"
+   ],
+   "counts": [
+    8,
+    49,
+    115
+   ]
+  },
+  "GN": {
+   "name_en": "Guinea",
+   "name_local": "Guinée",
+   "levels": [
+    "Region",
+    "Prefecture",
+    "Sub-prefecture"
+   ],
+   "counts": [
+    8,
+    34,
+    340
+   ]
+  },
+  "GQ": {
+   "name_en": "Equatorial Guinea",
+   "name_local": "Guinea Ecuatorial",
+   "levels": [
+    "Province",
+    "District"
+   ],
+   "counts": [
+    7,
+    32
+   ]
+  },
+  "GR": {
+   "name_en": "Greece",
+   "name_local": "Ελλάδα",
+   "levels": [
+    "Decentralized Administration",
+    "Periphery",
+    "Municipality"
+   ],
+   "counts": [
+    8,
+    14,
+    398
+   ]
+  },
+  "GT": {
+   "name_en": "Guatemala",
+   "name_local": "Guatemala",
+   "levels": [
+    "Department",
+    "Municipality"
+   ],
+   "counts": [
+    22,
+    342
+   ]
+  },
+  "GW": {
+   "name_en": "Guinea-Bissau",
+   "name_local": "Guiné-Bissau",
+   "levels": [
+    "Region",
+    "Sector",
+    "Tabanca"
+   ],
+   "counts": [
+    9,
+    39,
+    3905
+   ]
+  },
+  "GY": {
+   "name_en": "Guyana",
+   "name_local": "Guyana",
+   "levels": [
+    "Region",
+    "Sub-region"
+   ],
+   "counts": [
+    10,
+    27
+   ]
+  },
+  "HK": {
+   "name_en": "Hong Kong",
+   "name_local": "香港",
+   "levels": [
+    "District",
+    "Constituency"
+   ],
+   "counts": [
+    18,
+    452
+   ]
+  },
+  "HN": {
+   "name_en": "Honduras",
+   "name_local": "Honduras",
+   "levels": [
+    "Department",
+    "Municipality"
+   ],
+   "counts": [
+    18,
+    298
+   ]
+  },
+  "HR": {
+   "name_en": "Croatia",
+   "name_local": "Hrvatska",
+   "levels": [
+    "County",
+    "Locality"
+   ],
+   "counts": [
+    21,
+    1366
+   ]
+  },
+  "HT": {
+   "name_en": "Haiti",
+   "name_local": "Haïti",
+   "levels": [
+    "Department",
+    "Commune",
+    "Communal Section"
+   ],
+   "counts": [
+    10,
+    140,
+    570
+   ]
+  },
+  "HU": {
+   "name_en": "Hungary",
+   "name_local": "Magyarország",
+   "levels": [
+    "County",
+    "District"
+   ],
+   "counts": [
+    20,
+    197
+   ]
+  },
+  "ID": {
+   "name_en": "Indonesia",
+   "name_local": "Indonesia",
+   "levels": [
+    "Province",
+    "Regency/City",
+    "District",
+    "Village"
+   ],
+   "counts": [
+    34,
+    514,
+    7215,
+    80534
+   ]
+  },
+  "IE": {
+   "name_en": "Ireland",
+   "name_local": "Éire",
+   "levels": [
+    "County",
+    "Local Authority"
+   ],
+   "counts": [
+    26,
+    31
+   ]
+  },
+  "IL": {
+   "name_en": "Israel",
+   "name_local": "ישראל",
+   "levels": [
+    "District",
+    "Sub-district"
+   ],
+   "counts": [
+    6,
+    17
+   ]
+  },
+  "IN": {
+   "name_en": "India",
+   "name_local": "भारत",
+   "levels": [
+    "State/UT",
+    "District"
+   ],
+   "counts": [
+    37,
+    635
+   ]
+  },
+  "IQ": {
+   "name_en": "Iraq",
+   "name_local": "العراق",
+   "levels": [
+    "Governorate",
+    "District",
+    "Sub-district"
+   ],
+   "counts": [
+    18,
+    101,
+    294
+   ]
+  },
+  "IR": {
+   "name_en": "Iran",
+   "name_local": "ایران",
+   "levels": [
+    "Province",
+    "County"
+   ],
+   "counts": [
+    31,
+    429
+   ]
+  },
+  "IS": {
+   "name_en": "Iceland",
+   "name_local": "Ísland",
+   "levels": [
+    "Region",
+    "Locality"
+   ],
+   "counts": [
+    8,
+    156
+   ]
+  },
+  "IT": {
+   "name_en": "Italy",
+   "name_local": "Italia",
+   "levels": [
+    "Region",
+    "Province"
+   ],
+   "counts": [
+    20,
+    107
+   ]
+  },
+  "JM": {
+   "name_en": "Jamaica",
+   "name_local": "Jamaica",
+   "levels": [
+    "Parish",
+    "Constituency",
+    "Community"
+   ],
+   "counts": [
+    14,
+    131,
+    775
+   ]
+  },
+  "JO": {
+   "name_en": "Jordan",
+   "name_local": "الأردن",
+   "levels": [
+    "Governorate",
+    "Municipality",
+    "Locality"
+   ],
+   "counts": [
+    12,
+    110,
+    741
+   ]
+  },
+  "JP": {
+   "name_en": "Japan",
+   "name_local": "日本",
+   "levels": [
+    "Prefecture",
+    "Municipality"
+   ],
+   "counts": [
+    47,
+    1597
+   ]
+  },
+  "KE": {
+   "name_en": "Kenya",
+   "name_local": "Kenya",
+   "levels": [
+    "County",
+    "Sub-county",
+    "Ward"
+   ],
+   "counts": [
+    47,
+    290,
+    1450
+   ]
+  },
+  "KG": {
+   "name_en": "Kyrgyzstan",
+   "name_local": "Кыргыз Республикасы",
+   "levels": [
+    "Region",
+    "District",
+    "Settlement"
+   ],
+   "counts": [
+    9,
+    53,
+    460
+   ]
+  },
+  "KH": {
+   "name_en": "Cambodia",
+   "name_local": "កម្ពុជា",
+   "levels": [
+    "Province",
+    "District",
+    "Commune"
+   ],
+   "counts": [
+    25,
+    210,
+    1652
+   ]
+  },
+  "KI": {
+   "name_en": "Kiribati",
+   "name_local": "Kiribati",
+   "levels": [
+    "Island Group",
+    "Island"
+   ],
+   "counts": [
+    3,
+    36
+   ]
+  },
+  "KM": {
+   "name_en": "Comoros",
+   "name_local": "Comores",
+   "levels": [
+    "Island",
+    "Prefecture",
+    "Commune"
+   ],
+   "counts": [
+    3,
+    17,
+    55
+   ]
+  },
+  "KN": {
+   "name_en": "Saint Kitts and Nevis",
+   "name_local": "Saint Kitts and Nevis",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    14,
+    119
+   ]
+  },
+  "KP": {
+   "name_en": "North Korea",
+   "name_local": "조선민주주의인민공화국",
+   "levels": [
+    "Province",
+    "County"
+   ],
+   "counts": [
+    11,
+    179
+   ]
+  },
+  "KR": {
+   "name_en": "South Korea",
+   "name_local": "대한민국",
+   "levels": [
+    "Province/City",
+    "District"
+   ],
+   "counts": [
+    17,
+    225
+   ]
+  },
+  "KW": {
+   "name_en": "Kuwait",
+   "name_local": "الكويت",
+   "levels": [
+    "Governorate"
+   ],
+   "counts": [
+    6
+   ]
+  },
+  "KZ": {
+   "name_en": "Kazakhstan",
+   "name_local": "Қазақстан",
+   "levels": [
+    "Region",
+    "District"
+   ],
+   "counts": [
+    16,
+    168
+   ]
+  },
+  "LA": {
+   "name_en": "Laos",
+   "name_local": "ສາທາລະນະລັດ ປະຊາທິປະໄຕ ປະຊາຊົນລາວ",
+   "levels": [
+    "Province",
+    "District",
+    "Village"
+   ],
+   "counts": [
+    18,
+    148,
+    13330
+   ]
+  },
+  "LB": {
+   "name_en": "Lebanon",
+   "name_local": "لبنان",
+   "levels": [
+    "Governorate",
+    "District",
+    "Cadastre"
+   ],
+   "counts": [
+    8,
+    26,
+    1610
+   ]
+  },
+  "LC": {
+   "name_en": "Saint Lucia",
+   "name_local": "Saint Lucia",
+   "levels": [
+    "District",
+    "Settlement"
+   ],
+   "counts": [
+    10,
+    547
+   ]
+  },
+  "LI": {
+   "name_en": "Liechtenstein",
+   "name_local": "Liechtenstein",
+   "levels": [
+    "Municipality",
+    "Locality"
+   ],
+   "counts": [
+    11,
+    56
+   ]
+  },
+  "LK": {
+   "name_en": "Sri Lanka",
+   "name_local": "ශ්‍රී ලංකාව",
+   "levels": [
+    "Province",
+    "District",
+    "Divisional Secretariat",
+    "GN Division"
+   ],
+   "counts": [
+    9,
+    25,
+    339,
+    14043
+   ]
+  },
+  "LR": {
+   "name_en": "Liberia",
+   "name_local": "Liberia",
+   "levels": [
+    "County",
+    "District"
+   ],
+   "counts": [
+    15,
+    136
+   ]
+  },
+  "LS": {
+   "name_en": "Lesotho",
+   "name_local": "Lesotho",
+   "levels": [
+    "District",
+    "Constituency"
+   ],
+   "counts": [
+    10,
+    78
+   ]
+  },
+  "LT": {
+   "name_en": "Lithuania",
+   "name_local": "Lietuva",
+   "levels": [
+    "County",
+    "Municipality"
+   ],
+   "counts": [
+    10,
+    54
+   ]
+  },
+  "LU": {
+   "name_en": "Luxembourg",
+   "name_local": "Luxembourg",
+   "levels": [
+    "Canton",
+    "Commune"
+   ],
+   "counts": [
+    12,
+    102
+   ]
+  },
+  "LV": {
+   "name_en": "Latvia",
+   "name_local": "Latvija",
+   "levels": [
+    "Municipality",
+    "Locality"
+   ],
+   "counts": [
+    43,
+    56
+   ]
+  },
+  "LY": {
+   "name_en": "Libya",
+   "name_local": "ليبيا",
+   "levels": [
+    "Region",
+    "District",
+    "Baladiya",
+    "Muhalla"
+   ],
+   "counts": [
+    3,
+    22,
+    104,
+    1165
+   ]
+  },
+  "MA": {
+   "name_en": "Morocco",
+   "name_local": "المغرب",
+   "levels": [
+    "Region",
+    "Province",
+    "Locality"
+   ],
+   "counts": [
+    10,
+    69,
+    1735
+   ]
+  },
+  "MC": {
+   "name_en": "Monaco",
+   "name_local": "Monaco",
+   "levels": [
+    "Section",
+    "Ward"
+   ],
+   "counts": [
+    3,
+    10
+   ]
+  },
+  "MD": {
+   "name_en": "Moldova",
+   "name_local": "Moldova",
+   "levels": [
+    "District",
+    "Locality"
+   ],
+   "counts": [
+    37,
+    72
+   ]
+  },
+  "ME": {
+   "name_en": "Montenegro",
+   "name_local": "Crna Gora",
+   "levels": [
+    "Municipality",
+    "Locality"
+   ],
+   "counts": [
+    21,
+    179
+   ]
+  },
+  "MG": {
+   "name_en": "Madagascar",
+   "name_local": "Madagasikara",
+   "levels": [
+    "Region",
+    "District",
+    "Commune"
+   ],
+   "counts": [
+    22,
+    119,
+    1579
+   ]
+  },
+  "MH": {
+   "name_en": "Marshall Islands",
+   "name_local": "Marshall Islands",
+   "levels": [
+    "Atoll",
+    "Island"
+   ],
+   "counts": [
+    25,
+    152
+   ]
+  },
+  "MK": {
+   "name_en": "North Macedonia",
+   "name_local": "Северна Македонија",
+   "levels": [
+    "Region",
+    "Municipality"
+   ],
+   "counts": [
+    8,
+    80
+   ]
+  },
+  "ML": {
+   "name_en": "Mali",
+   "name_local": "Mali",
+   "levels": [
+    "Region",
+    "Circle",
+    "Arrondissement",
+    "Commune"
+   ],
+   "counts": [
+    20,
+    160,
+    474,
+    816
+   ]
+  },
+  "MM": {
+   "name_en": "Myanmar",
+   "name_local": "မြန်မာ",
+   "levels": [
+    "State/Region",
+    "District",
+    "Township",
+    "Ward/Village Tract"
+   ],
+   "counts": [
+    15,
+    77,
+    491,
+    17043
+   ]
+  },
+  "MN": {
+   "name_en": "Mongolia",
+   "name_local": "Монгол",
+   "levels": [
+    "Aimag",
+    "Soum"
+   ],
+   "counts": [
+    22,
+    339
+   ]
+  },
+  "MR": {
+   "name_en": "Mauritania",
+   "name_local": "موريتانيا",
+   "levels": [
+    "Wilaya",
+    "Moughataa",
+    "Commune"
+   ],
+   "counts": [
+    15,
+    63,
+    238
+   ]
+  },
+  "MT": {
+   "name_en": "Malta",
+   "name_local": "Malta",
+   "levels": [
+    "District",
+    "Local Council"
+   ],
+   "counts": [
+    6,
+    68
+   ]
+  },
+  "MU": {
+   "name_en": "Mauritius",
+   "name_local": "Maurice",
+   "levels": [
+    "District",
+    "City"
+   ],
+   "counts": [
+    12,
+    111
+   ]
+  },
+  "MV": {
+   "name_en": "Maldives",
+   "name_local": "ދިވެހިރާއްޖެ",
+   "levels": [
+    "Atoll",
+    "Island"
+   ],
+   "counts": [
+    21,
+    1556
+   ]
+  },
+  "MW": {
+   "name_en": "Malawi",
+   "name_local": "Malawi",
+   "levels": [
+    "Region",
+    "District",
+    "Traditional Authority"
+   ],
+   "counts": [
+    3,
+    32,
+    433
+   ]
+  },
+  "MX": {
+   "name_en": "Mexico",
+   "name_local": "México",
+   "levels": [
+    "State",
+    "Municipality"
+   ],
+   "counts": [
+    32,
+    2457
+   ]
+  },
+  "MY": {
+   "name_en": "Malaysia",
+   "name_local": "Malaysia",
+   "levels": [
+    "State",
+    "District",
+    "Subdistrict"
+   ],
+   "counts": [
+    16,
+    160,
+    1859
+   ]
+  },
+  "MZ": {
+   "name_en": "Mozambique",
+   "name_local": "Moçambique",
+   "levels": [
+    "Province",
+    "District",
+    "Administrative Post"
+   ],
+   "counts": [
+    11,
+    159,
+    411
+   ]
+  },
+  "NA": {
+   "name_en": "Namibia",
+   "name_local": "Namibia",
+   "levels": [
+    "Region",
+    "Constituency"
+   ],
+   "counts": [
+    14,
+    107
+   ]
+  },
+  "NE": {
+   "name_en": "Niger",
+   "name_local": "Niger",
+   "levels": [
+    "Region",
+    "Department",
+    "Commune"
+   ],
+   "counts": [
+    8,
+    67,
+    266
+   ]
+  },
+  "NG": {
+   "name_en": "Nigeria",
+   "name_local": "Nigeria",
+   "levels": [
+    "State",
+    "Local Government Area",
+    "Ward"
+   ],
+   "counts": [
+    37,
+    774,
+    8799
+   ]
+  },
+  "NI": {
+   "name_en": "Nicaragua",
+   "name_local": "Nicaragua",
+   "levels": [
+    "Department",
+    "Municipality"
+   ],
+   "counts": [
+    17,
+    153
+   ]
+  },
+  "NL": {
+   "name_en": "Netherlands",
+   "name_local": "Nederland",
+   "levels": [
+    "Province",
+    "Municipality"
+   ],
+   "counts": [
+    12,
+    456
+   ]
+  },
+  "NO": {
+   "name_en": "Norway",
+   "name_local": "Norge",
+   "levels": [
+    "County",
+    "Municipality"
+   ],
+   "counts": [
+    12,
+    354
+   ]
+  },
+  "NP": {
+   "name_en": "Nepal",
+   "name_local": "नेपाल",
+   "levels": [
+    "Province",
+    "District",
+    "Local Unit"
+   ],
+   "counts": [
+    7,
+    77,
+    775
+   ]
+  },
+  "NZ": {
+   "name_en": "New Zealand",
+   "name_local": "Aotearoa New Zealand",
+   "levels": [
+    "Region",
+    "District"
+   ],
+   "counts": [
+    17,
+    68
+   ]
+  },
+  "OM": {
+   "name_en": "Oman",
+   "name_local": "عُمان",
+   "levels": [
+    "Governorate",
+    "Wilayat",
+    "Village"
+   ],
+   "counts": [
+    11,
+    49,
+    361
+   ]
+  },
+  "PA": {
+   "name_en": "Panama",
+   "name_local": "Panamá",
+   "levels": [
+    "Province",
+    "District",
+    "Corregimiento"
+   ],
+   "counts": [
+    13,
+    76,
+    594
+   ]
+  },
+  "PE": {
+   "name_en": "Peru",
+   "name_local": "Perú",
+   "levels": [
+    "Department",
+    "Province",
+    "District"
+   ],
+   "counts": [
+    25,
+    196,
+    1873
+   ]
+  },
+  "PG": {
+   "name_en": "Papua New Guinea",
+   "name_local": "Papua New Guinea",
+   "levels": [
+    "Province",
+    "District",
+    "Local Level Government"
+   ],
+   "counts": [
+    22,
+    87,
+    326
+   ]
+  },
+  "PH": {
+   "name_en": "Philippines",
+   "name_local": "Pilipinas",
+   "levels": [
+    "Region",
+    "Province",
+    "Municipality",
+    "Barangay"
+   ],
+   "counts": [
+    17,
+    84,
+    1634,
+    42036
+   ]
+  },
+  "PK": {
+   "name_en": "Pakistan",
+   "name_local": "پاکستان",
+   "levels": [
+    "Province",
+    "District",
+    "Tehsil"
+   ],
+   "counts": [
+    7,
+    160,
+    577
+   ]
+  },
+  "PL": {
+   "name_en": "Poland",
+   "name_local": "Polska",
+   "levels": [
+    "Voivodeship",
+    "County"
+   ],
+   "counts": [
+    16,
+    380
+   ]
+  },
+  "PS": {
+   "name_en": "Palestine",
+   "name_local": "فلسطين",
+   "levels": [
+    "Region",
+    "Governorate"
+   ],
+   "counts": [
+    2,
+    16
+   ]
+  },
+  "PT": {
+   "name_en": "Portugal",
+   "name_local": "Portugal",
+   "levels": [
+    "District",
+    "Municipality",
+    "Parish"
+   ],
+   "counts": [
+    20,
+    308,
+    3051
+   ]
+  },
+  "PW": {
+   "name_en": "Palau",
+   "name_local": "Palau",
+   "levels": [
+    "State",
+    "Hamlet"
+   ],
+   "counts": [
+    16,
+    77
+   ]
+  },
+  "PY": {
+   "name_en": "Paraguay",
+   "name_local": "Paraguay",
+   "levels": [
+    "Department",
+    "District"
+   ],
+   "counts": [
+    18,
+    250
+   ]
+  },
+  "QA": {
+   "name_en": "Qatar",
+   "name_local": "قطر",
+   "levels": [
+    "Municipality",
+    "Zone"
+   ],
+   "counts": [
+    8,
+    91
+   ]
+  },
+  "RO": {
+   "name_en": "Romania",
+   "name_local": "România",
+   "levels": [
+    "Region",
+    "County",
+    "City"
+   ],
+   "counts": [
+    8,
+    42,
+    204
+   ]
+  },
+  "RS": {
+   "name_en": "Serbia",
+   "name_local": "Србија",
+   "levels": [
+    "District",
+    "Municipality"
+   ],
+   "counts": [
+    25,
+    164
+   ]
+  },
+  "RU": {
+   "name_en": "Russia",
+   "name_local": "Россия",
+   "levels": [
+    "Federal Subject",
+    "District"
+   ],
+   "counts": [
+    83,
+    2287
+   ]
+  },
+  "RW": {
+   "name_en": "Rwanda",
+   "name_local": "Rwanda",
+   "levels": [
+    "Province",
+    "District",
+    "Sector"
+   ],
+   "counts": [
+    5,
+    30,
+    416
+   ]
+  },
+  "SA": {
+   "name_en": "Saudi Arabia",
+   "name_local": "المملكة العربية السعودية",
+   "levels": [
+    "Region",
+    "Governorate"
+   ],
+   "counts": [
+    13,
+    61
+   ]
+  },
+  "SB": {
+   "name_en": "Solomon Islands",
+   "name_local": "Solomon Islands",
+   "levels": [
+    "Province",
+    "Constituency",
+    "Ward"
+   ],
+   "counts": [
+    10,
+    50,
+    183
+   ]
+  },
+  "SC": {
+   "name_en": "Seychelles",
+   "name_local": "Seychelles",
+   "levels": [
+    "Island Group",
+    "Region",
+    "District"
+   ],
+   "counts": [
+    4,
+    8,
+    27
+   ]
+  },
+  "SD": {
+   "name_en": "Sudan",
+   "name_local": "السودان",
+   "levels": [
+    "State",
+    "Locality"
+   ],
+   "counts": [
+    19,
+    189
+   ]
+  },
+  "SE": {
+   "name_en": "Sweden",
+   "name_local": "Sverige",
+   "levels": [
+    "County",
+    "Municipality"
+   ],
+   "counts": [
+    21,
+    289
+   ]
+  },
+  "SG": {
+   "name_en": "Singapore",
+   "name_local": "Singapore",
+   "levels": [
+    "Region",
+    "Planning Area",
+    "Subzone"
+   ],
+   "counts": [
+    5,
+    55,
+    332
+   ]
+  },
+  "SI": {
+   "name_en": "Slovenia",
+   "name_local": "Slovenija",
+   "levels": [
+    "Statistical Region",
+    "Municipality"
+   ],
+   "counts": [
+    12,
+    212
+   ]
+  },
+  "SK": {
+   "name_en": "Slovakia",
+   "name_local": "Slovensko",
+   "levels": [
+    "Region",
+    "District"
+   ],
+   "counts": [
+    8,
+    79
+   ]
+  },
+  "SL": {
+   "name_en": "Sierra Leone",
+   "name_local": "Sierra Leone",
+   "levels": [
+    "Province",
+    "District",
+    "Chiefdom",
+    "Section"
+   ],
+   "counts": [
+    5,
+    16,
+    167,
+    1316
+   ]
+  },
+  "SM": {
+   "name_en": "San Marino",
+   "name_local": "San Marino",
+   "levels": [
+    "Municipality",
+    "Locality"
+   ],
+   "counts": [
+    9,
+    20
+   ]
+  },
+  "SN": {
+   "name_en": "Senegal",
+   "name_local": "Sénégal",
+   "levels": [
+    "Region",
+    "Department",
+    "Arrondissement"
+   ],
+   "counts": [
+    14,
+    46,
+    125
+   ]
+  },
+  "SO": {
+   "name_en": "Somalia",
+   "name_local": "Soomaaliya",
+   "levels": [
+    "Region",
+    "District"
+   ],
+   "counts": [
+    18,
+    91
+   ]
+  },
+  "SR": {
+   "name_en": "Suriname",
+   "name_local": "Suriname",
+   "levels": [
+    "District",
+    "Ressort"
+   ],
+   "counts": [
+    10,
+    62
+   ]
+  },
+  "SS": {
+   "name_en": "South Sudan",
+   "name_local": "South Sudan",
+   "levels": [
+    "State",
+    "County",
+    "Payam"
+   ],
+   "counts": [
+    10,
+    79,
+    512
+   ]
+  },
+  "ST": {
+   "name_en": "Sao Tome and Principe",
+   "name_local": "São Tomé e Príncipe",
+   "levels": [
+    "Island",
+    "District"
+   ],
+   "counts": [
+    2,
+    7
+   ]
+  },
+  "SV": {
+   "name_en": "El Salvador",
+   "name_local": "El Salvador",
+   "levels": [
+    "Department",
+    "District",
+    "Municipality"
+   ],
+   "counts": [
+    14,
+    48,
+    266
+   ]
+  },
+  "SY": {
+   "name_en": "Syria",
+   "name_local": "سوريا",
+   "levels": [
+    "Governorate",
+    "District",
+    "Sub-district"
+   ],
+   "counts": [
+    14,
+    62,
+    272
+   ]
+  },
+  "SZ": {
+   "name_en": "Eswatini",
+   "name_local": "eSwatini",
+   "levels": [
+    "Region",
+    "Tinkhundla"
+   ],
+   "counts": [
+    4,
+    55
+   ]
+  },
+  "TD": {
+   "name_en": "Chad",
+   "name_local": "Tchad",
+   "levels": [
+    "Province",
+    "Department",
+    "Sub-prefecture"
+   ],
+   "counts": [
+    23,
+    70,
+    348
+   ]
+  },
+  "TG": {
+   "name_en": "Togo",
+   "name_local": "Togo",
+   "levels": [
+    "Region",
+    "Prefecture",
+    "Canton"
+   ],
+   "counts": [
+    5,
+    40,
+    373
+   ]
+  },
+  "TH": {
+   "name_en": "Thailand",
+   "name_local": "ประเทศไทย",
+   "levels": [
+    "Province",
+    "District",
+    "Subdistrict"
+   ],
+   "counts": [
+    77,
+    928,
+    7364
+   ]
+  },
+  "TJ": {
+   "name_en": "Tajikistan",
+   "name_local": "Тоҷикистон",
+   "levels": [
+    "Province",
+    "District"
+   ],
+   "counts": [
+    5,
+    76
+   ]
+  },
+  "TL": {
+   "name_en": "Timor-Leste",
+   "name_local": "Timor-Leste",
+   "levels": [
+    "Municipality",
+    "Administrative Post",
+    "Suco"
+   ],
+   "counts": [
+    13,
+    65,
+    442
+   ]
+  },
+  "TN": {
+   "name_en": "Tunisia",
+   "name_local": "تونس",
+   "levels": [
+    "Region",
+    "Governorate",
+    "Delegation",
+    "Sector"
+   ],
+   "counts": [
+    6,
+    24,
+    264,
+    2084
+   ]
+  },
+  "TO": {
+   "name_en": "Tonga",
+   "name_local": "Tonga",
+   "levels": [
+    "Division",
+    "District",
+    "Village"
+   ],
+   "counts": [
+    5,
+    23,
+    166
+   ]
+  },
+  "TR": {
+   "name_en": "Turkey",
+   "name_local": "Türkiye",
+   "levels": [
+    "Province",
+    "District",
+    "Town"
+   ],
+   "counts": [
+    81,
+    973,
+    2469
+   ]
+  },
+  "TT": {
+   "name_en": "Trinidad and Tobago",
+   "name_local": "Trinidad and Tobago",
+   "levels": [
+    "Municipality",
+    "Locality"
+   ],
+   "counts": [
+    15,
+    400
+   ]
+  },
+  "TV": {
+   "name_en": "Tuvalu",
+   "name_local": "Tuvalu",
+   "levels": [
+    "Island",
+    "Village"
+   ],
+   "counts": [
+    8,
+    34
+   ]
+  },
+  "TW": {
+   "name_en": "Taiwan",
+   "name_local": "臺灣",
+   "levels": [
+    "County/City",
+    "District"
+   ],
+   "counts": [
+    22,
+    234
+   ]
+  },
+  "TZ": {
+   "name_en": "Tanzania",
+   "name_local": "Tanzania",
+   "levels": [
+    "Region",
+    "District",
+    "Ward"
+   ],
+   "counts": [
+    31,
+    170,
+    3643
+   ]
+  },
+  "UA": {
+   "name_en": "Ukraine",
+   "name_local": "Україна",
+   "levels": [
+    "Oblast",
+    "Raion",
+    "Hromada"
+   ],
+   "counts": [
+    27,
+    139,
+    1769
+   ]
+  },
+  "UG": {
+   "name_en": "Uganda",
+   "name_local": "Uganda",
+   "levels": [
+    "Region",
+    "District",
+    "County",
+    "Sub-county"
+   ],
+   "counts": [
+    4,
+    135,
+    203,
+    1520
+   ]
+  },
+  "US": {
+   "name_en": "United States",
+   "name_local": "United States",
+   "levels": [
+    "State",
+    "County"
+   ],
+   "counts": [
+    51,
+    3141
+   ]
+  },
+  "UY": {
+   "name_en": "Uruguay",
+   "name_local": "Uruguay",
+   "levels": [
+    "Department",
+    "Locality"
+   ],
+   "counts": [
+    19,
+    652
+   ]
+  },
+  "UZ": {
+   "name_en": "Uzbekistan",
+   "name_local": "O&#39;zbekiston",
+   "levels": [
+    "Province",
+    "District"
+   ],
+   "counts": [
+    14,
+    199
+   ]
+  },
+  "VC": {
+   "name_en": "Saint Vincent and the Grenadines",
+   "name_local": "Saint Vincent and the Grenadines",
+   "levels": [
+    "Parish",
+    "Locality"
+   ],
+   "counts": [
+    6,
+    91
+   ]
+  },
+  "VE": {
+   "name_en": "Venezuela",
+   "name_local": "Venezuela",
+   "levels": [
+    "State",
+    "Municipality",
+    "Parish"
+   ],
+   "counts": [
+    24,
+    335,
+    1134
+   ]
+  },
+  "VN": {
+   "name_en": "Vietnam",
+   "name_local": "Việt Nam",
+   "levels": [
+    "Province/City",
+    "Commune/Ward"
+   ],
+   "counts": [
+    34,
+    3321
+   ]
+  },
+  "VU": {
+   "name_en": "Vanuatu",
+   "name_local": "Vanuatu",
+   "levels": [
+    "Province",
+    "Area Council"
+   ],
+   "counts": [
+    6,
+    66
+   ]
+  },
+  "WS": {
+   "name_en": "Samoa",
+   "name_local": "Samoa",
+   "levels": [
+    "District",
+    "Constituency"
+   ],
+   "counts": [
+    11,
+    43
+   ]
+  },
+  "XK": {
+   "name_en": "Kosovo",
+   "name_local": "Kosova",
+   "levels": [
+    "District",
+    "Municipality"
+   ],
+   "counts": [
+    7,
+    38
+   ]
+  },
+  "YE": {
+   "name_en": "Yemen",
+   "name_local": "اليمن",
+   "levels": [
+    "Governorate",
+    "District"
+   ],
+   "counts": [
+    22,
+    335
+   ]
+  },
+  "ZA": {
+   "name_en": "South Africa",
+   "name_local": "South Africa",
+   "levels": [
+    "Province",
+    "District",
+    "Municipality",
+    "Ward"
+   ],
+   "counts": [
+    9,
+    52,
+    213,
+    4392
+   ]
+  },
+  "ZM": {
+   "name_en": "Zambia",
+   "name_local": "Zambia",
+   "levels": [
+    "Province",
+    "District",
+    "Constituency",
+    "Ward"
+   ],
+   "counts": [
+    10,
+    116,
+    156,
+    1853
+   ]
+  },
+  "ZW": {
+   "name_en": "Zimbabwe",
+   "name_local": "Zimbabwe",
+   "levels": [
+    "Province",
+    "District",
+    "Ward"
+   ],
+   "counts": [
+    10,
+    91,
+    1961
+   ]
+  }
+ }
+}

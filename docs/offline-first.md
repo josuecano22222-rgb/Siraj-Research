@@ -108,7 +108,40 @@ If you prefer to do each step manually, use the commands below. Remember that
    In the map toolbar, choose **Offline**. It draws Natural Earth country
    polygons from the bundled `world-atlas` asset and issues zero tile requests.
 
+## What resolves without any imported dataset
+
+A fresh site has `Geo Settings.active_boundary_dataset` empty. Resolution used
+to return an empty chain in that state — with the warning `no_active_dataset`
+and **no error** — so the country and governorate fields stayed blank on every
+form, from every map click, while the browser package was built empty and the
+worker logged `0 polygons, 0 places`.
+
+Three things now hold in that state:
+
+1. **The country always resolves**, from the 1:110m Natural Earth pack bundled
+   under `public/natural_earth/110m`. It needs no import, no download and no
+   third-party library. The row is marked `confidence: low` and carries the
+   warning `country_from_natural_earth`, because a 1:10 000 000 generalisation
+   places inland points correctly and must not adjudicate a border: a point no
+   bundled polygon contains (open sea, or a corner the generalisation dropped)
+   stays unresolved rather than being snapped to the nearest country.
+2. **The gazetteer and the Governorate bbox registry are consulted** even with
+   no active dataset. They were unreachable before, because `_resolve_one`
+   returned before reaching them; when the site has either, the governorate
+   fills too.
+3. **The form says what happened.** `No boundary dataset is active, so only the
+   country could be resolved. Import or activate one under Geography.` appears
+   in the coordinate picker's status line, and the hierarchy panel lists the
+   warnings in words instead of `no active dataset`.
+
+The browser worker now refuses an empty package: it is neither cached nor
+loaded, `SirajGeo.status()` reports `offline_ready: false` with
+`index_reason: "empty_package"`, and a cached copy from an earlier empty export
+is ignored instead of masking a good one.
+
 ## What still needs local data
+
+
 
 Satellite and hybrid basemaps are raster images. They can only be offline if
 their tiles were pre-cached from a local XYZ tile archive. With

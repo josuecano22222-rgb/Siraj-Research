@@ -101,6 +101,10 @@
 	// over a detail view) do not collide.
 	let instanceCounter = 0;
 	const states = new Map();   // key: frm+cfg+docname  (handles multi-map)
+	// >0 while the resolver fills the chain: a programmatic fill must never
+	// move the map. Only a user gesture (picking a unit, pressing the button)
+	// focuses an extent.
+	let focusSuppression = 0;
 	const mounting = new Map(); // key → in-flight mount; prevents refresh races
 	const registered = new Set();
 	const boundaryReviews = new WeakMap(); // frm → latest unresolved comparison
@@ -113,11 +117,14 @@
 	let assetsPromise;
 	const assets = () => {
 		if (!assetsPromise) {
+			// CSS and topojson can parallelise; Leaflet itself goes through the
+			// lease so it cannot race the desk build or the cluster plugin.
 			assetsPromise = Promise.resolve(frappe.require([
 				'/assets/siraj_research/vendor/leaflet/leaflet.css',
-				'/assets/siraj_research/vendor/leaflet/leaflet.js',
 				'/assets/siraj_research/vendor/topojson/topojson-client.min.js',
-			])).then(() => {
+			])).then(() => (window.SirajLeaflet && window.SirajLeaflet.ensure
+				? window.SirajLeaflet.ensure()
+				: frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.js']))).then(() => {
 				// Install eagerly if the bundle evaluated before Leaflet (the
 				// lazy frappe.require above just loaded it). The toolbar's own
 				// polling is only a fallback.
@@ -490,7 +497,11 @@
 
 	/* ------- Admin-chain auto-fill (debounced, abortable, diff-aware) ------- */
 	let resolveAbort = null;
-	function resolveAndApply(frm, cfg, lat, lon) {
+	// ``delay`` coalesces bursts (typing, toolbar spam). A *map click* is an
+	// explicit "identify this point now" gesture, so it passes 0 and the
+	// chain is filled from the local index on the next tick.
+	function resolveAndApply(frm, cfg, lat, lon, options) {
+		const delay = options && Number.isFinite(options.delay) ? Math.max(0, options.delay) : 350;
 		if (resolveAbort) { try { resolveAbort.abort(); } catch(_){} resolveAbort = null; }
 		if (!cfg.admin_fields) return;
 		if (!frm.fields_dict || !frm.fields_dict[cfg.lat_field]) return;
@@ -544,6 +555,12 @@
 				}
 				if (controller.signal.aborted) return;
 				applyAdminChain(frm, countryFilteredCfg, r);
+				const note = hierarchyNote(r);
+				const currentState = () => [...states.values()].find(st => st.frm === frm && st.cfg === cfg);
+				if (note && !(window.SirajHierarchy && window.SirajHierarchy.refreshForm)) {
+					const st = currentState();
+					if (st) st.status.text(note);
+				}
 				if (window.SirajHierarchy && window.SirajHierarchy.refreshForm) {
 					window.SirajHierarchy.refreshForm(frm, cfg, lat, lon).then(h => {
 						if (!h || controller.signal.aborted) return;
@@ -554,14 +571,16 @@
 						const missing = (h.gaps || []).length;
 						if (deepest) state.status.text(
 							t('Resolved to {0}.', [deepest]) +
-							(missing ? ' ' + t('{0} levels not covered by the dataset.', [missing]) : '')
+							(missing ? ' ' + t('{0} levels not covered by the dataset.', [missing]) : '') +
+							(note ? ' ' + note : '')
 						);
+						else if (note) state.status.text(note);
 					}).catch(() => {});
 				}
 			} catch (e) {
 				try { console.warn('[SIRAJ coord] resolve failed:', e && e.message); } catch(_){}
 			}
-		}, 350);
+		}, delay);
 	}
 
 	// Manually typed coordinates must resolve too, not only map picks. A
@@ -622,7 +641,87 @@
 		} catch (_) { /* forms without custom-button support */ }
 	}
 
+	// A resolution that fills only the country is not a failure, but it must
+	// say why: before this, a site with no active dataset wrote nothing and
+	// showed nothing, and the blank fields looked like a broken feature.
+	// "Japan (JP) / Tokyo (JP-13) · ADM1 · SIRAJ-OFFLINE-WORLD" — what the
+	// world layer identified, with the level and the dataset it came from.
+	function detectedNote(res) {
+		const rows = (res && Array.isArray(res.detected)) ? res.detected : [];
+		if (!rows.length) return '';
+		const labels = rows.map((row) => {
+			const name = row.name_en || row.code || '';
+			const code = row.code && row.code !== name ? ' (' + row.code + ')' : '';
+			return name + code;
+		}).filter(Boolean);
+		if (!labels.length) return '';
+		const deepest = rows[rows.length - 1] || {};
+		const parts = [deepest.level_label, deepest.dataset].filter(Boolean);
+		const suffix = parts.length ? ' — ' + parts.join(' · ') : '';
+		return t('Detected {0}{1}.', [labels.join(' / '), suffix]);
+	}
+
+	// How deep the geography can actually go. "The country has four levels and
+	// two have boundaries" is a different statement from "we stopped", and the
+	// server already computed it — say it rather than let the empty fields
+	// below level 1 look like a gap.
+	function depthSentence(depth) {
+		if (!depth || !depth.frontier) return '';
+		const declared = (depth.declared || []).length - 1; // minus the country
+		const proven = depth.proof_depth;
+		const deeper = Number(depth.beyond_frontier_total || 0);
+		if (!declared || proven == null || !deeper) return '';
+		return ' ' + t('Boundary data reaches level {0} of {1}; {2} deeper units are catalogued without geometry.',
+			[proven, declared, deeper]);
+	}
+
+	function hierarchyNote(res) {
+		if (!res) return '';
+		const warnings = res.warnings || [];
+		const parts = [];
+		// The warning says "no boundary dataset", not "nothing resolved": the
+		// server can still fill the country (bundled 1:110m pack) and the first
+		// administrative level from the configured Governorate/District
+		// bounding boxes. Describe what actually happened, otherwise an
+		// operator who *did* get their governorate is told they did not.
+		const resolved = Number(res.resolved_count || 0);
+		const deepest = Number(res.deepest_level);
+		const countryOnly = resolved <= 1 || !(deepest >= 1);
+		if (warnings.includes('no_active_dataset')) {
+			parts.push(countryOnly
+				? t('No boundary dataset is active, so only the country could be resolved. Import or activate one under Geography.')
+				: t('No boundary dataset is active; the country and the top administrative level come from configured bounding boxes. Import or activate a dataset under Geography for the deeper levels.'));
+		} else if (warnings.includes('empty_dataset')) {
+			parts.push(countryOnly
+				? t('The active boundary dataset has no polygons, so only the country could be resolved.')
+				: t('The active boundary dataset has no polygons; only the country and the top administrative level could be resolved.'));
+		}
+		if (warnings.includes('country_from_natural_earth')) {
+			parts.push(t('Country taken from the bundled 1:110m world map — approximate near borders.'));
+		}
+		// Detected-but-unregistered: the world layer answers a global click, but
+		// it does not create Governorate documents for the rest of the world, so
+		// the Link fields stay empty and this line is what tells the user what
+		// was actually identified (Option C).
+		const detected = detectedNote(res);
+		if (detected) parts.push(detected);
+		if (warnings.includes('nearest_country')) {
+			parts.push(t('Nearest country only: the click is {0} km from its boundary.',
+				[Math.round(Number(res.country_distance_m) || 0)]));
+		}
+		return parts.join(' ');
+	}
+
 	function applyAdminChain(frm, cfg, res) {
+		focusSuppression += 1;
+		try {
+			return applyAdminChainInner(frm, cfg, res);
+		} finally {
+			setTimeout(() => { focusSuppression = Math.max(0, focusSuppression - 1); }, 0);
+		}
+	}
+
+	function applyAdminChainInner(frm, cfg, res) {
 		if (!res || res.error) return;
 		const updates = {};
 		const diffs = [];
@@ -722,7 +821,145 @@
 		try { frm.set_value(name, value); } catch (_) {}
 	}
 
-	async function writePoint(frm, cfg, latlng, doMove = true) {
+	/* ------ Selection → extent (the reverse of a click) ------ */
+	// The deepest administrative link the user has actually selected. Chain
+	// keys are ordered country → … → locality, so the last non-empty wins.
+	function adminFocusTarget(frm, cfg) {
+		const fields = cfg.admin_fields || {};
+		let best = null;
+		Object.keys(fields).forEach(chainKey => {
+			if (chainKey === 'place_name') return;
+			const fieldname = fields[chainKey];
+			const field = frm.fields_dict && frm.fields_dict[fieldname];
+			if (!field || !field.df || field.df.fieldtype !== 'Link') return;
+			const value = (field.$input && field.$input.val()) || (frm.doc && frm.doc[fieldname]);
+			if (!value) return;
+			best = { doctype: field.df.options, name: String(value) };
+		});
+		return best;
+	}
+
+	// Draw the selected unit's own outline, fetched one unit at a time.
+	// The browser package deliberately carries only the detailed pack; asking
+	// the server for a single simplified outline keeps that payload small while
+	// still showing where a world unit actually is (v2.7.0).
+	async function drawUnitOutline(state, code, opts) {
+		if (!state || !state.map || !code) return;
+		const dashed = !!(opts && opts.dashed);
+		const L = window.L;
+		if (!L) return;
+		let outline = null;
+		try {
+			outline = await frappe.xcall('siraj_research.api.geo_extent.admin_outline',
+				{ pcode: code });
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] outline lookup failed:', err && err.message); } catch (_) {}
+			return;
+		}
+		if (!outline || !outline.found || !outline.geojson) return;
+		try {
+			if (state.outlineLayer) { state.map.removeLayer(state.outlineLayer); state.outlineLayer = null; }
+			state.outlineLayer = L.geoJSON(outline.geojson, {
+				style: dashed
+					? { color: '#718096', weight: 1.5, opacity: 0.8, fillOpacity: 0.04, dashArray: '5 4' }
+					: { color: '#2b6cb0', weight: 2, opacity: 0.9, fillOpacity: 0.10 },
+				interactive: false,
+				bubblingMouseEvents: false,
+			}).addTo(state.map);
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] could not draw the outline:', err && err.message); } catch (_) {}
+		}
+	}
+
+	// Fit the map to a selected unit. Uses the stored polygon bbox when the
+	// dataset has one, the governorate registry next, and the bundled country
+	// polygon last — so the answer exists offline and says which it used.
+	async function focusAdminExtent(frm, cfg, target) {
+		if (focusSuppression) return null;
+		const state = [...states.values()].find(s => s.frm === frm && s.cfg === cfg);
+		if (!state || !state.map) return null;
+		const choice = target || adminFocusTarget(frm, cfg);
+		if (!choice || !choice.name) {
+			state.status.text(t('Select an administrative unit first.'));
+			return null;
+		}
+		let extent = null;
+		try {
+			extent = await frappe.xcall('siraj_research.api.geo_extent.admin_extent', choice);
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] extent lookup failed:', err && err.message); } catch (_) {}
+			return null;
+		}
+		// The endpoint answers instead of failing, so say what it answered: a
+		// selection that is not on this site is far more common than a broken
+		// boundary, and the console is where somebody will look.
+		if (extent && extent.reason === 'server_error') {
+			try {
+				console.warn('[SIRAJ coord] the server could not read this boundary:',
+					(extent.error && extent.error.message) || extent.error, choice);
+			} catch (_) {}
+		} else if (extent && extent.reason === 'document_not_found') {
+			try {
+				console.warn('[SIRAJ coord] not on this site:', choice.doctype, choice.name);
+			} catch (_) {}
+		}
+		// A unit with no polygon of its own still gets a map: the nearest
+		// ancestor that has one, drawn dashed and named, instead of a dead end.
+		const viaAncestor = !!(extent && extent.found === false && extent.fallback
+			&& Array.isArray(extent.fallback.bbox));
+		const view = viaAncestor ? extent.fallback : extent;
+		if (!view || !view.found || !Array.isArray(view.bbox)) {
+			if (extent && extent.found === false) {
+				state.status.text(t('No boundary is stored for this unit yet.') + depthSentence(extent.depth));
+			}
+			return null;
+		}
+		extent = view;
+		const L = window.L;
+		if (!L) return null;
+		const west = extent.bbox[0], south = extent.bbox[1], east = extent.bbox[2], north = extent.bbox[3];
+		try {
+			if (state.focusLayer) { state.map.removeLayer(state.focusLayer); state.focusLayer = null; }
+			state.focusLayer = L.rectangle([[south, west], [north, east]], {
+				color: '#2b6cb0', weight: 1.5, fillOpacity: 0.06, dashArray: '4 3',
+			}).addTo(state.map);
+			state.map.fitBounds([[south, west], [north, east]], { padding: [24, 24], maxZoom: 14 });
+		} catch (err) {
+			try { console.warn('[SIRAJ coord] could not fit the extent:', err && err.message); } catch (_) {}
+		}
+		// Fire and forget: the fit is already done, the outline is detail.
+		drawUnitOutline(state, extent.pcode || choice.name, { dashed: viaAncestor });
+		const label = extent.name_en || extent.pcode || choice.name;
+		const span = extent.span || {};
+		let note = t('Showing {0}.', [label]);
+		if (viaAncestor) {
+			const asked = (view.requested || choice.name);
+			note = t('No boundary is stored for {0} — showing {1} instead.',
+				[asked, label]);
+		} else if (span.width_km && span.height_km) {
+			note += ' ' + t('Extent {0} × {1} km.', [span.width_km, span.height_km]);
+		}
+		note += depthSentence(viaAncestor ? (view.depth || null) : null);
+		state.status.text(note);
+		return extent;
+	}
+
+	// Picking from a Link dropdown focuses that unit; fills made by the
+	// resolver are suppressed above, so a map click never zooms by itself.
+	function bindAdminFocus(frm, cfg) {
+		const fields = cfg.admin_fields || {};
+		Object.keys(fields).forEach(chainKey => {
+			const fieldname = fields[chainKey];
+			const field = frm.fields_dict && frm.fields_dict[fieldname];
+			if (!field || !field.df || field.df.fieldtype !== 'Link') return;
+			const $input = field.$input;
+			if (!$input || !$input.length || $input.data('siraj-focus-bound')) return;
+			$input.data('siraj-focus-bound', 1);
+			$input.on('change', () => { focusAdminExtent(frm, cfg); });
+		});
+	}
+
+	async function writePoint(frm, cfg, latlng, doMove = true, options) {
 		const state = [...states.values()].find(s => s.frm === frm && s.cfg === cfg);
 		if (!state || !state.editable) return;
 		const latitude = Number(latlng.lat), longitude = Number(latlng.lng);
@@ -746,8 +983,9 @@
 			await frm.set_value(values);
 			if (doMove && state.marker) state.marker.setLatLng([latitude, longitude]);
 			update(frm, false);
-			// Fire admin-chain auto-fill (debounced + diff-aware).
-			resolveAndApply(frm, cfg, latitude, longitude);
+			// Fire admin-chain auto-fill (diff-aware). A map pick identifies
+			// the point immediately; typed coordinates stay debounced.
+			resolveAndApply(frm, cfg, latitude, longitude, options);
 		} catch (_) {
 			state.status.text(t('Could not update the coordinate fields.'));
 		}
@@ -962,13 +1200,14 @@
 		const Kit = window.SirajMapKit;
 		state.measure = new Kit.MeasureTool(map, {
 			onStatus: text => status.text(text),
-			onPick: latlng => { if (current.editable) writePoint(frm, cfg, latlng); },
+			onPick: latlng => { if (current.editable) writePoint(frm, cfg, latlng, true, { delay: 0 }); },
 		});
 
 		// Default click places the pin when no tool is active.
 		map.on('click', e => {
 			if (state.measure.isActive && state.measure.isActive()) return;
-			if (current.editable) writePoint(frm, cfg, e.latlng);
+			// A click is a request to identify *this* location: no debounce.
+			if (current.editable) writePoint(frm, cfg, e.latlng, true, { delay: 0 });
 		});
 
 		/* ------ Toolbar (shared declarative registry, form-map subset) ------ */
@@ -986,6 +1225,7 @@
 			? L.control.sirajToolbar({ position: 'topright' }).addTo(map)
 			: fallbackToolbar();
 		state.toolbar = toolbar;
+		bindAdminFocus(frm, cfg);
 		const localPacks = new Map();
 
 		toolbar.group(t('Navigate'))
@@ -1014,6 +1254,9 @@
 							console.warn('[SIRAJ coord] hierarchy refresh failed:', hierr && hierr.message);
 						}
 					} });
+			toolbar.group(t('Geography'))
+				.add({ icon: 'my_location', label: t('Zoom to unit'), tooltip: t('Fit the map to the selected administrative unit'),
+					action: () => { focusAdminExtent(frm, cfg); } });
 		} catch (err) {
 			console.warn('[SIRAJ coord] hierarchy tool unavailable:', err && err.message);
 		}
@@ -1099,17 +1342,21 @@
 				const r = await frappe.call({ method: 'siraj_research.tile_cache.active_layer', type: 'GET' });
 				const cfg = (r && r.message) || {};
 				if (cfg.layer && cfg.url) {
-					const minZ = (cfg.minZoom != null) ? cfg.minZ : 0;
+					const minZ = (cfg.minZoom != null) ? cfg.minZoom : 0;
 					const maxZ = cfg.maxZoom || 19;
+					// Cached depth, not catalog depth: overzoom past it.
+					const nativeZ = Math.min(maxZ, cfg.maxNativeZoom || maxZ);
+					const overlayNativeZ = Math.min(maxZ, cfg.overlayMaxNativeZoom || nativeZ);
 					map.options.minZoom = minZ;
 					state.tileLayer = L.tileLayer(cfg.url, {
-						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: maxZ,
+						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: nativeZ,
 						attribution: cfg.attribution || '',
 					});
 					let overlay = null;
 					if (cfg.overlayUrl) {
-						overlay = L.tileLayer(cfg.overlayUrl, { minZoom:minZ, maxZoom:maxZ, maxNativeZoom:maxZ, pane:'overlayPane' });
+						overlay = L.tileLayer(cfg.overlayUrl, { minZoom:minZ, maxZoom:maxZ, maxNativeZoom:overlayNativeZ, pane:'overlayPane' });
 					}
+					if (cfg.caps) window.sirajTileCaps = cfg.caps;
 					if (cfg.attribution && map.attributionControl) map.attributionControl.addAttribution(cfg.attribution);
 					basemap.setStandardLayer(state.tileLayer, overlay);
 				} else {
@@ -1215,6 +1462,7 @@
 	window.SIRAJ_COORDINATE_DOCS_ACTIVE = DEFAULT_COORDS;
 	window.SirajCoordinateMap = {
 		docConfig, parseCoordinate, resolveAndApply, applyAdminChain,
+		focusAdminExtent, adminFocusTarget,
 		detectCountryCode, filteredAdminFields,
 	};
 })();

@@ -6,6 +6,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,28 @@ class FormIntegrityTest(unittest.TestCase):
 								ROOT / "siraj_research/siraj_research/page/siraj_explorer/siraj_explorer.json"
 							).exists()
 						)
+
+	def test_server_actions_are_importable_method_paths(self):
+		"""A ``Server Action`` must be a dotted method path, never a bare name.
+
+		``decompose_full_name`` was declared as ``action_type: "Server Action"``
+		while it was really a client handler in ``person.js``. Frappe POSTs
+		``/api/method/<action>``, and a bare name has no module path to import,
+		so the menu item answered
+		``417 Failed to get method for command decompose_full_name``.
+		Client handlers belong in ``frm.add_custom_button``, not in the JSON.
+		"""
+		for path in (ROOT / "siraj_research/siraj_research/doctype").glob("*/*.json"):
+			data = json.loads(path.read_text(encoding="utf-8"))
+			for action in data.get("actions", []):
+				if action.get("action_type") != "Server Action":
+					continue
+				with self.subTest(doctype=data["name"], action=action.get("action")):
+					target = str(action.get("action") or "")
+					self.assertIn(".", target, (
+						"A Server Action must be a dotted path such as "
+						"'siraj_research.api.x.y'; a bare name 417s."
+					))
 
 	def test_relationship_direction_is_server_derived(self):
 		document_module = types.ModuleType("frappe.model.document")
@@ -55,6 +78,92 @@ class FormIntegrityTest(unittest.TestCase):
 		frappe.db.get_value = lambda *args: 0
 		record.validate()
 		self.assertEqual(record.direction, "Directed")
+
+
+class AdminFieldMappingTest(unittest.TestCase):
+	"""Admin field mappings must point at hideable *fields*, never layout.
+
+	The country-visibility layer hides the DocType's administrative fields
+	(``record_icons.COORDINATE_DOCS[*]["admin_fields"]``). Hiding a Section,
+	Column or Tab Break hides everything underneath it — Frappe's layout
+	refresh marks an emptied section ``.empty-section`` and then hides the
+	tab — which the user experiences as "the rest of the form vanished".
+	Mapping drift (a renamed field, a Custom Field that shadows a break) is
+	therefore a form-destroying bug, and it must fail here instead.
+	"""
+
+	LAYOUT: ClassVar[set[str]] = {"Section Break", "Column Break", "Tab Break"}
+
+	def _doctype_json(self, name):
+		slug = name.lower().replace(" ", "_")
+		path = ROOT / "siraj_research" / "siraj_research" / "doctype" / slug / f"{slug}.json"
+		if not path.exists():
+			return None
+		return json.loads(path.read_text(encoding="utf-8"))
+
+	def test_admin_fields_are_not_layout_breaks(self):
+		from siraj_research.record_icons import COORDINATE_DOCS
+
+		for doctype, cfg in COORDINATE_DOCS.items():
+			data = self._doctype_json(doctype)
+			if data is None:
+				continue  # not a shipped DocType (custom / renamed on site)
+			by_name = {field["fieldname"]: field for field in data.get("fields", [])}
+			for chain_key, fieldname in (cfg.get("admin_fields") or {}).items():
+				with self.subTest(doctype=doctype, chain=chain_key):
+					self.assertTrue(fieldname, "an admin field needs a fieldname")
+					field = by_name.get(fieldname)
+					if field is None:
+						# A site-level Custom Field: nothing to verify here.
+						continue
+					self.assertNotIn(
+						field["fieldtype"],
+						self.LAYOUT,
+						f"{doctype}.{fieldname} is a {field['fieldtype']}; hiding it "
+						"would hide every field below it",
+					)
+
+	def test_content_doctypes_carry_every_chain_key(self):
+		"""Each chain key a country can produce must exist on the form.
+
+		Otherwise a country declares a level that no field can ever show, or a
+		field is hidden for every country because nobody maps it.
+		"""
+		from siraj_research.country_admin_config import COUNTRY_ADMIN_CONFIG
+		from siraj_research.record_icons import COORDINATE_DOCS
+
+		content = ("Person", "Institution", "Place", "Siraj Event", "Military Unit")
+		shipped = {}
+		for doctype in content:
+			data = self._doctype_json(doctype)
+			if data:
+				shipped[doctype] = {
+					field["fieldname"] for field in data.get("fields", [])
+					if field["fieldtype"] not in self.LAYOUT
+				}
+		for code, cfg in COUNTRY_ADMIN_CONFIG.items():
+			for level in cfg.get("levels") or []:
+				field = level.get("field")
+				if not field or field == "country":
+					continue
+				with self.subTest(country=code, level=level.get("id")):
+					self.assertTrue(
+						any(field in names for names in shipped.values()),
+						f"{code} declares a '{level.get('id')}' level mapped to "
+						f"{field!r}, but no content DocType has that field",
+					)
+		for doctype, cfg in COORDINATE_DOCS.items():
+			if doctype not in shipped:
+				continue
+			for chain_key, fieldname in (cfg.get("admin_fields") or {}).items():
+				if chain_key == "country":
+					continue
+				with self.subTest(doctype=doctype, chain=chain_key):
+					self.assertIn(
+						fieldname, shipped[doctype],
+						f"{doctype} maps {chain_key} to {fieldname!r}, which is not "
+						"a field on that DocType",
+					)
 
 
 if __name__ == "__main__":

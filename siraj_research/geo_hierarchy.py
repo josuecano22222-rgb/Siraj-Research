@@ -275,58 +275,105 @@ def chain_rows(entries: dict[str, dict],
 	return rows
 
 
+def _savepoint_name(prefix: str, *keys: Any) -> str:
+	"""Return a deterministic SQL-safe savepoint name for a hierarchy insert."""
+	digest = hashlib.sha1(": ".join(str(key) for key in keys).encode("utf-8")).hexdigest()[:12]
+	return f"siraj_{prefix}_{digest}"
+
+
+def _release_savepoint(savepoint: str) -> None:
+	"""Release a savepoint when the database backend exposes that operation."""
+	release = getattr(getattr(frappe, "db", None), "release_savepoint", None)
+	if callable(release):
+		release(savepoint)
+
+
+def _find_country_after_duplicate(country_code: str, country_name: str) -> str | None:
+	"""Read the row committed by a concurrent creator without committing our transaction."""
+	for filters in ({"code": country_code}, {"name": country_name}, {"country_name": country_name}):
+		found = frappe.db.get_value("Country", filters, "name", for_update=True)
+		if found:
+			return found
+	return None
+
+
 def _resolve_country(name_or_code: Any) -> str | None:
-	"""Find a Frappe Country by ISO code or exact name; never create one here."""
+	"""Resolve an ISO code/name to a Country, creating only valid alpha-2 rows."""
 	if frappe is None or not name_or_code:
 		return None
 	value = str(name_or_code).strip()
-	candidates = (
-		{"code": value.upper()},
-		{"name": value},
-		{"name": value.title()},
-	)
+	if not value:
+		return None
+
+	# A recognized alpha-3 alias (or country label) always resolves through the
+	# ISO alpha-2 code. Frappe's Country DocType validates ``code`` as exactly
+	# two characters; an unrecognized three-letter token is not a country name.
+	ref_code = _reference_country_code(value)
+	country_code = ref_code or (value.upper() if re.fullmatch(r"[A-Za-z]{2}", value) else None)
+	candidates = []
+	if country_code:
+		candidates.append({"code": country_code})
+	candidates.extend(({"name": value}, {"name": value.title()}))
 	for filters in candidates:
 		found = frappe.db.exists("Country", filters)
 		if found:
 			return found
-	# Reference labels map through an ISO code before we consider creating
-	# anything: the Country list may use a longer official name for the
-	# same code ("Palestine" → code PS → "Palestinian Territory, Occupied").
-	ref_code = _reference_country_code(value)
-	if ref_code:
-		found = frappe.db.exists("Country", {"code": ref_code})
-		if found:
-			return found
-	# Frappe ships the Country DocType; a fresh site may still be missing a
-	# newer ISO code. Create only when the operator is allowed to.
-	if value and frappe.has_permission("Country", "create"):
-		# Never mint a Country from a derived P-Code or hash: values with
-		# digits or an OSM/BND prefix are codes, not country names.
-		if re.search(r"\d", value) or re.match(r"(?i)^(osm|bnd)-", value):
-			return None
-		code = value if re.fullmatch(r"[A-Za-z]{2,3}", value) else None
-		try:
-			doc = frappe.get_doc({
-				"doctype": "Country",
-				"country_name": value.title() if value.isupper() else value,
-				**({"code": code.upper()} if code else {}),
-			}).insert(ignore_permissions=True)
-			return doc.name
-		except Exception:
-			return None
-	return None
+	if not country_code and re.fullmatch(r"[A-Za-z]{3}", value):
+		return None
+	if not country_code or not frappe.has_permission("Country", "create"):
+		return None
+	# Never mint a Country from a derived P-Code or hash: values with digits
+	# or an OSM/BND prefix are codes, not country names.
+	if re.search(r"\d", value) or re.match(r"(?i)^(osm|bnd)-", value):
+		return None
+
+	country_name = _reference_country_name(country_code)
+	if not country_name:
+		# Only create a Country when the bundled, validated reference data
+		# recognizes its alpha-2 code; never turn arbitrary two-letter tokens
+		# into failed or malformed Country inserts.
+		return None
+	values = {"doctype": "Country", "country_name": country_name, "code": country_code}
+	savepoint = _savepoint_name("country", country_code, country_name)
+	frappe.db.savepoint(savepoint)
+	try:
+		doc = frappe.get_doc(values).insert(ignore_permissions=True)
+	except Exception as exc:
+		# A duplicate can race another resolver. Roll back only this failed
+		# insert, then use a current/locking read so PostgreSQL transactions and
+		# MariaDB repeatable-read snapshots both remain usable.
+		frappe.db.rollback(save_point=savepoint)
+		_release_savepoint(savepoint)
+		duplicate = getattr(frappe, "DuplicateEntryError", ())
+		is_duplicate = bool(duplicate and isinstance(exc, duplicate)) or any(
+			marker in str(exc).casefold() for marker in ("duplicate entry", "duplicate key")
+		)
+		if is_duplicate:
+			try:
+				return _find_country_after_duplicate(country_code, country_name)
+			except Exception:
+				return None
+		return None
+	else:
+		_release_savepoint(savepoint)
+		return doc.name
+
+
+@lru_cache(maxsize=4)
+def _reference_country_rows() -> tuple[dict, ...]:
+	"""Read the shipped country aliases once; a missing file must not break resolution."""
+	try:
+		path = Path(__file__).resolve().parent / "setup" / "reference_data" / "countries.json"
+		return tuple(json.loads(path.read_text(encoding="utf-8")))
+	except Exception:  # pragma: no cover - a missing file must not break resolution
+		return ()
 
 
 @lru_cache(maxsize=4)
 def _reference_country_labels() -> dict:
-	"""label (casefold) → ISO code from the shipped reference countries."""
-	try:
-		path = Path(__file__).resolve().parent / "setup" / "reference_data" / "countries.json"
-		rows = json.loads(path.read_text(encoding="utf-8"))
-	except Exception:  # pragma: no cover - a missing file must not break resolution
-		return {}
+	"""label (casefold) → ISO alpha-2 code from the shipped reference countries."""
 	alias: dict = {}
-	for row in rows:
+	for row in _reference_country_rows():
 		code = str(row.get("code") or "").upper()
 		if not code:
 			continue
@@ -339,6 +386,14 @@ def _reference_country_labels() -> dict:
 
 def _reference_country_code(value: Any) -> str | None:
 	return _reference_country_labels().get(str(value).strip().casefold())
+
+
+def _reference_country_name(code: str) -> str | None:
+	"""Return the canonical English label for a shipped ISO alpha-2 code."""
+	for row in _reference_country_rows():
+		if str(row.get("code") or "").upper() == code.upper():
+			return str(row.get("label_en") or "").strip() or None
+	return None
 
 
 def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None, dataset: str | None) -> bool:
@@ -374,6 +429,35 @@ def _link_boundary(boundary_name: str | None, doctype: str, docname: str) -> Non
 		boundary.linked_hierarchy_doctype = doctype
 		boundary.linked_hierarchy = docname
 		boundary.save(ignore_permissions=True)
+
+
+def _is_duplicate_error(exc: Exception) -> bool:
+	"""Recognize the target framework's unique-constraint failure variants."""
+	duplicate = getattr(frappe, "DuplicateEntryError", ())
+	return bool(duplicate and isinstance(exc, duplicate)) or any(
+		marker in str(exc).casefold() for marker in ("duplicate entry", "duplicate key")
+	)
+
+
+def _find_existing_level_after_duplicate(entry: dict, parent_name: str | None,
+                                         doctype: str, code: str) -> str | None:
+	"""Use locking/current reads to see a row committed by the racing writer."""
+	if frappe is None:
+		return None
+	parent_field = entry.get("parent_field")
+	lookups: list[Any] = [code, {"name": code}, {"code": code}]
+	for field, value in (("pcode", entry.get("pcode")), ("label_en", entry.get("label_en"))):
+		if not value:
+			continue
+		filters = {field: value}
+		if parent_field and parent_name:
+			filters[parent_field] = parent_name
+		lookups.append(filters)
+	for filters in lookups:
+		found = frappe.db.get_value(doctype, filters, "name", for_update=True)
+		if found:
+			return found
+	return None
 
 
 def _find_existing_level(entry: dict, parent_name: str | None, doctype: str,
@@ -510,29 +594,25 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	if entry.get("boundary"):
 		values["boundary"] = entry["boundary"]
 	doc = frappe.get_doc(values)
+	savepoint = _savepoint_name("hierarchy", doctype, code)
+	frappe.db.savepoint(savepoint)
 	try:
 		doc.insert(ignore_permissions=True)
 	except Exception as exc:
-		# Two concurrent map events (drag-end + field change) can race the
-		# same deterministic code. Treat a duplicate as a successful reuse
-		# instead of returning HTTP 409 to the form.
-		duplicate = frappe.DuplicateEntryError if hasattr(frappe, "DuplicateEntryError") else ()
-		message = str(exc)
-		if (duplicate and isinstance(exc, duplicate)) or "Duplicate entry" in message:
-			reused = frappe.db.exists(doctype, code)
-			if not reused:
-				# Consistent reads use this session's snapshot: a concurrent
-				# writer (the import job's auto-sync, another tab) can commit
-				# this row after our first SELECT — the INSERT (a current
-				# read) then raises the duplicate while exists() still misses
-				# it. End the stale transaction (upserts are idempotent and
-				# the sync loop commits in batches anyway) and look again.
-				frappe.db.commit()
-				reused = frappe.db.exists(doctype, code)
+		# A failed insert can abort the PostgreSQL transaction. Roll back only
+		# this insert, preserving the caller's surrounding document transaction.
+		frappe.db.rollback(save_point=savepoint)
+		_release_savepoint(savepoint)
+		if _is_duplicate_error(exc):
+			reused = _find_existing_level_after_duplicate(
+				entry, resolved_parent, doctype, code
+			)
 			if reused:
 				_link_boundary(entry.get("boundary"), doctype, reused)
 				return {"code": code, "name": reused, "status": "existing"}
 		raise
+	else:
+		_release_savepoint(savepoint)
 	_link_boundary(entry.get("boundary"), doctype, doc.name)
 	return {"code": code, "name": doc.name, "status": "created"}
 
@@ -657,7 +737,7 @@ def resolve_and_link(latitude, longitude, *, create_missing: bool = True,
 
 
 if frappe is not None:  # pragma: no cover - bench only
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def resolve_and_link_point(latitude, longitude, create_missing=1, use_online=0,
 	                            country_code=None):
 		"""Whitelisted entry point for map clicks and bulk coordinate imports."""
@@ -817,9 +897,11 @@ def sync_hierarchy_from_boundaries(dataset: str, *, levels: Iterable[int] | None
     """
     if frappe is None:
         return {"error": "frappe unavailable", "dataset": dataset}
-    from siraj_research.geo_import import deps_ok, shapely
-    ok, missing = deps_ok()
+    from siraj_research.geo_import import geometry_ok, shapely
+    ok, missing = geometry_ok()
     if not ok or shapely is None:
+        # Reading stored WKB needs shapely only; pyproj/pyogrio belong to the
+        # upload pipeline and must not block hierarchy synchronisation.
         return {"error": "geospatial dependencies missing: " + ",".join(missing),
                 "dataset": dataset}
     from shapely import wkb as shapely_wkb

@@ -60,7 +60,9 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure-Python tests
 	frappe = None  # type: ignore[assignment]
 
-from siraj_research.geo_import import deps_ok, shapely  # shapely is required for resolve
+from siraj_research import geo_depth
+from siraj_research.admin_level_names import level_label
+from siraj_research.geo_import import geometry_ok, shapely  # shapely is required for resolve
 
 _CACHE: dict[str, tuple] = {}
 _COORD_CACHE: OrderedDict[tuple, dict] = OrderedDict()
@@ -644,7 +646,316 @@ def _coverage_hole_chain(lat, lon, cfg):
 	return None, None, []
 
 
+def _apply_country_fallback(result: dict, lat: float, lon: float) -> bool:
+	"""Fill ``admin_chain["country"]`` from bundled Natural Earth geometry.
+
+	Called on every path that ends with no country of its own: no active
+	dataset, an empty one, and a point no imported polygon contains. Without
+	this, a site that has never imported a boundary dataset resolved *nothing*
+	and still reported success, so the country and governorate fields stayed
+	blank with no error anywhere. 1:110m is coarse, so the entry carries
+	``confidence: low`` and the caller records ``country_from_natural_earth``.
+	"""
+	chain = result.setdefault("admin_chain", {})
+	if chain.get("country"):
+		return False
+	try:
+		from siraj_research.geo_country_fallback import chain_entry
+	except Exception:  # pragma: no cover - bundled pack missing/corrupt
+		return False
+	entry = chain_entry(lat, lon)
+	if not entry:
+		return False
+	chain["country"] = entry
+	provenance = result.setdefault("provenance", [])
+	if entry["source"] not in provenance:
+		provenance.append(entry["source"])
+	warnings = result.setdefault("warnings", [])
+	if "country_from_natural_earth" not in warnings:
+		warnings.append("country_from_natural_earth")
+	return True
+
+
+def _data_free_chain(result: dict, lat: float, lon: float, cfg: dict) -> None:
+	"""Best chain available without any imported boundary dataset.
+
+	Two sources need no dataset: the gazetteer (nearest place carries an
+	``admin1_pcode``) and the Governorate bbox registry. Both were unreachable
+	before because ``_resolve_one`` returned as soon as it saw no active
+	dataset — the exact configuration a fresh site starts with.
+	"""
+	try:
+		hole_chain, hole_place, hole_prov = _coverage_hole_chain(lat, lon, cfg)
+	except Exception:  # pragma: no cover - shapely absent or registry unreadable
+		hole_chain, hole_place, hole_prov = None, None, []
+	if hole_chain:
+		result["admin_chain"] = hole_chain
+		result["on_land"] = True
+		if hole_place:
+			result["nearest_place"] = hole_place
+			result["provenance"].append("gazetteer_nearest")
+		for tag in hole_prov:
+			if tag not in result["provenance"]:
+				result["provenance"].append(tag)
+		for tag in _fill_chain_gaps(lat, lon, result["admin_chain"], result, cfg):
+			if tag not in result["provenance"]:
+				result["provenance"].append(tag)
+	if _apply_country_fallback(result, lat, lon):
+		# A country polygon contains the point, so it is land even when no
+		# imported boundary does.
+		result["on_land"] = True
+
+
+# ---------------------------------------------------------------------------
+# World-pack fallback
+# ---------------------------------------------------------------------------
+#: Dataset the world pack imports into. It is a *fallback* layer: the active
+#: dataset answers first, and this one is consulted only for a point that no
+#: active polygon contains.
+WORLD_DATASET = "SIRAJ-OFFLINE-WORLD"
+_WORLD_CACHE: dict = {}
+
+
+def _world_dataset(cfg: dict) -> str | None:
+    """The world dataset name when it exists, is complete and is not active."""
+    name = WORLD_DATASET
+    try:
+        if not frappe.db.exists("Boundary Dataset", name):
+            return None
+        row = frappe.db.get_value(
+            "Boundary Dataset", name, ["import_status", "index_version"], as_dict=True) or {}
+    except Exception:  # pragma: no cover - defensive
+        return None
+    if row.get("import_status") != "Complete":
+        return None
+    if name == cfg.get("active_dataset"):
+        return None  # it *is* the active layer; normal resolution covers it
+    return name
+
+
+def _world_version(dataset: str) -> int:
+    return int(frappe.db.get_value("Boundary Dataset", dataset, "index_version") or 0)
+
+
+def _world_countries(dataset: str) -> dict:
+    """STRtree over the world pack's 239 country polygons (small: ~1.8 MB)."""
+    key = f"world:{dataset}:{_world_version(dataset)}"
+    if key in _WORLD_CACHE:
+        return _WORLD_CACHE[key]
+    from shapely.strtree import STRtree
+
+    rows = frappe.db.sql(
+        """SELECT ab.pcode, ab.name_en, ab.name_ar, ag.geom_wkb_hex
+           FROM `tabAdmin Boundary` ab
+           LEFT JOIN `tabAdmin Boundary Geom` ag
+                  ON ag.parent = ab.name AND ag.`precision`='full'
+           WHERE ab.dataset = %s AND ab.level = 0""",
+        (dataset,), as_dict=True,
+    )
+    records, geoms = [], []
+    for row in rows:
+        if not row.geom_wkb_hex:
+            continue
+        try:
+            geom = shapely.wkb.loads(bytes.fromhex(row.geom_wkb_hex))
+        except Exception:
+            continue
+        if geom is None or geom.is_empty:
+            continue
+        records.append({"pcode": row.pcode, "level": 0, "name_en": row.name_en,
+                        "name_ar": row.name_ar})
+        geoms.append(geom)
+    cache = {"tree": STRtree(geoms) if geoms else None, "records": records,
+             "geoms": geoms}
+    _WORLD_CACHE.clear()  # one active version at a time; units are cached below
+    _WORLD_CACHE[key] = cache
+    return cache
+
+
+def _world_units(dataset: str, country: str) -> dict:
+    """First-level polygons of *one* country.
+
+    Loading all 4 488 world units into one tree would cost hundreds of
+    megabytes on a small bench; a country's units cost kilobytes, and the
+    country is already known from containment.
+    """
+    key = f"units:{dataset}:{_world_version(dataset)}:{country}"
+    if key in _WORLD_CACHE:
+        return _WORLD_CACHE[key]
+    from shapely.strtree import STRtree
+
+    if len(_WORLD_CACHE) > 400:  # bounded: a long session may cross many countries
+        for stale in [k for k in _WORLD_CACHE if k.startswith("units:")]:
+            _WORLD_CACHE.pop(stale, None)
+    rows = frappe.db.sql(
+        """SELECT ab.pcode, ab.name_en, ab.name_ar, ag.geom_wkb_hex
+           FROM `tabAdmin Boundary` ab
+           LEFT JOIN `tabAdmin Boundary Geom` ag
+                  ON ag.parent = ab.name AND ag.`precision`='full'
+           WHERE ab.dataset = %s AND ab.level = 1 AND ab.parent_pcode = %s""",
+        (dataset, country), as_dict=True,
+    )
+    records, geoms = [], []
+    for row in rows:
+        if not row.geom_wkb_hex:
+            continue
+        try:
+            geom = shapely.wkb.loads(bytes.fromhex(row.geom_wkb_hex))
+        except Exception:
+            continue
+        if geom is None or geom.is_empty:
+            continue
+        records.append({"pcode": row.pcode, "level": 1, "name_en": row.name_en,
+                        "name_ar": row.name_ar})
+        geoms.append(geom)
+    cache = {"tree": STRtree(geoms) if geoms else None, "records": records,
+             "geoms": geoms}
+    _WORLD_CACHE[key] = cache
+    return cache
+
+
+def _world_fallback(lat, lon, cfg) -> dict | None:
+    """Country (and first-level unit) from the world pack, or None.
+
+    Used only when no active-dataset polygon contains the point, so the detail
+    layer always wins: a Ramallah click returns ``PS-RBH`` from the detail pack
+    even though the world pack also claims ``PS-WBK`` there.
+    """
+    dataset = _world_dataset(cfg)
+    if not dataset or not shapely:
+        return None
+    countries = _world_countries(dataset)
+    if not countries["tree"]:
+        return None
+    try:
+        pt = shapely.geometry.Point(lon, lat)
+        containing = [(countries["records"][i], countries["geoms"][i])
+                      for i in countries["tree"].query(pt)
+                      if countries["geoms"][i].contains(pt)]
+    except Exception:  # pragma: no cover - defensive
+        return None
+    if not containing:
+        # Natural Earth's `-99` polygons (Somaliland, Northern Cyprus, the
+        # sovereign base areas, Guantanamo) carry no ISO code and stay out of
+        # the pack, so those clicks land in a country-sized hole. Report the
+        # *nearest* country instead of nothing, flagged as approximate: a
+        # distance of a few kilometres beats a blank form.
+        nearest = None
+        for rec, geom in zip(countries["records"], countries["geoms"], strict=True):
+            distance = geom.distance(pt)
+            if nearest is None or distance < nearest[0]:
+                nearest = (distance, rec, geom)
+        if nearest is None or nearest[0] > 0.75:  # ~83 km: Hargeisa is 52 km
+            return None
+        rec, geom = nearest[1], nearest[2]
+        chain = {"country": {"pcode": rec["pcode"], "name_en": rec["name_en"],
+                             "name_ar": rec["name_ar"]}}
+        return {"dataset": dataset, "chain": chain, "unit": None,
+                "approximate": True,
+                "country_distance_m": round(nearest[0] * 111320.0, 1)}
+    country, country_geom = min(containing, key=lambda pair: pair[1].area)
+    chain = {"country": {"pcode": country["pcode"], "name_en": country["name_en"],
+                         "name_ar": country["name_ar"]}}
+    unit = None
+    units = _world_units(dataset, country["pcode"])
+    if units["tree"]:
+        try:
+            unit_matches = [(units["records"][i], units["geoms"][i])
+                            for i in units["tree"].query(pt)
+                            if units["geoms"][i].contains(pt)]
+            if unit_matches:
+                unit, _ = min(unit_matches, key=lambda pair: pair[1].area)
+                chain["governorate"] = {"pcode": unit["pcode"],
+                                        "name_en": unit["name_en"],
+                                        "name_ar": unit["name_ar"]}
+        except Exception:  # pragma: no cover - defensive
+            unit = None
+    return {"dataset": dataset, "chain": chain, "unit": unit,
+            "approximate": bool(country_geom.distance(pt) > 0),
+            "country_distance_m": round(country_geom.distance(pt) * 111320.0, 1)}
+
+
+def _detected_entries(chain: dict, dataset: str | None) -> list[dict]:
+    """What was *identified* without a registered hierarchy record behind it.
+
+    Option C of the hierarchy design: the world layer answers a global click,
+    but it will not invent ``Governorate`` documents for 4 488 foreign units.
+    So the detection is reported as data — country, unit, code, level, source
+    and the fact that it is a detection — and the form decides what to show.
+    """
+    entries = []
+    country_code = (chain.get("country") or {}).get("pcode")
+    for level, key, _label in DEFAULT_LEVELS:
+        node = chain.get(key)
+        if not node:
+            continue
+        # The app's taxonomy is Palestinian; a detected Tokyo is a Prefecture.
+        # Registered configuration wins, then the reference vocabulary, then a
+        # neutral name — never a wrong institutional one.
+        detected_label, label_source = level_label(country_code, level)
+        entries.append({
+            "level": level,
+            "level_label": detected_label,
+            "label_source": label_source,
+            "code": node.get("pcode"),
+            "name_en": node.get("name_en"),
+            "name_ar": node.get("name_ar"),
+            "dataset": dataset,
+            "status": "detected",
+        })
+    return entries
+
+
 def _resolve_one(lat, lon, country_code=None):
+	"""Resolve a point, then state how deep the answer actually goes.
+
+	The depth block is the difference between "we identified a governorate" and
+	"the country has four levels, two of them have boundaries, and the click
+	stopped at the first". It is computed in one place so every caller — the
+	form, the batch sweep, the tests — reports the same frontier.
+	"""
+	result = _resolve_one_body(lat, lon, country_code)
+	_attach_depth(result)
+	return result
+
+
+def _attach_depth(result):
+	chain = result.get("admin_chain") or {}
+	country = chain.get("country") or {}
+	code = country.get("pcode")
+	if not code:
+		result.setdefault("depth", {})
+		return result
+	# Containment is proof; the labelled fallbacks are not, and the difference
+	# is exactly what the depth block exists to report.
+	proven = [level for level, key, _label in DEFAULT_LEVELS
+	          if chain.get(key) and chain[key].get("source") not in
+	          {"nearest_record", "gazetteer_nearest", "settlement_fallback"}]
+	approximate = [level for level, key, _label in DEFAULT_LEVELS
+	               if chain.get(key) and chain[key].get("source") in
+	               {"nearest_record", "gazetteer_nearest", "settlement_fallback"}]
+	reached = max(proven) if proven else 0
+	try:
+		levels = geo_depth.geometry_levels_for(code)
+	except Exception:  # pragma: no cover - never let a label break a click
+		levels = []
+	row = geo_depth.depth_row(code, levels, reached=reached)
+	result["depth"] = {
+		"configured": row["configured"],
+		"declared": row["declared"],
+		"declared_labels": row["declared_labels"],
+		"catalogued": row["catalogued"],
+		"geometry_levels": row["geometry_levels"],
+		"proof_depth": row["proof_depth"],
+		"reached": reached,
+		"approximate": approximate,
+		"frontier": row["frontier"],
+		"beyond_frontier_total": row["beyond_frontier_total"],
+	}
+	return result
+
+
+def _resolve_one_body(lat, lon, country_code=None):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
 	result = {
@@ -657,6 +968,9 @@ def _resolve_one(lat, lon, country_code=None):
 		"nearest_place": None,
 		"dataset": cfg["active_dataset"],
 		"provenance": [],
+		# Detections that have no registered hierarchy record behind them
+		# (Option C). Empty for answers the detail dataset fully covers.
+		"detected": [],
 	}
 	if point is None:
 		result["error"] = warnings if isinstance(warnings, str) else None
@@ -664,15 +978,26 @@ def _resolve_one(lat, lon, country_code=None):
 	lat, lon = point
 	if not cfg["active_dataset"]:
 		result["warnings"].append("no_active_dataset")
+		_data_free_chain(result, lat, lon, cfg)
 		return result
-	ok, missing = deps_ok()
+	ok, missing = geometry_ok()
 	if not ok:
-		result["error"] = "server missing geospatial libs: " + ",".join(missing)
+		# Polygon containment needs shapely and nothing else. Without it the
+		# configured bounding boxes and the bundled country layer still answer
+		# -- degrading to them is the difference between "country + governorate
+		# via bbox" and "country only, with an error".
+		from siraj_research.geo_capabilities import install_hint
+
+		result["warnings"].append("missing_geometry_lib")
+		result["error"] = ("polygon resolution needs shapely (" + install_hint(missing)
+		                   + "); answered from bounding boxes instead")
+		_data_free_chain(result, lat, lon, cfg)
 		return result
 	cache = _load_trees(cfg["active_dataset"])
 	tree = cache["tree"]
 	if tree is None:
 		result["warnings"].append("empty_dataset")
+		_data_free_chain(result, lat, lon, cfg)
 		return result
 	pt = shapely.geometry.Point(lon, lat)  # x=lon, y=lat
 
@@ -696,6 +1021,34 @@ def _resolve_one(lat, lon, country_code=None):
 			})
 
 	if not containing:
+		# Outside the active dataset: ask the world pack before falling back to
+		# bounding boxes. This is what makes the product global — a click in
+		# Tokyo returns JP + JP-13 offline — while the detail layer keeps
+		# precedence wherever it has a polygon.
+		try:
+			world = _world_fallback(lat, lon, cfg)
+		except Exception:
+			# A fallback layer must never turn a resolvable click into a 500.
+			# The detail path below still answers, with the gap reported.
+			frappe.log_error(message=frappe.get_traceback() if hasattr(frappe, "get_traceback")
+			                 else "world pack fallback failed",
+			                 title="siraj world pack fallback")
+			result["warnings"].append("world_pack_error")
+			world = None
+		if world:
+			result["admin_chain"] = world["chain"]
+			result["on_land"] = not world.get("approximate")
+			result["provenance"] = ["polygon_containment", "world_pack"]
+			result["fallback_dataset"] = world["dataset"]
+			result["detected"] = _detected_entries(result["admin_chain"], world["dataset"])
+			result["warnings"].append("world_pack_fallback")
+			if world.get("approximate"):
+				result["warnings"].append("nearest_country")
+				result["country_distance_m"] = world["country_distance_m"]
+			for tag in _fill_chain_gaps(lat, lon, result["admin_chain"], result, cfg):
+				if tag not in result["provenance"]:
+					result["provenance"].append(tag)
+			return result
 		# Compute gap distance to any polygon (useful diagnostic either way).
 		nearest_geom = None
 		nearest_d = float("inf")
@@ -728,7 +1081,9 @@ def _resolve_one(lat, lon, country_code=None):
 				result["warnings"].append("far_from_boundary_polygon")
 			return result
 		# True sea / no data: no polygon, no governorate bbox, no gazetteer.
-		result["on_land"] = False
+		# The bundled country geometry is the last honest word on "is this on
+		# land, and in which country" without any imported dataset.
+		result["on_land"] = _apply_country_fallback(result, lat, lon)
 		if nearest_d > cfg["sea_gap_m"]:
 			result["warnings"].append("over_water_or_no_data")
 		else:
@@ -746,6 +1101,25 @@ def _resolve_one(lat, lon, country_code=None):
 		if lvl not in best_by_level or area < best_area_by_level[lvl]:
 			best_by_level[lvl] = rec
 			best_area_by_level[lvl] = area
+
+	# Areas claimed by two sources (East Jerusalem: PS-JEM from geoBoundaries
+	# overlaps IL-JM from OSM) must not be reduced to a boolean: the caller
+	# gets the primary -- the smallest containing polygon, so the finer claim
+	# wins -- and every rival containing polygon at the same level, marked
+	# `contains: true`. Silently dropping the rival would hide a real dispute.
+	for rec in containing:
+		lvl = rec["level"]
+		if lvl < 1 or best_by_level.get(lvl) is rec:
+			continue
+		result["candidates"].append({
+			"level": lvl,
+			"pcode": rec["pcode"],
+			"name_en": rec["name_en"],
+			"distance_m": 0.0,
+			"contains": True,
+		})
+	if result["candidates"]:
+		result["candidates"].sort(key=lambda c: (c.get("level") or 0, c.get("pcode") or ""))
 
 	# Flag ambiguity if multiple polygons at the same level contain the
 	# point (overlapping claims) OR if we have candidates within tolerance.
@@ -773,7 +1147,7 @@ def _resolve_one(lat, lon, country_code=None):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def sweep_points(points):
     """Resolve many ``[name, lat, lon]`` points into compact completeness rows.
 
@@ -886,7 +1260,7 @@ def _with_fallback(result: dict, lat: float, lon: float, use_online: bool) -> di
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_point(latitude, longitude, use_online=0, country_code=None):
 	"""Resolve a single (lat, lon) to an admin chain + nearest place.
 
@@ -924,7 +1298,7 @@ def resolve_point(latitude, longitude, use_online=0, country_code=None):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_area(geojson, country_code=None):
 	"""Resolve a GeoJSON geometry (Polygon/MultiPolygon) to the admin chain
 	at its centroid, plus list of any Admin Boundaries that intersect the
@@ -959,7 +1333,7 @@ def resolve_area(geojson, country_code=None):
 	return centroid
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def resolve_batch(points, use_online=0, country_code=None):
 	"""Resolve an array of [lat, lon] pairs (used by batch import wizard).
 
@@ -984,7 +1358,7 @@ def resolve_batch(points, use_online=0, country_code=None):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def invalidate_cache():
 	"""Clear the in-worker STRtree and coord caches. Called by the
 	Boundary Dataset import job after index_version is bumped (defensive;

@@ -1,10 +1,17 @@
 // Copyright (c) 2026, SIRAJ and contributors
 // Navigate the hierarchy by document ID; create through the standard form.
+//
+// Create affordances come from siraj-tree-actions.js — one implementation for
+// every SIRAJ tree DocType, so a new tree cannot ship with the button missing.
+const siraj_tree_actions = (typeof siraj !== "undefined" && siraj.tree) || null;
+
 frappe.provide("frappe.treeview_settings");
 frappe.treeview_settings["Military Unit"] = {
 	get_tree_root: false,
 	get_tree_nodes: "siraj_research.treeview.get_children",
-	disable_add_node: true,
+	// See place_tree.js: the framework add-node dialog writes a bare row and
+	// skips this DocType's commander, holdings and ancestor rules.
+	disable_add_node: Boolean(siraj_tree_actions),
 	get_label(node) {
 		const escape = (value) => frappe.utils.escape_html(String(value));
 		if (node.is_root) return escape(node.label || __("Military Unit"));
@@ -27,24 +34,12 @@ frappe.treeview_settings["Military Unit"] = {
 	onload(view) {
 		view.root_label = __("Military Unit");
 		view.root_value = "";
-		view.make_tree();
-		if (view.can_create) {
-			view.page.set_primary_action(__("New Military Unit"), () => {
-				frappe.route_options = null;
-				frappe.set_route("Form", "Military Unit", "new-military-unit");
-			}, "add");
+		if (siraj_tree_actions) {
+			siraj_tree_actions.add_primary_action(view, "Military Unit", __("New Military Unit"));
 		}
+		view.make_tree();
 	},
-	toolbar: [{
-		label: __("Open record"),
-		condition: (node) => !node.is_root && frappe.model.can_read("Military Unit"),
-		click: (node) => frappe.set_route("Form", "Military Unit", node.data.value),
-	}, {
-		label: __("Add child"),
-		condition: (node) => !node.is_root && node.expandable && frappe.model.can_create("Military Unit"),
-		click: (node) => {
-			frappe.route_options = { parent_unit: node.data.value };
-			frappe.set_route("Form", "Military Unit", "new-military-unit");
-		},
-	}],
+	toolbar: siraj_tree_actions
+		? siraj_tree_actions.standard_toolbar("Military Unit", { parent_field: "parent_unit" })
+		: [],
 };

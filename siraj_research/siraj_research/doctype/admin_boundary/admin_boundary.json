@@ -162,8 +162,9 @@
    "description": "'full' is the source resolution; 'simplified' is a tolerance-reduced copy for fast point-in-polygon."
   },
   {
+   "description": "Square metres. Stored as a bigint: Float is decimal(21,9), which overflows above 999,999,999,999.999999999 m\u00b2 (1,000,000 km\u00b2) \u2014 Egypt alone is 1,006,261 km\u00b2.",
    "fieldname": "area_m2",
-   "fieldtype": "Float",
+   "fieldtype": "Long Int",
    "label": "Area (m\u00b2)",
    "read_only": 1
   },

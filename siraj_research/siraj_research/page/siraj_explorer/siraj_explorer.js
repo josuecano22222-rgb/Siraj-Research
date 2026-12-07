@@ -436,27 +436,45 @@ class SirajExplorer {
 	}
 	async geography(data, renderId) {
 		try {
-		// Explicitly require shared map assets here. In page contexts (like
+		// Require the shared map assets this page needs. In page contexts (like
 		// /app/siraj-explorer) app_include_js load order is not guaranteed to
 		// have completed by the time page JS runs, so we list them explicitly.
+		//
+		// Leaflet and its cluster plugin are NOT in this list: frappe.require
+		// runs the list through Promise.all, so it never guaranteed that
+		// leaflet.js executed before leaflet.markercluster.js. They are leased
+		// below instead (see siraj-map/siraj-leaflet-loader.js).
+		//
 		// NOTE: siraj-map-advanced.js is loaded in the bundle (app_include_js)
 		// — we don't require it again here; its CSS is listed because it's
 		// only in app_include_css and page-level loads can race that list.
 		await frappe.require([
 			'/assets/siraj_research/vendor/leaflet/leaflet.css',
-			'/assets/siraj_research/vendor/leaflet/leaflet.js',
-			'/assets/siraj_research/vendor/leaflet-markercluster/leaflet.markercluster.js',
 			'/assets/siraj_research/vendor/topojson/topojson-client.min.js',
 			'/assets/siraj_research/js/siraj-map-kit.js',
 			'/assets/siraj_research/js/siraj-map-toolbar.js',
 			'/assets/siraj_research/js/siraj-basemap.js',
 			'/assets/siraj_research/js/siraj-map-search.js',
+			'/assets/siraj_research/js/siraj-panel-collapse.js',
+			'/assets/siraj_research/js/siraj-records-view.js',
 			'/assets/siraj_research/css/siraj-map-search.css',
 			'/assets/siraj_research/css/siraj-map-toolbar.css',
 			'/assets/siraj_research/css/siraj-map-advanced.css',
 			'/assets/siraj_research/css/siraj-icons.css',
 			'/assets/siraj_research/css/siraj_explorer.css',
 		]);
+		// Leaflet + marker cluster: strictly ordered, and never fatal. `L`
+		// below shadows the global so every helper in this method uses the
+		// build the plugin actually attached to.
+		const lease = await (window.SirajLeaflet && window.SirajLeaflet.ensure
+			? window.SirajLeaflet.ensure()
+			: (async () => {
+				// Older app bundle without the lease: keep the order explicit.
+				await frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.js']);
+				await frappe.require(['/assets/siraj_research/vendor/leaflet-markercluster/leaflet.markercluster.js']);
+				return { leaflet: window.L, cluster: !!(window.L && window.L.markerClusterGroup) };
+			})());
+		const L = lease.leaflet;
 		// MarkerCluster CSS files are not shipped in vendor/; inject minimal
 		// rules so cluster icons size correctly (without the official CSS the
 		// cluster divs collapse to 0x0 and pins never appear).
@@ -544,18 +562,24 @@ class SirajExplorer {
 			try {
 				const minZ = (layerCfg.minZoom != null) ? layerCfg.minZoom : 0;
 				const maxZ = layerCfg.maxZoom || 19;
+				// The offline pack stops at the depth that was actually
+				// downloaded. Overzoom from there instead of requesting tiles
+				// that will 404 and leave blank squares.
+				const nativeZ = Math.min(maxZ, layerCfg.maxNativeZoom || maxZ);
+				const overlayNativeZ = Math.min(maxZ, layerCfg.overlayMaxNativeZoom || nativeZ);
 				map.options.minZoom = minZ;
 				map.options.maxZoom = 22;
 				standardLayer = onlineLayer = L.tileLayer(layerCfg.url, {
-					minZoom: minZ, maxZoom: maxZ, maxNativeZoom: maxZ,
+					minZoom: minZ, maxZoom: maxZ, maxNativeZoom: nativeZ,
 					attribution: layerCfg.attribution || '',
 				});
 				if (layerCfg.overlayUrl) {
 					standardOverlay = overlayLayer = L.tileLayer(layerCfg.overlayUrl, {
-						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: maxZ,
+						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: overlayNativeZ,
 						pane: 'overlayPane',
 					});
 				}
+				if (layerCfg.caps) window.sirajTileCaps = layerCfg.caps;
 				if (layerCfg.attribution) map.attributionControl.addAttribution(layerCfg.attribution);
 			} catch (e) {
 				console.error('[SIRAJ] cached tile layer failed:', e);
@@ -587,6 +611,10 @@ class SirajExplorer {
 		const types = [...new Set(data.points.map(p => p.doctype))];
 		this.showLegend(types, window.sirajIcons ? window.sirajIcons.types : null);
 		let clustered = true, overlayEnabled = false, currentPoints = [], listLimit = 100;
+		// Set by the records section once it exists; called by selection so the
+		// list can mark and reveal the row that was just picked on the map.
+		// Declared here so `typeof` never meets a binding in its temporal dead zone.
+		let syncRecordSelection = () => {};
 		const pointsById = new Map();
 		data.points.forEach(p => pointsById.set(this.id(p), p));
 
@@ -598,6 +626,13 @@ class SirajExplorer {
 		if (this.records) this.records.hide();
 		// ------ App panel (records + filters + export) — overlay over the map canvas ------
 		const appPanel = $('<div class="sx-app-panel"></div>');
+		// One scroll region inside the shell. Tools sit above it, so nothing
+		// can slide over a section header, and the sections stack inside a box
+		// with a definite height instead of spilling out of a shrinking one.
+		const panelScroll = $('<div class="sx-panel-scroll"></div>').appendTo(appPanel);
+		// Filled in once the panel is in the DOM; renderFilters() reports the
+		// record count into the section header through it.
+		let collapseApi = null;
 
 		// --- Shared filter state (SirajFilters) ---
 		const Filters = window.SirajFilters;
@@ -605,10 +640,12 @@ class SirajExplorer {
 		// buggy build so the page loads instead of "Page not found".
 		if (Filters.migrateLegacyHash) Filters.migrateLegacyHash();
 		const FILTER_PAGE = 'siraj-explorer.geography';
+		// Sort choice is a view preference, like the filter state: local only.
+		const RECORD_SORT_KEY = FILTER_PAGE + '.record-sort';
 		let filterState = Filters.initialState(types, FILTER_PAGE);
 		const filterStore = Filters.createStore(filterState);
 		// ------ Advanced search (coordinates · regions · places · records) ------
-		const searchSection = $('<div class="sx-app-section"></div>').appendTo(appPanel);
+		const searchSection = $('<div class="sx-app-section" data-sx-collapse-id="search"></div>').appendTo(panelScroll);
 		$('<h5></h5>').text(__('Advanced search')).appendTo(searchSection);
 		const searchHost = $('<div></div>').appendTo(searchSection);
 		const searchLayer = L.layerGroup().addTo(map);
@@ -792,15 +829,44 @@ class SirajExplorer {
 			searchSection.hide();
 		}
 
-		const recSection = $('<div class="sx-app-section"></div>').appendTo(appPanel);
+		const recSection = $('<div class="sx-app-section" data-sx-collapse-id="records"></div>').appendTo(panelScroll);
 		const recordHeading = $('<h5></h5>').text(__('Mapped records')).appendTo(recSection);
-		const activeFilterBar = $('<div class="siraj-filter-bar" style="font-size:11px;color:var(--text-muted);margin-bottom:4px"></div>').appendTo(recSection);
+		// Kept out of the body on purpose: the same sentence is the section
+		// header's summary now, and repeating it costs a line of a panel that
+		// has none to spare. Still updated by renderFilters() below.
+		const activeFilterBar = $('<div class="siraj-filter-bar"></div>');
 		const searchBox = $('<input type="search" class="form-control input-sm" style="width:100%;box-sizing:border-box;margin-bottom:6px" placeholder="' + __('Search records') + '" aria-label="' + __('Search records') + '">').appendTo(recSection);
 		const presetRow = $('<div class="siraj-preset-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipRow = $('<div class="siraj-chip-row" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>').appendTo(recSection);
 		const chipActions = $('<div style="display:flex;gap:4px;margin-bottom:6px;font-size:11px"></div>').appendTo(recSection);
-		const recordList = $('<div></div>').css({maxHeight:'30vh',overflow:'auto'}).appendTo(recSection);
-		const listMore = this.button(__('Show more'), () => { listLimit += 100; renderList(); }).appendTo(recSection);
+		// --- Record list chrome: count + sort on top, load-more underneath ---
+		// The list itself is the scroll region; its height is bounded so a
+		// thousand rows cannot push the panel sections off screen, and the
+		// painted bar (.sx-scroll) says so.
+		const recToolbar = $('<div class="sx-rec-toolbar"></div>').appendTo(recSection);
+		const recCount = $('<span class="sx-rec-count" role="status" aria-live="polite"></span>').appendTo(recToolbar);
+		const savedSort = (() => {
+			try { return localStorage.getItem(RECORD_SORT_KEY) || 'type'; } catch (_) { return 'type'; }
+		})();
+		let recordSort = ['type', 'name', 'distance'].includes(savedSort) ? savedSort : 'type';
+		const sortSelect = $('<select class="form-control input-xs sx-rec-sort"></select>')
+			.attr('aria-label', __('Sort records')).appendTo(recToolbar);
+		[['type', __('Grouped by type')], ['name', __('Name, A–Z')], ['distance', __('Nearest to map centre')]]
+			.forEach(([value, label]) => $('<option></option>').val(value).text(label).appendTo(sortSelect));
+		sortSelect.val(recordSort);
+		sortSelect.on('change', () => {
+			recordSort = String(sortSelect.val() || 'type');
+			try { localStorage.setItem(RECORD_SORT_KEY, recordSort); } catch (_) {}
+			listLimit = 100;
+			renderList();
+		});
+		// A class, not inline styles: the inline version scrolled with an
+		// invisible overlay bar, so the list looked truncated. .sx-scroll paints
+		// the bar and keeps a stable gutter.
+		const recordList = $('<div class="sx-scroll sx-record-list-scroll"></div>')
+			.attr('aria-label', __('Mapped records')).appendTo(recSection);
+		const recFooter = $('<div class="sx-rec-footer"></div>').appendTo(recSection);
+		const listMore = this.button(__('Show more'), () => { listLimit += 100; renderList({keepScroll: true}); }).appendTo(recFooter);
 
 		const renderFilters = () => {
 			const st = filterStore.get();
@@ -842,10 +908,13 @@ class SirajExplorer {
 			);
 			// Persist to localStorage only (never to location.hash — Frappe router owns it).
 			try { Filters.saveState(st, FILTER_PAGE); } catch(_) {}
+			if (collapseApi && collapseApi.byId.records) {
+				collapseApi.byId.records.setSummary(activeFilterBar.text());
+			}
 		};
 		searchBox.on('input', () => { filterStore.dispatch({type:'SET_SEARCH', value: searchBox.val()}); });
 
-		const dataSection = $('<div class="sx-app-section"></div>').appendTo(appPanel);
+		const dataSection = $('<div class="sx-app-section" data-sx-collapse-id="data"></div>').appendTo(panelScroll);
 		$('<h5></h5>').text(__('Data')).appendTo(dataSection);
 		const exportBtn = this.button(__('Export GeoJSON'), () => {
 			const visible = currentPoints;
@@ -857,6 +926,61 @@ class SirajExplorer {
 			const a = document.createElement('a'); a.href=url; a.download='siraj-visible-points.geojson'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 		}).appendTo(dataSection);
 		appPanel.appendTo(this.canvas);
+		// Foldable panel: three sections, and inside them the blocks that eat
+		// the vertical space (search rows, presets, chips, record list).
+		if (window.SirajPanelCollapse) {
+			const Collapse = window.SirajPanelCollapse;
+			const scope = 'siraj-explorer.geography';
+			collapseApi = Collapse.install(panelScroll[0], { scope: scope });
+			const group = (host, opts) => Collapse.group(host, Object.assign({ scope: scope }, opts));
+			// --- Advanced search sub-blocks ---
+			group(searchHost[0], {
+				id: 'search.query', label: __('Query & scope'), open: true,
+				selector: '.sms-row:not(.sms-preset-row):not(.sms-filter-row)',
+			});
+			group(searchHost[0], {
+				id: 'search.presets', label: __('Quick filters'), open: false,
+				selector: '.sms-preset-row',
+			});
+			group(searchHost[0], {
+				id: 'search.levels', label: __('Region levels & record types'), open: false,
+				selector: '.sms-filter-row',
+			});
+			// These two appear only when they have something to say, so the
+			// block hides itself while empty instead of showing an empty fold.
+			group(searchHost[0], {
+				id: 'search.cascade', label: __('Country / region'), open: true,
+				selector: '.sms-cascade', autoHideEmpty: true,
+			});
+			group(searchHost[0], {
+				id: 'search.active', label: __('Active filters'), open: true,
+				selector: '.sms-filter-bar', autoHideEmpty: true,
+			});
+			// --- Mapped records sub-blocks ---
+			group(recSection[0], {
+				id: 'records.presets', label: __('Type presets'), open: false,
+				elements: [presetRow[0]],
+			});
+			group(recSection[0], {
+				id: 'records.types', label: __('Visible types'), open: true,
+				elements: [chipRow[0], chipActions[0]],
+			});
+			group(recSection[0], {
+				id: 'records.list', label: __('Records'), open: true,
+				elements: [recordList[0], listMore[0]],
+			});
+			// --- Panel tools: fold or unfold everything in one click ---
+			// In the shell, above the scroll region (never sticky inside it).
+			const tools = $('<div class="sx-panel-tools"></div>').prependTo(appPanel);
+			$('<button type="button" class="btn btn-xs btn-default"></button>')
+				.text(__('Collapse all'))
+				.on('click', () => { Collapse.collapseAll(appPanel[0]); })
+				.appendTo(tools);
+			$('<button type="button" class="btn btn-xs btn-default"></button>')
+				.text(__('Expand all'))
+				.on('click', () => { Collapse.expandAll(appPanel[0]); })
+				.appendTo(tools);
+		}
 		// Close button so the panel can be dismissed.
 		$('<button type="button" class="close" style="position:absolute;top:6px;right:8px" aria-label="' + __('Close panel') + '">×</button>').prependTo(appPanel).on('click', () => appPanel.hide());
 
@@ -1039,12 +1163,14 @@ class SirajExplorer {
 			// which was previously letting edge pins bleed outside the canvas.
 			map.panInside([Number(p.latitude),Number(p.longitude)], { padding: [60, 60] });
 			loadEgo(egoDepth);
+			if (typeof syncRecordSelection === 'function') syncRecordSelection(p);
 		};
 		const clearSelection = () => {
 			selectedNode = null;
 			egoData = null;
 			clearSelectionVisuals();
 			applyPinSelection(null);
+			if (typeof syncRecordSelection === 'function') syncRecordSelection(null);
 			styleDim(false);
 			$(document).off('keydown.sxPanel');
 			this.showDetails(__('Geographic map'),[[__('About this view'),__('Map tools are docked on the right edge. Click a pin to see its connections.')]]);
@@ -1095,20 +1221,61 @@ class SirajExplorer {
 
 			this.aside.removeClass('sx-panel-hidden').empty();
 
-			/* ---------- Header ---------- */
-			const head = $('<div class="sx-panel-head"></div>').appendTo(this.aside);
-			const title = $('<div class="sx-panel-title"></div>').appendTo(head);
-			title.append(itemGlyph(p.doctype, 28));
-			$('<h4></h4>').attr('title', p.label || p.name).text(p.label || p.name).appendTo(title);
-			$('<span class="sx-type-chip"></span>').text(__(p.doctype)).appendTo(title);
-			const actions = $('<div class="sx-panel-actions"></div>').appendTo(head);
-			$('<button type="button" class="btn btn-link btn-sm"></button>')
-				.text(__('Open record'))
-				.on('click', () => frappe.set_route('Form', p.doctype, p.name))
-				.appendTo(actions);
-			$('<button type="button" class="sx-panel-close"></button>').attr('aria-label', __('Close details')).html('&times;')
-				.on('click', () => clearSelection())
-				.appendTo(actions);
+			/* ---------- Record identity card (Overview tab only) ----------
+			 * The identity block used to sit above the tab strip as a banner, so
+			 * the glyph, title, type chip and actions repeated on every tab. It
+			 * now belongs to the Overview tab - the place that answers "what is
+			 * this record?" - and reads as a proper header card instead of a
+			 * row of chips. The tab strip keeps only the close affordance, so the
+			 * panel can still be dismissed from Fields/Connections/Location and
+			 * Escape keeps working.
+			 */
+			const recordHead = (prof) => {
+				const status = prof && prof.header && prof.header.status;
+				const head = $('<header class="sx-record-head"></header>').attr('data-sx-record-head', '1');
+				$('<div class="sx-record-glyph"></div>').html(itemGlyph(p.doctype, 34)).appendTo(head);
+				const identity = $('<div class="sx-record-identity"></div>').appendTo(head);
+				const kicker = $('<div class="sx-record-kicker"></div>').appendTo(identity);
+				$('<span class="sx-record-type"></span>').text(__(p.doctype)).appendTo(kicker);
+				if (status) {
+					// One state chip in the card; the Record details table below no
+					// longer repeats it.
+					$('<span class="sx-status-chip"></span>')
+						.addClass(/^(active|open|verified|current|approved)$/i.test(String(status)) ? 'sx-status-active' : 'sx-status-ended')
+						.text(__(status)).appendTo(kicker);
+				}
+				$('<h4 class="sx-record-title"></h4>')
+					.attr({ title: String(p.label || p.name), dir: 'auto' })
+					.text(p.label || p.name).appendTo(identity);
+				const sub = $('<div class="sx-record-sub"></div>').appendTo(identity);
+				$('<code class="sx-record-id"></code>').attr({ dir: 'ltr', title: p.name }).text(p.name).appendTo(sub);
+				$('<button type="button" class="sx-record-copy"></button>')
+					.attr({ 'aria-label': __('Copy ID'), title: __('Copy ID') }).text('⧉')
+					.on('click', (event) => {
+						event.preventDefault();
+						try {
+							if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+								const done = navigator.clipboard.writeText(String(p.name));
+								if (done && typeof done.catch === 'function') done.catch(() => {});
+							}
+						} catch (_) { /* clipboard blocked - the ID stays selectable */ }
+						const btn = $(event.currentTarget);
+						btn.addClass('is-copied').attr('title', __('Copied'));
+						setTimeout(() => btn.removeClass('is-copied').attr('title', __('Copy ID')), 1200);
+					}).appendTo(sub);
+				const actions = $('<div class="sx-record-actions"></div>').appendTo(head);
+				$('<button type="button" class="btn btn-primary btn-xs"></button>')
+					.text(__('Open record'))
+					.on('click', () => frappe.set_route('Form', p.doctype, p.name))
+					.appendTo(actions);
+				if (window.sirajAudit) {
+					$('<button type="button" class="btn btn-default btn-xs"></button>')
+						.text(__('History'))
+						.on('click', () => window.sirajAudit.open(p.doctype, p.name))
+						.appendTo(actions);
+				}
+				return head;
+			};
 
 			/* ---------- Toolbar row: back button ---------- */
 			if (selectionTrail.length) {
@@ -1130,8 +1297,19 @@ class SirajExplorer {
 				{ id:'location',    label: __('Location')    },
 				{ id:'activity',    label: __('Activity')    },
 			];
-			const tabBar = $('<div class="sx-panel-tabs" role="tablist"></div>').appendTo(this.aside);
-			const tabBody = $('<div class="sx-panel-body" role="tabpanel"></div>').appendTo(this.aside);
+			// Tab strip and its dismiss control share one sticky row; the strip
+			// itself scrolls horizontally on narrow screens.
+			const tabStrip = $('<div class="sx-panel-tabbar"></div>').appendTo(this.aside);
+			const tabBar = $('<div class="sx-panel-tabs" role="tablist"></div>').appendTo(tabStrip);
+			$('<button type="button" class="sx-panel-close sx-panel-close-tab"></button>')
+				.attr({ 'aria-label': __('Close details'), title: __('Close details') }).html('&times;')
+				.on('click', () => clearSelection())
+				.appendTo(tabStrip);
+			// The identity card is only present on Overview, so name the panel for
+			// assistive technology on every tab.
+			const tabBody = $('<div class="sx-panel-body" role="tabpanel"></div>')
+				.attr('aria-label', (p.label || p.name) + ' · ' + __(p.doctype))
+				.appendTo(this.aside);
 
 			const switchTab = (id) => {
 				pState.tab = id; savePanelState(p.doctype, p.name, pState);
@@ -1209,6 +1387,9 @@ class SirajExplorer {
 			const renderTab = (id) => {
 				tabBody.empty();
 				if (tabCache[id]) { mountTab(id, tabCache[id]); return; }
+				// Paint the identity card immediately; the payload only adds the
+				// state chip.
+				if (id === 'overview') tabBody.append(recordHead(null));
 				const loading = $('<div class="sx-panel-loading"></div>')
 					.html('<span>⏳</span> ' + __('Loading…'))
 					.appendTo(tabBody);
@@ -1243,11 +1424,12 @@ class SirajExplorer {
 				if (!prof) return;
 				primeCache(prof);
 				const pane = $('<div class="sx-tab-pane" data-tab-pane="'+id+'"></div>').appendTo(tabBody);
+				if (id === 'overview') pane.append(recordHead(prof));
 
 				if (id === 'overview') {
-					// Core metadata section (status/modified/owner)
+					// Core metadata section (modified/owner/permissions; the state
+					// itself is shown once, in the identity card above).
 					const metaRows = [];
-					if (prof.header && prof.header.status) metaRows.push([__('Status'), __(prof.header.status)]);
 					metaRows.push([__('Modified'), prof.header && prof.header.modified]);
 					metaRows.push([__('Owner'), prof.header && prof.header.owner]);
 					if (prof.permissions) {
@@ -1559,19 +1741,87 @@ class SirajExplorer {
 			$(document).off('keydown.sxPanel').on('keydown.sxPanel', onKey);
 		};
 		const selectPoint = selectNode; // backward alias used by markers/renderList
-		const renderList = () => {
-			recordHeading.text(__('Mapped records ({0})',[currentPoints.length]));
-			recordList.empty();
-			currentPoints.slice(0, listLimit).forEach(p => {
-				const b = $('<button type="button"></button>').on('click', () => {
-					selectPoint(p); map.panTo([Number(p.latitude),Number(p.longitude)]);
-				}).appendTo(recordList);
-				b.addClass('sx-record-item').attr('title',__(p.doctype)+' · '+p.name)
-					.html(itemGlyph(p.doctype) + '<span class="sx-item-label">' + this.escape(p.label) + '</span>'
-						+ '<span class="sx-item-type" style="margin-inline-start:auto;font-size:10px;color:var(--text-muted);padding:2px 6px;border-radius:999px;background:'+this.colors[p.doctype]+';color:#fff;opacity:0.85">'+__(p.doctype)+'</span>');
-			});
-			listMore.toggle(currentPoints.length > listLimit);
+		// --- Mapped records: the list is an index, not a data dump -----------
+		// Ordering, grouping and row markup live in siraj-records-view.js so
+		// they can be tested without a map; this method only feeds it and wires
+		// selection, the scroll position and the load-more footer.
+		const RecordList = window.SirajRecordsView;
+		const rowGlyph = doctype => {
+			const holder = document.createElement('span');
+			holder.innerHTML = itemGlyph(doctype);
+			return holder.firstChild;
 		};
+		let listRendering = false;
+		const selectedByName = () => selectedNode;
+		const markSelectedRow = p => {
+			recordList.find('.sx-record-item').removeClass('is-selected').removeAttr('aria-current');
+			if (!p) return;
+			const row = recordList.find('.sx-record-item').filter((_, node) =>
+				node.getAttribute('data-sx-name') === String(p.name));
+			if (!row.length) return;
+			row.addClass('is-selected').attr('aria-current', 'true');
+			// Bring it into view only when it is actually out of view: a click on
+			// a visible row must not shift the list under the user.
+			const el = row[0], box = recordList[0];
+			if (!box) return;
+			const top = el.offsetTop - box.offsetTop;
+			if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) {
+				box.scrollTop = Math.max(0, top - ((box.clientHeight - el.offsetHeight) / 2));
+			}
+		};
+		syncRecordSelection = p => { markSelectedRow(p); };
+		const renderList = (opts) => {
+			opts = opts || {};
+			const box = recordList[0];
+			const prevScroll = opts.keepScroll && box ? box.scrollTop : 0;
+			const total = currentPoints.length;
+			listRendering = true;
+			recordHeading.text(__('Mapped records ({0})', [total]));
+			const res = RecordList ? RecordList.render(recordList[0], {
+				points: currentPoints,
+				total: total,
+				limit: listLimit,
+				mode: recordSort,
+				types: types,
+				center: map.getCenter ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null,
+				colors: this.colors,
+				translate: __,
+				glyph: rowGlyph,
+				selected: selectedByName(),
+				hasUnfilteredData: !!(data.points && data.points.length),
+				onSelect: p => {
+					selectPoint(p);
+					map.panTo([Number(p.latitude), Number(p.longitude)]);
+				},
+				onClearFilters: () => {
+					filterStore.dispatch({ type: 'SELECT_ALL_TYPES' });
+					filterStore.dispatch({ type: 'SET_SEARCH', value: '' });
+					searchBox.val('');
+				},
+			}) : { shown: 0, total, hasMore: total > listLimit };
+			recCount.text(__('Showing {0} of {1}', [res.shown, total]));
+			recFooter.find('.sx-rec-hint').remove();
+			if (res.hasMore) {
+				$('<span class="sx-rec-hint"></span>')
+					.text(__('Scroll the list to load more'))
+					.prependTo(recFooter);
+			}
+			listMore.toggle(!!res.hasMore);
+			if (box) box.scrollTop = prevScroll;
+			listRendering = false;
+		};
+		// Infinite scroll: reaching the end loads the next page, so a large
+		// dataset never needs a click per hundred rows. The button stays as the
+		// keyboard-accessible path, and both go through the same limit.
+		recordList.on('scroll', () => {
+			if (listRendering) return;
+			const el = recordList[0];
+			if (!el || currentPoints.length <= listLimit) return;
+			if (el.scrollTop + el.clientHeight >= el.scrollHeight - 48) {
+				listLimit += 100;
+				renderList({ keepScroll: true });
+			}
+		});
 
 		// Relationship overlay (shared RelLayer).
 		let relData = null;
@@ -1619,10 +1869,18 @@ class SirajExplorer {
 				iconAnchor: [size/2, size/2],
 			});
 		};
-		let markers = L.markerClusterGroup({
-			maxClusterRadius:45, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
-			iconCreateFunction: clusterIcon,
-		}).addTo(map);
+		// Clustering is an enhancement: if the plugin could not attach we still
+		// draw the pins rather than losing the whole geography view.
+		let markers;
+		if (lease.cluster) {
+			markers = L.markerClusterGroup({
+				maxClusterRadius:45, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
+				iconCreateFunction: clusterIcon,
+			}).addTo(map);
+		} else {
+			markers = L.layerGroup().addTo(map);
+			this.note.addClass('sx-warning').text(__('Pin clustering is unavailable; showing individual pins.'));
+		}
 		const draw = () => {
 			if (selectedCircle && !selectedNode) { map.removeLayer(selectedCircle); selectedCircle=null; }
 			markers.clearLayers();
@@ -1980,7 +2238,20 @@ class SirajExplorer {
 		/* ----- Advanced overlays (stats, readout, minimap, box-select) ----- */
 		if (window.SirajMapAdvanced) {
 			const self2 = this;
+			// Counts belong under the map, not on top of the panel: canvas and
+			// dock share one grid cell (a shell), so the dock is a real row
+			// instead of a third grid item landing in the details column.
+			let shell = this.canvas.parent('.sx-map-shell');
+			if (!shell.length) {
+				shell = this.canvas.wrap('<div class="sx-map-shell"></div>').parent();
+			}
+			let statsHost = shell.children('.sx-map-dock');
+			if (!statsHost.length) {
+				statsHost = $('<div class="sx-map-dock" role="status" aria-live="polite" aria-label="'
+					+ __('Map statistics') + '"></div>').appendTo(shell);
+			}
 			const adv = window.SirajMapAdvanced.attach(map, {
+				statsHost: statsHost[0],
 				getData: () => {
 					const st = filterStore.get();
 					const visible = currentPoints.filter(p => {

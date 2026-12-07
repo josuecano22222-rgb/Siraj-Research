@@ -185,7 +185,8 @@ def test_every_coordinate_doctype_has_native_map_and_zero_confirmation_field():
         by_name = {field.get("fieldname"): field for field in fields}
         assert by_name["geo_point"]["fieldtype"] == "Geolocation", meta["name"]
         assert by_name["coordinate_origin_confirmed"]["fieldtype"] == "Check", meta["name"]
-        assert by_name["geo_point"]["insert_after"] == "longitude"
+        ordered_fields = meta.get("field_order", [field.get("fieldname") for field in fields])
+        assert ordered_fields.index("geo_point") == ordered_fields.index("longitude") + 1
     assert checked >= 7
     for doctype, cfg in COORDINATE_DOCS.items():
         assert cfg["map_field"] == "geo_point", doctype
@@ -331,7 +332,8 @@ def test_hierarchy_upsert_is_parent_safe_and_duplicate_tolerant():
     source = (root / "siraj_research/geo_hierarchy.py").read_text()
     assert "def _resolve_link_name(" in source
     assert '"reason": "parent_not_found"' in source
-    assert '"Duplicate entry" in message' in source
+    assert 'marker in str(exc).casefold() for marker in ("duplicate entry", "duplicate key")' in source
+    assert "frappe.db.commit()" not in source[source.index("def upsert_level(") : source.index("def link_resolved_chain(")]
     bulk = (root / "siraj_research/geo_bulk.py").read_text()
     assert '"active_boundary_dataset", dataset' in bulk
 

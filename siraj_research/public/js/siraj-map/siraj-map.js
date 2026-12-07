@@ -30,7 +30,7 @@
 	'use strict';
 	// Map engine build tag — mirrors window.SIRAJ_BUILD from siraj-record-meta.js
 	// so diagnostic lines in the console agree on the deployed revision.
-	const SIRAJ_MAP_BUILD = (window.SIRAJ_BUILD) || '2026-11-24.siraj-event.hd1.1';
+	const SIRAJ_MAP_BUILD = (window.SIRAJ_BUILD) || '2026-12-03.v2.10.3';
 	console.info('%c[SIRAJ Map]', 'color:#0c5e5b;font-weight:bold', 'build', SIRAJ_MAP_BUILD, '| default engine: maplibre');
 
 	const engines = { maplibre: null, leaflet: null };
@@ -58,12 +58,23 @@
 	}
 	function loadLeaflet() {
 		if (loaded.leaflet) return Promise.resolve();
+		// Ordering, the desk's own Leaflet 1.2.0 and the marker-cluster plugin
+		// are handled in one place; never list the two files in parallel here.
+		if (window.SirajLeaflet && window.SirajLeaflet.ensure) {
+			return window.SirajLeaflet.ensure().then(lease => {
+				if (!lease || !lease.leaflet) throw new Error('leaflet failed to load');
+				loaded.leaflet = true;
+			});
+		}
 		return new Promise((res, rej) => {
-			if (window.L) { loaded.leaflet = true; return res(); }
-			frappe.require([
-				'/assets/siraj_research/vendor/leaflet/leaflet.css',
-				'/assets/siraj_research/vendor/leaflet/leaflet.js',
-			], () => { if (!window.L) rej(new Error('leaflet failed to load')); else { loaded.leaflet = true; res(); } });
+			if (window.L && window.L.FeatureGroup) { loaded.leaflet = true; return res(); }
+			frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.css'])
+				.then(() => frappe.require(['/assets/siraj_research/vendor/leaflet/leaflet.js']))
+				.then(() => {
+					if (!window.L) rej(new Error('leaflet failed to load'));
+					else { loaded.leaflet = true; res(); }
+				})
+				.catch(rej);
 		});
 	}
 

@@ -430,7 +430,40 @@
 .siraj-edge-tooltip { background:#233b37 !important; color:#fff !important; border:0 !important; font-size:11px; padding:3px 6px; border-radius:3px; box-shadow:0 2px 6px #0006; }
 
 /* --- Application side panel (distinct from the in-canvas map-tool dock) --- */
-.sx-app-panel { position:absolute; top:10px; left:10px; z-index:500; background:#fff; border-radius:8px; box-shadow:0 2px 12px #263c4033; padding:8px; min-width:200px; max-width:320px; max-height:calc(100% - 20px); overflow:auto; font-size:12px; }
+/* The panel is a fixed shell with one scroll region inside it, not a single
+ * growing block. Three things follow from that, and all three were broken when
+ * the panel was one scrolling box:
+ *
+ *  - the tools row cannot slide over a section header (it is outside the
+ *    scroll area, not sticky inside it);
+ *  - sections cannot overlap: the scroll region has a definite height
+ *    (flex: 1 1 auto; min-height: 0) so its children stack inside it instead of
+ *    spilling out of a shrinking box;
+ *  - the scrollbar belongs to the region, with a stable gutter so rows do not
+ *    shift when it appears.
+ */
+.sx-app-panel {
+	position:absolute; top:10px; left:10px; z-index:500; background:#fff;
+	border-radius:8px; box-shadow:0 2px 12px #263c4033; padding:8px;
+	min-width:200px; max-width:320px; max-height:calc(100% - 20px);
+	display:flex; flex-direction:column; overflow:hidden;
+	font-size:12px;
+}
+.sx-panel-scroll {
+	flex: 1 1 auto; min-height: 0; width: 100%;
+	overflow-y: auto; overflow-x: hidden;
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
+	scrollbar-width: thin; scrollbar-color: #b7c7c5 #eef3f2;
+	margin: 0 -8px -8px; padding: 0 8px 8px;
+}
+.sx-app-panel::-webkit-scrollbar { display: none; }
+.sx-panel-scroll::-webkit-scrollbar { width: 10px; }
+.sx-panel-scroll::-webkit-scrollbar-track { background: #eef3f2; border-radius: 8px; }
+.sx-panel-scroll::-webkit-scrollbar-thumb {
+	background: #b7c7c5; border-radius: 8px; border: 2px solid #fff;
+}
+.sx-panel-scroll:hover::-webkit-scrollbar-thumb { background: #93a8a6; }
 .sx-app-panel h5 { margin:2px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#3c5054; }
 .sx-app-panel .sx-record-item { display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:4px; width:100%; text-align:left; background:transparent; border:0; cursor:pointer; font-size:12px; }
 .sx-app-panel .sx-record-item:hover { background:#eaf1f1; }

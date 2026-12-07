@@ -27,6 +27,13 @@ except Exception:  # pragma: no cover
 
 
 DEFAULT_BBOX = (29.4, 34.2, 33.4, 35.9)  # Israel + Palestine (lat_min, lon_min, lat_max, lon_max)
+# Web Mercator's full vertical extent: a "world" pack is this rectangle.
+WORLD_BBOX = (-85.05112878, -180.0, 85.05112878, 180.0)
+# Tiles one run may be asked to fetch per layer. The world at zoom 9 is
+# 349 525 tiles per layer (1.4 M for four layers) — days of downloading and
+# tens of GB. Refusing by default turns a typo into a message instead of a
+# multi-day surprise; allow_huge=True is the explicit override.
+MAX_TILE_BUDGET = 250_000
 OFFLINE_LAYERS = ("standard", "aerial", "hybrid", "hybrid_labels")
 BOOTSTRAP_ADMIN_ROLES = ("System Manager", "SIRAJ Administrator")
 BOOTSTRAP_JOB_ID = "siraj_offline_bootstrap"
@@ -86,10 +93,44 @@ class BootstrapStopped(RuntimeError):
     """Raised when an administrator requests a cooperative stop."""
 
 
+def _ensure_db() -> bool:
+    """Make sure the Geo Settings connection is alive before touching it.
+
+    A tile pass runs for many minutes without a single query. MariaDB drops the
+    idle connection, and the *next* write raises
+    ``OperationalError: (2006, 'Server has gone away')`` — which used to happen
+    at the very end of a successful download, when the run records its status.
+    That failure then masked the real result and left ``bootstrap_running``
+    stuck at 1, blocking the next run (seen on 2026-12-04 at zoom 11 of
+    OSM-IL-PS). Reconnect instead of giving up.
+    """
+    if frappe is None:
+        return False
+    try:
+        frappe.db.sql("select 1")
+        return True
+    except Exception:
+        pass
+    try:
+        frappe.connect()
+        frappe.db.sql("select 1")
+        return True
+    except Exception:
+        return False
+
+
 def _settings_value(field: str):
     if frappe is None:
         return None
-    return frappe.db.get_value("Geo Settings", "Geo Settings", field)
+    try:
+        return frappe.db.get_value("Geo Settings", "Geo Settings", field)
+    except Exception:
+        if not _ensure_db():
+            return None
+        try:
+            return frappe.db.get_value("Geo Settings", "Geo Settings", field)
+        except Exception:
+            return None
 
 
 def stop_requested() -> bool:
@@ -108,16 +149,41 @@ def check_stop(stage: str) -> None:
 
 
 def _set_status(**values) -> None:
+    """Record bootstrap status without ever failing the run that reports it.
+
+    Status is bookkeeping. If the connection died during a long download, a
+    raise here would replace the real outcome with a connection error (and skip
+    the ``finally`` that clears ``bootstrap_running``), so retry once on a fresh
+    connection and otherwise only warn.
+    """
     if frappe is None:
         return
+    _ensure_db()
     for field, value in values.items():
-        frappe.db.set_value("Geo Settings", "Geo Settings", field, value,
-                            update_modified=False)
-    frappe.db.commit()
+        try:
+            frappe.db.set_value("Geo Settings", "Geo Settings", field, value,
+                                update_modified=False)
+            continue
+        except Exception as exc:
+            if not _ensure_db():
+                print(f"[SIRAJ offline] warning: could not record {field}: {exc}",
+                      file=sys.stderr)
+                continue
+        try:
+            frappe.db.set_value("Geo Settings", "Geo Settings", field, value,
+                                update_modified=False)
+        except Exception as exc:
+            print(f"[SIRAJ offline] warning: could not record {field}: {exc}",
+                  file=sys.stderr)
+    try:
+        frappe.db.commit()
+    except Exception as exc:
+        print(f"[SIRAJ offline] warning: could not commit status: {exc}",
+              file=sys.stderr)
 
 
 if frappe is not None:  # pragma: no cover - bench only
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def request_stop():
         """Set the cooperative stop flag from the Geo Settings button."""
         _require_admin()
@@ -126,7 +192,7 @@ if frappe is not None:  # pragma: no cover - bench only
         emit("stop", "Stop requested from Geo Settings")
         return {"stop_requested": True}
 
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def clear_stop():
         """Clear the stop flag before a new bootstrap run."""
         _require_admin()
@@ -153,14 +219,20 @@ def dataset_bbox(dataset: str | None) -> tuple[float, float, float, float]:
     """Return (lat_min, lon_min, lat_max, lon_max) for a boundary dataset."""
     if frappe is None:
         return DEFAULT_BBOX
-    row = frappe.db.sql(
-        """SELECT MIN(centroid_lat) AS lat_min, MIN(centroid_lon) AS lon_min,
-                  MAX(centroid_lat) AS lat_max, MAX(centroid_lon) AS lon_max
-           FROM `tabAdmin Boundary`
-           WHERE dataset=%s AND centroid_lat IS NOT NULL AND centroid_lon IS NOT NULL""",
-        (dataset,) if dataset else (),
-        as_dict=True,
-    )
+    try:
+        row = frappe.db.sql(
+            """SELECT MIN(centroid_lat) AS lat_min, MIN(centroid_lon) AS lon_min,
+                      MAX(centroid_lat) AS lat_max, MAX(centroid_lon) AS lon_max
+               FROM `tabAdmin Boundary`
+               WHERE dataset=%s AND centroid_lat IS NOT NULL AND centroid_lon IS NOT NULL""",
+            (dataset,) if dataset else (),
+            as_dict=True,
+        )
+    except Exception:
+        # A failed lookup must not decide the pack: fall back to the documented
+        # default rather than aborting the bootstrap (and never silently for a
+        # world run, which passes an explicit bbox and never reaches this).
+        return DEFAULT_BBOX
     if not row or not row[0]:
         return DEFAULT_BBOX
     r = row[0]
@@ -171,6 +243,56 @@ def dataset_bbox(dataset: str | None) -> tuple[float, float, float, float]:
     except (TypeError, ValueError):
         pass
     return DEFAULT_BBOX
+
+
+def pack_manifest_path() -> Path:
+    """Where the offline pack's real coverage is recorded."""
+    base = Path(frappe.get_site_path("private")) if frappe else Path("/tmp")
+    return base / "offline-cache" / "pack-manifest.json"
+
+
+def _write_pack_manifest(dataset: str | None, bbox, completed: dict[str, list[int]]) -> dict:
+    """Record the deepest zoom that downloaded completely, per layer.
+
+    ``active_layer()`` reads this to set ``maxNativeZoom`` on a locked site. A
+    directory name cannot stand in for it: browsing the map online leaves single
+    tiles at zoom 16, and a sparse directory is not a pack. Only zooms that
+    finished with zero failures are recorded, and staged runs merge by maximum
+    so re-running a lower zoom never lowers the recorded depth.
+    """
+    path = pack_manifest_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    layers = dict(data.get("layers") or {})
+    for layer, zooms in completed.items():
+        if not zooms:
+            continue
+        previous = layers.get(layer)
+        if isinstance(previous, dict):
+            previous_depth = previous.get("max_zoom")
+        elif isinstance(previous, int):
+            previous_depth = previous
+        else:
+            previous_depth = None
+        depth = max(zooms)
+        if isinstance(previous_depth, int):
+            depth = max(depth, previous_depth)
+        layers[layer] = {"max_zoom": int(depth), "zooms": sorted(set(zooms))}
+    manifest = {
+        "dataset": dataset,
+        "bbox": list(bbox) if bbox else None,
+        "updated_at": dt.datetime.utcnow().isoformat(timespec="seconds"),
+        "layers": layers,
+    }
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+    emit("tiles", "Pack manifest updated", path=str(path),
+         depths={k: v["max_zoom"] for k, v in layers.items()})
+    return manifest
 
 
 def _lon_to_x(lon: float, z: int) -> int:
@@ -211,7 +333,7 @@ def download_python_wheels(target_dir: str | Path | None = None) -> dict:
                 proc.kill()
             check_stop("wheels")  # raises BootstrapStopped
         time.sleep(0.25)
-    stdout, stderr = proc.communicate()
+    _stdout, stderr = proc.communicate()
     count = len(list(target.glob("*.whl")))
     already_cached = proc.returncode != 0 and count > 0
     ok = proc.returncode == 0 or already_cached
@@ -227,9 +349,41 @@ def download_python_wheels(target_dir: str | Path | None = None) -> dict:
     }
 
 
+def plan_tiles(bbox, max_zoom: int, layers: tuple[str, ...] = OFFLINE_LAYERS) -> dict:
+    """Count what a run would download, before downloading any of it."""
+    per_zoom = {}
+    total = 0
+    for z in range(MIN_BOOTSTRAP_ZOOM, int(max_zoom) + 1):
+        xs, ys = tile_range(tuple(bbox), z)
+        count = len(xs) * len(ys)
+        per_zoom[z] = count
+        total += count
+    return {"bbox": tuple(bbox), "max_zoom": int(max_zoom), "per_zoom": per_zoom,
+            "per_layer": total, "layers": len(layers), "total": total * len(layers)}
+
+
+def _assert_tile_budget(bbox, max_zoom: int, allow_huge: bool = False,
+                        layers: tuple[str, ...] = OFFLINE_LAYERS) -> dict:
+    """Refuse a run whose tile count is past what one pass can realistically do."""
+    plan = plan_tiles(bbox, max_zoom, layers)
+    if plan["per_layer"] > MAX_TILE_BUDGET and not allow_huge:
+        message = (
+            f"Plan refused: {plan['max_zoom']} needs {plan['per_layer']:,} tiles per layer "
+            f"({plan['total']:,} for {plan['layers']} layers); the per-layer limit for one "
+            f"run is {MAX_TILE_BUDGET:,}. Lower max_zoom, reduce layers (Geo Settings), or "
+            "pass allow_huge=True if you accept a multi-day download."
+        )
+        emit("tiles", message, level="error", per_zoom=plan["per_zoom"])
+        if frappe is not None:
+            frappe.throw(message, frappe.ValidationError)
+        raise ValueError(message)
+    return plan
+
+
 def prewarm_tiles(dataset: str | None = None, max_zoom: int = 11,
-                  layers: tuple[str, ...] = OFFLINE_LAYERS) -> dict:
-    """Fetch and cache every tile covering ``dataset`` for offline reuse."""
+                  layers: tuple[str, ...] = OFFLINE_LAYERS,
+                  bbox=None) -> dict:
+    """Fetch and cache every tile covering ``dataset`` (or an explicit bbox)."""
     if frappe is None:
         return {"error": "bench required", "written": 0}
     s = tile_cache._settings()
@@ -246,11 +400,12 @@ def prewarm_tiles(dataset: str | None = None, max_zoom: int = 11,
         previous = True  # setup intentionally leaves fetch enabled until lock
     except Exception as exc:  # pragma: no cover - defensive
         emit("tiles", f"Could not enable shared basemaps: {exc}", level="warning")
-    bbox = dataset_bbox(dataset)
+    bbox = tuple(bbox) if bbox else dataset_bbox(dataset)
     written = 0
     cached = 0
     failed = 0
     skipped_layers: list[str] = []
+    completed: dict[str, list[int]] = {}
     emit("tiles", f"Starting tile download for {dataset or 'active dataset'}", bbox=bbox, layers=list(layers))
     try:
         for layer in layers:
@@ -308,11 +463,14 @@ def prewarm_tiles(dataset: str | None = None, max_zoom: int = 11,
                 if layer_failed:
                     emit("tiles", f"Layer {layer} zoom {z}: {layer_failed} tiles failed - "
                                   "run while online to complete the cache", level="warning")
+                elif not layer.endswith("_labels"):
+                    # Only a zoom that came down whole counts as packed depth.
+                    completed.setdefault(layer, []).append(z)
             emit("tiles", f"Layer {layer}: complete")
+        if completed:
+            _write_pack_manifest(dataset, bbox, completed)
     finally:
-        frappe.db.set_value("Geo Settings", "Geo Settings", "allow_tile_fetch", int(previous),
-                            update_modified=False)
-        frappe.db.commit()
+        _set_status(allow_tile_fetch=int(previous))
     emit("tiles", f"Tile pass finished ({written} written, {cached} cached, {failed} failed)",
          written=written, cached=cached, failed=failed, level="warning" if failed else "info")
     # Disabled layers are intentional, not failed downloads: only real
@@ -352,7 +510,9 @@ def online_setup_allowed() -> bool:
 def prepare_offline_site(dataset: str | None = None, max_zoom: int = 11,
                          wheels: bool = True, tiles: bool = True,
                          hierarchy: bool = True, package: bool = True,
-                         lock: bool = True, force_lock: bool = False) -> dict:
+                         lock: bool = True, force_lock: bool = False,
+                         bbox=None, world: bool = False,
+                         allow_huge: bool = False) -> dict:
     """Run every download while online, then lock the site offline.
 
     Geo Settings → **Allow online setup downloads** gates the network stages
@@ -366,9 +526,28 @@ def prepare_offline_site(dataset: str | None = None, max_zoom: int = 11,
     max_zoom = _clamp_max_zoom(max_zoom)
     cfg = frappe.get_single("Geo Settings")
     dataset = dataset or getattr(cfg, "active_boundary_dataset", None)
+    if world:
+        # A world pack is not boundary-driven: no dataset to derive a bbox from,
+        # and no hierarchy to materialise.
+        bbox = WORLD_BBOX
+        dataset = dataset or "WORLD"
+        hierarchy = False
+        emit("start", "World pack requested: every tile from zoom 0 to the clamp",
+             max_zoom=max_zoom)
+    elif bbox is not None:
+        try:
+            bbox = tuple(float(v) for v in bbox)
+        except (TypeError, ValueError):
+            frappe.throw("bbox must be four numbers: lat_min, lon_min, lat_max, lon_max")
+        if len(bbox) != 4 or not (bbox[0] < bbox[2] and bbox[1] < bbox[3]):
+            frappe.throw("bbox must be lat_min < lat_max and lon_min < lon_max")
     if not dataset:
         _set_status(bootstrap_running=0)
         return {"error": "No active boundary dataset"}
+    if tiles and online_setup_allowed():
+        # Refuse before downloading anything, and before claiming bootstrap_running.
+        _assert_tile_budget(bbox if bbox is not None else dataset_bbox(dataset),
+                            max_zoom, allow_huge)
     allow_online = online_setup_allowed()
     _set_status(bootstrap_stop_requested=0, bootstrap_running=1,
                 bootstrap_last_status="running")
@@ -384,7 +563,7 @@ def prepare_offline_site(dataset: str | None = None, max_zoom: int = 11,
             result["wheels"] = {"ok": True, "skipped": "online_setup_disabled"}
         if tiles and allow_online:
             result["tiles"] = _step("tiles", prewarm_tiles,
-                                    dataset=dataset, max_zoom=max_zoom)
+                                    dataset=dataset, max_zoom=max_zoom, bbox=bbox)
         elif tiles:
             emit("tiles", "skipped: online setup disabled in Geo Settings")
             result["tiles"] = {"ok": True, "skipped": "online_setup_disabled"}
@@ -434,7 +613,7 @@ def _is_bootstrap_job_active() -> bool:
 
 
 if frappe is not None:  # pragma: no cover - bench only
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def run_online_setup(dataset: str | None = None, max_zoom: int = 11) -> dict:
         """Geo Settings → Run Online Setup (honours the online-setup toggle).
 

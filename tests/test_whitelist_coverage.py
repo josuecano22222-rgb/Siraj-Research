@@ -70,7 +70,7 @@ def _load_registered_endpoints() -> list[tuple[str, str]]:
 	for node in tree.body:
 		if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
 			if node.target.id == "ALL_WHITELISTED_ENDPOINTS":
-				return [tuple( elt_val ) for elt_val in ast.literal_eval(node.value)]
+				return [tuple(elt_val) for elt_val in ast.literal_eval(node.value)]
 		if isinstance(node, ast.Assign):
 			for t in node.targets:
 				if isinstance(t, ast.Name) and t.id == "ALL_WHITELISTED_ENDPOINTS":
@@ -150,8 +150,7 @@ def test_bench_suite_structure_principals_and_teardown():
 
 
 def test_no_frappe_only_for_in_production_code_g4():
-	"""G4: frappe.only_for bypasses checks when frappe.local.flags.in_test is truthy in Frappe v15;
-	production modules under siraj_research/ must never call frappe.only_for."""
+	"""G4: production modules must not depend on Frappe's test-only bypass."""
 	offenders: list[str] = []
 	for py_path in sorted(APP_DIR.rglob("*.py")):
 		tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
@@ -163,3 +162,89 @@ def test_no_frappe_only_for_in_production_code_g4():
 				):
 					offenders.append(f"{py_path.relative_to(ROOT)}:{node.lineno}")
 	assert not offenders, f"Forbidden frappe.only_for call(s) found: {offenders}"
+
+
+def _decorator_methods(decorators: list[ast.expr]) -> tuple[str, ...] | None:
+	"""Return explicit methods from a `frappe.whitelist` decorator, if present."""
+	for decorator in decorators:
+		for node in ast.walk(decorator):
+			if isinstance(node, ast.Call) and ast.unparse(node.func) == "frappe.whitelist":
+				methods = next((keyword.value for keyword in node.keywords if keyword.arg == "methods"), None)
+				if methods is not None:
+					return tuple(ast.literal_eval(methods))
+	return None
+
+
+def _discover_endpoint_methods() -> dict[tuple[str, str], tuple[str, ...] | None]:
+	"""Return the method allowlist for each decorated callable, including aliases."""
+	endpoints: dict[tuple[str, str], tuple[str, ...] | None] = {}
+	for py_path in sorted(APP_DIR.rglob("*.py")):
+		rel = py_path.relative_to(ROOT)
+		if "tests" in rel.parts or any(part.startswith("test_") for part in rel.parts):
+			continue
+		module = ".".join(rel.with_suffix("").parts)
+		tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+
+		class _Visitor(ast.NodeVisitor):
+			def __init__(self):
+				self.class_stack: list[str] = []
+
+			def visit_ClassDef(self, node: ast.ClassDef):
+				self.class_stack.append(node.name)
+				self.generic_visit(node)
+				self.class_stack.pop()
+
+			def visit_FunctionDef(self, node: ast.FunctionDef):
+				for decorator in node.decorator_list:
+					if "whitelist" in ast.unparse(decorator):
+						qualname = f"{self.class_stack[-1]}.{node.name}" if self.class_stack else node.name
+						endpoints[(module, qualname)] = _decorator_methods([decorator])
+						break
+				self.generic_visit(node)
+
+			def visit_Assign(self, node: ast.Assign):
+				if "whitelist" in ast.unparse(node.value):
+					methods = _decorator_methods([node.value])
+					for target in node.targets:
+						if isinstance(target, ast.Name):
+							endpoints[(module, target.id)] = methods
+				self.generic_visit(node)
+
+		_Visitor().visit(tree)
+	return endpoints
+
+
+def _load_endpoint_method_policy() -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
+	tree = ast.parse(FIXTURES_FILE.read_text(encoding="utf-8"), filename=str(FIXTURES_FILE))
+	values = {}
+	for node in tree.body:
+		if (
+			isinstance(node, ast.AnnAssign)
+			and isinstance(node.target, ast.Name)
+			and node.target.id in {"GET_ONLY_WHITELISTED_ENDPOINTS", "POST_ONLY_WHITELISTED_ENDPOINTS"}
+		):
+			values[node.target.id] = ast.literal_eval(node.value)
+	assert "GET_ONLY_WHITELISTED_ENDPOINTS" in values
+	assert "POST_ONLY_WHITELISTED_ENDPOINTS" in values
+	return (
+		{tuple(endpoint) for endpoint in values["GET_ONLY_WHITELISTED_ENDPOINTS"]},
+		{tuple(endpoint) for endpoint in values["POST_ONLY_WHITELISTED_ENDPOINTS"]},
+	)
+
+
+def test_all_whitelisted_endpoints_have_the_reviewed_http_method_contract():
+	methods_by_endpoint = _discover_endpoint_methods()
+	registered = set(_load_registered_endpoints())
+	get_only, post_only = _load_endpoint_method_policy()
+	assert set(methods_by_endpoint) == registered
+	assert not get_only & post_only
+	assert get_only | post_only <= registered
+
+	for endpoint, methods in methods_by_endpoint.items():
+		if endpoint in get_only:
+			expected = ("GET",)
+		elif endpoint in post_only:
+			expected = ("POST",)
+		else:
+			expected = ("GET", "POST")
+		assert methods == expected, f"{endpoint}: expected {expected}, found {methods}"

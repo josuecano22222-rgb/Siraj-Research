@@ -25,7 +25,7 @@ class FakeDocument:
 			self.workflow_state_name
 			if dt == "Workflow State"
 			else self.code
-			if dt in ("Governorate", "District", "Municipality", "Village", "Community")
+			if dt in ("Boundary Dataset", "Governorate", "District", "Municipality", "Village", "Community")
 			else self.label_en
 		)
 		if self.name.casefold() in self.api.names[dt]:
@@ -71,6 +71,9 @@ class FakeFrappe(types.ModuleType):
 	def get_doc(self, values):
 		return FakeDocument(self, values)
 
+	def new_doc(self, doctype):
+		return FakeDocument(self, {"doctype": doctype})
+
 
 def load(frappe):
 	spec = importlib.util.spec_from_file_location(
@@ -98,15 +101,30 @@ class MasterDataTest(unittest.TestCase):
 	def test_complete_fresh_install_and_repeat_preserve_existing(self):
 		result = self.seed.seed_master_data()
 		self.assertEqual(result["skipped"], {})
-		self.assertEqual(result["created"]["Governorate"], 4011)
-		self.assertEqual(result["created"]["District"], 1416)
-		self.assertEqual(result["created"]["Municipality"], 8)
-		self.assertEqual(result["created"]["Village"], 69)
-		self.assertEqual(result["created"]["Community"], 3)
+		governorates = json.loads((DATA / "governorates.json").read_text(encoding="utf8"))
+		districts = json.loads((DATA / "districts.json").read_text(encoding="utf8"))
+		admin_units = json.loads((DATA / "admin_units.json").read_text(encoding="utf8"))
+		self.assertEqual(result["created"]["Governorate"], len(governorates))
+		legacy_districts = self.seed._load("lookups.json")["legacy_districts"]
+		district_codes = {row["code"] for row in districts} | {row[0] for row in legacy_districts}
+		self.assertEqual(result["created"]["District"], len(district_codes))
+		for doctype in ("Municipality", "Village", "Community"):
+			self.assertEqual(
+				result["created"][doctype], sum(row["level"] == doctype.casefold() for row in admin_units)
+			)
 		self.assertEqual(result["created"]["Relationship Type"], 34)
 		self.assertEqual(result["created"]["Leadership Quality"], 12)
 		self.assertEqual(len(self.frappe.docs["Workflow State"]), 8)
 		self.assertEqual(self.frappe.docs["Person Category"]["Military"]["code"], "military")
+		dataset = self.frappe.docs["Boundary Dataset"]["SIRAJ-REFERENCE"]
+		self.assertEqual(dataset["import_status"], "Complete")
+		self.assertEqual(dataset["import_progress"], 100)
+		self.assertEqual(
+			dataset["feature_count"],
+			sum(len(json.loads((DATA / name).read_text(encoding="utf8"))) for name in (
+				"governorates.json", "districts.json", "admin_units.json"
+			)),
+		)
 		self.assertEqual(self.frappe.docs["Relationship Type"]["Student of"]["inverse_type"], "Teacher of")
 		self.assertEqual(self.frappe.docs["Relationship Type"]["Colleague of"]["is_symmetric"], 1)
 		gov = self.frappe.docs["Governorate"]["SY-DI"]

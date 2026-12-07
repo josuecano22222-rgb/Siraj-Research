@@ -41,7 +41,7 @@ def _confine_upload_path(file_path: str) -> Path:
 	return candidate
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def dependencies() -> dict:
 	"""Return whether pyogrio / shapely / pyproj are installed, plus the
 	list of any missing packages so the UI can tell the admin what to
@@ -49,10 +49,16 @@ def dependencies() -> dict:
 	"""
 	_assert_admin()
 	ok, missing = deps_ok()
-	return {"ok": ok, "missing": missing}
+	# Two capabilities, two answers: shapely resolves points and exports the
+	# offline package; pyproj/pyogrio are required only to import files.
+	from siraj_research.geo_capabilities import status as capability_status
+	from siraj_research.geo_import import _IO_BACKEND, pyproj, shapely
+
+	report = capability_status(shapely is not None, pyproj is not None, _IO_BACKEND)
+	return {"ok": ok, "missing": missing, **report}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def upload_file(filename: str, filedata: str) -> dict:
 	"""Upload an attachment filedata (base64) to the private directory and
 	return a filesystem path the background job will read.
@@ -72,7 +78,7 @@ def upload_file(filename: str, filedata: str) -> dict:
 	return {"path": str(path), "size": len(raw)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def start_import(dataset: str, file_path: str, is_gazetteer: bool = False) -> dict:
 	"""Kick off the import as a long-queue background job."""
 	_assert_admin()
@@ -98,7 +104,7 @@ def start_import(dataset: str, file_path: str, is_gazetteer: bool = False) -> di
 	return {"queued": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def status(dataset: str) -> dict:
 	"""Return the current Boundary Dataset status for the progress bar."""
 	_assert_admin()

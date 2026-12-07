@@ -330,36 +330,46 @@ class _DupError(Exception):
     """Stands in for frappe.DuplicateEntryError in pure-Python tests."""
 
 
-def test_upsert_level_duplicate_rechecks_after_commit(monkeypatch):
-    """A duplicate the stale snapshot cannot see must be re-checked.
-
-    A concurrent writer (the import job's auto-sync, another tab) commits
-    the same deterministic code after this session's first SELECT: the
-    INSERT raises the duplicate error while a consistent exists() still
-    misses the row. The handler ends the stale transaction and looks
-    again instead of crashing the sync.
-    """
+def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatch):
+    """A concurrent duplicate is reused via a current read, not an early commit."""
     from types import SimpleNamespace
 
     class _DB:
         def __init__(self):
+            self.concurrent_row = False
+            self.savepoints = []
+            self.rollbacks = []
+            self.releases = []
             self.commits = 0
 
-        def exists(self, doctype, name):
-            # Before commit: the consistent read misses the concurrent row.
-            if self.commits and isinstance(name, str):
-                return name
-            return None
+        def exists(self, doctype, filters):
+            return None  # the initial consistent read misses the racing row
+
+        def savepoint(self, name):
+            self.savepoints.append(name)
+
+        def rollback(self, *, save_point=None):
+            self.rollbacks.append(save_point)
+
+        def release_savepoint(self, name):
+            self.releases.append(name)
+
+        def get_value(self, doctype, filters, fieldname, for_update=False):
+            assert for_update is True
+            return "GOV-1" if self.concurrent_row and filters == "GOV-1" else None
 
         def commit(self):
             self.commits += 1
 
+    db = _DB()
+
     class _Doc:
         def insert(self, ignore_permissions=False):
+            db.concurrent_row = True
             raise _DupError("Duplicate entry 'GOV-1' for key 'PRIMARY'")
 
     fake = SimpleNamespace(
-        db=_DB(),
+        db=db,
         DuplicateEntryError=_DupError,
         get_doc=lambda *a, **k: _Doc(),
         has_permission=lambda *a, **k: True,
@@ -375,29 +385,48 @@ def test_upsert_level_duplicate_rechecks_after_commit(monkeypatch):
     }
     result = gh.upsert_level(entry, None)
     assert result == {"code": "GOV-1", "name": "GOV-1", "status": "existing"}
-    assert fake.db.commits == 1
+    assert len(db.savepoints) == len(db.rollbacks) == len(db.releases) == 1
+    assert db.commits == 0
 
 
-def test_upsert_level_duplicate_raises_when_recheck_still_empty(monkeypatch):
-    """Genuine unknown duplicates keep raising after the fresh lookup."""
+def test_upsert_level_duplicate_raises_when_current_read_is_empty(monkeypatch):
+    """Unknown duplicates are still surfaced without committing the caller's transaction."""
     from types import SimpleNamespace
 
     class _DB:
         def __init__(self):
+            self.savepoints = []
+            self.rollbacks = []
+            self.releases = []
             self.commits = 0
 
-        def exists(self, doctype, name):
+        def exists(self, doctype, filters):
+            return None
+
+        def savepoint(self, name):
+            self.savepoints.append(name)
+
+        def rollback(self, *, save_point=None):
+            self.rollbacks.append(save_point)
+
+        def release_savepoint(self, name):
+            self.releases.append(name)
+
+        def get_value(self, doctype, filters, fieldname, for_update=False):
+            assert for_update is True
             return None
 
         def commit(self):
             self.commits += 1
+
+    db = _DB()
 
     class _Doc:
         def insert(self, ignore_permissions=False):
             raise _DupError("Duplicate entry 'GOV-1' for key 'PRIMARY'")
 
     fake = SimpleNamespace(
-        db=_DB(),
+        db=db,
         DuplicateEntryError=_DupError,
         get_doc=lambda *a, **k: _Doc(),
         has_permission=lambda *a, **k: True,
@@ -413,7 +442,8 @@ def test_upsert_level_duplicate_raises_when_recheck_still_empty(monkeypatch):
     }
     with pytest.raises(_DupError):
         gh.upsert_level(entry, None)
-    assert fake.db.commits == 1
+    assert len(db.savepoints) == len(db.rollbacks) == len(db.releases) == 1
+    assert db.commits == 0
 
 
 def test_reference_country_labels_cover_bilingual_aliases():
@@ -458,6 +488,110 @@ def test_resolve_country_maps_reference_label_before_creating(monkeypatch):
     assert gh._resolve_country("Palestine") == "Palestinian Territory, Occupied"
     # Arabic reference label resolves through the same map.
     assert gh._resolve_country("فلسطين") == "Palestinian Territory, Occupied"
+
+
+def _country_resolver_fake(*, rows=(), duplicate_race=False):
+    from types import SimpleNamespace
+
+    state = {"rows": list(rows), "duplicate_race": duplicate_race, "inserts": 0}
+
+    class _DB:
+        def __init__(self):
+            self.savepoints = []
+            self.rollbacks = []
+            self.releases = []
+            self.commits = 0
+
+        def _find(self, filters):
+            if isinstance(filters, str):
+                filters = {"name": filters}
+            for row in state["rows"]:
+                if all(row.get(key) == value for key, value in filters.items()):
+                    return row["name"]
+            return None
+
+        def exists(self, doctype, filters):
+            assert doctype == "Country"
+            return self._find(filters)
+
+        def get_value(self, doctype, filters, fieldname, for_update=False):
+            assert doctype == "Country"
+            assert for_update is True
+            return self._find(filters)
+
+        def savepoint(self, name):
+            self.savepoints.append(name)
+
+        def rollback(self, *, save_point=None):
+            self.rollbacks.append(save_point)
+
+        def release_savepoint(self, name):
+            self.releases.append(name)
+
+        def commit(self):
+            self.commits += 1
+
+    db = _DB()
+
+    class _CountryDoc:
+        def __init__(self, values):
+            self.values = values
+            self.name = values["country_name"]
+
+        def insert(self, ignore_permissions=False):
+            state["inserts"] += 1
+            row = {
+                "name": self.name,
+                "country_name": self.values["country_name"],
+                "code": self.values["code"],
+            }
+            if state["duplicate_race"]:
+                state["duplicate_race"] = False
+                state["rows"].append(row)  # concurrent transaction already committed
+                raise _DupError("Duplicate entry for Country")
+            state["rows"].append(row)
+            return self
+
+    fake = SimpleNamespace(
+        db=db,
+        DuplicateEntryError=_DupError,
+        has_permission=lambda *a, **k: True,
+        get_doc=lambda values: _CountryDoc(values),
+    )
+    return fake, state
+
+
+def test_resolve_country_accepts_alpha2_alpha3_name_and_rejects_unknown(monkeypatch):
+    fake, state = _country_resolver_fake(
+        rows=[{"name": "United States", "country_name": "United States", "code": "US"}]
+    )
+    monkeypatch.setattr(gh, "frappe", fake)
+    assert gh._resolve_country("US") == "United States"
+    assert gh._resolve_country("USA") == "United States"
+    assert gh._resolve_country("United States") == "United States"
+    assert gh._resolve_country("ZZZ") is None
+    assert gh._resolve_country("ZZ") is None
+    assert state["inserts"] == 0
+
+
+def test_resolve_country_creates_recognized_alpha3_with_alpha2_code(monkeypatch):
+    fake, state = _country_resolver_fake()
+    monkeypatch.setattr(gh, "frappe", fake)
+    assert gh._resolve_country("USA") == "United States"
+    assert state["rows"] == [{
+        "name": "United States", "country_name": "United States", "code": "US"
+    }]
+    assert len(fake.db.savepoints) == len(fake.db.releases) == 1
+    assert fake.db.rollbacks == []
+
+
+def test_resolve_country_duplicate_race_reuses_alpha2_row_without_commit(monkeypatch):
+    fake, state = _country_resolver_fake(duplicate_race=True)
+    monkeypatch.setattr(gh, "frappe", fake)
+    assert gh._resolve_country("USA") == "United States"
+    assert len(state["rows"]) == 1
+    assert len(fake.db.rollbacks) == len(fake.db.releases) == 1
+    assert fake.db.commits == 0
 
 
 def test_make_code_fits_long_pcodes_into_the_64_char_field():

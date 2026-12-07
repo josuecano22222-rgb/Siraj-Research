@@ -8,9 +8,9 @@
 - Safe to run multiple times.
 """
 import json
-import frappe
 from pathlib import Path
 
+import frappe
 
 SIRAJ_MODULE = "Siraj Research"
 REMOVED_TABLE_FIELDS = {
@@ -69,4 +69,4 @@ def execute():
     else:
         print("No stale Custom Field / Property Setter rows found — DB clean.")
 
-    frappe.db.commit()
+    # Let Frappe's patch runner commit the metadata changes at the patch boundary.

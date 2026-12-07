@@ -228,3 +228,111 @@ class TestPersonFamily(FrappeTestCase):
 			pluck="name",
 		)
 		self.assertEqual(hits, [doc.name])
+
+
+class TestMarriages(FrappeTestCase):
+	"""One union, two dossiers (v2.10.0).
+
+	The flat `spouse_name` block cannot hold a second wife or a former husband, so
+	a marriage is a row. These tests run where a real site does: the derived
+	marital status, the derived current spouse, and the reciprocal row that makes
+	the same union visible from the spouse's own record.
+	"""
+
+	def make_person(self, label: str, **kwargs):
+		payload = {
+			"doctype": "Person",
+			"name_en": label,
+			"data_group": "GD" if frappe.db.exists("Data Group", "GD") else None,
+		}
+		payload.update(kwargs)
+		doc = frappe.get_doc(payload)
+		doc.insert()
+		return doc
+
+	def test_two_wives_two_rows_one_marital_status(self):
+		husband = self.make_person("Yusuf Karim")
+		first = self.make_person("Amina Saleh")
+		second = self.make_person("Huda Nasser")
+		husband.append("marriages", {"person": first.name, "status": "Married",
+									 "marriage_date": "1998-04-02"})
+		husband.append("marriages", {"person": second.name, "status": "Married",
+									 "marriage_date": "2007-09-10"})
+		husband.save()
+		husband.reload()
+
+		self.assertEqual(husband.marital_status, "Married")
+		self.assertEqual(len(husband.marriages), 2)
+		self.assertEqual(sum(row.is_current for row in husband.marriages), 2,
+						 "polygamy: two ongoing unions, both current")
+		self.assertIn(husband.current_spouse, {first.name, second.name})
+
+	def test_a_divorce_derives_a_divorced_status_and_keeps_the_row(self):
+		person = self.make_person("Salma Odeh")
+		former = self.make_person("Nabil Odeh")
+		person.append("marriages", {"person": former.name, "status": "Divorced",
+									"marriage_date": "1990-01-01", "end_date": "1999-06-30"})
+		person.save()
+		person.reload()
+
+		self.assertEqual(person.marital_status, "Divorced")
+		self.assertEqual(len(person.marriages), 1, "history is never deleted")
+		self.assertFalse(person.marriages[0].is_current)
+		self.assertFalse(person.current_spouse)
+
+	def test_the_union_appears_on_the_spouses_record(self):
+		one = self.make_person("Khalid Haddad")
+		two = self.make_person("Rana Haddad")
+		one.append("marriages", {"person": two.name, "status": "Married",
+								 "marriage_date": "2011-03-03"})
+		one.save()
+		two.reload()
+
+		self.assertEqual(len(two.marriages), 1, "the reciprocal row was written")
+		self.assertEqual(two.marriages[0].person, one.name)
+		# one's row is still the value just set (a string); two's came back from the
+		# database (a date). Compare the text, not the Python types.
+		self.assertEqual(str(two.marriages[0].marriage_date),
+						 str(one.marriages[0].marriage_date))
+
+	def test_saving_the_same_union_twice_does_not_duplicate_the_mirror(self):
+		one = self.make_person("Omar Said")
+		two = self.make_person("Lina Said")
+		one.append("marriages", {"person": two.name, "status": "Married",
+								 "marriage_date": "2015-07-07"})
+		one.save()
+		one.reload()
+		one.marriages[0].notes = "confirmed by the family file"
+		one.save()
+		two.reload()
+		self.assertEqual(len(two.marriages), 1)
+		self.assertEqual(two.marriages[0].notes, "confirmed by the family file")
+
+	def test_removing_the_row_removes_the_mirror(self):
+		one = self.make_person("Tariq Zuabi")
+		two = self.make_person("Maha Zuabi")
+		one.append("marriages", {"person": two.name, "status": "Married",
+								 "marriage_date": "2001-01-01"})
+		one.save()
+		two.reload()
+		self.assertEqual(len(two.marriages), 1)
+
+		one.reload()
+		one.marriages = []
+		one.save()
+		two.reload()
+		self.assertEqual(len(two.marriages), 0, "no ghost union on the other record")
+
+	def test_a_person_cannot_marry_themselves(self):
+		person = self.make_person("Self Married")
+		person.append("marriages", {"person": person.name, "status": "Married"})
+		with self.assertRaises(frappe.ValidationError):
+			person.save()
+
+	def test_an_ended_union_cannot_still_be_marked_married(self):
+		person = self.make_person("Bad Dates")
+		other = self.make_person("Other Party")
+		person.append("marriages", {"person": other.name, "status": "Married",
+									"marriage_date": "2000-01-01", "end_date": "2005-01-01"})
+		with self.assertRaises(frappe.ValidationError):
+			person.save()

@@ -1,6 +1,5 @@
-# Advisory full-bench integration. Not required for merge while Setup bench
-# remains flaky on hosted runners; promote to required once green for a week.
-name: Server (advisory)
+# Frappe v16 integration: install and test against the target runtime.
+name: Frappe v16 Integration
 
 on:
   pull_request:
@@ -13,8 +12,7 @@ concurrency:
 jobs:
   server-tests:
     runs-on: ubuntu-latest
-    continue-on-error: true
-    name: Server
+    name: Frappe v16
     services:
       redis-cache:
         image: redis:alpine
@@ -25,7 +23,7 @@ jobs:
         ports:
           - 11000:6379
       mariadb:
-        image: mariadb:10.6
+        image: mariadb:10.11
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
@@ -39,12 +37,12 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.14'
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 24
           check-latest: true
 
       - name: Cache pip
@@ -66,7 +64,9 @@ jobs:
           set -Eeuo pipefail
           trap 'echo "::error title=Setup bench failed::exit $? at: $BASH_COMMAND"' ERR
           pip install frappe-bench
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch version-15 --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.62.2 --python "$(which python)" ~/frappe-bench
+          actual_frappe_sha="$(git -C ~/frappe-bench/apps/frappe rev-parse HEAD)"
+          test "$actual_frappe_sha" = "5cd95b920cbf849abe4064a8f83b882d2f9f4ff2"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
@@ -118,8 +118,9 @@ jobs:
           echo "::notice title=server tests::step started (head ${GITHUB_SHA::8})"
           bench --site test_site set-config allow_tests true
           # Each module's exit code is captured via PIPESTATUS so the loop keeps
-          # going on failure. Scope = release-gate modules (a bare --app run
-          # would also pull in the eight modules CI deliberately ignores). Run
+          # going on failure. This curated 17-module list is the CI release gate,
+          # not the exhaustive app/DocType test suite. The broader --app sweep is
+          # documented in V16_LOCAL_VALIDATION.md and remains separate. Run
           # logs are sign-in gated for API readers, so per-module results and the
           # failing tail are re-emitted as annotations (%0A = newline) and the
           # full log is uploaded as an artifact.
@@ -130,6 +131,7 @@ jobs:
             test_api_static \
             test_audit_api \
             test_auto_fill_defaults \
+            test_location_cascade_api \
             test_role_visibility \
             test_quality_scoring \
             test_demo_data \

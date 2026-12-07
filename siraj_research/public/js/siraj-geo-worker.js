@@ -148,7 +148,8 @@
 					lat:r[0], lon:r[1], pcode:r[2]||'', name_en:r[3]||'',
 					fcode:r[4]||'', a1:r[5]||'', a2:r[6]||'',
 				}));
-				self.postMessage({ type: 'ready', count: polys.length, places: places.length, version: pkg.version|0 });
+				self.postMessage({ type: 'ready', count: polys.length, places: places.length,
+					version: pkg.version|0, usable: (polys.length + places.length) > 0 });
 			} catch (err) {
 				self.postMessage({ type: 'error', message: String(err && err.message || err) });
 			}

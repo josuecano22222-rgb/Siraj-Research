@@ -199,7 +199,7 @@ INTERNAL = {
 #: delivered in bootinfo.siraj_record_meta.build; the client compares its
 #: window.SIRAJ_BUILD against this value on boot and shows a reload banner
 #: when they differ (catches stale bundles after bench build).
-SIRAJ_BUILD = "2026-11-24.siraj-event.hd1.1"
+SIRAJ_BUILD = "2026-12-03.v2.10.3"
 
 
 #: DocTypes that carry coordinate fields and a per-form map editor.
@@ -395,6 +395,7 @@ def boot_session(bootinfo):
 	"""
 	from siraj_research.country_admin_config import (
 		COUNTRY_ADMIN_CONFIG,
+		country_index,
 		get_country_config,
 	)
 	bootinfo.siraj_record_meta = {
@@ -406,5 +407,10 @@ def boot_session(bootinfo):
 		"build": SIRAJ_BUILD,
 		"country_admin_config": {
 			"countries": COUNTRY_ADMIN_CONFIG,
+			# Full name/alias/code → ISO alpha-2 index (bundled ISO dataset +
+			# aliases + this site's Country table).  The client normalises
+			# with the same table the server uses, so a country can never be
+			# interpreted differently on the two sides.
+			"index": country_index(),
 		},
 	}

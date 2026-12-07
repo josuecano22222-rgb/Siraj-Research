@@ -70,6 +70,105 @@
 .sx-layout-geo.sx-no-details { grid-template-columns: 220px minmax(0, 1fr); }
 .sx-layout-geo.sx-no-records.sx-no-details { grid-template-columns: minmax(0, 1fr); }
 .sx-records { padding: 14px; border: 1px solid var(--sx-line); border-radius: 8px; background: var(--sx-bg); min-width: 0; }
+/* ---- Visible scrollbars for every in-panel scroll region -----------------
+ * Overlay scrollbars are invisible until hovered, which is why a clipped list
+ * reads as broken rather than scrollable. Any region that scrolls gets the
+ * same bar: 10px, always painted, with a stable gutter so rows do not shift
+ * when it appears, and contained overscroll so the wheel does not leak into
+ * the panel or zoom the map behind it.
+ */
+.sx-scroll {
+	overflow-y: auto; overflow-x: hidden;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap) {
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
+	scrollbar-width: thin;
+	scrollbar-color: #b7c7c5 #eef3f2;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)::-webkit-scrollbar { width: 10px; }
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)::-webkit-scrollbar-track {
+	background: #eef3f2; border-radius: 8px;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap)::-webkit-scrollbar-thumb {
+	background: #b7c7c5; border-radius: 8px; border: 2px solid #fff;
+}
+:is(.sx-scroll, .sx-record-list, .sx-conn-list, .sx-table-wrap):hover::-webkit-scrollbar-thumb {
+	background: #93a8a6;
+}
+/* The record list inside the app panel. */
+/* ---- Mapped records: grouped, sortable, scrollable ---------------------
+ * The list is an index, not a data dump. It is bounded so a thousand rows
+ * cannot push the other sections off screen, it paints its own bar (above),
+ * and every row carries the record name and — only when it is not exact — a
+ * precision or provenance chip.
+ */
+.sx-record-list-scroll {
+	max-height: min(46vh, 420px);
+	min-height: 88px;
+	padding: 2px;
+	background: #fcfefe;
+	border: 1px solid #e6ecec;
+	border-radius: 6px;
+}
+.sx-rec-toolbar {
+	display: flex; align-items: center; gap: 6px;
+	margin: 0 0 4px; font-size: 11px; color: var(--text-muted, #6a7a7e);
+}
+.sx-rec-count { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-rec-sort { flex: 0 0 auto; max-width: 52%; height: auto; padding: 1px 4px; font-size: 11px; }
+.sx-rec-footer {
+	display: flex; align-items: center; gap: 6px;
+	margin-top: 4px; font-size: 10px; color: var(--text-muted, #6a7a7e);
+}
+.sx-rec-footer .btn { padding: 0 8px; }
+.sx-rec-hint { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-rec-empty { padding: 14px 6px; text-align: center; font-size: 11px; color: var(--text-muted, #6a7a7e); }
+.sx-rec-empty .btn { margin-top: 6px; }
+
+/* Group header sticks to the top of the list while its rows scroll past, so
+ * the type you are looking at is never a scroll away. */
+.sx-rec-group + .sx-rec-group { margin-top: 6px; }
+.sx-rec-group-head {
+	position: sticky; top: 0; z-index: 1;
+	display: flex; align-items: center; gap: 5px;
+	margin: 0 0 2px; padding: 3px 6px;
+	background: #f1f6f5; border-radius: 4px;
+	font-size: 10px; font-weight: 600; letter-spacing: .03em;
+	text-transform: uppercase; color: #54686c;
+}
+.sx-rec-group-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; font-weight: 500; color: #6a7a7e; }
+.sx-rec-swatch { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+
+.sx-record-list-scroll .sx-record-item { align-items: flex-start; }
+.sx-record-item .sx-item-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+/* Two lines, then the title attribute: three-line names pushed four records
+ * past the old 30vh list. */
+.sx-record-item .sx-item-label {
+	display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+	overflow: hidden; overflow-wrap: anywhere; line-height: 1.35;
+}
+.sx-record-item .sx-item-meta {
+	display: flex; align-items: center; gap: 4px; min-width: 0;
+	font-size: 10px; color: var(--text-muted, #6a7a7e);
+}
+.sx-item-name {
+	font-family: var(--mono-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+	font-size: 9.5px; max-width: 62%;
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	background: transparent; padding: 0;
+}
+.sx-item-flag {
+	flex: 0 0 auto; padding: 0 5px; border-radius: 999px;
+	border: 1px solid #d8e2e0; background: #fff;
+	font-size: 9px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap;
+}
+.sx-item-flag.is-provenance { border-color: #e6d3a6; background: #fdf6e6; color: #7a5c11; }
+.sx-item-flag.is-precision { border-color: #cfdcd9; color: #54686c; }
+.sx-record-item.is-selected .sx-item-meta { color: #d9ecea; }
+.sx-record-item.is-selected .sx-item-flag { background: #fff; color: #0c5e5b; border-color: #fff; }
+.sx-record-item.is-selected .sx-item-name { color: #eaf6f4; }
+
 .sx-record-list { max-height: min(58vh, 650px); overflow: auto; }
 .sx-record-item { display: flex; width: 100%; align-items: center; gap: 6px; text-align: start; margin: 2px 0; padding: 5px 6px; border-radius: 5px; background: transparent; border: 0; cursor: pointer; font-size: 12px; color: var(--text-color, #233b37); }
 .sx-record-item:hover { background: #eaf1f1; }
@@ -149,8 +248,12 @@
 /* ============================================================
    Details aside (.sx-aside) — sophisticated collapsible panels
    ------------------------------------------------------------
-   * Header (glyph + title + doctype chip + actions) sticky on scroll.
-   * Tab bar sticky below header (visible when content overflows).
+   * Record identity (glyph + title + type + ID + state + actions) is a card
+     inside the Overview tab - it is not repeated on the other tabs. The
+     relationship panel keeps its compact sticky header, where the edge being
+     inspected is context for every tab.
+   * Tab bar sticky at the top of the panel, with the dismiss control docked
+     at its end (visible when content overflows).
    * Every section is a collapsible <details> with a caret that rotates.
    * State (active tab + which sections are collapsed) persists in
      localStorage per (doctype,name) so returning to a record restores it.
@@ -202,6 +305,60 @@
   background: var(--subtle-fg, #f5f7f5);
 }
 .sx-panel-toolbar .sx-back-btn { margin-inline-end:4px; }
+
+/* Tab strip + dismiss control: one sticky row, strip scrolls sideways. */
+.sx-panel-tabbar {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: center; gap: 4px;
+  padding-inline-end: 6px;
+  border-bottom: 1px solid var(--sx-line);
+  background: var(--sx-bg);
+}
+.sx-panel-tabbar .sx-panel-tabs {
+  position: static; flex: 1 1 auto; min-width: 0;
+  border-bottom: 0; background: transparent;
+}
+.sx-panel-tabbar .sx-panel-close-tab { flex: 0 0 auto; }
+
+/* ====== Record identity card (Overview tab only) ====== */
+.sx-record-head {
+  display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; margin: 0 0 10px;
+  border: 1px solid #d7e3e0; border-radius: 10px;
+  background: linear-gradient(180deg, #f8fbfa, #eef4f2);
+}
+.sx-record-glyph { flex: 0 0 auto; line-height: 0; }
+.sx-record-glyph .sx-item-glyph { box-shadow: 0 1px 2px #0002; }
+.sx-record-identity { flex: 1 1 160px; min-width: 0; }
+.sx-record-kicker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+.sx-record-type {
+  font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.sx-record-title {
+  margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sx-record-sub { display: flex; align-items: center; gap: 4px; margin-top: 3px; min-width: 0; }
+.sx-record-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px; color: var(--text-muted);
+  background: #fff; border: 1px solid #dde8e5; border-radius: 5px;
+  padding: 1px 6px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sx-record-copy {
+  border: 0; background: transparent; color: var(--text-muted); cursor: pointer;
+  width: 20px; height: 20px; border-radius: 4px; padding: 0;
+  font-size: 12px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sx-record-copy:hover, .sx-record-copy.is-copied { background: #e3eeeb; color: #267b77; }
+.sx-record-copy:focus-visible { outline: 2px solid #c69a21; outline-offset: 1px; }
+.sx-record-actions {
+  display: flex; align-items: center; gap: 6px;
+  margin-inline-start: auto; flex: 0 0 auto;
+}
 .sx-panel-tabs {
   position: sticky; top: 0; z-index: 4;
   display:flex; gap:2px; padding: 6px 10px; overflow-x:auto;
@@ -334,6 +491,8 @@
 @media (max-width: 720px) {
   .sx-aside { max-height: 60vh; }
   .sx-panel-head { padding: 10px; }
+  .sx-record-head { padding: 8px 10px; }
+  .sx-record-actions { width: 100%; margin-inline-start: 0; }
   .sx-panel-body { padding: 8px 10px 14px; }
   .sx-section > summary { padding: 8px; }
   .sx-section-body { padding: 8px; }
@@ -542,3 +701,71 @@ button.sx-edge-link.btn-primary { background:#267b77; border-color:#267b77; }
 .sx-section summary .sx-section-label { flex:0 1 auto; }
 .sx-section summary .sx-section-count { margin-inline-end:auto; }
 .sx-rel-add { font-size:11px; padding:1px 8px; line-height:1.4; }
+
+/* ---- Foldable panel blocks (siraj-panel-collapse.js) --------------------
+ * The panel is a stack of sections and sub-blocks; on a laptop it overflows.
+ * Every block gets a header button that stays visible when the body folds, so
+ * a folded block still tells you what it holds and how much. The caret is the
+ * only animated part: folding happens instantly, which keeps the panel calm
+ * when several blocks are toggled at once.
+ */
+/* No positioning here on purpose: `sx-collapse` wraps arbitrary blocks, and
+ * `position: relative` would become the containing block for any absolutely
+ * positioned descendant (the search results menu is one), moving it out of
+ * place. */
+.sx-collapse { min-width: 0; }
+.sx-collapse + .sx-collapse { margin-top: 2px; }
+.sx-collapse-head {
+	display: flex; align-items: center; gap: 6px; width: 100%;
+	padding: 3px 4px; margin: 0; background: transparent; border: 0;
+	border-radius: 4px; cursor: pointer; font: inherit; color: #3c5054;
+	text-align: start; line-height: 1.3;
+}
+.sx-collapse-head:hover { background: #eef4f4; }
+.sx-collapse-head:focus-visible { outline: 2px solid #c69a21; outline-offset: 1px; }
+.sx-collapse-caret { flex: 0 0 auto; transition: transform .15s ease; transform: rotate(0deg); }
+.sx-collapse-head[aria-expanded="true"] .sx-collapse-caret { transform: rotate(90deg); }
+.sx-collapse-label { flex: 0 1 auto; font-weight: 600; }
+.sx-collapse-summary {
+	flex: 1 1 auto; min-width: 0; margin-inline-start: auto; padding-inline-start: 6px;
+	font-weight: 400; font-size: 10px; color: var(--text-muted, #6a7a7e);
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sx-collapse-body { padding: 2px 0 4px 10px; }
+.sx-collapse-body[hidden] { display: none; }
+.sx-collapse-body > * { max-width: 100%; }
+.sx-app-section > .sx-collapse-head {
+	text-transform: uppercase; letter-spacing: .04em; font-size: 11px; padding: 4px 2px;
+}
+.sx-app-section > .sx-collapse-body { padding-inline-start: 2px; }
+.sx-app-section.is-collapsed { padding-bottom: 2px; }
+.sx-collapse-group > .sx-collapse-head { padding: 2px 4px; }
+.sx-collapse-group > .sx-collapse-head .sx-collapse-label { font-weight: 500; font-size: 11px; }
+.sx-collapse-group[hidden] { display: none; }
+/* Outside the scroll region, so it can never slide over a section header. */
+.sx-panel-tools {
+	display: flex; gap: 2px; justify-content: flex-end;
+	flex: 0 0 auto;
+	margin: 0 0 4px; padding: 0 18px 4px 0;
+	background: #fff; border-bottom: 1px solid #e6ecec;
+}
+/* A dock strip under the canvas instead of chips floating over it. */
+/* One grid cell holding the canvas and the dock row under it. Without the
+ * wrapper the dock would become a second grid item and land in the details
+ * column. */
+.sx-map-shell { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+.sx-map-shell > .sx-canvas { flex: 0 0 auto; }
+.sx-map-dock {
+	display: flex; align-items: center; gap: 6px;
+	margin-top: 6px; padding: 0 2px;
+	min-height: 0; overflow-x: auto; overflow-y: hidden;
+	scrollbar-width: thin; scrollbar-color: #b7c7c5 transparent;
+}
+.sx-map-dock::-webkit-scrollbar { height: 8px; }
+.sx-map-dock::-webkit-scrollbar-thumb { background: #c3d2d0; border-radius: 8px; }
+.sx-panel-tools .btn { padding: 1px 6px; font-size: 10px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .sx-collapse-caret { transition: none; } }
+@media (max-width: 720px) {
+	.sx-collapse-body { padding-inline-start: 8px; }
+	.sx-collapse-summary { display: none; }
+}

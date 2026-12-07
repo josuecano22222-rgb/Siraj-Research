@@ -1,0 +1,45 @@
+/* Country form — civil catalogue coverage panel. */
+.siraj-catalogue {
+	padding: 4px 0 6px;
+	font-size: var(--text-sm, 12px);
+}
+.siraj-catalogue-head {
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+.siraj-catalogue-head[data-complete="1"] {
+	color: var(--green-600, #1f7a3f);
+}
+.siraj-catalogue-levels {
+	width: 100%;
+	border-collapse: collapse;
+	margin-bottom: 6px;
+}
+.siraj-catalogue-levels th,
+.siraj-catalogue-levels td {
+	padding: 2px 8px 2px 0;
+	border-bottom: 1px solid var(--border-color, #e2e6ea);
+	text-align: start;
+}
+.siraj-catalogue-levels tr[data-placeable="0"] td:first-child {
+	color: var(--text-muted, #6c757d);
+}
+.siraj-catalogue-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+.siraj-catalogue-actions {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.siraj-catalogue-command {
+	padding: 2px 6px;
+	background: var(--control-bg, #f4f5f6);
+	border-radius: 4px;
+}
+.siraj-catalogue-attribution {
+	margin-top: 6px;
+	color: var(--text-muted, #6c757d);
+}

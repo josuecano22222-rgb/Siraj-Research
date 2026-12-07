@@ -1,8 +1,18 @@
-# From scratch — full runbook (fresh reinstall)
+# From scratch — archived runbook (fresh reinstall)
 
-This is the **complete chronological procedure** for a wiped bench, written
-against what actually runs on `siraj_research`. Only this app is touched:
-never `bench update --reset`, never other apps unless you choose to.
+> **Safety and status:** this is an archived, historical session log, not the
+> current Frappe v16 validation or migration procedure. It names an older feature
+> branch and includes `git reset --hard`, site installs, `bench migrate`, data
+> imports, and cleanup operations. Those commands can discard source changes or
+> mutate/delete site data. Do not execute this document on production, staging,
+> or any existing-data site; no target Bench or site migration is authorized by
+> this runbook. Use `../V16_LOCAL_VALIDATION.md` for source tests and disposable
+> Bench test commands. Existing-site work requires the explicit gates and
+> approvals in `../V16_MIGRATION_PLAN.md` and the deployment/rollback guides.
+
+This chronological session log was written against an earlier checkout of
+`siraj_research`; it is preserved for historical context, not as current
+operational guidance.
 
 **Rule:** `bench --site … execute --kwargs` is Python `eval`, not JSON.
 Booleans are `True` / `False`. Paths must be absolute (`~` is not expanded).
@@ -168,10 +178,18 @@ bench --site frappe.com execute frappe.delete_doc \
 
 ### 3.1 Run the full bootstrap
 
+> `frappe.com` in older copies of this page is a placeholder: `bench --site`
+> needs a site that exists in `~/frappe-bench/sites`. For the reference bench
+> that is `site1.local`. Region-specific guidance, tile counts and the staged
+> zoom plan for Israel/Palestine are in `docs/offline-region-pack.md`.
+
 ```bash
-bench --site frappe.com execute siraj_research.offline_bootstrap.prepare_offline_site \
+bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11}'
 ```
+
+`--kwargs` is Python-eval'd by `bench execute`, so booleans are `True` /
+`False`, not `true` / `false`.
 
 Or from Desk: **Geo Settings → Online Setup → Run Online Setup**.
 
@@ -203,7 +221,7 @@ If the summary shows `failed > 0` or `locked.skipped = incomplete_downloads`:
 
 ```bash
 # run again while online — already-cached tiles are skipped
-bench --site frappe.com execute siraj_research.offline_bootstrap.prepare_offline_site \
+bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11}'
 ```
 
@@ -217,7 +235,7 @@ online_geocoder_enabled = 0
 ### 3.3 Force lock (only if you accept partial tile cache)
 
 ```bash
-bench --site frappe.com execute siraj_research.offline_bootstrap.prepare_offline_site \
+bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \
   --kwargs '{"dataset":"OSM-IL-PS","max_zoom":11,"force_lock":True}'
 ```
 

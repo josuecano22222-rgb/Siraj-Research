@@ -33,7 +33,39 @@ raw code/label into a Link field.
    code to each polygon row). No OSM, Esri, Nominatim or GeoNames host is
    contacted.
 
+## Which fields a country shows
+
+The configured chain decides what the *resolver* may fill; it also decides what
+the *form* shows — but only for countries that actually declare a chain. An
+unknown or unconfigured country hides nothing, a field that already holds a
+value is never hidden, and layout breaks plus `country` / `place_name` /
+coordinates are always visible, so the location section can never be collapsed
+by Frappe's layout refresh. Country names are resolved through a full ISO
+3166-1 index on both the server and the browser; nothing is guessed from the
+spelling of a name. See
+[`country-field-visibility.md`](country-field-visibility.md) for the analysis
+and the rules.
+
+## Countries with a configured hierarchy
+
+`country_admin_config.py` decides which levels exist for a country, which
+fields they map to, and therefore what can be filled at all. It ships IL, PS,
+EG, IQ, LB and NL.
+
+**PS was missing until 2.3.0.** For a point in Palestine the config fell back
+to country-only, so `get_applicable_fields("PS", …)` dropped `governorate`
+*before* the resolver ever ran, the field was hidden on the form by the same
+config, and no amount of boundary data could have filled it. Palestine is now
+configured as country → governorate → municipality → village (its 16
+governorates are the first subdivision; there is no separate district tier, and
+an undeclared level is hidden rather than guessed).
+
+Adding a country is a data edit: append an entry with `levels` in chain order,
+`boundary_level` numbered from 0 within that country's own chain.
+
 ## Human values are protected
+
+
 
 When an automatically implied ancestor differs from a value already on the
 form, a **Keep existing / Replace higher levels** dialog is shown. Empty

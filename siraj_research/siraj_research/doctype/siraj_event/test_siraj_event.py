@@ -247,6 +247,7 @@ class TestSirajEvent(FrappeTestCase):
 
 	def test_delete_research_event_patch_fresh_existing_nonempty_and_developer_mode(self):
 		from siraj_research.patches.v2_1 import delete_research_event
+		from siraj_research.patches.v2_2 import drop_research_event_table
 
 		frappe.set_user("Administrator")
 		# (a) Fresh site where Research Event does not exist -> clean no-op
@@ -286,7 +287,7 @@ class TestSirajEvent(FrappeTestCase):
 			with self.assertRaises(RuntimeError) as err_ctx:
 				delete_research_event.execute()
 			err_msg = str(err_ctx.exception)
-			self.assertIn("contains 1 row(s)", err_msg)
+			self.assertIn("has 1 row(s)", err_msg)
 			self.assertIn('frappe.db.delete("Evidence", {"parenttype": "Research Event"})', err_msg)
 			self.assertIn('frappe.db.delete("Research Event", {})', err_msg)
 			self.assertIn("frappe.db.commit()", err_msg)
@@ -298,6 +299,21 @@ class TestSirajEvent(FrappeTestCase):
 			frappe.db.delete("Research Event", {})
 			delete_research_event.execute()
 			self.assertFalse(frappe.db.exists("DocType", "Research Event"))
+
+			# Retiring the metadata and retiring the table are two patches, by design:
+			# v2_1 runs inside the patch transaction and must not issue DDL there, and v2_2
+			# drops the empty table once the runner has committed. Frappe v16 also no longer
+			# drops a DocType's table together with its row (`installer._delete_doctypes`
+			# issues the DROP itself), so the table may legitimately survive v2_1 on this
+			# target. Run the next patch exactly as `patches.txt` does.
+			if frappe.db.table_exists("Research Event", cached=False):
+				# The real runner commits between patches; clearing the write counter models
+				# that boundary without committing this test's fixtures.
+				frappe.db.transaction_writes = 0
+			drop_research_event_table.execute()
+			self.assertFalse(frappe.db.table_exists("Research Event", cached=False))
+			# Idempotent: a site that already ran the drop reports no table and does nothing.
+			drop_research_event_table.execute()
 			self.assertFalse(frappe.db.table_exists("Research Event", cached=False))
 		finally:
 			frappe.conf.developer_mode = prev_dev_mode

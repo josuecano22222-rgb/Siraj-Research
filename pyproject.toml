@@ -4,11 +4,11 @@ authors = [
     { name = "siraj_research", email = "josuecano22222@gmail.com"}
 ]
 description = "siraj_research"
-requires-python = ">=3.10"
+requires-python = ">=3.14,<3.15"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    # "frappe~=15.0.0" # Installed and managed by bench.
+    # "frappe==16.62.2" # Installed and managed by bench.
     # Geospatial stack for boundary import + geo_resolve (Phase 2/3).
     # These are OPTIONAL: geo_import.deps_ok() and the "Check dependencies"
     # button on Boundary Dataset tell the admin what to install if they
@@ -33,7 +33,7 @@ packages = []
 
 [tool.ruff]
 line-length = 110
-target-version = "py310"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = [
@@ -64,7 +64,7 @@ ignore = [
 typing-modules = ["frappe.types.DF"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"frappe".msg = "frappe is provided by the Bench runtime; ensure imports are compatible with Frappe v15."
+"frappe".msg = "frappe is provided by the Bench runtime; ensure imports are compatible with Frappe v16."
 
 [tool.ruff.format]
 quote-style = "double"

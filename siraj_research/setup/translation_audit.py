@@ -109,6 +109,11 @@ def extract_app_sources(app_dir: Path | None = None) -> set[str]:
         re.compile(r"__\(\s*'((?:[^'\\]|\\.)*)'"),
         re.compile(r'__\(\s*"((?:[^"\\]|\\.)*)"'),
         re.compile(r"__\(\s*`((?:[^`\\$]|\\.)*)`"),
+        # siraj-records-view.js takes its translator as an argument so it can
+        # be unit-tested without Frappe; its strings reach __() indirectly and
+        # would otherwise be invisible to this audit.
+        re.compile(r"\btr\(\s*[\w.$]+\s*,\s*'((?:[^'\\]|\\.)*)'"),
+        re.compile(r'\btr\(\s*[\w.$]+\s*,\s*"((?:[^"\\]|\\.)*)"'),
     ]
     desk_t_pats = [
         # SIRAJ's Desk modules use a small `t()` wrapper around Frappe's

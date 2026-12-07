@@ -5,8 +5,19 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
+from siraj_research.siraj_research.doctype.person_marriage.person_marriage import (
+	PROBLEM_MESSAGES as MARRIAGE_PROBLEMS,
+)
 from siraj_research.utils.display_name import set_display_name
 from siraj_research.utils.family import build_family_summary, derive_is_grandparent
+from siraj_research.utils.marriage import (
+	derive_marital_status,
+	is_current_union,
+	newest_union,
+	reciprocal_index,
+	reciprocal_payload,
+	union_problems,
+)
 from siraj_research.utils.military import SERVICE_STATUS_TRANSITIONS, check_transition
 from siraj_research.utils.name_parts import compose_full_name, decompose_full_name
 from siraj_research.utils.phone import (
@@ -47,7 +58,7 @@ class Person(Document):
 			self.get("last_name_ar"),
 		)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def decompose_name_components(
 		self, full_name=None, lang="en", strategy="edges", overwrite=False
 	):
@@ -131,6 +142,7 @@ class Person(Document):
 		self.validate_service_status()
 		self.validate_leadership_assessments()
 		self.validate_family()
+		self.validate_marriages()
 		self.validate_additional_fields()
 
 	def validate_phone_table(self):
@@ -320,6 +332,8 @@ class Person(Document):
 		self.is_grandparent = derive_is_grandparent(
 			row.number_of_children for row in children
 		)
+		marriages = self.get("marriages") or []
+		current = newest_union(marriages)
 		self.family_summary = build_family_summary(
 			{
 				"marital_status": self.marital_status,
@@ -327,6 +341,139 @@ class Person(Document):
 				"children_count": len(children),
 				"grandchildren_count": len(self.get("grandchildren") or []),
 				"siblings_count": len(self.get("siblings") or []),
+				"marriages_count": len(marriages),
+				"current_spouse_name": (
+					(current.get("person") or current.get("spouse_name")) if current else None
+				),
 			},
 			translate=_,
+		)
+
+	def validate_marriages(self):
+		"""The Marriages table: validate each union, derive the two summary facts.
+
+		A person may have several spouses — at once or in sequence — so each row
+		is one union with its own status and dates. The person-level marital
+		status is *derived* while rows exist, because the rows are the record;
+		with no rows it stays exactly as typed, so a legacy record that only has
+		the flat Spouse block keeps working. ``current_spouse`` answers the
+		question the field cannot: who is the spouse *now*.
+		"""
+		rows = self.get("marriages") or []
+		for row in rows:
+			problems = union_problems(
+				spouse_person=row.person,
+				spouse_name=row.spouse_name,
+				status=row.status,
+				marriage_date=row.marriage_date,
+				end_date=row.end_date,
+				person_name=self.name,
+			)
+			if problems:
+				frappe.throw(
+					_("Row {0}: {1}.").format(
+						row.idx,
+						" ".join(MARRIAGE_PROBLEMS[token] for token in problems),
+					),
+					title=_("Marriage record"),
+				)
+			row.is_current = is_current_union(row.status, row.end_date)
+
+		derived = derive_marital_status([(row.status, row.end_date) for row in rows])
+		if derived:
+			self.marital_status = derived
+
+		current = newest_union(rows)
+		self.current_spouse = (current.get("person") if current else None) or None
+
+	def on_update(self):
+		"""One union, both dossiers: mirror what this save changed on the spouse."""
+		self.sync_marriages()
+
+	def sync_marriages(self):
+		"""Keep the reciprocal row on each linked spouse's record in step.
+
+		Recursion is stopped with a flag: the spouse's own save must not mirror
+		back. A spouse this user may not write to is reported, never bypassed.
+		"""
+		before = self.get_doc_before_save()
+		previous = [row for row in (before.get("marriages") or []) if row.person] if before else []
+		current = [row for row in (self.get("marriages") or []) if row.person]
+		if not previous and not current:
+			return
+		flags = getattr(frappe, "flags", None)
+		if flags is not None and flags.get("siraj_marriage_sync"):
+			return
+
+		if flags is not None:
+			flags.siraj_marriage_sync = True
+		try:
+			for row in current:
+				self._mirror_union(row)
+			for row in previous:
+				if not self._union_still_listed(row, current):
+					self._forget_union(row)
+		finally:
+			if flags is not None:
+				flags.siraj_marriage_sync = False
+
+	def _mirror_union(self, row):
+		"""Write (or update) this same union on the spouse's own record."""
+		allowed = getattr(frappe, "has_permission", None)
+		if allowed and not allowed("Person", "write", doc=row.person):
+			frappe.msgprint(
+				_("The marriage could not be recorded on {0}: you may not change that record.").format(
+					row.person
+				),
+				indicator="orange",
+				alert=True,
+			)
+			return
+		try:
+			spouse = frappe.get_doc("Person", row.person)
+			label = self.display_name or self.full_name_en or self.name
+			payload = reciprocal_payload(row, self.name, label)
+			rows = spouse.get("marriages") or []
+			index = reciprocal_index(rows, self.name, row.marriage_date)
+			if index is None:
+				spouse.append("marriages", payload)
+			else:
+				target = rows[index]
+				if all(
+					(target.get(key) or None) == (value or None) for key, value in payload.items()
+				):
+					return
+				for key, value in payload.items():
+					target.set(key, value)
+			spouse.flags.siraj_marriage_sync = True
+			spouse.save()
+		except Exception as exc:  # a mirror must never lose the row that was just saved
+			frappe.msgprint(
+				_("The marriage could not be recorded on {0}: {1}").format(row.person, exc),
+				indicator="orange",
+				alert=True,
+			)
+
+	def _forget_union(self, row):
+		"""A row removed here removes its mirror there — otherwise a ghost remains."""
+		allowed = getattr(frappe, "has_permission", None)
+		if allowed and not allowed("Person", "write", doc=row.person):
+			return
+		try:
+			spouse = frappe.get_doc("Person", row.person)
+			rows = spouse.get("marriages") or []
+			index = reciprocal_index(rows, self.name, row.marriage_date)
+			if index is None:
+				return
+			rows.pop(index)
+			spouse.flags.siraj_marriage_sync = True
+			spouse.save()
+		except Exception:
+			return
+
+	@staticmethod
+	def _union_still_listed(row, current) -> bool:
+		key = (row.person, str(row.marriage_date or ""))
+		return any(
+			(candidate.person, str(candidate.marriage_date or "")) == key for candidate in current
 		)

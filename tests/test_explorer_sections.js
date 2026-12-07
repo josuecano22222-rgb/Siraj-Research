@@ -221,6 +221,9 @@ w.frappe = {
 
 w.eval(fs.readFileSync(root + 'siraj_research/public/js/siraj-map/siraj-filters.js', 'utf8'));
 w.eval(fs.readFileSync(root + 'siraj_research/public/js/siraj-profile-fields.js', 'utf8'));
+// The Mapped-records list is drawn by its own module; a page load includes it,
+// so the harness has to as well (frappe.require is stubbed out here).
+w.eval(fs.readFileSync(root + 'siraj_research/public/js/siraj-records-view.js', 'utf8'));
 w.eval(fs.readFileSync(root + 'siraj_research/siraj_research/page/siraj_explorer/siraj_explorer.js', 'utf8'));
 const wait = () => new Promise((resolve) => setTimeout(resolve, 40));
 const waitForSelector = (selector, timeoutMs = 8000) => new Promise((resolve, reject) => {
@@ -290,11 +293,24 @@ const tab = (label) => $('.sx-panel-tabs button').filter((i, node) => $(node).te
 	await waitForSelector('[data-tab-pane]');
 	assert($('[data-tab-pane]').length, 'entity detail panel opened');
 	assert($('[data-tab-pane="overview"]').text().includes('موثّق'), 'entity status translated');
+	// Identity is a card inside Overview, not a banner repeated on every tab.
+	const hero = $('[data-tab-pane="overview"] .sx-record-head');
+	assert.strictEqual(hero.length, 1, 'record identity card mounts inside the Overview tab');
+	assert.strictEqual($('.sx-panel-head').length, 0, 'no static panel header above the tab strip');
+	assert.strictEqual(hero.find('.sx-record-id').text(), 'P1', 'record ID rendered in the identity card');
+	assert.strictEqual(hero.find('.sx-record-title').text(), 'Ada', 'record label rendered in the identity card');
+	assert.strictEqual(hero.find('.sx-record-type').text(), 'Person', 'doctype kicker rendered');
+	assert.strictEqual(hero.find('.sx-status-chip').text(), 'موثّق', 'state chip translated in the card');
+	assert.strictEqual(hero.find('.sx-record-copy').length, 1, 'ID offers a copy affordance');
+	assert(hero.find('.sx-record-actions button').length >= 1, 'primary actions live in the card');
+	assert.strictEqual($('.sx-record-head .sx-status-chip').length, 1, 'state is shown once, not repeated in Record details');
 	assert($('[data-tab-pane="overview"]').text().includes('202+'), 'network summary sums numeric + N+ inbound_count without concatenation');
 	assert(!$('[data-tab-pane="overview"]').text().includes('2200+'), 'network summary never string-concatenates 2 + "200+"');
 	tab('الصلات').trigger('click');
 	await wait();
 	const connections = $('[data-tab-pane="connections"]');
+	assert.strictEqual($('.sx-record-head').length, 0, 'identity card is not repeated on other tabs');
+	assert.strictEqual($('.sx-panel-tabbar .sx-panel-close').length, 1, 'dismiss control stays available from any tab');
 	assert(connections.text().includes('عضو'), 'relationship type translated in connections');
 	assert(connections.text().includes('الجنسية'), 'outbound DocField label translated');
 	tab('الموقع').trigger('click');
@@ -308,6 +324,12 @@ const tab = (label) => $('.sx-panel-tabs button').filter((i, node) => $(node).te
 	assert.strictEqual(activity.find('a[href^="javascript:"]').length, 0, 'unsafe attachment URL is not linked');
 	assert.strictEqual(activity.find('a[href="https://example.org/safe.txt"]').length, 1, 'safe attachment URL is linked');
 	assert(activity.text().includes('unsafe.txt'), 'unsafe attachment remains visible as text');
+
+	// Dismissing from a deep tab works through the tab-strip control.
+	$('.sx-panel-tabbar .sx-panel-close').trigger('click');
+	await wait();
+	assert.strictEqual($('[data-tab-pane]').length, 0, 'record panel dismissed from the Activity tab');
+	assert.strictEqual($('.sx-record-head').length, 0, 'identity card leaves with the panel');
 
 	console.log('Explorer sections: relationship + entity tabs verified with translations and safe links');
 })().catch((error) => {

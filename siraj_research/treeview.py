@@ -17,7 +17,7 @@ TREE_FIELDS = {
 }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_children(doctype, parent="", **kwargs):
 	if doctype not in TREE_FIELDS:
 		frappe.throw(_("Unsupported tree type"), frappe.ValidationError)

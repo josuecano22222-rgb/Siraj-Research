@@ -10,6 +10,23 @@
   'use strict';
   const t = s => (typeof __ === 'function' ? __(s) : s);
   const CHAIN = ['country', 'governorate', 'district', 'municipality', 'village', 'community'];
+  // Codes are for machines and logs; the panel is read by researchers. A code
+  // with no entry falls back to the old underscore-to-space rendering.
+  const WARNING_TEXT = {
+    no_active_dataset: t('No boundary dataset is active, so only the country could be resolved.'),
+    empty_dataset: t('The active boundary dataset has no polygons, so only the country could be resolved.'),
+    country_from_natural_earth: t('Country taken from the bundled 1:110m world map — approximate near borders.'),
+    coverage_hole_fallback: t('No boundary polygon here; filled from the nearest gazetteer place or governorate bounds.'),
+    over_water_or_no_data: t('No boundary polygon at this point.'),
+    near_boundary: t('This point is close to a boundary.'),
+    boundary_ambiguity: t('This point is near a boundary; values may be inaccurate.'),
+    no_index: t('The offline index is empty on this browser.'),
+    offline_no_index: t('Offline and no local index is loaded.'),
+    unreachable: t('Neither the server nor the offline index could resolve this point.'),
+    unresolved: t('This point could not be resolved.'),
+    invalid_coordinates: t('Those coordinates are not valid.'),
+    zero_pair: t('Latitude and longitude are both zero — an unset value, not a location.'),
+  };
   const cache = new Map();
   const inflight = new Map();
   const esc = s => String(s == null ? '' : s)
@@ -172,7 +189,10 @@
     }
     if ((result.warnings || []).length) {
       $('<div class="siraj-hierarchy-warnings"></div>')
-        .text(result.warnings.map(w => t(String(w).replace(/_/g, ' '))).join(' · '))
+        .text(result.warnings
+          .map(w => t(WARNING_TEXT[w] || String(w).replace(/_/g, ' ')))
+          .filter((v, i, all) => all.indexOf(v) === i)
+          .join(' · '))
         .appendTo($box);
     }
     return $box;

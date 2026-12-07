@@ -11,10 +11,18 @@ app_license = "mit"
 # required_apps = []
 
 after_install = "siraj_research.setup.install.after_install"
+
+# Runs in Frappe's pre_schema_updates, before any DocType is synced: a checkout
+# older than the database must not drop the columns the database is built on.
+# See siraj_research/guards.py and docs/deploy-runbook-v2.4.md.
+before_migrate = "siraj_research.guards.before_migrate"
 after_migrate = [
 	"siraj_research.setup.install.ensure_default_workflow_state",
 	"siraj_research.setup.install.sync_insight_widgets",
 	"siraj_research.setup.install.ensure_hierarchy_autoname",
+	# Country rows are layer 3 of the country identity index (see
+	# docs/country-field-visibility.md · the index is memoised per process).
+	"siraj_research.country_admin_config.clear_country_index_cache",
 ]
 
 fixtures = [
@@ -41,9 +49,9 @@ fixtures = [
 ]
 
 # Ship Number Cards / Dashboard Charts as module JSON (the workspace's live
-# insights widgets). Without this hook the module walk never visits
-# number_card/ or dashboard_chart/ for a non-frappe app, so the JSON files
-# sit unimported and the workspace widgets reference missing documents.
+# insights widgets). Frappe v16 consumes this hook during module sync. The
+# after_migrate force-import remains a separate compatibility path and must be
+# reviewed against site customizations before it is changed or removed.
 importable_doctypes = [
 	"Number Card",
 	"Dashboard Chart",
@@ -89,6 +97,7 @@ app_include_css = [
 	"/assets/siraj_research/css/siraj-icons.css" + _CSS_VER,
 	"/assets/siraj_research/css/siraj-map-advanced.css" + _CSS_VER,
 	"/assets/siraj_research/css/siraj-profile-fields.css" + _CSS_VER,
+	"/assets/siraj_research/css/siraj-catalogue.css" + _CSS_VER,
 ]
 
 # Inject per-doctype metadata on every page load so the client has the same
@@ -112,6 +121,7 @@ boot_session = "siraj_research.record_icons.boot_session"
 # include js in doctype views
 doctype_js = {
 	"Boundary Dataset": "public/js/boundary_dataset.js",
+	"Country": "public/js/country_catalogue.js",
 	"Geo Settings": "public/js/geo_settings.js",
 	"Natural Earth Vector Pack": "public/js/natural_earth_vector_pack.js",
 }

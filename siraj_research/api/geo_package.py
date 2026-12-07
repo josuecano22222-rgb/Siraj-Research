@@ -56,7 +56,7 @@ from typing import Optional
 import frappe
 
 from siraj_research.geo_hierarchy import LEVELS, _country_names, level_spec, make_code, normalize_code
-from siraj_research.geo_import import deps_ok, shapely
+from siraj_research.geo_import import geometry_ok, shapely
 
 # Bump when the polygon row shape changes so browsers re-fetch the static
 # package after an app update. Format 2 adds the Country code at row[7].
@@ -219,12 +219,16 @@ def build_package(dataset: str | None, gazetteer: str | None = None) -> dict:
     if not dataset:
         return {"dataset": None, "version": 0, "format": PACKAGE_FORMAT,
                 "levels": [], "polygons": [], "places": [], "etag": "none:0"}
-    ok, missing = deps_ok()
+    # Packing polygons reads stored WKB and nothing else: shapely is the whole
+    # requirement. pyproj/pyogrio belong to uploads, not to the offline package.
+    ok, missing = geometry_ok()
     if not ok:
+        from siraj_research.geo_capabilities import install_hint
+
         return {"dataset": dataset, "version": 0, "format": PACKAGE_FORMAT,
                 "levels": [], "polygons": [], "places": [],
                 "etag": f"{dataset}:0.{PACKAGE_FORMAT}", "error": "missing_dependencies",
-                "missing": missing}
+                "missing": missing, "install": install_hint(missing)}
     polygons, version = _pack_polygons(dataset)
     places = _pack_places(gazetteer)
     return {
@@ -260,6 +264,27 @@ def current():
         frappe.response["http_status_code"] = 304
         return ""
     return payload
+
+
+def _assets_dir() -> Path | None:
+    """``<bench>/sites/assets`` — where ``/assets/<app>`` is served from."""
+    try:
+        from frappe.utils import get_bench_path
+
+        return Path(get_bench_path()) / "sites" / "assets"
+    except Exception:  # pragma: no cover - pure-Python tests
+        return None
+
+
+def _serve_check(target: Path) -> dict:
+    """Repair (if needed) and verify the ``/assets`` route for the package."""
+    assets = _assets_dir()
+    if not assets:
+        return {"checked": False, "reason": "bench path unavailable"}
+    from siraj_research.geo_assets import ensure_asset_link
+
+    return ensure_asset_link(target, Path(frappe.get_app_path("siraj_research", "public")),
+                             assets)
 
 
 def export_offline_package(path: str | None = None) -> dict:
@@ -305,4 +330,8 @@ def export_offline_package(path: str | None = None) -> dict:
         "polygons": len(payload["polygons"]),
         "places": len(payload["places"]),
         "etag": payload["etag"],
+        # Written to disk is not the same as reachable: /assets/<app> is served
+        # through a symlink in sites/assets, and a stale one means a 404 in the
+        # browser with no index at all. Assert it here, not in devtools.
+        "asset": _serve_check(target),
     }

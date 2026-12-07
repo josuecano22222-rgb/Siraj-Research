@@ -66,7 +66,7 @@ def _can_read_field(doc, fieldname: str) -> bool:
 def _field_label(doc, fieldname: str) -> str:
 	if "[" in fieldname and not fieldname.endswith("]"):
 		table, _, rest = fieldname.partition("[")
-		row_part, _, child_field = rest.rstrip("]").partition(".")
+		_row_part, _, child_field = rest.rstrip("]").partition(".")
 		parent_df = doc.meta.get_field(table)
 		parent_label = (getattr(parent_df, "label", None) or table) if parent_df else table
 		try:
@@ -75,7 +75,7 @@ def _field_label(doc, fieldname: str) -> str:
 			child_label = (child_df.label if child_df else None) or child_field
 		except Exception:
 			child_label = child_field
-		return f"{parent_label} · {child_label}" if row_part else f"{parent_label} · {child_label}"
+		return f"{parent_label} · {child_label}"
 	df = doc.meta.get_field(fieldname)
 	return ((df.label if df else None) or fieldname).strip() or fieldname
 
@@ -121,7 +121,7 @@ def collect_history(doctype: str, name: str, limit: int = DEFAULT_LIMIT) -> dict
 	return {"doctype": doctype, "name": name, "history": entries}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def document_history(doctype: str, name: str, limit: int = DEFAULT_LIMIT) -> dict:
 	"""Whitelisted entry point for the audit dialog / Explorer inspector."""
 	return collect_history(doctype, name, limit)

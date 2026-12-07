@@ -108,6 +108,12 @@ class TestCountryLevelCounts(unittest.TestCase):
                          ["country", "governorate", "district",
                           "municipality"])
 
+    def test_palestine_has_four_levels(self):
+        """PS: country → governorate → municipality → village (no district tier)."""
+        levels = [l["id"] for l in get_country_levels("PS")]
+        self.assertEqual(levels, ["country", "governorate", "municipality", "village"])
+        self.assertNotIn("district", levels)
+
     def test_netherlands_has_three_levels(self):
         """NL: country → governorate → municipality."""
         levels = [l["id"] for l in get_country_levels("NL")]
@@ -306,11 +312,14 @@ class TestLevelParentReferences(unittest.TestCase):
 class TestConfigCompleteness(unittest.TestCase):
     """The config must cover all five countries with real-world datasets."""
 
-    def test_five_countries_configured(self):
-        self.assertEqual(len(COUNTRY_ADMIN_CONFIG), 5)
+    def test_six_countries_configured(self):
+        # PS was missing, which silently reduced Palestine to country-only:
+        # get_applicable_fields("PS", …) dropped governorate before the
+        # resolver could ever attempt it.
+        self.assertEqual(len(COUNTRY_ADMIN_CONFIG), 6)
 
     def test_expected_countries(self):
-        expected = {"IL", "EG", "IQ", "LB", "NL"}
+        expected = {"IL", "PS", "EG", "IQ", "LB", "NL"}
         self.assertEqual(set(COUNTRY_ADMIN_CONFIG.keys()), expected)
 
     def test_all_countries_configured_flag(self):
@@ -322,19 +331,29 @@ class TestConfigCompleteness(unittest.TestCase):
 class TestCountryNameNormalization(unittest.TestCase):
     """Country names from the Country DocType must normalize to ISO codes.
 
-    Regression test for a defect where full country names (e.g. "Israel")
-    were truncated to the first 2 characters, producing wrong codes
-    ("IS" instead of "IL") and causing config lookups to fail silently.
+    Regression test for the "everything after Country disappears" defect:
+    full country names were truncated to their first two characters, which
+    produced *wrong* codes for most of the world ("United States" → "UN",
+    "Germany" → "GE" = Georgia, "Switzerland" → "SW") and mapped every
+    Palestine label onto "IL".  A wrong code looks exactly like "this
+    country has no administrative levels", which the form layer then
+    rendered by hiding the whole administrative block.
+
+    Names now resolve through the country identity index (bundled ISO
+    dataset + aliases + the site's Country table); anything that cannot be
+    identified returns "" instead of a guess.
     """
 
     def test_israel_name_maps_to_il(self):
         from siraj_research.country_admin_config import _normalize_code
         self.assertEqual(_normalize_code("Israel"), "IL")
 
-    def test_palestine_name_maps_to_il(self):
+    def test_palestine_name_maps_to_ps(self):
         from siraj_research.country_admin_config import _normalize_code
-        self.assertEqual(
-            _normalize_code("Palestinian Territory, Occupied"), "IL")
+        for label in ("Palestinian Territory, Occupied",
+                      "Occupied Palestinian Territory",
+                      "State of Palestine", "Palestine", "فلسطين"):
+            self.assertEqual(_normalize_code(label), "PS", label)
 
     def test_egypt_name_maps_to_eg(self):
         from siraj_research.country_admin_config import _normalize_code
@@ -358,10 +377,39 @@ class TestCountryNameNormalization(unittest.TestCase):
         self.assertEqual(_normalize_code("il"), "IL")
         self.assertEqual(_normalize_code("EG"), "EG")
 
-    def test_unknown_country_falls_back(self):
+    def test_unknown_country_is_not_guessed(self):
         from siraj_research.country_admin_config import _normalize_code
-        self.assertEqual(_normalize_code("United States"), "UN")
+        self.assertEqual(_normalize_code("United States"), "US")
         self.assertEqual(_normalize_code(""), "")
+        # Nothing is fabricated from the spelling: these are *not* countries,
+        # and "Germany" isn't "GE" (Georgia) any more than "Chad" is "CH".
+        for value in ("Atlantis", "Narnia", "  "):
+            self.assertEqual(_normalize_code(value), "", value)
+
+    def test_major_countries_resolve_to_iso2(self):
+        from siraj_research.country_admin_config import _normalize_code
+        expected = {
+            "United States of America": "US",
+            "United Kingdom": "GB",
+            "Germany": "DE",
+            "France": "FR",
+            "Switzerland": "CH",
+            "Spain": "ES",
+            "China": "CN",
+            "Japan": "JP",
+            "Brazil": "BR",
+            "India": "IN",
+            "Australia": "AU",
+            "Canada": "CA",
+            "South Africa": "ZA",
+            "Nigeria": "NG",
+            "Niger": "NE",
+            "Türkiye": "TR",
+            "Côte d'Ivoire": "CI",
+            "Kosovo": "XK",
+        }
+        for name, code in expected.items():
+            self.assertEqual(_normalize_code(name), code, name)
 
     def test_name_maps_to_correct_config(self):
         from siraj_research.country_admin_config import (
@@ -371,7 +419,7 @@ class TestCountryNameNormalization(unittest.TestCase):
         # Full name should resolve to the correct configured hierarchy.
         for name, expected_code, expected_levels in [
             ("Israel", "IL", 6),
-            ("Palestinian Territory, Occupied", "IL", 6),
+            ("Palestinian Territory, Occupied", "PS", 4),
             ("Egypt", "EG", 5),
             ("Iraq", "IQ", 5),
             ("Lebanon", "LB", 4),

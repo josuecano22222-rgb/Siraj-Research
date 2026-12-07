@@ -32,8 +32,10 @@ from siraj_research import (
 from siraj_research.api import (
 	audit,
 	boundary_import,
+	civil_catalogue,
 	diagnostics,
 	entity_profile,
+	geo_extent,
 	geo_package,
 	geo_resolve,
 	location_cascade,
@@ -49,9 +51,11 @@ from siraj_research.tests._isolation_fixtures import (
 	ALL_WHITELISTED_ENDPOINTS,
 	GC_ADMIN_USER,
 	GD_ADMIN_USER,
+	GET_ONLY_WHITELISTED_ENDPOINTS,
 	ISOLATION_TEST_USERS,
 	NO_SIRAJ_USER,
 	OFFICIAL_USER,
+	POST_ONLY_WHITELISTED_ENDPOINTS,
 	RESEARCHER_GD_USER,
 	REVIEWER_GD_USER,
 	ROLE_ONLY_RESEARCHER_GD_USER,
@@ -91,7 +95,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_01_all_52_whitelisted_callables_registered_in_frappe_whitelisted(self):
+	def test_01_all_58_whitelisted_callables_registered_in_frappe_whitelisted(self):
 		"""Every endpoint in ALL_WHITELISTED_ENDPOINTS is registered in frappe.whitelisted."""
 		geo_meta = frappe.get_meta("Geo Settings")
 		for fn in (
@@ -108,8 +112,15 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 52)
-		for mod_name, fn_qualname in ALL_WHITELISTED_ENDPOINTS:
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 58)
+		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
+		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
+		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
+		self.assertFalse(get_only & post_only, "HTTP method policy sets must not overlap")
+		self.assertTrue(get_only | post_only <= all_endpoints, "HTTP method policy references an unregistered endpoint")
+		method_map = frappe.allowed_http_methods_for_whitelisted_func
+		for endpoint in ALL_WHITELISTED_ENDPOINTS:
+			mod_name, fn_qualname = endpoint
 			mod = frappe.get_module(mod_name)
 			if "." in fn_qualname:
 				cls_name, attr_name = fn_qualname.split(".", 1)
@@ -117,6 +128,11 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			else:
 				fn = getattr(mod, fn_qualname)
 			self.assertIn(fn, frappe.whitelisted, f"{mod_name}.{fn_qualname} missing from frappe.whitelisted")
+			expected_methods = ["POST"] if endpoint in post_only else ["GET"] if endpoint in get_only else ["GET", "POST"]
+			self.assertEqual(
+				method_map.get(fn), expected_methods,
+				f"Unexpected HTTP methods for {mod_name}.{fn_qualname}",
+			)
 
 	def test_02_predictable_id_guessing_blocked_across_record_endpoints(self):
 		"""Predictable IDs (PER-0001, PLC-0001, EVT-0001) and GC IDs cannot be read by GD or unassigned."""
@@ -200,6 +216,71 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 		frappe.set_user(GD_ADMIN_USER)
 		self.assertEqual(visualization.record_detail("Person", gd["person"])["name"], gd["person"])
+
+	def test_02b_v16_controller_permissions_allow_roles_after_scope_checks(self):
+		"""Frappe v16 must evaluate native roles after the scoped controller hook."""
+		gd_person = frappe.get_doc("Person", self.world["gd"]["person"])
+		gc_person = frappe.get_doc("Person", self.world["gc"]["person"])
+		target_names = {gd_person.name, gc_person.name}
+
+		frappe.set_user(RESEARCHER_GD_USER)
+		self.assertTrue(frappe.has_permission("Person", "read", doc=gd_person))
+		self.assertTrue(frappe.has_permission("Person", "write", doc=gd_person))
+		self.assertFalse(frappe.has_permission("Person", "read", doc=gc_person))
+		self.assertFalse(frappe.has_permission("Person", "write", doc=gc_person))
+		# Build the probe the way a real form does. ``frappe.get_doc({...})`` does
+		# not set ``__islocal``, and v16's ``is_new()`` only checks that flag, so a
+		# dict-built doc would be treated as an existing row.
+		new_member_doc = frappe.new_doc("Person")
+		new_member_doc.update(
+			{
+				"name_ar": "اختبار صلاحية القسم",
+				"name_en": "V16 Member Create Probe",
+				"data_group": "GC",
+			}
+		)
+		self.assertTrue(frappe.has_permission("Person", "create", doc=new_member_doc))
+		self.assertEqual(new_member_doc.data_group, "GD", "new rows must be stamped before native permission checks")
+		visible = set(frappe.get_list("Person", filters={"name": ["in", sorted(target_names)]}, pluck="name"))
+		self.assertEqual(visible, {gd_person.name})
+
+		frappe.set_user(UNASSIGNED_USER)
+		self.assertFalse(frappe.has_permission("Person", "read", doc=gd_person))
+		self.assertFalse(frappe.has_permission("Person", "write", doc=gd_person))
+		self.assertFalse(frappe.has_permission("Person", "create", doc=frappe.get_doc({"doctype": "Person"})))
+		self.assertEqual(
+			frappe.get_list("Person", filters={"name": ["in", sorted(target_names)]}, pluck="name"),
+			[],
+		)
+
+		frappe.set_user(OFFICIAL_USER)
+		self.assertTrue(frappe.has_permission("Person", "read", doc=gd_person))
+		self.assertTrue(frappe.has_permission("Person", "write", doc=gc_person))
+		self.assertFalse(
+			frappe.has_permission("Person", "create", doc=frappe.get_doc({"doctype": "Person"})),
+			"officials must select GD or GC instead of creating a blank-group row",
+		)
+		official_create = frappe.get_doc(
+			{
+				"doctype": "Person",
+				"name_ar": "اختبار مسؤول",
+				"name_en": "V16 Official Create Probe",
+				"data_group": "GC",
+			}
+		)
+		self.assertTrue(frappe.has_permission("Person", "create", doc=official_create))
+		self.assertEqual(
+			set(frappe.get_list("Person", filters={"name": ["in", sorted(target_names)]}, pluck="name")),
+			target_names,
+		)
+
+		frappe.set_user("Administrator")
+		self.assertTrue(frappe.has_permission("Person", "read", doc=gc_person))
+		self.assertTrue(frappe.has_permission("Person", "write", doc=gd_person))
+		self.assertEqual(
+			set(frappe.get_list("Person", filters={"name": ["in", sorted(target_names)]}, pluck="name")),
+			target_names,
+		)
 
 	def test_03_visualization_and_map_search_isolate_gc_rows(self):
 		"""geographic_data, relationship_data, structure_data, search, and search_bbox hide GC from GD/unassigned."""
@@ -855,6 +936,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		frappe.set_user(NO_SIRAJ_USER)
 		for fn, args in (
 			(geo_package.current, ()),
+			(geo_extent.admin_extent, ("PS",)),
+			(geo_extent.admin_outline, ("PS",)),
 			(geo_resolve.resolve_point, (31.5, 34.45)),
 			(geo_resolve.resolve_area, (SAMPLE_POLYGON_GEOJSON,)),
 			(geo_resolve.resolve_batch, ([[31.5, 34.45]],)),
@@ -876,6 +959,23 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		# Viewer has Place read (allowed on read-only resolvers/tiles) but NO write on Geo Settings / Boundary Dataset.
 		frappe.set_user(VIEWER_GD_USER)
 		self.assertIn("etag", geo_package.current())
+		extent = geo_extent.admin_extent("PS")
+		self.assertTrue(extent["found"])
+		self.assertEqual(len(extent["bbox"]), 4)
+		# On-demand outline: the same read permission, and a real GeoJSON body
+		# rather than a bare 200 — the whole point is what it returns.
+		outline = geo_extent.admin_outline("PS")
+		if outline["found"]:
+			self.assertIn(outline["geojson"]["geometry"]["type"], ("Polygon", "MultiPolygon"))
+			self.assertLessEqual(outline["points"], geo_extent.OUTLINE_MAX_POINTS)
+			self.assertGreater(outline["area_retained"], 0.9)
+		else:
+			# A fresh test site has no imported boundary geometry — the fixtures
+			# build an isolation world of users, groups and places, never a
+			# polygon. Requiring a drawn outline here made this module fail on
+			# every CI install; what matters for this suite is that a Viewer may
+			# *call* the endpoint and that it answers honestly instead of raising.
+			self.assertEqual(outline["reason"], "no_geometry_for_code")
 		self.assertIn("admin_chain", geo_resolve.resolve_point(31.5, 34.45, use_online=0))
 		self.assertEqual(len(geo_resolve.resolve_batch(json.dumps([[31.5, 34.45]]), use_online=0)), 1)
 		if geo_resolve.shapely is not None:
@@ -1259,6 +1359,10 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		).insert(ignore_permissions=True)
 		try:
 			importer = Importer("Person", data_import=data_import)
+			# v16 sets the importer's per-run state (``_uses_tree_aliases`` and
+			# friends) in ``before_import()``; ``process_doc`` depends on it.
+			# The real Data Import path calls this before processing rows.
+			importer.before_import()
 			payloads = importer.import_file.get_payloads_for_import()
 			self.assertEqual(len(payloads), 1)
 			with self.assertRaises(frappe.PermissionError) as di_ctx:
@@ -1270,6 +1374,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"Data Import must not persist a cross-group linked record",
 			)
 		finally:
+			frappe.flags.in_import = False
+			frappe.flags.mute_emails = False
 			frappe.delete_doc("Data Import", data_import.name, force=True, ignore_permissions=True)
 			frappe.delete_doc("File", csv_file.name, force=True, ignore_permissions=True)
 
@@ -1446,6 +1552,55 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 			natural_earth_vector_pack.refresh_status("nope")
 		with self.assertRaises(frappe.PermissionError):
 			natural_earth_vector_pack.run_provision("nope")
+		frappe.set_user("Administrator")
+
+	def test_21_civil_catalogue_endpoints_read_public_write_admin(self):
+		"""Civil catalogue: coverage/levels readable, preview/run admin-gated."""
+		frappe.set_user("Administrator")
+
+		coverage = civil_catalogue.coverage()
+		self.assertEqual(coverage["totals"]["countries"], 194)
+		self.assertGreater(coverage["totals"]["published"], 400000)
+		self.assertEqual(coverage["licence"], "CC BY 4.0")
+		self.assertTrue(coverage["verify"]["ok"])
+
+		palestine = civil_catalogue.coverage(country="PS")
+		self.assertEqual(len(palestine["countries"]), 1)
+		self.assertEqual(palestine["countries"][0]["country"], "PS")
+
+		levels = civil_catalogue.levels()
+		self.assertEqual(len(levels["levels"]), 5)
+		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]))
+
+		# A dry run computes rows and writes none. How many rows it *would*
+		# create depends on what the site already holds (`install-app` seeds
+		# Palestine's 16 governorates as reference data), so the assertion is the
+		# promise the endpoint makes: it writes nothing, and asking twice says the
+		# same thing.
+		governorates_before = frappe.db.count("Governorate")
+		preview = civil_catalogue.preview(country="PS")
+		self.assertTrue(preview["dry_run"])
+		self.assertEqual(frappe.db.count("Governorate"), governorates_before,
+		                 "a dry run writes nothing")
+		self.assertEqual(civil_catalogue.preview(country="PS")["created"],
+		                 preview["created"], "a dry run is deterministic")
+
+		# Guest may read nothing and may run nothing.
+		frappe.set_user("Guest")
+		for fn, kwargs in (
+			(civil_catalogue.coverage, {}),
+			(civil_catalogue.levels, {}),
+			(civil_catalogue.preview, {"country": "PS"}),
+			(civil_catalogue.run, {"country": "PS"}),
+		):
+			with self.assertRaises(frappe.PermissionError):
+				fn(**kwargs)
+
+		# A signed-in reader without Country write may read but not store.
+		frappe.set_user(VIEWER_GD_USER)
+		self.assertIn("countries", civil_catalogue.coverage())
+		with self.assertRaises(frappe.PermissionError):
+			civil_catalogue.run(country="PS")
 		frappe.set_user("Administrator")
 
 	def test_z_no_isolation_fixture_rows_or_users_remain(self):
