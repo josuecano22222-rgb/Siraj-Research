@@ -1577,7 +1577,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		# count of rows a dry run *would* create is 0 on an installed site and 16
 		# on an empty one: the two must add up to the pack's 16, and the table
 		# must not move either way.
-		stored = palestine["countries"][0]["stored_total"]
+		# `coverage` publishes the internal `stored_total` as `stored`.
+		stored = palestine["countries"][0]["stored"]
 		governorates_before = frappe.db.count("Governorate")
 		preview = civil_catalogue.preview(country="PS")
 		self.assertTrue(preview["dry_run"])
