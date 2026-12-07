@@ -5,6 +5,56 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.3] — 2026-12-03
+
+Patch release. `__version__ = "2.9.3"`, build stamp `2026-12-03.v2.9.3`.
+
+The bench ran the 2.9.2 report against a site imported by 2.9.1 and asked the
+obvious question: the surplus is 147 districts, so why does
+`civil-catalogue-duplicates` say "0 rows"? Two answers, both defects.
+
+### Fixed
+
+- **Imported rows were stored without their parent Links.** `_ancestor_links()`
+  labelled each ancestor one level too high, and `frappe.db.bulk_insert` does not
+  validate Links, so nothing complained: an imported **District** carried no
+  `governorate` at all, an imported **Municipality** carried a District's name in
+  its `governorate` field, and a **Village** was off by one at every level. On
+  this site that is 56 928 Districts, 110 930 Municipalities and 250 772
+  Villages. Each row now gets every ancestor, addressed from its own stored
+  `parent_pcode` (never by splitting a code: P-codes are length-capped, so a deep
+  Village's code does not end in its parent's).
+- **`civil-catalogue-duplicates` reported "0 rows" on a 147-row surplus.** It only
+  ever merged a row this importer created beside a row the site already had; two
+  import artefacts sitting next to each other — the actual bench case — produced
+  silence, which is the worst answer a reconciliation tool can give. The command
+  now reports the `surplus` per level in the same units as `status()`, the
+  same-label groups it will not merge (`review`, with P-codes, `source_kind` and
+  creation stamps), and the rows at a surplus level whose names the pack never
+  publishes (`unexplained`, capped at 25).
+
+### Added
+
+- **`civil-catalogue-repair-links`** (`--country`, `--apply`) — restores the
+  parent Links of imported rows from their P-codes. Rehearses by default, skips
+  rows that are not `source_kind: Imported` (reported as `skipped_manual`), and is
+  idempotent: a second run finds nothing to fix.
+- `_existing()` can carry extra columns (`extra=`), so an audit can read Links
+  without the importer's own read growing.
+
+### Changed
+
+- A group of same-named rows counts as a surplus only when it holds **more** rows
+  than the pack publishes under that name — Egypt publishes several district
+  names many times over, and those repeats are not duplicates.
+
+### Tests
+
+47 in `tests/test_civil_catalogue.py`, 1 055 in the suite with 414 subtests
+(2.9.2: 1 048). New: a District points at a real Governorate, a four-level country
+carries the whole chain, the repair rehearses before writing and never touches a
+hand-made row, and a surplus surfaces with its groups and unexplained rows.
+
 ## [2.9.2] — 2026-12-03
 
 Patch release. `__version__ = "2.9.2"`, build stamp `2026-12-03.v2.9.2`.

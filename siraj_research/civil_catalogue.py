@@ -290,7 +290,8 @@ def reference_aliases() -> dict[str, tuple[str, ...]]:
     return {code: tuple(dict.fromkeys(names)) for code, names in aliases.items()}
 
 
-def _existing(doctype: str, country_docname: str) -> list[dict]:
+def _existing(doctype: str, country_docname: str,
+              extra: Iterable[str] = ()) -> list[dict]:
     """Rows already stored for this country.
 
     A failure here must stop the import rather than return nothing: "no existing
@@ -301,7 +302,8 @@ def _existing(doctype: str, country_docname: str) -> list[dict]:
     # asking MySQL for it is error 1054, which killed the first full run.
     fields = _columns(doctype, ["name", "code", "pcode", "parent_pcode", "label_en",
                                 "label_ar", "source_feature_id", "latitude",
-                                "longitude", "source_kind"])
+                                "longitude", "source_kind", "creation",
+                                *extra])
     reader = getattr(frappe, "get_all", None) or getattr(frappe.db, "get_all", None)
     if reader is None:  # pragma: no cover - defensive
         raise RuntimeError("frappe.get_all is unavailable; refusing to import blind")
@@ -312,6 +314,28 @@ def _existing(doctype: str, country_docname: str) -> list[dict]:
 #: Table columns every DocType has, whether or not the meta lists them.
 STANDARD_COLUMNS = ("name", "owner", "creation", "modified", "modified_by",
                     "docstatus", "idx")
+
+
+def _pack_label_counts(code: str, level: int) -> dict[str, int]:
+    """How many published records carry each name at a level.
+
+    Egypt publishes "Zemam Out" more than once, so a group of same-named rows is
+    not a duplicate until it holds *more* rows than the pack publishes.
+    """
+    counts: dict[str, int] = defaultdict(int)
+    for record in records(code):
+        if record[1] != level:
+            continue
+        for label in (record[3], record[4]):
+            key = norm_name(label)
+            if key:
+                counts[key] += 1
+    return counts
+
+
+def _pack_names(code: str, level: int) -> set[str]:
+    """Every name the catalogue publishes at a level, normalised."""
+    return set(_pack_label_counts(code, level))
 
 
 def _columns(doctype: str, wanted: list[str]) -> list[str]:
@@ -468,18 +492,31 @@ def _nearest_mapped_parent(source_id: Any, parents: dict[str, Any],
     return "unknown", None
 
 
-def _ancestor_links(parent_pcode: str | None, by_pcode: dict[str, tuple[int, str]],
+def _ancestor_links(parent_pcode: str | None, by_pcode: dict[str, dict],
                     country_docname: str) -> dict[str, str]:
-    """The Link values a row needs, read from its own P-code hierarchy."""
-    links = {"country": country_docname}
-    cursor = (parent_pcode or "").strip()
+    """The Link values a row needs, read from its own P-code hierarchy.
+
+    A District needs its Governorate, a Municipality its District *and* its
+    Governorate, a Village the whole chain. The field that holds an ancestor is
+    the field of the level *below* it — ``PARENT_FIELD[2]`` is ``governorate``, so
+    a District's parent goes there — and each ancestor above it is reached through
+    its own stored ``parent_pcode``, never by splitting a code: a P-code is
+    length-capped, so a deep Village's code no longer ends in its parent's code.
+
+    Version 2.9.0 labelled each ancestor a level too high, so an imported District
+    carried no Governorate at all and an imported Municipality carried a District's
+    name in its Governorate field. Bulk insert does not validate Links, so nothing
+    complained.
+    """
+    links: dict[str, str] = {"country": country_docname}
+    cursor = str(parent_pcode or "")
     seen = 0
     while cursor and cursor in by_pcode and seen < 5:
-        level, name = by_pcode[cursor]
-        field = PARENT_FIELD.get(level)
-        if field and field != "country":
-            links[field] = name
-        cursor = cursor.rsplit("-", 1)[0] if "-" in cursor else ""
+        ancestor = by_pcode[cursor]
+        field = PARENT_FIELD.get(int(ancestor.get("level") or 0) + 1)
+        if field and field != "country" and ancestor.get("name"):
+            links[field] = str(ancestor["name"])
+        cursor = str(ancestor.get("parent_pcode") or "")
         seen += 1
     return links
 
@@ -524,7 +561,7 @@ def import_country(code: str, *, country_docname: str | None = None,
     # Existing rows: identity by source id, then by name within a parent.
     by_source: dict[str, dict] = {}
     by_name: dict[str, list[dict]] = defaultdict(list)
-    by_pcode: dict[str, tuple[int, str]] = {}
+    by_pcode: dict[str, dict] = {}
     used: set[str] = set()
     claimed: set[str] = set()   # rows already answered for, so siblings do not collide
     indexed: set[str] = set()
@@ -537,7 +574,9 @@ def import_country(code: str, *, country_docname: str | None = None,
         for row in _existing(doctype, docname):
             used.add(row.get("name"))
             if row.get("pcode"):
-                by_pcode[str(row["pcode"])] = (target, row["name"])
+                by_pcode[str(row["pcode"])] = {
+                    "level": target, "name": row["name"],
+                    "parent_pcode": row.get("parent_pcode")}
             record = {**row, "doctype": doctype, "level": target}
             if row.get("source_feature_id"):
                 by_source[str(row["source_feature_id"])] = record
@@ -633,8 +672,9 @@ def import_country(code: str, *, country_docname: str | None = None,
                 candidate = wanted if not suffix else \
                     wanted[: MAX_CODE_LENGTH - len(suffix)] + suffix
                 known = by_pcode.get(candidate)
-                if known and known[0] == target and known[1] not in claimed:
-                    match, how = {"doctype": doctype, "name": known[1], "pcode": candidate,
+                if known and known["level"] == target and known["name"] not in claimed:
+                    match, how = {"doctype": doctype, "name": known["name"],
+                                  "pcode": candidate,
                                   "level": target, "parent_pcode": parent_pcode}, "pcode"
                     break
 
@@ -700,7 +740,8 @@ def import_country(code: str, *, country_docname: str | None = None,
         new_row.update(_ancestor_links(parent_pcode, by_pcode, docname))
         new_row["country"] = docname
         record = {**new_row, "doctype": doctype, "level": target}
-        by_pcode[pcode] = (target, pcode)
+        by_pcode[pcode] = {"level": target, "name": pcode,
+                           "parent_pcode": parent_pcode}
         resolved[source_id] = record
         report["created"] += 1
         bucket["created"] += 1
@@ -771,40 +812,124 @@ def find_duplicates(country_codes: Iterable[str] | None = None) -> dict:
     Version 2.9.0 shipped without reading the reference aliases and created a
     second Ramallah. Finding it is not enough: the row is only safe to remove if
     nothing points at it and nobody drew on it, and that is what this says.
+
+    It also answers the opposite question. A site can hold *more* rows than the
+    pack publishes — the first bench reported 512 Egyptian districts against 365
+    — and the first version of this command said "no duplicates" to that, which
+    is the worst possible answer. So a level that holds more rows than the pack
+    publishes now reports its ``surplus``, the same-name groups this command will
+    not merge on its own (``review``), and the rows whose names the pack does not
+    publish at all (``unexplained``). None of those three is ever written to.
     """
     wanted = [str(c).upper() for c in (country_codes or [])] or sorted(countries())
     found: list[dict] = []
+    review: list[dict] = []
+    unexplained: list[dict] = []
+    surplus: dict[str, int] = {}
     for code in wanted:
-        if code not in countries():
+        meta = countries().get(code)
+        if not meta:
             continue
         docname = _country_docname(code) if frappe is not None else None
         if not docname:
             continue
+        mapping, _ = level_map(code, meta.get("levels") or {})
+        published = {int(k): int(v) for k, v in (meta.get("counts") or {}).items()}
+        source_level_of = {target: source for source, target in mapping.items()}
+        everything: dict[int, list[dict]] = {}
         for level, doctype in LEVEL_DOCTYPE.items():
             rows = _existing(doctype, docname)
+            everything[level] = rows
+            expected = published.get(source_level_of.get(level, -1), 0)
+            if expected and len(rows) > expected:
+                surplus[str(level)] = len(rows) - expected
+
+        for level, doctype in LEVEL_DOCTYPE.items():
+            rows = everything[level]
             imported = [row for row in rows if row.get("source_kind") == "Imported"]
-            if not imported:
-                continue
-            by_name, names_sorted = _name_index(rows, doctype, level)
-            for row in imported:
-                twin = _twin(row, level, by_name, names_sorted)
-                if twin is None:
+            removable: list[str] = []
+            if imported:
+                by_name, names_sorted = _name_index(rows, doctype, level)
+                for row in imported:
+                    twin = _twin(row, level, by_name, names_sorted)
+                    if twin is None:
+                        continue
+                    children = _deeper_references(level, str(row.get("name")),
+                                                  str(row.get("pcode") or row.get("name")))
+                    geometry = _has_geometry(doctype, str(row.get("name")))
+                    removable.append(str(row.get("name")))
+                    found.append({
+                        "country": code, "doctype": doctype, "level": level,
+                        "remove": row.get("name"), "remove_label": row.get("label_en"),
+                        "keep": twin.get("name"), "keep_label": twin.get("label_en"),
+                        "children": children, "has_geometry": geometry,
+                        "safe": children == 0 and not geometry,
+                    })
+
+            # Everything below is reported, never merged: rows that share a label
+            # and a parent, where "which one is the record" is a judgement, not a
+            # fact this command can prove on its own.
+            # Grouped by P-code parent, not by the Link: every imported row has
+            # a P-code, while a District's Governorate Link is missing on sites
+            # imported before 2.9.3 (see _ancestor_links).
+            groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
+            for row in rows:
+                key = norm_name(row.get("label_en"))
+                if key:
+                    groups[(key, str(row.get("parent_pcode") or ""))].append(row)
+            pack_counts = _pack_label_counts(code, source_level_of.get(level, -1)) \
+                if level in source_level_of else {}
+            for (key, parent), members in groups.items():
+                if len(members) < 2:
                     continue
-                children = _deeper_references(level, str(row.get("name")),
-                                              str(row.get("pcode") or row.get("name")))
-                geometry = _has_geometry(doctype, str(row.get("name")))
-                found.append({
+                if any(str(member.get("name")) in removable for member in members):
+                    continue
+                # The pack may publish the same name twice (Egypt does, a lot);
+                # only *more* rows than published is a surplus.
+                if len(members) <= pack_counts.get(key, 0):
+                    continue
+                plain = [m for m in members if m.get("source_kind") != "Imported"]
+                review.append({
                     "country": code, "doctype": doctype, "level": level,
-                    "remove": row.get("name"), "remove_label": row.get("label_en"),
-                    "keep": twin.get("name"), "keep_label": twin.get("label_en"),
-                    "children": children, "has_geometry": geometry,
-                    "safe": children == 0 and not geometry,
+                    "label": members[0].get("label_en"), "parent": parent or None,
+                    "reason": ("both_rows_were_imported" if not plain
+                               else "shares_a_label_with_another_row"),
+                    "members": [{"name": m.get("name"), "pcode": m.get("pcode"),
+                                 "source_kind": m.get("source_kind"),
+                                 "creation": str(m.get("creation") or "")}
+                                for m in members],
                 })
+
+        if surplus:
+            for level, rows in everything.items():
+                source_level = source_level_of.get(level)
+                if source_level is None or not published.get(source_level):
+                    continue
+                names = _pack_names(code, source_level)
+                for row in rows:
+                    key = norm_name(row.get("label_en"))
+                    if key and key in names:
+                        continue
+                    if len(unexplained) >= 25:
+                        break
+                    unexplained.append({
+                        "country": code, "level": level,
+                        "doctype": LEVEL_DOCTYPE[level],
+                        "name": row.get("name"), "label": row.get("label_en"),
+                        "pcode": row.get("pcode"),
+                        "source_kind": row.get("source_kind"),
+                        "creation": str(row.get("creation") or ""),
+                    })
     return {
         "pack": PACK_NAME,
         "safe_to_merge": sum(1 for row in found if row["safe"]),
         "blocked": sum(1 for row in found if not row["safe"]),
         "rows": found,
+        "surplus": surplus,
+        "surplus_total": sum(surplus.values()),
+        "needs_review": len(review),
+        "review": review,
+        "unexplained": unexplained,
     }
 
 
@@ -832,6 +957,75 @@ def merge_duplicates(country_codes: Iterable[str] | None = None,
     report["apply"] = bool(apply)
     report["removed"] = deleted if apply else []
     report["would_remove"] = deleted
+    return report
+
+
+def repair_links(country_codes: Iterable[str] | None = None, *,
+                 apply: bool = False) -> dict:
+    """Fill in the parent Links an import created but never wrote.
+
+    Imported rows carry their whole chain in the P-code (``EG-CAIRO-ZEMAM-OUT``
+    is a District of ``EG-CAIRO``), so the Links a row should hold are a fact, not
+    a guess. Rows made by hand are never touched: their parent is somebody's
+    decision. A rehearsal is the default; ``apply`` writes and commits per
+    country.
+    """
+    wanted = [str(c).upper() for c in (country_codes or [])] or sorted(countries())
+    report: dict[str, Any] = {
+        "pack": PACK_NAME, "apply": apply, "countries": {},
+        "would_fix": 0, "fixed": 0, "rows": [],
+        "skipped_manual": 0, "unresolved": 0,
+    }
+    for code in wanted:
+        if code not in countries():
+            continue
+        docname = _country_docname(code) if frappe is not None else None
+        if not docname:
+            continue
+        before = report["would_fix"]
+        stored: dict[int, list[dict]] = {}
+        by_pcode: dict[str, dict] = {}
+        for level, doctype in LEVEL_DOCTYPE.items():
+            rows = _existing(doctype, docname, extra=ANCESTOR_FIELDS.get(level, ()))
+            stored[level] = rows
+            for row in rows:
+                if row.get("pcode"):
+                    by_pcode[str(row["pcode"])] = {
+                        "level": level, "name": str(row["name"]),
+                        "parent_pcode": row.get("parent_pcode")}
+        fixed = 0
+        for level, rows in stored.items():
+            if level == 1:
+                continue
+            doctype = LEVEL_DOCTYPE[level]
+            for row in rows:
+                if row.get("source_kind") != "Imported":
+                    report["skipped_manual"] += 1
+                    continue
+                parent_pcode = str(row.get("parent_pcode") or "")
+                if not parent_pcode:
+                    report["unresolved"] += 1
+                    continue
+                links = _ancestor_links(parent_pcode, by_pcode, docname)
+                need = {field: value for field, value in links.items()
+                        if field != "country" and str(row.get(field) or "") != value}
+                if not need:
+                    continue
+                report["would_fix"] += 1
+                if len(report["rows"]) < 40:
+                    report["rows"].append({"doctype": doctype, "name": row.get("name"),
+                                           "level": level, "set": need})
+                if apply and frappe is not None:
+                    frappe.db.set_value(doctype, row["name"], need, update_modified=False)
+                    fixed += 1
+        if apply and frappe is not None:
+            try:
+                frappe.db.commit()
+            except Exception:  # pragma: no cover - defensive
+                pass
+        report["fixed"] += fixed
+        report["countries"][code] = {"would_fix": report["would_fix"] - before,
+                                     "fixed": fixed}
     return report
 
 

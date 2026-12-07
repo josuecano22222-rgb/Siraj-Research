@@ -623,3 +623,136 @@ def test_the_summary_shows_totals_and_only_the_countries_that_owe_rows(monkeypat
     assert left["incomplete"] == [
         {"country": "PS", "placeable": 16, "stored_placeable": 0, "missing": 16}
     ]
+
+
+# ---------------------------------------------------------------------------
+# The hierarchy an imported row belongs to
+# ---------------------------------------------------------------------------
+
+
+def test_an_imported_district_points_at_its_governorate(monkeypatch):
+    """2.9.0 labelled each ancestor one level too high: districts lost their parent."""
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    cc.import_country("EG")
+    governorates = set(db.tables["Governorate"])
+    districts = list(db.tables["District"].values())
+    assert districts
+    for district in districts:
+        assert district["governorate"] in governorates, district["name"]
+        assert district["governorate"] == district["parent_pcode"]
+
+
+def test_a_village_carries_its_whole_chain(monkeypatch):
+    """Dominican Republic maps four levels: Region → Province → Municipality → Section."""
+    db = _install(monkeypatch, countries={"DO": "Dominican Republic"})
+    report = cc.import_country("DO")
+    assert report["created"] >= 500
+    levels = {name: set(db.tables[name]) for name in
+              ("Governorate", "District", "Municipality", "Village")}
+    assert all(levels.values()), levels
+    for name, row in db.tables["District"].items():
+        assert row["governorate"] in levels["Governorate"], name
+    for name, row in db.tables["Municipality"].items():
+        assert row["district"] in levels["District"], name
+        assert row["governorate"] in levels["Governorate"], name
+        assert db.tables["District"][row["district"]]["governorate"] == row["governorate"]
+    for name, row in db.tables["Village"].items():
+        assert row["municipality"] in levels["Municipality"], name
+        assert row["district"] in levels["District"], name
+        assert row["governorate"] in levels["Governorate"], name
+
+
+def test_repair_links_rehearses_before_it_writes(monkeypatch):
+    """A site imported by 2.9.0 keeps its rows; only the missing Links return."""
+    db = _install(monkeypatch, countries={"DO": "Dominican Republic"})
+    cc.import_country("DO")
+    damaged = list(db.tables["District"].values())[:5]
+    for row in damaged:
+        row["governorate"] = None
+
+    rehearsal = cc.repair_links(["DO"])
+    assert rehearsal["apply"] is False
+    assert rehearsal["would_fix"] >= 5
+    assert rehearsal["fixed"] == 0
+    assert db.tables["District"][damaged[0]["name"]]["governorate"] is None, \
+        "a rehearsal writes nothing"
+
+    applied = cc.repair_links(["DO"], apply=True)
+    assert applied["fixed"] >= 5
+    for row in damaged:
+        assert db.tables["District"][row["name"]]["governorate"] == row["parent_pcode"]
+
+
+def test_repair_links_never_touches_a_hand_made_row(monkeypatch):
+    """Somebody's placement is a decision, not a gap to fill in."""
+    db = _install(monkeypatch, countries={"DO": "Dominican Republic"})
+    cc.import_country("DO")
+    _seed(db, "District", name="DO-BY-HAND", label_en="Hand made", country="Dominican Republic",
+          pcode="DO-BY-HAND", parent_pcode="DO-REGION-CIBAO-NORTE")
+    row = db.tables["District"]["DO-BY-HAND"]
+    assert not row.get("governorate")
+
+    report = cc.repair_links(["DO"], apply=True)
+    assert report["skipped_manual"] >= 1
+    assert not db.tables["District"]["DO-BY-HAND"].get("governorate")
+
+
+# ---------------------------------------------------------------------------
+# When the site holds more rows than the pack publishes
+# ---------------------------------------------------------------------------
+
+
+def test_a_surplus_is_reported_even_when_nothing_is_safely_mergeable(monkeypatch):
+    """The bench: 512 Egyptian districts against 365 published, and "0 rows".
+
+    Two rows this importer created can be twins; merging them would be guesswork,
+    so they are reported for review instead of silently ignored.
+    """
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    cc.import_country("EG")
+    counts: dict[str, int] = {}
+    for record in cc.records("EG"):
+        if record[1] == 2:
+            key = cc.norm_name(record[3])
+            counts[key] = counts.get(key, 0) + 1
+    original = next(row for row in db.tables["District"].values()
+                    if counts.get(cc.norm_name(row["label_en"])) == 1)
+    for suffix in ("-B", "-C"):
+        _seed(db, "District", name=original["name"] + suffix,
+              label_en=original["label_en"], country="Egypt",
+              pcode=db.tables["District"][original["name"]]["pcode"] + suffix,
+              parent_pcode=original["parent_pcode"],
+              extra={"source_kind": "Imported"})
+
+    report = cc.find_duplicates(["EG"])
+    assert report["surplus"] == {"2": 2}
+    assert report["safe_to_merge"] == 0, "never merge two import artefacts"
+    assert report["needs_review"] >= 1
+    group = next(g for g in report["review"] if g["parent"] == original["parent_pcode"])
+    assert group["reason"] == "both_rows_were_imported"
+    assert len(group["members"]) == 3
+    assert {m["source_kind"] for m in group["members"]} == {"Imported"}
+
+
+def test_a_surplus_with_no_name_twin_lists_the_rows_it_cannot_explain(monkeypatch):
+    """A row the pack does not publish under that name is named, not counted."""
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    cc.import_country("EG")
+    _seed(db, "District", name="EG-CAIRO-SOMETHING-NEW", label_en="Something new",
+          country="Egypt", pcode="EG-CAIRO-SOMETHING-NEW",
+          parent_pcode="EG-CAIRO", extra={"source_kind": "Manual"})
+
+    report = cc.find_duplicates(["EG"])
+    assert report["surplus"] == {"2": 1}
+    assert [row["name"] for row in report["unexplained"]] == ["EG-CAIRO-SOMETHING-NEW"]
+    assert report["unexplained"][0]["source_kind"] == "Manual"
+    assert report["review"] == [], "one row is not a duplicate group"
+
+
+def test_a_clean_site_has_nothing_to_review(monkeypatch):
+    _install(monkeypatch, countries={"PS": "Palestine"})
+    cc.import_country("PS")
+    report = cc.find_duplicates(["PS"])
+    assert report["surplus"] == {}
+    assert report["review"] == [] and report["unexplained"] == []
+    assert report["safe_to_merge"] == 0

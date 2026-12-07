@@ -272,6 +272,29 @@ def civil_catalogue_import(context, country, levels, limit, dry_run, create_coun
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("civil-catalogue-repair-links")
+@click.option("--country", default="", help="One ISO code, e.g. EG (default: all 194).")
+@click.option("--apply", is_flag=True, default=False,
+              help="Write the Links. Without it this is a rehearsal.")
+@pass_context
+def civil_catalogue_repair_links(context, country, apply):
+    """Restore the parent Links imported rows were created without.
+
+    Until 2.9.3 the importer labelled each ancestor one level too high: a
+    District kept no Governorate, a Municipality carried a District's name in its
+    Governorate field. The P-code says where every imported row belongs, so this
+    fills the Links from it. Rows made by hand are never touched.
+    """
+
+    def run():
+        from siraj_research import civil_catalogue
+
+        codes = [country.strip().upper()] if country else None
+        return civil_catalogue.repair_links(codes, apply=apply)
+
+    return _emit(_with_site(context, run))
+
+
 @siraj_research.command("civil-catalogue-duplicates")
 @click.option("--country", default="", help="One ISO code (default: every country).")
 @click.option("--apply", is_flag=True, default=False,

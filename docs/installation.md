@@ -347,6 +347,15 @@ only the levels SIRAJ can store (see
 non-empty `surplus` means the site holds rows the pack does not publish, which is
 what `civil-catalogue-duplicates` is for.
 
+A site imported before 2.9.3 also needs its Links repaired once — those rows were
+written without their parent (and a municipality's Governorate held a District's
+name). The repair is idempotent and rehearses by default:
+
+```bash
+bench --site site1.local execute "siraj_research.civil_catalogue.repair_links" \
+  --kwargs '{"apply": True}'
+```
+
 Palestine is the smallest useful check: **18 published records**, of which 16
 governorates are stored and 2 *Regions* are reported as `level_not_declared`
 (so the report reads `published 18, placeable 16, missing 0`) —
@@ -612,6 +621,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.9.3` | the hierarchy the import never linked: imported Districts carried no Governorate and imported Municipalities carried a District's name there — `civil-catalogue-repair-links` restores the chain from the P-code for rows already on a site; `civil-catalogue-duplicates` now reports a surplus it cannot merge (`needs_review`, `unexplained`) instead of "0 rows" (2026-12-03) |
 | `v2.9.2` | `civil-catalogue-status` stops hiding the truth: `missing` counts only levels SIRAJ can store (Egypt's 5 716 Shiyakhas are `unplaceable`, not 5 569 missing), a per-level `surplus` exposes rows the pack does not publish, and `--summary` prints totals plus only the countries still owing rows (2026-12-03) |
 | `v2.9.1` | the catalogue meets a real bench: the District `source_feature_id` read that killed the full import (MySQL 1054), a second Ramallah from unread reference aliases, `civil-catalogue-duplicates`, and `--kwargs '{"deep": True}'` (2026-12-03) |
 | `v2.7.1` | `admin_outline` reports `bbox` (what it drew) separately from `bbox_all` (the true extent); detected units are labelled in their own vocabulary — Tokyo is a **Prefecture**, not a Governorate — from the Open Admin Data reference (2026-12-03) |

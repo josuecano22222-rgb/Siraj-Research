@@ -118,8 +118,14 @@ bench --site site1.local siraj-research civil-catalogue-duplicates --country PS 
 ```
 
 A row is removed only when it was created by this importer (`source_kind:
-Imported`), has **no children** and **no geometry**. Anything else is reported as
-`blocked` and left alone. Without `--apply` nothing is written.
+Imported`), has **no children** and **no geometry**, and stands beside a row the
+site already had. Anything else is reported as `blocked` and left alone. Without
+`--apply` nothing is written.
+
+Two rows this importer created *next to each other* are the case it will not
+merge: which of the two is the record is a judgement, not a fact. They are
+listed under `needs_review` with their P-codes and creation stamps instead, and
+`--apply` leaves them where they are.
 
 ## The reconciliation
 
@@ -238,8 +244,41 @@ bench --site site1.local siraj-research civil-catalogue-duplicates --country EG
 bench --site site1.local siraj-research civil-catalogue-duplicates --country EG --apply
 ```
 
-Hand-made rows are not duplicates and are never touched: the command only
+That command answers in the same units as the report, so the two can no longer
+disagree:
+
+| field | means |
+| --- | --- |
+| `surplus` | stored rows beyond what the pack publishes, per level (`{"2": 147}`) |
+| `rows` | duplicates it can prove and remove (`safe_to_merge` / `blocked`) |
+| `review` | same-label groups it will **not** merge, with every member's P-code, `source_kind` and creation |
+| `unexplained` | rows at a surplus level whose name the pack does not publish at all — hand-made data, most likely |
+
+A group of same-named rows is only a surplus when it holds **more** rows than the
+pack publishes under that name (Egypt publishes some district names many times
+over). Hand-made rows are not duplicates and are never touched: the command only
 proposes rows it can prove share an identity, and says why it refuses the rest.
+
+## The hierarchical links an import must write
+
+Every imported row carries its whole chain as Links — a District its Governorate,
+a Municipality its District and its Governorate, a Village all four. Until 2.9.3
+the importer labelled each ancestor one level too high, and `bulk_insert` does not
+validate Links, so nothing complained: imported Districts had **no** Governorate
+and imported Municipalities had a **District's** name in the Governorate field.
+
+The P-code already says where each row belongs, so the repair is a fact, not a
+guess:
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-repair-links --country EG
+bench --site site1.local siraj-research civil-catalogue-repair-links --country EG --apply
+```
+
+It works from each row's own `parent_pcode` — never by splitting a code, which
+would fail on long names because P-codes are length-capped. Only rows with
+`source_kind: Imported` are touched; a row somebody placed by hand is reported as
+`skipped_manual` and left exactly as it is. A rehearsal is the default.
 
 ## In the desk
 
