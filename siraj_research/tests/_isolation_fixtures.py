@@ -127,6 +127,10 @@ _TEARDOWN_SEQUENCE: tuple[str, ...] = (
 ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.audit", "document_history"),
 	("siraj_research.api.boundary_import", "dependencies"),
+	("siraj_research.api.civil_catalogue", "coverage"),
+	("siraj_research.api.civil_catalogue", "levels"),
+	("siraj_research.api.civil_catalogue", "preview"),
+	("siraj_research.api.civil_catalogue", "run"),
 	("siraj_research.api.boundary_import", "upload_file"),
 	("siraj_research.api.boundary_import", "start_import"),
 	("siraj_research.api.boundary_import", "status"),
@@ -185,6 +189,8 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 # may use GET or POST; state-changing handlers are POST-only; existing cacheable
 # routes remain GET-only.
 GET_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
+	("siraj_research.api.civil_catalogue", "coverage"),
+	("siraj_research.api.civil_catalogue", "levels"),
 	("siraj_research.api.geo_package", "current"),
 	("siraj_research.api.natural_earth_vector", "catalog"),
 	("siraj_research.api.natural_earth_vector", "manifest"),
@@ -202,6 +208,8 @@ GET_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 
 POST_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.boundary_import", "upload_file"),
+	("siraj_research.api.civil_catalogue", "preview"),
+	("siraj_research.api.civil_catalogue", "run"),
 	("siraj_research.api.boundary_import", "start_import"),
 	("siraj_research.api.geo_resolve", "invalidate_cache"),
 	("siraj_research.api.natural_earth_vector", "provision"),

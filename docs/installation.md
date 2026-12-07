@@ -324,6 +324,65 @@ geometry." No boundary is invented for the unit asked about.
 Prefecture, Algeria → Wilaya) plus `has_geometry`, so a child that cannot move
 the map is marked as such instead of failing quietly.
 
+### 10f. Storing every published level (v2.9.0)
+
+The boundary pack proves a country and its first level. The civil catalogue
+stores the rest: **421 822 records across 194 countries**, every level the
+source publishes, from openadmindata.org (CC BY 4.0), inside the app — no
+download, no runtime call. Details in
+[`docs/civil-catalogue.md`](civil-catalogue.md).
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-status --country PS
+bench --site site1.local siraj-research civil-catalogue-import --country PS --dry-run
+bench --site site1.local siraj-research civil-catalogue-import --country PS
+bench --site site1.local siraj-research civil-catalogue-status --country PS
+```
+
+The first command prints what the pack publishes per level and what is stored;
+the second says exactly what the import would do without writing; the fourth
+must show `"missing": 0` for every level the country publishes.
+
+Palestine is the smallest useful check: **18 published records**, of which 16
+governorates are stored (`"created": 16`) and 2 *Regions* are reported as
+`level_not_declared` — SIRAJ has no Region level, and the import says so rather
+than forcing them into Governorate. A second import reports
+`"created": 0, "matched": 16`.
+
+Storing all 194 countries:
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-import
+```
+
+This writes **414 326 rows** (Japan: 47 prefectures + 1 597 municipalities;
+Thailand: 88 187) in 100-row chunks, committing as it goes, so an interrupted
+run resumes on re-run. The closing ledger must balance:
+
+```json
+"totals": {"created": 414326, "matched": 0, "skipped": 151,
+           "bundle_records": 421822, "unmapped_records": 7345,
+           "orphan_records": 151, "accounted_for": 421822, "balanced": true}
+```
+
+`unmapped_records` are levels SIRAJ has no DocType for (Palestine's Regions,
+Egypt's 5 716 Shiyakhas, Israeli sub-districts) — reported, never forced.
+`skipped` are the 151 records whose ancestors the source does not publish;
+`--place-orphans` keeps them under their country instead.
+
+Verify the pack itself, offline:
+
+```bash
+bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": true}'
+```
+
+Expect `{"ok": true, "pack": "siraj-civil-catalogue-1", "countries": 194, "records": 421822}`.
+
+In the desk, open any **Country**: the *Civil catalogue* section shows
+`Published · Stored · Missing` per level, with **Preview** for everyone who may
+read and **Store this country** (System Manager, countries under 5 000 records).
+Larger countries show the bench command to copy.
+
 ### 10d. Entering and storing data: the reference (v2.7.1)
 
 **[Open Admin Data](https://openadmindata.org/)** is the reference for
@@ -533,6 +592,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | Tag | Meaning |
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
+| `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
 | `v2.7.1` | `admin_outline` reports `bbox` (what it drew) separately from `bbox_all` (the true extent); detected units are labelled in their own vocabulary — Tokyo is a **Prefecture**, not a Governorate — from the Open Admin Data reference (2026-12-03) |
 | `v2.7.0` | Country-link audit (`world-audit`, read-only), detected-but-unregistered display in the map status line, and on-demand outline fetching so a world unit is drawn without shipping the world pack (2026-12-03) |
 | `v2.6.2` | the map fits a unit's **main part**, not its outlying islands: Tokyo Metropolis no longer zooms out to the North Pacific, while a country's archipelago extent is untouched (2026-12-03) |

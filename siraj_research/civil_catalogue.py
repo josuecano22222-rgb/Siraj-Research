@@ -1,0 +1,699 @@
+# Copyright (c) 2026, SIRAJ and contributors
+# For license information, please see license.txt
+"""The civil catalogue: every administrative division, stored in the hierarchy.
+
+The reference data that ships with the app names 5 497 subdivisions. The
+catalogue in ``offline_data/civil_catalogue_v1`` carries **421 822** — every
+level openadmindata.org publishes for 194 countries, with the source's own
+identifiers, parents, centroids and local-script names (CC BY 4.0).
+
+This module stores them in the six hierarchy DocTypes without inventing
+anything and without duplicating what already exists:
+
+* **Identity first.** A catalogue record is matched against an existing SIRAJ
+  record by the source identifier it was imported with, then by parent +
+  normalised name, then by a token-prefix rule ("Tokyo Metropolis" ↔ "Tokyo").
+  A match is never re-created.
+* **Codes stay SIRAJ's.** The source identifier (``JP35``) is stored in
+  ``source_feature_id``; it is never used as a P-code, because SIRAJ's scheme
+  (``JP-13``) is the one boundaries, extents and links already use. A record
+  with no match gets a deterministic code derived from its parent's P-code —
+  the same convention ``geo_hierarchy.make_code`` uses.
+* **Levels are mapped, not assumed.** A configured country maps the source's
+  level *names* onto its own declared labels (Palestine's source level 2
+  "Governorate" → SIRAJ level 1). A country with no configuration maps
+  positionally into the generic containers, and the source's own name for the
+  level travels in ``admin_level_type``. A source level with no mapping is
+  reported, never forced into the wrong DocType.
+* **Fields keep their meaning.** ``label_ar`` is filled only when the local
+  name is actually Arabic; every other script stays in the bundle, so nothing
+  from the source is lost and no field is lied to.
+
+Volume is real: the whole world is ~420 000 rows. The importer writes in small
+committed chunks with per-row fallback (the pattern ``geo_bulk`` already uses),
+is resumable (existing rows are matched, not inserted), and reports every
+country: created, matched, skipped and why.
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import re
+import unicodedata
+from collections import defaultdict
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+try:  # pragma: no cover - exercised inside a bench
+    import frappe
+except Exception:  # pragma: no cover - pure tests
+    frappe = None  # type: ignore[assignment]
+
+from siraj_research.country_admin_config import (
+    get_country_config,
+    is_country_configured,
+)
+from siraj_research.geo_hierarchy import slug
+
+PACK_DIR = Path(__file__).with_name("offline_data") / "civil_catalogue_v1"
+MANIFEST_FILE = PACK_DIR / "manifest.json"
+PACK_NAME = "siraj-civil-catalogue-1"
+
+#: Source level → the container DocType that stores it.
+LEVEL_DOCTYPE = {1: "Governorate", 2: "District", 3: "Municipality",
+                 4: "Village", 5: "Community"}
+
+#: Source level → the Link that points at its parent.
+PARENT_FIELD = {1: "country", 2: "governorate", 3: "district",
+                4: "municipality", 5: "village"}
+
+#: A record's ancestors, so a Village carries its whole chain as Links.
+ANCESTOR_FIELDS = {1: ("country",), 2: ("country", "governorate"),
+                   3: ("country", "governorate", "district"),
+                   4: ("country", "governorate", "district", "municipality"),
+                   5: ("country", "governorate", "district", "municipality",
+                       "village")}
+
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+NOT_WORD = re.compile(r"[^0-9a-z\u0600-\u06FF]+")
+MAX_CODE_LENGTH = 64
+CHUNK = 100
+
+
+# ---------------------------------------------------------------------------
+# The bundle
+# ---------------------------------------------------------------------------
+
+
+def manifest() -> dict:
+    try:
+        return json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"pack": PACK_NAME, "countries": {}, "totals": {"records": 0},
+                "gaps": ["manifest missing"]}
+
+
+def countries() -> dict[str, dict]:
+    return manifest().get("countries", {})
+
+
+def attribution() -> str:
+    return manifest().get("attribution") or ""
+
+
+def verify(deep: bool = False) -> dict:
+    """Check the bundle is the one the manifest describes."""
+    data = manifest()
+    problems = []
+    if data.get("pack") != PACK_NAME:
+        problems.append(f"unexpected pack {data.get('pack')!r}")
+    if data.get("licence") != "CC BY 4.0":
+        problems.append("licence is not CC BY 4.0")
+    for code, meta in data.get("countries", {}).items():
+        path = PACK_DIR / meta["file"]
+        if not path.is_file():
+            problems.append(f"{code}: missing {meta['file']}")
+            continue
+        if deep:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if digest != meta.get("sha256"):
+                problems.append(f"{code}: sha256 mismatch")
+    return {"ok": not problems, "problems": problems, "pack": data.get("pack"),
+            "countries": len(data.get("countries", {})),
+            "records": data.get("totals", {}).get("records", 0)}
+
+
+def records(code: str) -> list[list]:
+    """``[[id, level, parent_id, name_en, name_local, lat, lon, level_name], …]``"""
+    meta = countries().get(str(code).upper())
+    if not meta:
+        return []
+    path = PACK_DIR / meta["file"]
+    if not path.is_file():
+        return []
+    payload = json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
+    return payload.get("records") or []
+
+
+def vocabulary(code: str) -> dict[int, str]:
+    """The source's own name for each level: ``{1: 'Prefecture', 2: …}``."""
+    meta = countries().get(str(code).upper()) or {}
+    return {int(k): v for k, v in (meta.get("levels") or {}).items()}
+
+
+# ---------------------------------------------------------------------------
+# Mapping and matching (pure)
+# ---------------------------------------------------------------------------
+
+
+def norm_name(value: Any) -> str:
+    text = unicodedata.normalize("NFKD", "" if value is None else str(value))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return NOT_WORD.sub(" ", text.casefold()).strip()
+
+
+def _tokens(value: Any) -> list[str]:
+    return [t for t in norm_name(value).split() if t]
+
+
+def names_match(left: Any, right: Any) -> str | None:
+    """``"exact"``, ``"prefix"`` or ``None`` — no fuzzy scoring, no guessing."""
+    a, b = _tokens(left), _tokens(right)
+    if not a or not b:
+        return None
+    if a == b:
+        return "exact"
+    short, long = (a, b) if len(a) <= len(b) else (b, a)
+    if long[:len(short)] == short and len(long) - len(short) == 1:
+        # "Tokyo" ↔ "Tokyo Metropolis", "New York" ↔ "New York City".
+        return "prefix"
+    return None
+
+
+def level_map(code: str, levels_present: Iterable[int]) -> tuple[dict[int, int], list[int]]:
+    """Source level → SIRAJ level, plus the levels that have no home.
+
+    Configured countries map by the *name* of the level (their declared labels
+    are the authority). Unconfigured countries map positionally into the
+    generic containers — 1 → Governorate, 2 → District, … — because there is
+    nothing to contradict, and the source's own level name is stored in
+    ``admin_level_type`` so the container never pretends to be the truth.
+    """
+    present = sorted({int(level) for level in levels_present if level})
+    if not is_country_configured(code):
+        mapping = {level: level for level in present if level in LEVEL_DOCTYPE}
+        return mapping, [level for level in present if level not in mapping]
+
+    labels: dict[str, int] = {}
+    for level in get_country_config(code).get("levels") or []:
+        boundary = level.get("boundary_level")
+        if boundary is None or not level.get("label_en"):
+            continue
+        labels.setdefault(norm_name(level["label_en"]), int(boundary))
+    names = vocabulary(code)
+    mapping: dict[int, int] = {}
+    unmapped: list[int] = []
+    for level in present:
+        target = labels.get(norm_name(names.get(level)))
+        if target is None or target not in LEVEL_DOCTYPE:
+            unmapped.append(level)
+        else:
+            mapping[level] = target
+    return mapping, unmapped
+
+
+def derive_code(parent_pcode: str | None, label: Any, source_id: Any,
+                used: set[str] | None = None) -> str:
+    """A deterministic SIRAJ P-code for a record that has none of its own."""
+    fragment = (slug(label, fallback="") or slug(source_id, fallback="X"))[:28]
+    base = f"{parent_pcode}-{fragment}" if parent_pcode else fragment
+    base = base.strip("-")[:MAX_CODE_LENGTH]
+    used = used or set()
+    candidate, n = base, 2
+    while candidate in used:
+        suffix = f"-{n}"
+        candidate = base[: MAX_CODE_LENGTH - len(suffix)] + suffix
+        n += 1
+    return candidate
+
+
+def arabic_label(name_local: Any) -> str | None:
+    if not name_local:
+        return None
+    text = str(name_local).strip()
+    return text if ARABIC.search(text) else None
+
+
+# ---------------------------------------------------------------------------
+# Site helpers
+# ---------------------------------------------------------------------------
+
+
+def _country_docname(code: str, create: bool = False) -> str | None:
+    """The ``Country`` document for an ISO code (never invented silently)."""
+    if frappe is None:  # pragma: no cover - pure tests
+        return None
+    code = str(code).upper()
+    name = frappe.db.get_value("Country", {"code": code}, "name")
+    if name:
+        return name
+    if not create:
+        return None
+    meta = countries().get(code) or {}
+    label = meta.get("name_en") or code
+    doc = frappe.get_doc({"doctype": "Country", "name": label, "code": code,
+                          "country_name": label})
+    doc.insert(ignore_permissions=True)
+    return doc.name
+
+
+def _existing(doctype: str, country_docname: str) -> list[dict]:
+    """Rows already stored for this country.
+
+    A failure here must stop the import rather than return nothing: "no existing
+    rows" means "write 421 822 new ones", so a silent read error would duplicate
+    the whole catalogue.
+    """
+    fields = ["name", "code", "pcode", "parent_pcode", "label_en", "label_ar",
+              "source_feature_id", "latitude", "longitude"]
+    reader = getattr(frappe, "get_all", None) or getattr(frappe.db, "get_all", None)
+    if reader is None:  # pragma: no cover - defensive
+        raise RuntimeError("frappe.get_all is unavailable; refusing to import blind")
+    return list(reader(doctype, filters={"country": country_docname},
+                       fields=fields, limit_page_length=0))
+
+
+#: Table columns every DocType has, whether or not the meta lists them.
+STANDARD_COLUMNS = ("name", "owner", "creation", "modified", "modified_by",
+                    "docstatus", "idx")
+
+
+def _columns(doctype: str, wanted: list[str]) -> list[str]:
+    """Keep only columns the DocType actually has (Community has no source_feature_id)."""
+    always = set(STANDARD_COLUMNS)
+    try:
+        meta = frappe.get_meta(doctype)
+        available = set(meta.get_valid_columns())
+    except Exception:  # pragma: no cover - defensive
+        available = None
+    if not available:
+        return wanted
+    available |= always
+    return [column for column in wanted if column in available]
+
+
+BASE_COLUMNS = ["name", "owner", "creation", "modified", "modified_by",
+                "docstatus", "idx", "code", "label_en", "label_ar", "sort_order",
+                "disabled", "is_system", "pcode", "parent_pcode",
+                "admin_level_type", "latitude", "longitude", "country",
+                "governorate", "district", "municipality", "village",
+                "source_kind", "source_feature_id", "description_en"]
+
+
+def _write(doctype: str, rows: list[dict]) -> tuple[int, list[str]]:
+    """Insert rows in small committed chunks; one bad row never kills a country."""
+    if not rows or frappe is None:
+        return 0, []
+    now = frappe.utils.now()
+    user = getattr(frappe.session, "user", None) or "Administrator"
+    stamp = {"owner": user, "modified_by": user, "creation": now, "modified": now}
+    columns = _columns(doctype, BASE_COLUMNS)
+    values = []
+    for row in rows:
+        merged = {**stamp, **row}
+        values.append([merged.get(column) for column in columns])
+    inserted, failures = 0, []
+    for start in range(0, len(values), CHUNK):
+        chunk = values[start:start + CHUNK]
+        try:
+            frappe.db.bulk_insert(doctype, columns, chunk, ignore_duplicates=True)
+            inserted += len(chunk)
+        except Exception:
+            for value in chunk:
+                try:
+                    frappe.db.bulk_insert(doctype, columns, [value], ignore_duplicates=True)
+                    inserted += 1
+                except Exception as exc:
+                    if len(failures) < 10:
+                        failures.append(str(exc)[:160])
+        frappe.db.commit()
+    return inserted, failures
+
+
+# ---------------------------------------------------------------------------
+# Import
+# ---------------------------------------------------------------------------
+
+
+def _plan_country(code: str, *, levels: set[int] | None = None,
+                  limit: int = 0) -> dict:
+    """Turn one country's catalogue into per-level insert plans. No writes."""
+    code = str(code).upper()
+    source_records = records(code)
+    if not source_records:
+        return {"country": code, "error": "not_in_catalogue"}
+    names = vocabulary(code)
+    mapping, unmapped = level_map(code, names)
+    if levels:
+        mapping = {k: v for k, v in mapping.items() if v in levels}
+    ordered = sorted((r for r in source_records if r[1] in mapping),
+                     key=lambda r: (r[1], r[0]))
+    if limit:
+        ordered = ordered[:limit]
+    return {"country": code, "records": ordered, "mapping": mapping,
+            "unmapped": unmapped, "vocabulary": names}
+
+
+def _nearest_mapped_parent(source_id: Any, parents: dict[str, Any],
+                           resolved: dict[str, dict], levels_by_id: dict[str, int],
+                           mapped_levels: set[int]) -> tuple[str, dict | None]:
+    """The closest ancestor that exists in SIRAJ — an unmapped level is skipped.
+
+    Palestine's source has Region → Governorate. "Region" has no SIRAJ level, so
+    a governorate's immediate parent is unmapped; its real parent is the country.
+    Walking up to the country is the truth; dropping the governorate would not be.
+
+    Mali publishes 149 arrondissements with no parent link at all. Those return
+    ``unknown``: the caller decides, because where they belong is a policy, not a
+    fact.
+    """
+    cursor, depth = str(source_id or ""), 0
+    while cursor and depth < 6:
+        if cursor in resolved:
+            return "resolved", resolved[cursor]
+        if levels_by_id.get(cursor) in mapped_levels:
+            # This ancestor has a SIRAJ level but was not stored (filtered out or
+            # failed). Its child belongs under it, not under the country.
+            return "unknown", None
+        parent = parents.get(cursor)
+        if parent is None:
+            return "country", None
+        cursor, depth = str(parent), depth + 1
+    return "unknown", None
+
+
+def _ancestor_links(parent_pcode: str | None, by_pcode: dict[str, tuple[int, str]],
+                    country_docname: str) -> dict[str, str]:
+    """The Link values a row needs, read from its own P-code hierarchy."""
+    links = {"country": country_docname}
+    cursor = (parent_pcode or "").strip()
+    seen = 0
+    while cursor and cursor in by_pcode and seen < 5:
+        level, name = by_pcode[cursor]
+        field = PARENT_FIELD.get(level)
+        if field and field != "country":
+            links[field] = name
+        cursor = cursor.rsplit("-", 1)[0] if "-" in cursor else ""
+        seen += 1
+    return links
+
+
+def import_country(code: str, *, country_docname: str | None = None,
+                   levels: set[int] | None = None, limit: int = 0,
+                   dry_run: bool = False, create_countries: bool = False,
+                   place_orphans: bool = False) -> dict:
+    """Store one country's catalogue rows in the hierarchy DocTypes.
+
+    ``place_orphans`` decides what happens to a record whose ancestors the source
+    never published: skip it and count it (the default), or keep the record under
+    the country so no published name is lost. Either way it is reported.
+    """
+    plan = _plan_country(code, levels=levels, limit=limit)
+    report: dict[str, Any] = {
+        "country": str(code).upper(), "created": 0, "matched": 0, "updated": 0,
+        "skipped": 0, "conflicts": [], "by_level": {}, "unmapped": {},
+        "dry_run": bool(dry_run), "failures": [], "orphans": [],
+        "place_orphans": bool(place_orphans),
+    }
+    if "error" in plan:
+        report["error"] = plan["error"]
+        return report
+
+    docname = country_docname or (_country_docname(code, create=create_countries))
+    if not docname:
+        report["error"] = "country_document_missing"
+        report["hint"] = "pass --create-countries, or create the Country row first"
+        return report
+    report["country_document"] = docname
+
+    for level in plan["unmapped"]:
+        count = sum(1 for r in records(code) if r[1] == level)
+        report["unmapped"][str(level)] = {
+            "source_level": level,
+            "label": plan["vocabulary"].get(level),
+            "records": count,
+            "reason": "level_not_declared",
+        }
+
+    # Existing rows: identity by source id, then by name within a parent.
+    by_source: dict[str, dict] = {}
+    by_name: dict[str, list[dict]] = defaultdict(list)
+    by_pcode: dict[str, tuple[int, str]] = {}
+    used: set[str] = set()
+    indexed: set[str] = set()
+    for target in sorted(set(plan["mapping"].values())):
+        doctype = LEVEL_DOCTYPE[target]
+        if doctype in indexed:
+            continue
+        indexed.add(doctype)
+        for row in _existing(doctype, docname):
+            used.add(row.get("name"))
+            if row.get("pcode"):
+                by_pcode[str(row["pcode"])] = (target, row["name"])
+            if row.get("source_feature_id"):
+                by_source[str(row["source_feature_id"])] = {**row, "doctype": doctype}
+            for label in (row.get("label_en"), row.get("label_ar")):
+                key = norm_name(label)
+                if key:
+                    by_name[key].append({**row, "doctype": doctype, "level": target})
+
+    pending: dict[str, list[dict]] = defaultdict(list)
+    resolved: dict[str, dict] = {}
+    sequence: dict[str, int] = defaultdict(int)
+    all_rows = records(code)
+    parents = {str(r[0]): r[2] for r in all_rows}
+    levels_by_id = {str(r[0]): int(r[1]) for r in all_rows}
+    # Every level the catalogue *could* place, not just the ones selected now:
+    # a --levels filter must not make a missing parent look like a country parent.
+    mapped_levels = set(level_map(code, plan["vocabulary"])[0])
+
+    for row in plan["records"]:
+        kind_unknown = False
+        source_id, level, parent_id = str(row[0]), int(row[1]), row[2]
+        name_en, name_local = row[3], row[4]
+        lat, lon = (row[5], row[6]) if len(row) > 6 else (None, None)
+        level_name = row[7] if len(row) > 7 else None
+        target = plan["mapping"][level]
+        doctype = LEVEL_DOCTYPE[target]
+        bucket = report["by_level"].setdefault(str(target), {
+            "source_level": level, "doctype": doctype, "created": 0,
+            "matched": 0, "skipped": 0})
+
+        if source_id in by_source:
+            resolved[source_id] = by_source[source_id]
+            report["matched"] += 1
+            bucket["matched"] += 1
+            continue
+
+        parent = None
+        if level > 1:
+            kind, parent = _nearest_mapped_parent(parent_id, parents, resolved,
+                                                  levels_by_id, mapped_levels)
+            if kind == "unknown":
+                if len(report["orphans"]) < 20:
+                    report["orphans"].append({"id": source_id, "name": name_en,
+                                              "level": level,
+                                              "level_name": level_name})
+                if not place_orphans:
+                    report["skipped"] += 1
+                    bucket["skipped"] += 1
+                    if len(report["conflicts"]) < 20:
+                        report["conflicts"].append({"id": source_id, "name": name_en,
+                                                    "reason": "parent_not_imported"})
+                    continue
+                kind_unknown = True
+        parent_pcode = (parent.get("pcode") if parent else str(code).upper())
+        match, how = None, None
+        for candidate in (by_name.get(norm_name(name_en), [])
+                          + by_name.get(norm_name(name_local), [])):
+            if candidate.get("level") == target:
+                match, how = candidate, "exact"
+                break
+        if match is None and name_en:
+            for key, rows in by_name.items():
+                if names_match(key, name_en) == "prefix":
+                    for candidate in rows:
+                        if candidate.get("level") == target:
+                            match, how = candidate, "prefix"
+                            if match:
+                                break
+                if match:
+                    break
+
+        if match:
+            resolved[source_id] = match
+            report["matched"] += 1
+            bucket["matched"] += 1
+            report.setdefault("matched_by", {}).setdefault(how or "exact", 0)
+            report["matched_by"][how or "exact"] += 1
+            fill: dict[str, Any] = {}
+            if not match.get("source_feature_id"):
+                fill["source_feature_id"] = source_id
+            if not match.get("label_ar") and arabic_label(name_local):
+                fill["label_ar"] = arabic_label(name_local)
+            if fill:
+                report["updated"] += 1
+                if not dry_run and frappe is not None:
+                    try:
+                        frappe.db.set_value(match["doctype"], match["name"], fill,
+                                            update_modified=False)
+                        by_source[source_id] = {**match, **fill}
+                    except Exception as exc:  # pragma: no cover - defensive
+                        report["failures"].append(str(exc)[:160])
+            continue
+
+        pcode = derive_code(parent_pcode, name_en or name_local, source_id, used)
+        used.add(pcode)
+        sequence[parent_pcode] += 1
+        new_row = {
+            "name": pcode, "code": pcode, "pcode": pcode,
+            "parent_pcode": parent_pcode,
+            "label_en": name_en or name_local or source_id,
+            "label_ar": arabic_label(name_local),
+            "admin_level_type": level_name,
+            "latitude": lat, "longitude": lon,
+            "sort_order": 10 * sequence[parent_pcode],
+            "disabled": 0, "is_system": 0, "docstatus": 0,
+            "source_kind": "Imported",
+            "source_feature_id": source_id,
+        }
+        if kind_unknown:
+            new_row["description_en"] = (
+                f"Stored under {docname}: the source publishes no parent for this "
+                f"{level_name or 'record'}.")
+        new_row.update(_ancestor_links(parent_pcode, by_pcode, docname))
+        new_row["country"] = docname
+        record = {**new_row, "doctype": doctype, "level": target}
+        by_pcode[pcode] = (target, pcode)
+        resolved[source_id] = record
+        report["created"] += 1
+        bucket["created"] += 1
+        if not dry_run and frappe is not None:
+            pending[doctype].append(new_row)
+
+    for doctype, rows in pending.items():
+        inserted, failures = _write(doctype, rows)
+        report["failures"].extend(failures)
+        if inserted != len(rows):
+            report["failures"].append(
+                f"{doctype}: {len(rows) - inserted} rows were not stored")
+    return report
+
+
+def import_catalogue(countries_list: Iterable[str] | None = None, *,
+                     levels: set[int] | None = None, limit: int = 0,
+                     dry_run: bool = False, create_countries: bool = False,
+                     per_country_limit: int = 0, place_orphans: bool = False) -> dict:
+    """Import many countries, one committed unit at a time."""
+    wanted = [c.upper() for c in (countries_list or [])] or \
+        sorted(countries())
+    known = set(countries())
+    reports, missing = [], []
+    for code in wanted:
+        if code not in known:
+            missing.append(code)
+            continue
+        reports.append(import_country(code, levels=levels, limit=per_country_limit,
+                                      dry_run=dry_run,
+                                      create_countries=create_countries,
+                                      place_orphans=place_orphans))
+    totals = {
+        "countries": len(reports),
+        "created": sum(r["created"] for r in reports),
+        "matched": sum(r["matched"] for r in reports),
+        "updated": sum(r["updated"] for r in reports),
+        "skipped": sum(r["skipped"] for r in reports),
+        "failed_countries": [r["country"] for r in reports if r.get("error")],
+    }
+    # Every record in the bundle must be accounted for exactly once: stored,
+    # skipped as an orphan, or left out because its level has no SIRAJ home.
+    bundle_records = unmapped_records = 0
+    for report in reports:
+        meta = countries().get(report["country"]) or {}
+        if not levels and not per_country_limit:
+            bundle_records += int(meta.get("records") or 0)
+        unmapped_records += sum(item["records"] for item in report["unmapped"].values())
+    placed = totals["created"] + totals["matched"]
+    accounted = placed + totals["skipped"] + unmapped_records
+    totals["bundle_records"] = bundle_records
+    totals["unmapped_records"] = unmapped_records
+    totals["orphan_records"] = totals["skipped"]
+    totals["accounted_for"] = accounted
+    totals["balanced"] = (not levels and not per_country_limit
+                          and accounted == bundle_records)
+    return {
+        "pack": PACK_NAME,
+        "attribution": attribution(),
+        "dry_run": bool(dry_run),
+        "levels": sorted(levels) if levels else None,
+        "place_orphans": bool(place_orphans),
+        "totals": totals,
+        "unknown_countries": missing,
+        "countries": reports,
+    }
+
+
+def _grouped_counts() -> dict[str, dict[str, int]] | None:
+    """One ``GROUP BY`` per DocType instead of one count per country.
+
+    194 countries x 5 DocTypes is 970 COUNTs; this is 5. ``None`` means the site
+    could not answer that way, and the caller falls back to counting.
+    """
+    if frappe is None:  # pragma: no cover - pure tests
+        return None
+    grouped: dict[str, dict[str, int]] = {}
+    for doctype in dict.fromkeys(LEVEL_DOCTYPE.values()):
+        try:
+            rows = frappe.db.sql(
+                f"select country, count(*) from `tab{doctype}` "
+                "where country is not null group by country", as_list=True)
+        except Exception:  # pragma: no cover - defensive
+            return None
+        grouped[doctype] = {str(row[0]): int(row[1]) for row in rows}
+    return grouped
+
+
+def status(countries_list: Iterable[str] | None = None) -> dict:
+    """What the bundle holds versus what this site stores, per country and level."""
+    wanted = [c.upper() for c in (countries_list or [])] or sorted(countries())
+    grouped = _grouped_counts()
+    rows = []
+    for code in wanted:
+        meta = countries().get(code)
+        if not meta:
+            continue
+        docname = _country_docname(code) if frappe is not None else None
+        stored: dict[str, int] = {}
+        for level, doctype in LEVEL_DOCTYPE.items():
+            if not docname:
+                stored[str(level)] = 0
+                continue
+            if grouped is not None:
+                stored[str(level)] = grouped[doctype].get(str(docname), 0)
+                continue
+            try:
+                stored[str(level)] = frappe.db.count(doctype, {"country": docname})
+            except Exception:  # pragma: no cover - defensive
+                stored[str(level)] = 0
+        mapping, unmapped = level_map(code, meta.get("levels") or {})
+        bundle: dict[str, int] = defaultdict(int)
+        for level, count in (meta.get("counts") or {}).items():
+            bundle[str(level)] = count
+        published = sum(bundle.values())
+        stored_total = sum(stored.values())
+        rows.append({
+            "country": code,
+            "country_document": docname,
+            "catalogue": {"records": meta.get("records"), "counts": dict(bundle),
+                          "levels": meta.get("levels")},
+            "mapping": {str(k): v for k, v in mapping.items()},
+            "unmapped": unmapped,
+            "stored": stored,
+            # The number an operator acts on: published minus stored, never negative
+            # (a site may hold hand-made rows the pack does not publish).
+            "published": published,
+            "stored_total": stored_total,
+            "missing": max(published - stored_total, 0),
+        })
+    totals = {
+        "countries": len(rows),
+        "published": sum(row["published"] for row in rows),
+        "stored": sum(row["stored_total"] for row in rows),
+        "complete_countries": sum(1 for row in rows if row["missing"] == 0 and row["published"]),
+    }
+    totals["missing"] = max(totals["published"] - totals["stored"], 0)
+    return {"pack": PACK_NAME, "verify": verify(), "attribution": attribution(),
+            "totals": totals, "countries": rows}

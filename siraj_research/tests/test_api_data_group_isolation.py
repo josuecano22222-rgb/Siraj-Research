@@ -32,6 +32,7 @@ from siraj_research import (
 from siraj_research.api import (
 	audit,
 	boundary_import,
+	civil_catalogue,
 	diagnostics,
 	entity_profile,
 	geo_extent,
@@ -94,7 +95,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_01_all_52_whitelisted_callables_registered_in_frappe_whitelisted(self):
+	def test_01_all_56_whitelisted_callables_registered_in_frappe_whitelisted(self):
 		"""Every endpoint in ALL_WHITELISTED_ENDPOINTS is registered in frappe.whitelisted."""
 		geo_meta = frappe.get_meta("Geo Settings")
 		for fn in (
@@ -111,7 +112,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 52)
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 56)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
@@ -1544,6 +1545,49 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 			natural_earth_vector_pack.refresh_status("nope")
 		with self.assertRaises(frappe.PermissionError):
 			natural_earth_vector_pack.run_provision("nope")
+		frappe.set_user("Administrator")
+
+	def test_21_civil_catalogue_endpoints_read_public_write_admin(self):
+		"""Civil catalogue: coverage/levels readable, preview/run admin-gated."""
+		frappe.set_user("Administrator")
+
+		coverage = civil_catalogue.coverage()
+		self.assertEqual(coverage["totals"]["countries"], 194)
+		self.assertGreater(coverage["totals"]["published"], 400000)
+		self.assertEqual(coverage["licence"], "CC BY 4.0")
+		self.assertTrue(coverage["verify"]["ok"])
+
+		palestine = civil_catalogue.coverage(country="PS")
+		self.assertEqual(len(palestine["countries"]), 1)
+		self.assertEqual(palestine["countries"][0]["country"], "PS")
+
+		levels = civil_catalogue.levels()
+		self.assertEqual(len(levels["levels"]), 5)
+		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]))
+
+		# A dry run computes rows and writes none.
+		preview = civil_catalogue.preview(country="PS")
+		self.assertTrue(preview["dry_run"])
+		self.assertEqual(preview["created"], 16)
+		self.assertFalse(frappe.db.exists("Governorate", {"country": "Palestine",
+		                                                    "source_kind": "Imported"}))
+
+		# Guest may read nothing and may run nothing.
+		frappe.set_user("Guest")
+		for fn, kwargs in (
+			(civil_catalogue.coverage, {}),
+			(civil_catalogue.levels, {}),
+			(civil_catalogue.preview, {"country": "PS"}),
+			(civil_catalogue.run, {"country": "PS"}),
+		):
+			with self.assertRaises(frappe.PermissionError):
+				fn(**kwargs)
+
+		# A signed-in reader without Country write may read but not store.
+		frappe.set_user(VIEWER_GD_USER)
+		self.assertIn("countries", civil_catalogue.coverage())
+		with self.assertRaises(frappe.PermissionError):
+			civil_catalogue.run(country="PS")
 		frappe.set_user("Administrator")
 
 	def test_z_no_isolation_fixture_rows_or_users_remain(self):

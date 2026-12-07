@@ -92,6 +92,7 @@ app_include_css = [
 	"/assets/siraj_research/css/siraj-icons.css" + _CSS_VER,
 	"/assets/siraj_research/css/siraj-map-advanced.css" + _CSS_VER,
 	"/assets/siraj_research/css/siraj-profile-fields.css" + _CSS_VER,
+	"/assets/siraj_research/css/siraj-catalogue.css" + _CSS_VER,
 ]
 
 # Inject per-doctype metadata on every page load so the client has the same
@@ -115,6 +116,7 @@ boot_session = "siraj_research.record_icons.boot_session"
 # include js in doctype views
 doctype_js = {
 	"Boundary Dataset": "public/js/boundary_dataset.js",
+	"Country": "public/js/country_catalogue.js",
 	"Geo Settings": "public/js/geo_settings.js",
 	"Natural Earth Vector Pack": "public/js/natural_earth_vector_pack.js",
 }

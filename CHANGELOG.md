@@ -5,6 +5,80 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.0] — 2026-12-03
+
+Minor release. `__version__ = "2.9.0"`, build stamp `2026-12-03.v2.9.0`.
+
+The app could say what a country's levels are *called*; it could only store
+those its boundaries proved — one level, in most countries. This release stores
+the published tree: **421 822 records across 194 countries**, every level the
+source publishes, in the six DocTypes that already existed. No new DocType, no
+migration of existing fields, no re-import of existing data.
+
+### Added
+
+- **The civil catalogue bundle** (`siraj_research/offline_data/civil_catalogue_v1/`,
+  7.5 MB, 195 files). 421 822 records from openadmindata.org (CC BY 4.0) —
+  level 1: 3 192 · level 2: 56 928 · level 3: 110 930 · level 4: 250 772 — as
+  one `xx.json.gz` per country plus a manifest carrying each country's counts,
+  levels, byte size, sha256 and sources. Ships inside the app; nothing is
+  fetched at runtime. Indonesia 88 295 and Thailand 88 187 are the largest;
+  Palestine 18 and Israel 23 the smallest.
+- **`siraj_research/civil_catalogue.py`** — the reader, verifier and importer:
+  `verify`, `manifest`, `countries`, `records`, `vocabulary`, `level_map`,
+  `derive_code`, `arabic_label`, `import_country`, `import_catalogue`, `status`.
+  Rows are written with `frappe.db.bulk_insert` in 100-row chunks with per-row
+  fallback, committing per chunk, so a country import resumes rather than
+  restarts.
+- **`civil-catalogue-import` and `civil-catalogue-status`** bench commands
+  (`--country`, `--levels`, `--limit`, `--dry-run`, `--create-countries`,
+  `--place-orphans`).
+- **A coverage panel on the Country form** (`public/js/country_catalogue.js`):
+  published / stored / missing per level, the unmapped source levels, the
+  licence and attribution, **Preview** for every reader and **Store this
+  country** for System Manager where a request can honestly finish (under
+  5 000 records). Larger countries get the bench command instead.
+- **Four whitelisted endpoints** (`api/civil_catalogue.py`): `coverage` and
+  `levels` (read), `preview` and `run` (write, administrator).
+
+### Changed
+
+- **Level mapping is by name, not position.** A configured country's source
+  level is matched against the labels SIRAJ uses for that country, so Egypt's
+  *Markaz* becomes a District and its *Shiyakha* is reported as unplaceable
+  rather than becoming a Municipality. Unconfigured countries map positionally
+  and keep the source's level name in `admin_level_type`.
+- **Unmapped levels are reported, never forced.** 7 345 records sit at levels
+  SIRAJ has no DocType for; they appear in every report with their counts.
+- **Identity before creation.** A row is matched by `source_feature_id`, then by
+  normalised name within the level (`exact`), then by one extra token
+  (`prefix`, "Tokyo Metropolis" ↔ "Tokyo"). A match keeps its name and learns
+  what it lacked — the source id, and an Arabic label when the local name is
+  Arabic.
+- **The tree is walked.** Palestine's governorates hang off *Regions*, which
+  SIRAJ does not store; the importer walks up to the nearest stored ancestor and
+  fills every ancestor Link (`country` … `village`) the row needs.
+- **151 records are orphans.** The source publishes no ancestor for them (Mali
+  149, South Sudan 2). They are skipped and counted by default; `--place-orphans`
+  keeps them under the country with a note, and the ledger balances either way:
+  `created + unmapped + orphans = bundle_records`.
+- `siraj_research/translations/ar.csv` gains 17 strings for the new panel.
+
+### Tests
+
+1 035 passed, 414 subtests (was 1 008 / 414), plus 66 JS assertions (was 65
+files' worth, +8 in `tests/test_country_catalogue_panel.js`). `tests/test_civil_catalogue.py`
+builds a fake site from the real DocType JSON, so a column that does not exist
+(Community has no `source_feature_id`) fails the import instead of the insert.
+
+### Verified
+
+`verify(deep=True)` re-hashes all 195 files: `{"ok": true, "countries": 194,
+"records": 421822}`. A dry run of all 194 countries accounts for every record:
+414 326 placeable, 7 345 unmapped, 151 orphans, `balanced: true`. Palestine
+imported twice: `created: 16` then `created: 0, matched: 16`.
+
+
 ## [2.8.0] — 2026-12-03
 
 Minor release. `__version__ = "2.8.0"`, build stamp `2026-12-03.v2.8.0`.

@@ -2141,3 +2141,20 @@ Detected {0}{1}.,تم التعرّف على {0}{1}.
 Nearest country only: the click is {0} km from its boundary.,أقرب دولة فقط: تبعد النقرة {0} كم عن حدودها.
 Boundary data reaches level {0} of {1}; {2} deeper units are catalogued without geometry.,بيانات الحدود تصل إلى المستوى {0} من {1}؛ وهناك {2} وحدة أعمق مفهرسة دون حدود.
 No boundary is stored for {0} — showing {1} instead.,لا توجد حدود مخزّنة لـ {0} — يُعرض {1} بدلاً منها.
+Civil catalogue,السجل المدني
+Stored,مخزَّن
+Missing,ناقص
+Source name,اسم المصدر
+not published,غير منشور
+No SIRAJ level,لا يوجد مستوى في سراج
+Preview what would be stored,معاينة ما سيُخزَّن
+Store this country,خزِّن هذا البلد
+Run this on the bench to store every level,نفِّذ هذا الأمر على الخادم لتخزين كل المستويات
+Computing without writing…,جارٍ الحساب دون كتابة…
+Would store,سيُخزَّن
+Would match existing,سيُطابق الموجود
+Skipped (no parent published),مُتجاهَل (لا أب منشور)
+Preview,معاينة
+"Store {0} catalogue records for {1}? Re-running is safe: existing rows are matched, not duplicated.",خزِّن {0} سجلاً من السجل المدني للبلد {1}؟ إعادة التنفيذ آمنة: تُطابق الصفوف الموجودة ولا تُكرَّر.
+Storing…,جارٍ التخزين…
+"Stored {0}, matched {1}",خُزِّن {0}، وطُوبِق {1}

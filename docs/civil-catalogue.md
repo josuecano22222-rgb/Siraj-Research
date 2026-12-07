@@ -1,0 +1,240 @@
+# The civil catalogue: every published level, stored
+
+SIRAJ's hierarchy is six DocTypes — **Country → Governorate → District →
+Municipality → Village → Community**. Before this release the app could *name*
+those levels for 194 countries, but only the bundled boundary pack could fill
+them, and a boundary proves one level. Everything below it was an empty field.
+
+This release stores the whole published tree instead: **421 822 records across
+194 countries**, every level the source publishes, in the DocTypes that already
+exist. No new DocType, no schema migration, no re-import of anything already
+stored.
+
+| Fact | Value |
+| --- | --- |
+| Pack | `siraj-research` bundle `siraj-civil-catalogue-1` v1.0.0 |
+| Source | [openadmindata.org](https://openadmindata.org) (`github.com/open-admin-data/*-administrative-divisions`) |
+| Licence | **CC BY 4.0** — attribution is stored in the manifest and shown in the UI |
+| Countries | 194 of 195 repositories (Nauru publishes no country code in its README) |
+| Records | 421 822 |
+| By source level | level 1: 3 192 · level 2: 56 928 · level 3: 110 930 · level 4: 250 772 |
+| Bundle size | 7.5 MB, 195 files (`manifest.json` + one `xx.json.gz` per country) |
+| Geometry | **none** — names, parents, identifiers and centroids only |
+
+Largest: Indonesia 88 295, Thailand 88 187, Philippines 43 771, Egypt 6 108,
+Brazil 5 599, Azerbaijan 4 668, Benin 4 404, Viet Nam 3 355, United States 3 192,
+Argentina 2 930. Smallest: Palestine 18, Israel 23, Iraq 413, Lebanon 1 644,
+Netherlands 468, Japan 1 644, Kenya 1 787.
+
+## The three decisions
+
+### 1. A source level is matched by its *name*, not its position
+
+Countries do not agree on what level 2 means. Palestine's level 1 is a *Region*
+(a concept SIRAJ does not have); Egypt's level 3 is a *Shiyakha*. Positional
+mapping would file both somewhere wrong and call it success.
+
+So for every country SIRAJ already configures, the source's `level_name.en` is
+matched against the labels the app uses for that country:
+
+| Country | Source levels | Stored as | Not stored |
+| --- | --- | --- | --- |
+| Palestine | Region, Governorate | Governorate ← level 2 | Region (2 records) |
+| Egypt | Governorate, Markaz, Shiyakha | Governorate ← 1, District ← 2 | Shiyakha (5 716) |
+| Lebanon | Governorate, District, … | Governorate ← 1, District ← 2 | level 3 (1 610) |
+| Israel | District, … | District ← level 1 | level 2 (17) |
+
+A level that has no home is **reported, never forced**. It appears in
+`unmapped` with its own name and record count, and the Country form shows it as
+a grey row — "Region · 2 published · 0 stored" is information, not an error.
+
+Everywhere else the mapping is positional, and the source's own level name is
+kept in `admin_level_type`, so a Thai *Tambon* is a Municipality whose
+`admin_level_type` still reads `Tambon`.
+
+### 2. Identity comes from the source, codes come from SIRAJ
+
+Every row's `source_feature_id` is the identifier the source publishes
+(`JP13`, `PS0101`, a 10-digit BPS code). Those are **never** used as SIRAJ
+P-codes — they are a different namespace, and a P-code is what the rest of the
+app joins on.
+
+Codes are derived from the parent P-code plus a slug: `PS-RBH-AL-BIREH`,
+`JP-13-TOKYO-SHINJUKU`-style, capped at 64 characters with a `-2` suffix on
+collision. Deterministic, so the same bundle always produces the same codes.
+
+Re-running is therefore safe. For each record, in order:
+
+1. **same `source_feature_id`** → the row already exists: matched, not written;
+2. **same normalised name inside the same level** → matched (`exact`), and it
+   learns what it was missing: the source id, and an Arabic label if the source
+   name is Arabic;
+3. **one extra token** (`Tokyo Metropolis` ↔ `Tokyo`) → matched (`prefix`);
+4. anything else → created.
+
+A hand-made `PS-JEN` keeps its name and gains `source_feature_id: PS0101` and
+`label_ar: جنين`. It is not renamed, not duplicated.
+
+### 3. The tree is walked, not assumed
+
+Palestine's governorates hang off *Regions*, which SIRAJ does not store. Their
+real parent is the country, and the importer walks up until it finds something
+that exists. The same walk fills every ancestor Link a row needs
+(`country`, `governorate`, `district`, `municipality`, `village`), so a Village
+carries its whole chain rather than one pointer.
+
+Two edge cases are handled explicitly and reported:
+
+* **Orphans** — 151 records whose ancestors the source never publishes at all
+  (Mali: 149 arrondissements without a parent link; South Sudan: 2). Skipped by
+  default, counted in `orphans`, listed by id and name. `--place-orphans` keeps
+  them under the country with a note in `description_en` saying exactly that;
+  nothing is invented either way.
+* **Filtered ancestors** — `--levels 2` alone will not attach a district to the
+  country because its governorate was excluded; it is reported as
+  `parent_not_imported` instead.
+
+## The reconciliation
+
+The command prints a ledger, and it balances:
+
+```text
+bundle_records   421 822
+accounted_for    421 822   created 414 326 + unmapped 7 345 + orphans 151
+```
+
+7 345 records sit at levels SIRAJ has no DocType for (Regions, Shiyakhas,
+Israeli sub-districts). They are *known*, not lost: they are in the bundle, in
+the manifest counts, and in every report. With `--place-orphans`, stored rises
+to 414 477 and orphans fall to zero.
+
+## Commands
+
+```bash
+# What the pack publishes versus what this site stores, per country.
+bench --site site1.local siraj-research civil-catalogue-status
+bench --site site1.local siraj-research civil-catalogue-status --country PS
+
+# See exactly what would happen. Writes nothing.
+bench --site site1.local siraj-research civil-catalogue-import --country PS --dry-run
+
+# Store one country, every published level.
+bench --site site1.local siraj-research civil-catalogue-import --country PS
+
+# Store every country in the pack (commits per 100-row chunk; re-runnable).
+bench --site site1.local siraj-research civil-catalogue-import
+
+# Levels 1–2 only, 5 000 rows per country, keeping orphans under the country.
+bench --site site1.local siraj-research civil-catalogue-import --levels 1,2 \
+  --limit 5000 --place-orphans
+
+# A Country row that does not exist yet.
+bench --site site1.local siraj-research civil-catalogue-import --country NR \
+  --create-countries --dry-run
+```
+
+Palestine, end to end, on a site with the Country row already present:
+
+```text
+$ bench --site site1.local siraj-research civil-catalogue-import --country PS
+{
+  "pack": "siraj-civil-catalogue-1",
+  "dry_run": false,
+  "totals": {
+    "countries": 1,
+    "created": 16,
+    "matched": 0,
+    "updated": 0,
+    "skipped": 0,
+    "bundle_records": 18,
+    "unmapped_records": 2,
+    "orphan_records": 0,
+    "accounted_for": 18,
+    "balanced": true
+  },
+  "countries": [ { "country": "PS", "by_level": {
+      "1": {"doctype": "Governorate", "source_level": 2, "created": 16} },
+      "unmapped": {"1": {"label": "Region", "records": 2, "reason": "level_not_declared"}} } ]
+}
+```
+
+A second run reports `"created": 0, "matched": 16`.
+
+## What each row carries
+
+| Column | Value |
+| --- | --- |
+| `name`, `code`, `pcode` | the derived P-code (`PS-JENIN`) |
+| `label_en` / `label_ar` | the source's English and local name — Arabic **only when the local name is Arabic** |
+| `parent_pcode` | the nearest stored ancestor |
+| `country`, `governorate`, `district`, … | Link fields for the whole chain |
+| `admin_level_type` | the source's own level name (`Prefecture`, `Tambon`, `Shiyakha`) |
+| `latitude` / `longitude` | the source centroid |
+| `source_kind` | `Imported` |
+| `source_feature_id` | the source identifier, never a SIRAJ code |
+| `sort_order`, `disabled`, `is_system` | `10 × position`, `0`, `0` |
+
+Writes go through `frappe.db.bulk_insert` in 100-row chunks with per-row
+fallback, so one bad row cannot abort a country; each chunk commits. A run
+interrupted halfway leaves a consistent prefix, and re-running completes it
+without duplicating anything.
+
+## In the desk
+
+Open any **Country** and the form carries a *Civil catalogue* section:
+`Published 18 · Stored 16 · Missing 2`, a line per level, the unmapped source
+levels, the licence and attribution. Two actions:
+
+* **Preview what would be stored** — a dry run, for everyone who may read.
+* **Store this country** — only for System Manager, only for countries under
+  5 000 records. Larger countries show the exact bench command instead, because
+  88 000 rows in an HTTP request is a timeout, not an import.
+
+The same data is available over the API:
+
+```text
+GET  /api/method/siraj_research.api.civil_catalogue.coverage?country=PS
+GET  /api/method/siraj_research.api.civil_catalogue.levels
+POST /api/method/siraj_research.api.civil_catalogue.preview   country=PS
+POST /api/method/siraj_research.api.civil_catalogue.run       country=PS
+```
+
+`run` requires write permission on Country and refuses any country above
+`MAX_INLINE_ROWS` (5 000).
+
+## Offline, and honest about it
+
+The pack is inside the app: no download, no upload, no runtime call to
+openadmindata.org. It is the second-largest thing the app ships and it is
+verified like the others:
+
+```bash
+bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": true}'
+```
+
+`deep: true` re-hashes all 195 files (7.5 MB) and compares them to the manifest.
+`verify()` without arguments only checks the manifest and file presence.
+
+## Rebuilding the pack
+
+`tools/build_civil_catalogue.py` regenerates the bundle from the 195 public
+repositories through the GitHub API (the contents API returns an empty body for
+files over 1 MB, so it uses the git tree + blob API):
+
+```bash
+GH_TOKEN=… python tools/build_civil_catalogue.py --cache ~/.cache/siraj-oad --deep all
+```
+
+`--only JP,PS` builds a subset; `--deep all` includes the per-province village
+files (level 4) instead of only the `all-<level>.json` summaries. The result is
+byte-stable per source revision, and the manifest records each country's
+`records`, `levels`, `counts`, `file`, `bytes`, `sha256` and `sources`.
+
+## Attribution
+
+> Administrative divisions derived from Open Admin Data (https://openadmindata.org), CC BY 4.0.
+
+The attribution line is stored in the manifest, printed by the status command,
+returned by the API (`coverage.attribution`) and displayed under the Country
+panel. CC BY 4.0 requires it wherever the data is shown; nothing in this app
+shows the catalogue without it.

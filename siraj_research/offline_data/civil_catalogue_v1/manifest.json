@@ -1,0 +1,4042 @@
+{
+ "pack": "siraj-civil-catalogue-1",
+ "version": "1.0.0",
+ "source": "https://openadmindata.org",
+ "source_repositories": "github.com/open-admin-data/*-administrative-divisions",
+ "licence": "CC BY 4.0",
+ "attribution": "Administrative divisions derived from Open Admin Data (https://openadmindata.org), CC BY 4.0.",
+ "generated": "2026-12-07T00:00:52Z",
+ "built_on": "2026-12-07",
+ "deep": "all",
+ "countries": {
+  "AF": {
+   "name_en": null,
+   "records": 435,
+   "levels": {
+    "1": "Province",
+    "2": "District"
+   },
+   "counts": {
+    "1": 34,
+    "2": 401
+   },
+   "file": "af.json.gz",
+   "bytes": 10115,
+   "sha256": "352ecf9188925fcf56e24dda1e997854858666e17c91685afead9171225c9b80",
+   "sources": [
+    "all-flat.ndjson (34)",
+    "all-district.json (401)"
+   ]
+  },
+  "AL": {
+   "name_en": null,
+   "records": 447,
+   "levels": {
+    "1": "County",
+    "2": "Municipality",
+    "3": "Administrative Unit"
+   },
+   "counts": {
+    "1": 12,
+    "2": 61,
+    "3": 374
+   },
+   "file": "al.json.gz",
+   "bytes": 6014,
+   "sha256": "b5665a91718150a7c613d74569166ad269d3d7ca278bcbe3d018784192343404",
+   "sources": [
+    "all-flat.ndjson (73)",
+    "all-admin_unit.json (374)"
+   ]
+  },
+  "DZ": {
+   "name_en": null,
+   "records": 2147,
+   "levels": {
+    "1": "Wilaya",
+    "2": "Daira",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 58,
+    "2": 548,
+    "3": 1541
+   },
+   "file": "dz.json.gz",
+   "bytes": 58369,
+   "sha256": "18f303bd018b34df6f116bec6f9df8c5ad7540b994f667f8e9869b5cc06d41fe",
+   "sources": [
+    "all-flat.ndjson (606)",
+    "all-commune.json (1541)"
+   ]
+  },
+  "AD": {
+   "name_en": null,
+   "records": 63,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 7,
+    "2": 56
+   },
+   "file": "ad.json.gz",
+   "bytes": 1243,
+   "sha256": "275afa341dd61654e3fbac287d58c26c2561c487cd93f251ace0404062a32a69",
+   "sources": [
+    "all-flat.ndjson (7)",
+    "all-locality.json (56)"
+   ]
+  },
+  "AO": {
+   "name_en": null,
+   "records": 718,
+   "levels": {
+    "1": "Province",
+    "2": "Municipality",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 18,
+    "2": 161,
+    "3": 539
+   },
+   "file": "ao.json.gz",
+   "bytes": 13567,
+   "sha256": "165723d972c2534f6d045f2406bd4d06b07f60e5d471b3b69bcde4cd7d3784a2",
+   "sources": [
+    "all-flat.ndjson (179)",
+    "all-commune.json (539)"
+   ]
+  },
+  "AG": {
+   "name_en": null,
+   "records": 125,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 8,
+    "2": 117
+   },
+   "file": "ag.json.gz",
+   "bytes": 2343,
+   "sha256": "e9fc7e650ff2911b460ddbe0ab9df630521a7da6f077093a97b271ad4b4e53cb",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-locality.json (117)"
+   ]
+  },
+  "AR": {
+   "name_en": null,
+   "records": 2930,
+   "levels": {
+    "1": "Province",
+    "2": "Department",
+    "3": "Locality"
+   },
+   "counts": {
+    "1": 24,
+    "2": 525,
+    "3": 2381
+   },
+   "file": "ar.json.gz",
+   "bytes": 50875,
+   "sha256": "d4e9616f497c0b39154077753a343bc3e09b49550c42be82e4ead8c674bf4be0",
+   "sources": [
+    "all-flat.ndjson (549)",
+    "all-locality.json (2381)"
+   ]
+  },
+  "AM": {
+   "name_en": null,
+   "records": 849,
+   "levels": {
+    "1": "Region",
+    "2": "Community",
+    "3": "Settlement"
+   },
+   "counts": {
+    "1": 11,
+    "2": 71,
+    "3": 767
+   },
+   "file": "am.json.gz",
+   "bytes": 15194,
+   "sha256": "c5d9063850c1dfcbb71d14a4abc214fde48fe2119663ca04c875e409ccd22c05",
+   "sources": [
+    "all-flat.ndjson (82)",
+    "all-settlement.json (767)"
+   ]
+  },
+  "AU": {
+   "name_en": null,
+   "records": 558,
+   "levels": {
+    "1": "State/Territory",
+    "2": "Local Government Area"
+   },
+   "counts": {
+    "1": 8,
+    "2": 550
+   },
+   "file": "au.json.gz",
+   "bytes": 11380,
+   "sha256": "778c578352935c14b7c2ba1390d580d26b7c9ba67f4a7e3eb1465d06741c1a42",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-lga.json (550)"
+   ]
+  },
+  "AT": {
+   "name_en": null,
+   "records": 106,
+   "levels": {
+    "1": "State",
+    "2": "District"
+   },
+   "counts": {
+    "1": 9,
+    "2": 97
+   },
+   "file": "at.json.gz",
+   "bytes": 2232,
+   "sha256": "c7a13c2c528d3ba2f6e3903451de5cb46b95245a7481b6eee9c2b2bf7bc57058",
+   "sources": [
+    "all-flat.ndjson (9)",
+    "all-district.json (97)"
+   ]
+  },
+  "AZ": {
+   "name_en": null,
+   "records": 4668,
+   "levels": {
+    "1": "District",
+    "2": "Settlement"
+   },
+   "counts": {
+    "1": 84,
+    "2": 4584
+   },
+   "file": "az.json.gz",
+   "bytes": 87376,
+   "sha256": "7548e19398c6bfc701928ef849d7604e700d2fe52d6ffdbcc832d4befccb5c28",
+   "sources": [
+    "all-flat.ndjson (84)",
+    "all-settlement.json (4584)"
+   ]
+  },
+  "BS": {
+   "name_en": null,
+   "records": 381,
+   "levels": {
+    "1": "District",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 32,
+    "2": 349
+   },
+   "file": "bs.json.gz",
+   "bytes": 7085,
+   "sha256": "fb7efc4a2589f8b85fd1fb891b4f88da48ee8b3d66e6a51dea668b7d7dc0c699",
+   "sources": [
+    "all-flat.ndjson (32)",
+    "all-locality.json (349)"
+   ]
+  },
+  "BH": {
+   "name_en": null,
+   "records": 44,
+   "levels": {
+    "1": "Governorate",
+    "2": "Area"
+   },
+   "counts": {
+    "1": 4,
+    "2": 40
+   },
+   "file": "bh.json.gz",
+   "bytes": 1035,
+   "sha256": "213b525c6059b2b435297daac418689c34bf07b923d4df2ef25c0a0dc2b87941",
+   "sources": [
+    "all-flat.ndjson (4)",
+    "all-area.json (40)"
+   ]
+  },
+  "BD": {
+   "name_en": null,
+   "records": 567,
+   "levels": {
+    "1": "Division",
+    "2": "District",
+    "3": "Upazila"
+   },
+   "counts": {
+    "1": 8,
+    "2": 64,
+    "3": 495
+   },
+   "file": "bd.json.gz",
+   "bytes": 13547,
+   "sha256": "41a449b61815b881a6ccd18246db2e4210088a9c68b411a41bae9be944de353e",
+   "sources": [
+    "all-flat.ndjson (72)",
+    "all-upazila.json (495)"
+   ]
+  },
+  "BB": {
+   "name_en": null,
+   "records": 510,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 11,
+    "2": 499
+   },
+   "file": "bb.json.gz",
+   "bytes": 8402,
+   "sha256": "5abcc44bb036487d8f361172cb3032bae06ee5a69fd3e30900aaa49e1a57c7c9",
+   "sources": [
+    "all-flat.ndjson (11)",
+    "all-locality.json (499)"
+   ]
+  },
+  "BY": {
+   "name_en": null,
+   "records": 126,
+   "levels": {
+    "1": "Region",
+    "2": "District"
+   },
+   "counts": {
+    "1": 7,
+    "2": 119
+   },
+   "file": "by.json.gz",
+   "bytes": 2569,
+   "sha256": "e5bf2843fea99b3484c63adea65388ef758f562e6421601ecdee5d2e708c5ed7",
+   "sources": [
+    "all-flat.ndjson (7)",
+    "all-district.json (119)"
+   ]
+  },
+  "BE": {
+   "name_en": null,
+   "records": 362,
+   "levels": {
+    "1": "Province",
+    "2": "Arrondissement",
+    "3": "Municipality"
+   },
+   "counts": {
+    "1": 11,
+    "2": 43,
+    "3": 308
+   },
+   "file": "be.json.gz",
+   "bytes": 6598,
+   "sha256": "559dfea99f54897843549ea0c8434924e40e771e85a128caaf5187a103f44aab",
+   "sources": [
+    "all-flat.ndjson (54)",
+    "all-municipality.json (308)"
+   ]
+  },
+  "BZ": {
+   "name_en": null,
+   "records": 468,
+   "levels": {
+    "1": "District",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 6,
+    "2": 462
+   },
+   "file": "bz.json.gz",
+   "bytes": 8552,
+   "sha256": "39ed4b0eb52ab58932883f36c0cfc13488cef4539728bbbf87d5a591ba85e8e5",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-locality.json (462)"
+   ]
+  },
+  "BJ": {
+   "name_en": null,
+   "records": 4404,
+   "levels": {
+    "1": "Department",
+    "2": "Commune",
+    "3": "Arrondissement",
+    "4": "Village"
+   },
+   "counts": {
+    "1": 12,
+    "2": 77,
+    "3": 545,
+    "4": 3770
+   },
+   "file": "bj.json.gz",
+   "bytes": 56468,
+   "sha256": "917ddfef43c93c4eb1f9140240e9c56daebb4bcdfb192730c473940a3f71ab72",
+   "sources": [
+    "all-flat.ndjson (634)",
+    "all-village.json (3770)"
+   ]
+  },
+  "BT": {
+   "name_en": null,
+   "records": 225,
+   "levels": {
+    "1": "District",
+    "2": "Sub-district"
+   },
+   "counts": {
+    "1": 20,
+    "2": 205
+   },
+   "file": "bt.json.gz",
+   "bytes": 4281,
+   "sha256": "f1bc921a9f64cfd7d2cbfcd09a07c8a1639cfd83e9c18cd06e48102ff51b29e6",
+   "sources": [
+    "all-flat.ndjson (20)",
+    "all-gewog.json (205)"
+   ]
+  },
+  "BO": {
+   "name_en": null,
+   "records": 460,
+   "levels": {
+    "1": "Department",
+    "2": "Province",
+    "3": "Municipality"
+   },
+   "counts": {
+    "1": 9,
+    "2": 112,
+    "3": 339
+   },
+   "file": "bo.json.gz",
+   "bytes": 9363,
+   "sha256": "e4d34d45b72aaecb768b42652bd5914382f811a440957fb2e96fbdebd3ec1b61",
+   "sources": [
+    "all-flat.ndjson (121)",
+    "all-municipality.json (339)"
+   ]
+  },
+  "BA": {
+   "name_en": null,
+   "records": 153,
+   "levels": {
+    "1": "Entity/Canton",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 12,
+    "2": 141
+   },
+   "file": "ba.json.gz",
+   "bytes": 3071,
+   "sha256": "f3d52c7b2a8e0e08c81395005ead3ce84190178c5ed085dd3b29818b9a832975",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-municipality.json (141)"
+   ]
+  },
+  "BW": {
+   "name_en": null,
+   "records": 564,
+   "levels": {
+    "1": "District",
+    "2": "Sub-district",
+    "3": "Locality"
+   },
+   "counts": {
+    "1": 17,
+    "2": 28,
+    "3": 519
+   },
+   "file": "bw.json.gz",
+   "bytes": 6808,
+   "sha256": "2f86350edd65d4227e8354cad2a98bc596533cec34e02f4b8e2fecd6dd09621e",
+   "sources": [
+    "all-flat.ndjson (45)",
+    "all-locality.json (519)"
+   ]
+  },
+  "BR": {
+   "name_en": null,
+   "records": 5599,
+   "levels": {
+    "1": "State",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 27,
+    "2": 5572
+   },
+   "file": "br.json.gz",
+   "bytes": 114461,
+   "sha256": "3bb472eea2826871495e5eac701e1d46ccb4ecf29e22aad79b608c4768e47c3e",
+   "sources": [
+    "all-flat.ndjson (27)",
+    "all-municipality.json (5572)"
+   ]
+  },
+  "BN": {
+   "name_en": null,
+   "records": 484,
+   "levels": {
+    "1": "District",
+    "2": "Subdistrict",
+    "3": "Village"
+   },
+   "counts": {
+    "1": 4,
+    "2": 42,
+    "3": 438
+   },
+   "file": "bn.json.gz",
+   "bytes": 8299,
+   "sha256": "4208128798c538a45c7cbfe8d489077c50b7102d8ecc9cb666ee240d4d64b729",
+   "sources": [
+    "all-flat.ndjson (46)",
+    "all-kampong.json (438)"
+   ]
+  },
+  "BF": {
+   "name_en": null,
+   "records": 415,
+   "levels": {
+    "1": "Region",
+    "2": "Province",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 17,
+    "2": 47,
+    "3": 351
+   },
+   "file": "bf.json.gz",
+   "bytes": 7699,
+   "sha256": "bd2f3dfeaa84730f8f277acd023d8042dd522a363e051e875dc7814181de7361",
+   "sources": [
+    "all-flat.ndjson (64)",
+    "all-commune.json (351)"
+   ]
+  },
+  "BI": {
+   "name_en": null,
+   "records": 3054,
+   "levels": {
+    "1": "Province",
+    "2": "Commune",
+    "3": "Colline"
+   },
+   "counts": {
+    "1": 18,
+    "2": 119,
+    "3": 2917
+   },
+   "file": "bi.json.gz",
+   "bytes": 35487,
+   "sha256": "0ad50aa823a47a41c61b030f887eedd5b4baa05113125c7f5c2e2dd66efb4d24",
+   "sources": [
+    "all-flat.ndjson (137)",
+    "all-colline.json (2917)"
+   ]
+  },
+  "KH": {
+   "name_en": null,
+   "records": 1887,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 25,
+    "2": 210,
+    "3": 1652
+   },
+   "file": "kh.json.gz",
+   "bytes": 44676,
+   "sha256": "4ce112bec58dd85873529d6ee165f246f3ada73f54eac29a06b756e01ec4b36e",
+   "sources": [
+    "all-flat.ndjson (235)",
+    "all-commune.json (1652)"
+   ]
+  },
+  "CM": {
+   "name_en": null,
+   "records": 428,
+   "levels": {
+    "1": "Region",
+    "2": "Division",
+    "3": "Subdivision"
+   },
+   "counts": {
+    "1": 10,
+    "2": 58,
+    "3": 360
+   },
+   "file": "cm.json.gz",
+   "bytes": 7840,
+   "sha256": "efb3eaac37c506e5e120d871bbe4b81ce7cb18ab6b0a3bbf0534cfa7a80c20a9",
+   "sources": [
+    "all-flat.ndjson (68)",
+    "all-subdivision.json (360)"
+   ]
+  },
+  "CA": {
+   "name_en": null,
+   "records": 336,
+   "levels": {
+    "1": "Province/Territory",
+    "2": "Census Division"
+   },
+   "counts": {
+    "1": 13,
+    "2": 323
+   },
+   "file": "ca.json.gz",
+   "bytes": 7310,
+   "sha256": "cc1bc2a44ed6e5ff9c07d8e6d8653255902db04102fe4861e6eb8e386631e728",
+   "sources": [
+    "all-flat.ndjson (13)",
+    "all-division.json (323)"
+   ]
+  },
+  "CV": {
+   "name_en": null,
+   "records": 54,
+   "levels": {
+    "1": "Municipality",
+    "2": "Parish"
+   },
+   "counts": {
+    "1": 22,
+    "2": 32
+   },
+   "file": "cv.json.gz",
+   "bytes": 1205,
+   "sha256": "13c21cbd9358434bf9b5df96be7496b600cd7b20bec31e5bb342a1975f5a0a42",
+   "sources": [
+    "all-flat.ndjson (22)",
+    "all-parish.json (32)"
+   ]
+  },
+  "CF": {
+   "name_en": null,
+   "records": 275,
+   "levels": {
+    "1": "Prefecture",
+    "2": "Sub-prefecture",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 20,
+    "2": 85,
+    "3": 170
+   },
+   "file": "cf.json.gz",
+   "bytes": 5649,
+   "sha256": "4caf63734aa7a87954db28f374b37bedab66de8263cb5df3337da85892fd35cf",
+   "sources": [
+    "all-flat.ndjson (105)",
+    "all-commune.json (170)"
+   ]
+  },
+  "TD": {
+   "name_en": null,
+   "records": 441,
+   "levels": {
+    "1": "Province",
+    "2": "Department",
+    "3": "Sub-prefecture"
+   },
+   "counts": {
+    "1": 23,
+    "2": 70,
+    "3": 348
+   },
+   "file": "td.json.gz",
+   "bytes": 7080,
+   "sha256": "eb866c74d3ec2fe1c269d7126e3947ddfea96c266f979449783ca6c15cf337bf",
+   "sources": [
+    "all-flat.ndjson (93)",
+    "all-sous_prefecture.json (348)"
+   ]
+  },
+  "CL": {
+   "name_en": null,
+   "records": 417,
+   "levels": {
+    "1": "Region",
+    "2": "Province",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 16,
+    "2": 56,
+    "3": 345
+   },
+   "file": "cl.json.gz",
+   "bytes": 8326,
+   "sha256": "47a4112c8197deb153a4b52060dbb16d657e0d9d52515c40fd9d5dc144fb42ac",
+   "sources": [
+    "all-flat.ndjson (72)",
+    "all-commune.json (345)"
+   ]
+  },
+  "CN": {
+   "name_en": null,
+   "records": 383,
+   "levels": {
+    "1": "Province",
+    "2": "Prefecture"
+   },
+   "counts": {
+    "1": 32,
+    "2": 351
+   },
+   "file": "cn.json.gz",
+   "bytes": 7562,
+   "sha256": "24677ad8b9f21383eef37aeaa71ee0abfe37e0c6d4220175ba7cf7aefd0785fc",
+   "sources": [
+    "all-flat.ndjson (32)",
+    "all-prefecture.json (351)"
+   ]
+  },
+  "CO": {
+   "name_en": null,
+   "records": 1155,
+   "levels": {
+    "1": "Department",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 33,
+    "2": 1122
+   },
+   "file": "co.json.gz",
+   "bytes": 21585,
+   "sha256": "7a829de9677a7582c581054131fe6ed1deead055bee40d42eac428e46510f413",
+   "sources": [
+    "all-flat.ndjson (33)",
+    "all-municipality.json (1122)"
+   ]
+  },
+  "KM": {
+   "name_en": null,
+   "records": 75,
+   "levels": {
+    "1": "Island",
+    "2": "Prefecture",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 3,
+    "2": 17,
+    "3": 55
+   },
+   "file": "km.json.gz",
+   "bytes": 1548,
+   "sha256": "9e4bb07cd1c78e96dc84c1449dc8825739e4ca8e221383d778a67bd8eba812c5",
+   "sources": [
+    "all-flat.ndjson (20)",
+    "all-commune.json (55)"
+   ]
+  },
+  "CR": {
+   "name_en": null,
+   "records": 583,
+   "levels": {
+    "1": "Province",
+    "2": "Canton",
+    "3": "District"
+   },
+   "counts": {
+    "1": 7,
+    "2": 84,
+    "3": 492
+   },
+   "file": "cr.json.gz",
+   "bytes": 10285,
+   "sha256": "b3abf081ae69afb0ba5e68636aabc9c664d6ba3dc574d047789edfd7ffe5d584",
+   "sources": [
+    "all-flat.ndjson (91)",
+    "all-district.json (492)"
+   ]
+  },
+  "HR": {
+   "name_en": null,
+   "records": 1387,
+   "levels": {
+    "1": "County",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 21,
+    "2": 1366
+   },
+   "file": "hr.json.gz",
+   "bytes": 24494,
+   "sha256": "dc2413eead61c80b4053ef66c4116821e3ed03465d076dcf52a57fbb4c6955b2",
+   "sources": [
+    "all-flat.ndjson (21)",
+    "all-locality.json (1366)"
+   ]
+  },
+  "CU": {
+   "name_en": null,
+   "records": 184,
+   "levels": {
+    "1": "Province",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 16,
+    "2": 168
+   },
+   "file": "cu.json.gz",
+   "bytes": 3935,
+   "sha256": "a9cad91f41d11a46c6438eb9e084d74d68a28703914f7e0a0a0b9e3dae034d09",
+   "sources": [
+    "all-flat.ndjson (16)",
+    "all-municipality.json (168)"
+   ]
+  },
+  "CY": {
+   "name_en": null,
+   "records": 73,
+   "levels": {
+    "1": "District",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 6,
+    "2": 67
+   },
+   "file": "cy.json.gz",
+   "bytes": 1925,
+   "sha256": "a5d9308e900787904fe3375cb66837bfe40545ff1677a36c6227b2525fa19219",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-locality.json (67)"
+   ]
+  },
+  "CZ": {
+   "name_en": null,
+   "records": 317,
+   "levels": {
+    "1": "Region",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 14,
+    "2": 303
+   },
+   "file": "cz.json.gz",
+   "bytes": 6727,
+   "sha256": "7de24da22c666d9025cb4778453e4143415982797fce99fc0decfcc3301c8ed2",
+   "sources": [
+    "all-flat.ndjson (14)",
+    "all-locality.json (303)"
+   ]
+  },
+  "DK": {
+   "name_en": null,
+   "records": 104,
+   "levels": {
+    "1": "Region",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 5,
+    "2": 99
+   },
+   "file": "dk.json.gz",
+   "bytes": 2105,
+   "sha256": "a3968d92987e6a6c9307b0ecb9a0b57cc7283d245d71f04f40508cb225125837",
+   "sources": [
+    "all-flat.ndjson (5)",
+    "all-municipality.json (99)"
+   ]
+  },
+  "DJ": {
+   "name_en": null,
+   "records": 26,
+   "levels": {
+    "1": "Region",
+    "2": "District"
+   },
+   "counts": {
+    "1": 6,
+    "2": 20
+   },
+   "file": "dj.json.gz",
+   "bytes": 650,
+   "sha256": "6769fd946bd6a397bae6b9673c5dc6a52c74b670302efc32a22450faeda8c2ca",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-district.json (20)"
+   ]
+  },
+  "DM": {
+   "name_en": null,
+   "records": 116,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 10,
+    "2": 106
+   },
+   "file": "dm.json.gz",
+   "bytes": 2213,
+   "sha256": "7eb38f49e225b9c9a510a4b245d97bd9611e1b7295e0cdedb41fca1be91912c2",
+   "sources": [
+    "all-flat.ndjson (10)",
+    "all-locality.json (106)"
+   ]
+  },
+  "DO": {
+   "name_en": null,
+   "records": 583,
+   "levels": {
+    "1": "Region",
+    "2": "Province",
+    "3": "Municipality",
+    "4": "Section"
+   },
+   "counts": {
+    "1": 10,
+    "2": 32,
+    "3": 155,
+    "4": 386
+   },
+   "file": "do.json.gz",
+   "bytes": 11814,
+   "sha256": "03e45b796525449c50b979c713c7dbf233f11a6b1a6df181523d1a021ae370ec",
+   "sources": [
+    "all-flat.ndjson (197)",
+    "all-section.json (386)"
+   ]
+  },
+  "CD": {
+   "name_en": null,
+   "records": 709,
+   "levels": {
+    "1": "Province",
+    "2": "Territory",
+    "3": "Sector"
+   },
+   "counts": {
+    "1": 26,
+    "2": 164,
+    "3": 519
+   },
+   "file": "cd.json.gz",
+   "bytes": 9514,
+   "sha256": "ea8f47bf74c918d08663b71dfbea61a5aaa89dfd70ce4882726afd1a4e686abc",
+   "sources": [
+    "all-flat.ndjson (190)",
+    "all-sector.json (519)"
+   ]
+  },
+  "EC": {
+   "name_en": null,
+   "records": 1287,
+   "levels": {
+    "1": "Province",
+    "2": "Canton",
+    "3": "Parish"
+   },
+   "counts": {
+    "1": 24,
+    "2": 221,
+    "3": 1042
+   },
+   "file": "ec.json.gz",
+   "bytes": 19729,
+   "sha256": "99a3cbe632cdf2fce2eecb695e810d23acdc2a3ff0e634cddc8f45b4bff32ae3",
+   "sources": [
+    "all-flat.ndjson (245)",
+    "all-parish.json (1042)"
+   ]
+  },
+  "EG": {
+   "name_en": null,
+   "records": 6108,
+   "levels": {
+    "1": "Governorate",
+    "2": "District",
+    "3": "Shiyakha"
+   },
+   "counts": {
+    "1": 27,
+    "2": 365,
+    "3": 5716
+   },
+   "file": "eg.json.gz",
+   "bytes": 135259,
+   "sha256": "812008d9fe63c6822a5ea7940c91adc1064f0e9fb866c56cc40161677c4a6676",
+   "sources": [
+    "all-flat.ndjson (392)",
+    "all-shiyakha.json (5716)"
+   ]
+  },
+  "SV": {
+   "name_en": null,
+   "records": 328,
+   "levels": {
+    "1": "Department",
+    "2": "District",
+    "3": "Municipality"
+   },
+   "counts": {
+    "1": 14,
+    "2": 48,
+    "3": 266
+   },
+   "file": "sv.json.gz",
+   "bytes": 6511,
+   "sha256": "8aafff027015b1bf38c9b7139532d78d44fe7c711d5f2fa5e8f26a5915aa4971",
+   "sources": [
+    "all-flat.ndjson (62)",
+    "all-municipality.json (266)"
+   ]
+  },
+  "GQ": {
+   "name_en": null,
+   "records": 39,
+   "levels": {
+    "1": "Province",
+    "2": "District"
+   },
+   "counts": {
+    "1": 7,
+    "2": 32
+   },
+   "file": "gq.json.gz",
+   "bytes": 894,
+   "sha256": "cf2d696785d0d406691afdf402d45b988e5319f50fa6d31dcae822a8b352defe",
+   "sources": [
+    "all-flat.ndjson (7)",
+    "all-district.json (32)"
+   ]
+  },
+  "ER": {
+   "name_en": null,
+   "records": 64,
+   "levels": {
+    "1": "Region",
+    "2": "Sub-region"
+   },
+   "counts": {
+    "1": 6,
+    "2": 58
+   },
+   "file": "er.json.gz",
+   "bytes": 1323,
+   "sha256": "2f65832753d176864dc61d57b69bf1faa18346cc4250b1de9bf86645ec713e41",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-subregion.json (58)"
+   ]
+  },
+  "EE": {
+   "name_en": null,
+   "records": 677,
+   "levels": {
+    "1": "County",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 15,
+    "2": 662
+   },
+   "file": "ee.json.gz",
+   "bytes": 11394,
+   "sha256": "67b5c47e77892b12b5e31ca1c6da127a41f4ce6fac23467c7ad5253a9b2b330e",
+   "sources": [
+    "all-flat.ndjson (15)",
+    "all-locality.json (662)"
+   ]
+  },
+  "SZ": {
+   "name_en": null,
+   "records": 59,
+   "levels": {
+    "1": "Region",
+    "2": "Tinkhundla"
+   },
+   "counts": {
+    "1": 4,
+    "2": 55
+   },
+   "file": "sz.json.gz",
+   "bytes": 1228,
+   "sha256": "175c0a9fc41bd545e94989f950b06bb7a5ba770f5878eea882e55843d36d8070",
+   "sources": [
+    "all-flat.ndjson (4)",
+    "all-tinkhundla.json (55)"
+   ]
+  },
+  "ET": {
+   "name_en": null,
+   "records": 1270,
+   "levels": {
+    "1": "Region",
+    "2": "Zone",
+    "3": "Woreda"
+   },
+   "counts": {
+    "1": 15,
+    "2": 107,
+    "3": 1148
+   },
+   "file": "et.json.gz",
+   "bytes": 23757,
+   "sha256": "e2ec15e83c9109ca129df149182aec41b513830753f32819aa82f24c1a57a0b7",
+   "sources": [
+    "all-flat.ndjson (122)",
+    "all-woreda.json (1148)"
+   ]
+  },
+  "FJ": {
+   "name_en": null,
+   "records": 105,
+   "levels": {
+    "1": "Division",
+    "2": "Province",
+    "3": "Tikina"
+   },
+   "counts": {
+    "1": 4,
+    "2": 15,
+    "3": 86
+   },
+   "file": "fj.json.gz",
+   "bytes": 1447,
+   "sha256": "e7fac9930b6189c0c6a3ae18d0a07bfffc4d1743675e9d81ee496fbcbaf388f9",
+   "sources": [
+    "all-flat.ndjson (19)",
+    "all-tikina.json (86)"
+   ]
+  },
+  "FI": {
+   "name_en": null,
+   "records": 332,
+   "levels": {
+    "1": "Region",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 19,
+    "2": 313
+   },
+   "file": "fi.json.gz",
+   "bytes": 6258,
+   "sha256": "c5941beab5e5f4bc02cf1ab8275e2e732653e5bc7dc2ef6327dd83a7e799679d",
+   "sources": [
+    "all-flat.ndjson (19)",
+    "all-municipality.json (313)"
+   ]
+  },
+  "FR": {
+   "name_en": null,
+   "records": 109,
+   "levels": {
+    "1": "Region",
+    "2": "Department"
+   },
+   "counts": {
+    "1": 13,
+    "2": 96
+   },
+   "file": "fr.json.gz",
+   "bytes": 2352,
+   "sha256": "b48ad9024b3e09e79db2c27fdeaf80c54fe0c3194e9514c9541dea57243933ff",
+   "sources": [
+    "all-flat.ndjson (13)",
+    "all-department.json (96)"
+   ]
+  },
+  "GA": {
+   "name_en": null,
+   "records": 4249,
+   "levels": {
+    "1": "Province",
+    "2": "Department",
+    "3": "Settlement"
+   },
+   "counts": {
+    "1": 9,
+    "2": 48,
+    "3": 4192
+   },
+   "file": "ga.json.gz",
+   "bytes": 61618,
+   "sha256": "8235d79ede56ed5762e3ed259e528d9adbb1e2da29f2d5b68c25060b40145517",
+   "sources": [
+    "all-flat.ndjson (57)",
+    "all-settlement.json (4192)"
+   ]
+  },
+  "GM": {
+   "name_en": null,
+   "records": 172,
+   "levels": {
+    "1": "Local Government Area",
+    "2": "District",
+    "3": "Ward"
+   },
+   "counts": {
+    "1": 8,
+    "2": 49,
+    "3": 115
+   },
+   "file": "gm.json.gz",
+   "bytes": 3333,
+   "sha256": "d5aba15183b27b1535365776fc37eac705ff3e80a1848048ccf2825ef53f68f3",
+   "sources": [
+    "all-flat.ndjson (57)",
+    "all-ward.json (115)"
+   ]
+  },
+  "GE": {
+   "name_en": null,
+   "records": 83,
+   "levels": {
+    "1": "Region",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 13,
+    "2": 70
+   },
+   "file": "ge.json.gz",
+   "bytes": 2365,
+   "sha256": "698fc344b6586a1bcb1f7c3e0fd31d4808762dca3756685e88cc0818942aeb89",
+   "sources": [
+    "all-flat.ndjson (13)",
+    "all-municipality.json (70)"
+   ]
+  },
+  "DE": {
+   "name_en": null,
+   "records": 394,
+   "levels": {
+    "1": "State",
+    "2": "County"
+   },
+   "counts": {
+    "1": 16,
+    "2": 378
+   },
+   "file": "de.json.gz",
+   "bytes": 8003,
+   "sha256": "9ecceee537b19921dc8d86303dda92c4e070d1aa30231a23b887f63cb3b533dd",
+   "sources": [
+    "all-flat.ndjson (16)",
+    "all-county.json (378)"
+   ]
+  },
+  "GH": {
+   "name_en": null,
+   "records": 2347,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "Town"
+   },
+   "counts": {
+    "1": 16,
+    "2": 260,
+    "3": 2071
+   },
+   "file": "gh.json.gz",
+   "bytes": 44797,
+   "sha256": "29e476dab1606c2a5bcec4785e5e9e389732accdea1060780832061f063b0aff",
+   "sources": [
+    "all-flat.ndjson (276)",
+    "all-town.json (2071)"
+   ]
+  },
+  "GR": {
+   "name_en": null,
+   "records": 420,
+   "levels": {
+    "1": "Decentralized Administration",
+    "2": "Periphery",
+    "3": "Municipality"
+   },
+   "counts": {
+    "1": 8,
+    "2": 14,
+    "3": 398
+   },
+   "file": "gr.json.gz",
+   "bytes": 7997,
+   "sha256": "ebdc93c3a004e848e2c84c6b55c27243c5d302e2b0840b0fb3e3067469e46b77",
+   "sources": [
+    "all-flat.ndjson (22)",
+    "all-municipality.json (398)"
+   ]
+  },
+  "GD": {
+   "name_en": null,
+   "records": 287,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 8,
+    "2": 279
+   },
+   "file": "gd.json.gz",
+   "bytes": 4329,
+   "sha256": "53219899bfb7482b6624814374012d2fe6341f5b0916ab85a100e93fcf6481a4",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-locality.json (279)"
+   ]
+  },
+  "GT": {
+   "name_en": null,
+   "records": 364,
+   "levels": {
+    "1": "Department",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 22,
+    "2": 342
+   },
+   "file": "gt.json.gz",
+   "bytes": 7334,
+   "sha256": "34aa48c7c0796607aa7c6017168e53bad1a9f1118246a4f1ddbd1a92019a05c6",
+   "sources": [
+    "all-flat.ndjson (22)",
+    "all-municipality.json (342)"
+   ]
+  },
+  "GN": {
+   "name_en": null,
+   "records": 382,
+   "levels": {
+    "1": "Region",
+    "2": "Prefecture",
+    "3": "Sub-prefecture"
+   },
+   "counts": {
+    "1": 8,
+    "2": 34,
+    "3": 340
+   },
+   "file": "gn.json.gz",
+   "bytes": 7044,
+   "sha256": "8d525926e841c18af9612ba83cb92e31c7700c227a60f2b2646668019fa8cc90",
+   "sources": [
+    "all-flat.ndjson (42)",
+    "all-sub_prefecture.json (340)"
+   ]
+  },
+  "GW": {
+   "name_en": null,
+   "records": 3953,
+   "levels": {
+    "1": "Region",
+    "2": "Sector",
+    "3": "Tabanca"
+   },
+   "counts": {
+    "1": 9,
+    "2": 39,
+    "3": 3905
+   },
+   "file": "gw.json.gz",
+   "bytes": 58481,
+   "sha256": "2ad3adee8a7b47ec028a8bd6c76191e6e55399483c25c57f0344fec4963692d8",
+   "sources": [
+    "all-flat.ndjson (48)",
+    "all-tabanca.json (3905)"
+   ]
+  },
+  "GY": {
+   "name_en": null,
+   "records": 37,
+   "levels": {
+    "1": "Region",
+    "2": "Sub-region"
+   },
+   "counts": {
+    "1": 10,
+    "2": 27
+   },
+   "file": "gy.json.gz",
+   "bytes": 1071,
+   "sha256": "bff745fdfbd05c0cea9732ed52524f3e32b7af4b6462ef16d85839f4dd5f19fc",
+   "sources": [
+    "all-flat.ndjson (10)",
+    "all-sub_region.json (27)"
+   ]
+  },
+  "HT": {
+   "name_en": null,
+   "records": 720,
+   "levels": {
+    "1": "Department",
+    "2": "Commune",
+    "3": "Communal Section"
+   },
+   "counts": {
+    "1": 10,
+    "2": 140,
+    "3": 570
+   },
+   "file": "ht.json.gz",
+   "bytes": 15417,
+   "sha256": "ecff9abff4aa6b35b24d99198595254736c5ec6e16a7809a0c2a4d06560c79a2",
+   "sources": [
+    "all-flat.ndjson (150)",
+    "all-section.json (570)"
+   ]
+  },
+  "HN": {
+   "name_en": null,
+   "records": 316,
+   "levels": {
+    "1": "Department",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 18,
+    "2": 298
+   },
+   "file": "hn.json.gz",
+   "bytes": 5937,
+   "sha256": "ceeecd7cfb4a5aa7e52b17019fc3cea64dc6b4009a1d5803ceff5f1585e7e2fa",
+   "sources": [
+    "all-flat.ndjson (18)",
+    "all-municipality.json (298)"
+   ]
+  },
+  "HK": {
+   "name_en": null,
+   "records": 470,
+   "levels": {
+    "1": "District",
+    "2": "Constituency"
+   },
+   "counts": {
+    "1": 18,
+    "2": 452
+   },
+   "file": "hk.json.gz",
+   "bytes": 9515,
+   "sha256": "f2eac271148cf05d452c164269ab0220eefe6baa30e9d31d8824b1c883f5163e",
+   "sources": [
+    "all-flat.ndjson (18)",
+    "all-constituency.json (452)"
+   ]
+  },
+  "HU": {
+   "name_en": null,
+   "records": 217,
+   "levels": {
+    "1": "County",
+    "2": "District"
+   },
+   "counts": {
+    "1": 20,
+    "2": 197
+   },
+   "file": "hu.json.gz",
+   "bytes": 4493,
+   "sha256": "885cd9cf618acb1046ac584a8c26b0dad048ce603e23ffb7847f97a3c2b863fa",
+   "sources": [
+    "all-flat.ndjson (20)",
+    "all-district.json (197)"
+   ]
+  },
+  "IS": {
+   "name_en": null,
+   "records": 164,
+   "levels": {
+    "1": "Region",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 8,
+    "2": 156
+   },
+   "file": "is.json.gz",
+   "bytes": 3458,
+   "sha256": "5a3111f5b8948ff355757613fe2cd06430b56d8296558f032a6485db0bdfbf38",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-locality.json (156)"
+   ]
+  },
+  "IN": {
+   "name_en": null,
+   "records": 672,
+   "levels": {
+    "1": "State/UT",
+    "2": "District"
+   },
+   "counts": {
+    "1": 37,
+    "2": 635
+   },
+   "file": "in.json.gz",
+   "bytes": 13454,
+   "sha256": "b132a33a359442006aa72f07afa31bd60e7469b48b9f61765c663c5ae6d4f751",
+   "sources": [
+    "all-flat.ndjson (37)",
+    "all-district.json (635)"
+   ]
+  },
+  "ID": {
+   "name_en": null,
+   "records": 88295,
+   "levels": {
+    "1": "Province",
+    "2": "Regency/City",
+    "3": "District",
+    "4": "Village"
+   },
+   "counts": {
+    "1": 34,
+    "2": 514,
+    "3": 7215,
+    "4": 80532
+   },
+   "file": "id.json.gz",
+   "bytes": 1435779,
+   "sha256": "68fe443ffd56217cb08e4881489d38b3b66526442c52d2ae7856689323f5a970",
+   "sources": [
+    "all-flat.ndjson (7763)",
+    "village-by-province/aceh-11.json (6509)",
+    "village-by-province/bali-51.json (653)",
+    "village-by-province/bangka-belitung-islands-19.json (366)",
+    "village-by-province/banten-36.json (1501)",
+    "village-by-province/bengkulu-17.json (1515)",
+    "village-by-province/central-java-33.json (8008)",
+    "village-by-province/central-kalimantan-62.json (1537)",
+    "village-by-province/central-sulawesi-72.json (1953)",
+    "village-by-province/east-java-35.json (7856)",
+    "village-by-province/east-kalimantan-64.json (1002)",
+    "village-by-province/east-nusa-tenggara-53.json (3202)",
+    "village-by-province/gorontalo-75.json (722)",
+    "village-by-province/jakarta-31.json (254)",
+    "village-by-province/jambi-15.json (1562)",
+    "village-by-province/lampung-18.json (2642)",
+    "village-by-province/maluku-81.json (1180)",
+    "village-by-province/north-kalimantan-65.json (466)",
+    "village-by-province/north-maluku-82.json (1155)",
+    "village-by-province/north-sulawesi-71.json (1790)",
+    "village-by-province/north-sumatra-12.json (6102)",
+    "village-by-province/papua-94.json (4866)",
+    "village-by-province/riau-14.json (1876)",
+    "village-by-province/riau-islands-21.json (395)",
+    "village-by-province/south-kalimantan-63.json (1971)",
+    "village-by-province/south-sulawesi-73.json (2975)",
+    "village-by-province/south-sumatra-16.json (3263)",
+    "village-by-province/southeast-sulawesi-74.json (2301)",
+    "village-by-province/west-java-32.json (5832)",
+    "village-by-province/west-kalimantan-61.json (2073)",
+    "village-by-province/west-nusa-tenggara-52.json (1062)",
+    "village-by-province/west-papua-91.json (1730)",
+    "village-by-province/west-sulawesi-76.json (639)",
+    "village-by-province/west-sumatra-13.json (1160)",
+    "village-by-province/yogyakarta-34.json (414)"
+   ]
+  },
+  "IR": {
+   "name_en": null,
+   "records": 460,
+   "levels": {
+    "1": "Province",
+    "2": "County"
+   },
+   "counts": {
+    "1": 31,
+    "2": 429
+   },
+   "file": "ir.json.gz",
+   "bytes": 10838,
+   "sha256": "47bf635038221988222d2f033d51dfd401a544b46748550191483acca038d200",
+   "sources": [
+    "all-flat.ndjson (31)",
+    "all-county.json (429)"
+   ]
+  },
+  "IQ": {
+   "name_en": null,
+   "records": 413,
+   "levels": {
+    "1": "Governorate",
+    "2": "District",
+    "3": "Sub-district"
+   },
+   "counts": {
+    "1": 18,
+    "2": 101,
+    "3": 294
+   },
+   "file": "iq.json.gz",
+   "bytes": 9524,
+   "sha256": "dbd05cceb2dbaf7279d3f3e84b1b085e4fb16304332e67b5277ed438e334868c",
+   "sources": [
+    "all-flat.ndjson (119)",
+    "all-subdistrict.json (294)"
+   ]
+  },
+  "IE": {
+   "name_en": null,
+   "records": 57,
+   "levels": {
+    "1": "County",
+    "2": "Local Authority"
+   },
+   "counts": {
+    "1": 26,
+    "2": 31
+   },
+   "file": "ie.json.gz",
+   "bytes": 1221,
+   "sha256": "d3dcdbf6336bc9641daff9400937a74a7bd8f91ca6fcae1e23a4f4df53914be4",
+   "sources": [
+    "all-flat.ndjson (26)",
+    "all-authority.json (31)"
+   ]
+  },
+  "IL": {
+   "name_en": null,
+   "records": 23,
+   "levels": {
+    "1": "District",
+    "2": "Sub-district"
+   },
+   "counts": {
+    "1": 6,
+    "2": 17
+   },
+   "file": "il.json.gz",
+   "bytes": 718,
+   "sha256": "80449e108140e64a67da19d0ef1d69b05d22ae8512105a9b48af63a0771ec8e5",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-sub_district.json (17)"
+   ]
+  },
+  "IT": {
+   "name_en": null,
+   "records": 127,
+   "levels": {
+    "1": "Region",
+    "2": "Province"
+   },
+   "counts": {
+    "1": 20,
+    "2": 107
+   },
+   "file": "it.json.gz",
+   "bytes": 2626,
+   "sha256": "f9f817b9254678861483fee83df954ad34cb76fd840154251bf056aa6d2e30eb",
+   "sources": [
+    "all-flat.ndjson (20)",
+    "all-province.json (107)"
+   ]
+  },
+  "CI": {
+   "name_en": null,
+   "records": 651,
+   "levels": {
+    "1": "Region",
+    "2": "Department",
+    "3": "Sub-prefecture"
+   },
+   "counts": {
+    "1": 33,
+    "2": 108,
+    "3": 510
+   },
+   "file": "ci.json.gz",
+   "bytes": 11990,
+   "sha256": "9b7f54984cddc5c3ecd40aebf0477f9d593b8a076c7a2bf3bc14d1d084f63b24",
+   "sources": [
+    "all-flat.ndjson (141)",
+    "all-sub_prefecture.json (510)"
+   ]
+  },
+  "JM": {
+   "name_en": null,
+   "records": 920,
+   "levels": {
+    "1": "Parish",
+    "2": "Constituency",
+    "3": "Community"
+   },
+   "counts": {
+    "1": 14,
+    "2": 131,
+    "3": 775
+   },
+   "file": "jm.json.gz",
+   "bytes": 16198,
+   "sha256": "ec63c9473fb0b9dceaafbba7ece854cb9ea7726a91f75707057e2e9502960394",
+   "sources": [
+    "all-flat.ndjson (145)",
+    "all-community.json (775)"
+   ]
+  },
+  "JP": {
+   "name_en": null,
+   "records": 1644,
+   "levels": {
+    "1": "Prefecture",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 47,
+    "2": 1597
+   },
+   "file": "jp.json.gz",
+   "bytes": 27892,
+   "sha256": "8a3bf9a01e54a726143efc1329e4a2fdf9709ced62fb323849963369952fe23d",
+   "sources": [
+    "all-flat.ndjson (47)",
+    "all-municipality.json (1597)"
+   ]
+  },
+  "JO": {
+   "name_en": null,
+   "records": 863,
+   "levels": {
+    "1": "Governorate",
+    "2": "Municipality",
+    "3": "Locality"
+   },
+   "counts": {
+    "1": 12,
+    "2": 110,
+    "3": 741
+   },
+   "file": "jo.json.gz",
+   "bytes": 18836,
+   "sha256": "2081404a285aa105cf6fdcf9c5fa938a5d1e3a7d408298642abc1f05a8e900fb",
+   "sources": [
+    "all-flat.ndjson (122)",
+    "all-locality.json (741)"
+   ]
+  },
+  "KZ": {
+   "name_en": null,
+   "records": 184,
+   "levels": {
+    "1": "Region",
+    "2": "District"
+   },
+   "counts": {
+    "1": 16,
+    "2": 168
+   },
+   "file": "kz.json.gz",
+   "bytes": 4019,
+   "sha256": "edae98f839fbb4ee4cf930321c8c95254d948f33f765452ccfafbcc7d1c138ef",
+   "sources": [
+    "all-flat.ndjson (16)",
+    "all-district.json (168)"
+   ]
+  },
+  "KE": {
+   "name_en": null,
+   "records": 1787,
+   "levels": {
+    "1": "County",
+    "2": "Sub-county",
+    "3": "Ward"
+   },
+   "counts": {
+    "1": 47,
+    "2": 290,
+    "3": 1450
+   },
+   "file": "ke.json.gz",
+   "bytes": 36050,
+   "sha256": "bef0ae2eaebc4387acd2ce4023f617d4211f8ede5ede7bf81c541f691aa1b74f",
+   "sources": [
+    "all-flat.ndjson (337)",
+    "all-ward.json (1450)"
+   ]
+  },
+  "KI": {
+   "name_en": null,
+   "records": 39,
+   "levels": {
+    "1": "Island Group",
+    "2": "Island"
+   },
+   "counts": {
+    "1": 3,
+    "2": 36
+   },
+   "file": "ki.json.gz",
+   "bytes": 771,
+   "sha256": "bf82f4c08984de532604752eb58007ae500729d5a965a1af4fc0cd97939d2641",
+   "sources": [
+    "all-flat.ndjson (3)",
+    "all-island.json (36)"
+   ]
+  },
+  "XK": {
+   "name_en": null,
+   "records": 45,
+   "levels": {
+    "1": "District",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 7,
+    "2": 38
+   },
+   "file": "xk.json.gz",
+   "bytes": 954,
+   "sha256": "109242019c40a22402cb3cee67676f41f85c3f04e018db6106632d3c1a767fe3",
+   "sources": [
+    "all-flat.ndjson (7)",
+    "all-municipality.json (38)"
+   ]
+  },
+  "KW": {
+   "name_en": null,
+   "records": 170,
+   "levels": {
+    "1": "Governorate",
+    "2": "Area"
+   },
+   "counts": {
+    "1": 6,
+    "2": 164
+   },
+   "file": "kw.json.gz",
+   "bytes": 3256,
+   "sha256": "55d794ba4730e4b5c471d0cc95c456f7a9a02bc34e1688ee5b4d1476979c3a61",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-area.json (164)"
+   ]
+  },
+  "KG": {
+   "name_en": null,
+   "records": 522,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "Settlement"
+   },
+   "counts": {
+    "1": 9,
+    "2": 53,
+    "3": 460
+   },
+   "file": "kg.json.gz",
+   "bytes": 12443,
+   "sha256": "48ca4ff45d432f33aff987acd0b0242a43042db433293c07ccfad9230c5a445c",
+   "sources": [
+    "all-flat.ndjson (62)",
+    "all-settlement.json (460)"
+   ]
+  },
+  "LA": {
+   "name_en": null,
+   "records": 13496,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Village"
+   },
+   "counts": {
+    "1": 18,
+    "2": 148,
+    "3": 13330
+   },
+   "file": "la.json.gz",
+   "bytes": 244420,
+   "sha256": "226a072a0404ffb00a8b167a456d517ab3bcf550a832e9ad6d015eb9b51bfbb9",
+   "sources": [
+    "all-flat.ndjson (166)",
+    "all-village.json (13330)"
+   ]
+  },
+  "LV": {
+   "name_en": null,
+   "records": 99,
+   "levels": {
+    "1": "Municipality",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 43,
+    "2": 56
+   },
+   "file": "lv.json.gz",
+   "bytes": 2153,
+   "sha256": "918eba9cb2b0054cc638c0d87e3801637039fc3ba17af109163cfacc9854dc23",
+   "sources": [
+    "all-flat.ndjson (43)",
+    "all-locality.json (56)"
+   ]
+  },
+  "LB": {
+   "name_en": null,
+   "records": 1644,
+   "levels": {
+    "1": "Governorate",
+    "2": "District",
+    "3": "Cadastre"
+   },
+   "counts": {
+    "1": 8,
+    "2": 26,
+    "3": 1610
+   },
+   "file": "lb.json.gz",
+   "bytes": 34122,
+   "sha256": "d18fa5db63897eee954c9e94b1c78aafd54ddcf21164164ab2e7ce68d25258ad",
+   "sources": [
+    "all-flat.ndjson (34)",
+    "all-cadastre.json (1610)"
+   ]
+  },
+  "LS": {
+   "name_en": null,
+   "records": 88,
+   "levels": {
+    "1": "District",
+    "2": "Constituency"
+   },
+   "counts": {
+    "1": 10,
+    "2": 78
+   },
+   "file": "ls.json.gz",
+   "bytes": 1810,
+   "sha256": "7983f2095404165b3b3cfea1cff98b40a0d56dda46f6d94cb7d5ec1342129551",
+   "sources": [
+    "all-flat.ndjson (10)",
+    "all-constituency.json (78)"
+   ]
+  },
+  "LR": {
+   "name_en": null,
+   "records": 151,
+   "levels": {
+    "1": "County",
+    "2": "District"
+   },
+   "counts": {
+    "1": 15,
+    "2": 136
+   },
+   "file": "lr.json.gz",
+   "bytes": 2950,
+   "sha256": "48d28c088202459b3226eed557b1cbd5b6058412dfdaa3a5167784982ece52d4",
+   "sources": [
+    "all-flat.ndjson (15)",
+    "all-district.json (136)"
+   ]
+  },
+  "LY": {
+   "name_en": null,
+   "records": 1294,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "Baladiya",
+    "4": "Muhalla"
+   },
+   "counts": {
+    "1": 3,
+    "2": 22,
+    "3": 104,
+    "4": 1165
+   },
+   "file": "ly.json.gz",
+   "bytes": 30286,
+   "sha256": "becec6eb063f6c8db52d45027c67cf8ef9224eb6b0215f18515bf28bc47f3862",
+   "sources": [
+    "all-flat.ndjson (129)",
+    "all-muhalla.json (1165)"
+   ]
+  },
+  "LI": {
+   "name_en": null,
+   "records": 67,
+   "levels": {
+    "1": "Municipality",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 11,
+    "2": 56
+   },
+   "file": "li.json.gz",
+   "bytes": 1234,
+   "sha256": "89409eba0906128cac7426eb161651d1ca9566ac5adbd17e6530907efedad001",
+   "sources": [
+    "all-flat.ndjson (11)",
+    "all-locality.json (56)"
+   ]
+  },
+  "LT": {
+   "name_en": null,
+   "records": 64,
+   "levels": {
+    "1": "County",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 10,
+    "2": 54
+   },
+   "file": "lt.json.gz",
+   "bytes": 1372,
+   "sha256": "25fc1d069df3113e407c3218aad3fcace2329cce6a7705767ee99e18e3d259d5",
+   "sources": [
+    "all-flat.ndjson (10)",
+    "all-municipality.json (54)"
+   ]
+  },
+  "LU": {
+   "name_en": null,
+   "records": 114,
+   "levels": {
+    "1": "Canton",
+    "2": "Commune"
+   },
+   "counts": {
+    "1": 12,
+    "2": 102
+   },
+   "file": "lu.json.gz",
+   "bytes": 2191,
+   "sha256": "ad7464c3329a7c68d3bff178f6b7bb6555facef4f74c4207506b19de512610ce",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-commune.json (102)"
+   ]
+  },
+  "MG": {
+   "name_en": null,
+   "records": 1720,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 22,
+    "2": 119,
+    "3": 1579
+   },
+   "file": "mg.json.gz",
+   "bytes": 31212,
+   "sha256": "ecf2c045f4c0b9956811290fe3a3bd59dfa68173383b93e7ca589e24db8f5da0",
+   "sources": [
+    "all-flat.ndjson (141)",
+    "all-commune.json (1579)"
+   ]
+  },
+  "MW": {
+   "name_en": null,
+   "records": 468,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "Traditional Authority"
+   },
+   "counts": {
+    "1": 3,
+    "2": 32,
+    "3": 433
+   },
+   "file": "mw.json.gz",
+   "bytes": 8543,
+   "sha256": "1ad30068e02e251c6d7b7ac51204b58f9b945daa9faf3f8a19188c4850d0a9ce",
+   "sources": [
+    "all-flat.ndjson (35)",
+    "all-ta.json (433)"
+   ]
+  },
+  "MY": {
+   "name_en": null,
+   "records": 2035,
+   "levels": {
+    "1": "State",
+    "2": "District",
+    "3": "Subdistrict"
+   },
+   "counts": {
+    "1": 16,
+    "2": 160,
+    "3": 1859
+   },
+   "file": "my.json.gz",
+   "bytes": 36886,
+   "sha256": "d889b41393025b70d08a710b89356a4f964f6fa118e4f2ac8b537d89d014102e",
+   "sources": [
+    "all-flat.ndjson (176)",
+    "all-mukim.json (1859)"
+   ]
+  },
+  "MV": {
+   "name_en": null,
+   "records": 1577,
+   "levels": {
+    "1": "Atoll",
+    "2": "Island"
+   },
+   "counts": {
+    "1": 21,
+    "2": 1556
+   },
+   "file": "mv.json.gz",
+   "bytes": 27921,
+   "sha256": "0e97dbabaf4570db0e8ae8644199996405e11efaec8702f62cba14ba98db0d79",
+   "sources": [
+    "all-flat.ndjson (21)",
+    "all-island.json (1556)"
+   ]
+  },
+  "ML": {
+   "name_en": null,
+   "records": 1468,
+   "levels": {
+    "1": "Region",
+    "2": "Circle",
+    "3": "Arrondissement",
+    "4": "Commune"
+   },
+   "counts": {
+    "1": 20,
+    "2": 160,
+    "3": 474,
+    "4": 814
+   },
+   "file": "ml.json.gz",
+   "bytes": 21567,
+   "sha256": "481f35ad83dfe5e49703b072436cce3553a8da97ad1435b14890341bc0fc4f33",
+   "sources": [
+    "all-flat.ndjson (654)",
+    "all-commune.json (814)"
+   ]
+  },
+  "MT": {
+   "name_en": null,
+   "records": 74,
+   "levels": {
+    "1": "District",
+    "2": "Local Council"
+   },
+   "counts": {
+    "1": 6,
+    "2": 68
+   },
+   "file": "mt.json.gz",
+   "bytes": 1437,
+   "sha256": "59169bddeff2b639b324ca6679deafb82b0b22d9b10a4dfa16d3e1e5e26538d4",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-council.json (68)"
+   ]
+  },
+  "MH": {
+   "name_en": null,
+   "records": 177,
+   "levels": {
+    "1": "Atoll",
+    "2": "Island"
+   },
+   "counts": {
+    "1": 25,
+    "2": 152
+   },
+   "file": "mh.json.gz",
+   "bytes": 2152,
+   "sha256": "f99a7369cff1f256a6c801ef776d7e6c1ca55498984cbfa23666a4a536ae7e8a",
+   "sources": [
+    "all-flat.ndjson (25)",
+    "all-island.json (152)"
+   ]
+  },
+  "MR": {
+   "name_en": null,
+   "records": 316,
+   "levels": {
+    "1": "Wilaya",
+    "2": "Moughataa",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 15,
+    "2": 63,
+    "3": 238
+   },
+   "file": "mr.json.gz",
+   "bytes": 6146,
+   "sha256": "de5a4f145f5849fac2e4730d7cacead98575a98636cb1606166f8f835c3bbfbe",
+   "sources": [
+    "all-flat.ndjson (78)",
+    "all-commune.json (238)"
+   ]
+  },
+  "MU": {
+   "name_en": null,
+   "records": 123,
+   "levels": {
+    "1": "District",
+    "2": "City"
+   },
+   "counts": {
+    "1": 12,
+    "2": 111
+   },
+   "file": "mu.json.gz",
+   "bytes": 2799,
+   "sha256": "7b0a1b2b9d1943bb7720dc1df9f8f56fae1c40b309569a605cd5a91dbe882ac6",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-city.json (111)"
+   ]
+  },
+  "MX": {
+   "name_en": null,
+   "records": 2489,
+   "levels": {
+    "1": "State",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 32,
+    "2": 2457
+   },
+   "file": "mx.json.gz",
+   "bytes": 49589,
+   "sha256": "84faea03972bb4ebbaa63baafa7b8bed8c1a4abe6a191d1c5c19062159403b0b",
+   "sources": [
+    "all-flat.ndjson (32)",
+    "all-municipality.json (2457)"
+   ]
+  },
+  "FM": {
+   "name_en": null,
+   "records": 79,
+   "levels": {
+    "1": "State",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 4,
+    "2": 75
+   },
+   "file": "fm.json.gz",
+   "bytes": 1500,
+   "sha256": "4de1085765cd6fcd1e04e344c72bcb4316b7f431207e73e1bc523eb8be647890",
+   "sources": [
+    "all-flat.ndjson (4)",
+    "all-municipality.json (75)"
+   ]
+  },
+  "MD": {
+   "name_en": null,
+   "records": 109,
+   "levels": {
+    "1": "District",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 37,
+    "2": 72
+   },
+   "file": "md.json.gz",
+   "bytes": 2227,
+   "sha256": "5088384243b42ef8e4bbb386f13ae6c9c635e8474215b794dd6fde074d18d2e9",
+   "sources": [
+    "all-flat.ndjson (37)",
+    "all-locality.json (72)"
+   ]
+  },
+  "MC": {
+   "name_en": null,
+   "records": 13,
+   "levels": {
+    "1": "Section",
+    "2": "Ward"
+   },
+   "counts": {
+    "1": 3,
+    "2": 10
+   },
+   "file": "mc.json.gz",
+   "bytes": 382,
+   "sha256": "0e8e9730ca2a2abf9c23d896e6154a9fd58bdf1b7713d1621d15e7ffa414a140",
+   "sources": [
+    "all-flat.ndjson (3)",
+    "all-ward.json (10)"
+   ]
+  },
+  "MN": {
+   "name_en": null,
+   "records": 361,
+   "levels": {
+    "1": "Aimag",
+    "2": "Soum"
+   },
+   "counts": {
+    "1": 22,
+    "2": 339
+   },
+   "file": "mn.json.gz",
+   "bytes": 7931,
+   "sha256": "e8a9dd9370a53301632926f7c0a3d626670c184a37fe60ede0f6af4f42ff0d67",
+   "sources": [
+    "all-flat.ndjson (22)",
+    "all-soum.json (339)"
+   ]
+  },
+  "ME": {
+   "name_en": null,
+   "records": 200,
+   "levels": {
+    "1": "Municipality",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 21,
+    "2": 179
+   },
+   "file": "me.json.gz",
+   "bytes": 3639,
+   "sha256": "5fcc29d425988c215c867f0feba999e9f200361496598a6a0d281049b43d51a6",
+   "sources": [
+    "all-flat.ndjson (21)",
+    "all-locality.json (179)"
+   ]
+  },
+  "MA": {
+   "name_en": null,
+   "records": 1814,
+   "levels": {
+    "1": "Region",
+    "2": "Province",
+    "3": "Locality"
+   },
+   "counts": {
+    "1": 10,
+    "2": 69,
+    "3": 1735
+   },
+   "file": "ma.json.gz",
+   "bytes": 34408,
+   "sha256": "dde40beb9f5746117436017dfe29ee014b0fa5ef5a13b8f19ca99586d45b412d",
+   "sources": [
+    "all-flat.ndjson (79)",
+    "all-localite.json (1735)"
+   ]
+  },
+  "MZ": {
+   "name_en": null,
+   "records": 581,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Administrative Post"
+   },
+   "counts": {
+    "1": 11,
+    "2": 159,
+    "3": 411
+   },
+   "file": "mz.json.gz",
+   "bytes": 10409,
+   "sha256": "1eca0ad22a1bfc23887c6a70d0036ef0b4bf29f962732d60ddca427bdf5c0c0c",
+   "sources": [
+    "all-flat.ndjson (170)",
+    "all-posto.json (411)"
+   ]
+  },
+  "MM": {
+   "name_en": null,
+   "records": 17626,
+   "levels": {
+    "1": "State/Region",
+    "2": "District",
+    "3": "Township",
+    "4": "Ward/Village Tract"
+   },
+   "counts": {
+    "1": 15,
+    "2": 77,
+    "3": 491,
+    "4": 17043
+   },
+   "file": "mm.json.gz",
+   "bytes": 288791,
+   "sha256": "871f5fd00fc89ccce9fd586831d8ed238204b2fb1c36f9cee580246461cfe5f7",
+   "sources": [
+    "all-flat.ndjson (583)",
+    "all-ward.json (17043)"
+   ]
+  },
+  "NA": {
+   "name_en": null,
+   "records": 121,
+   "levels": {
+    "1": "Region",
+    "2": "Constituency"
+   },
+   "counts": {
+    "1": 14,
+    "2": 107
+   },
+   "file": "na.json.gz",
+   "bytes": 2485,
+   "sha256": "3840c451aee43edb21d7d9755c1f4c12bdced84c0197e9132b9febe48a1ce47e",
+   "sources": [
+    "all-flat.ndjson (14)",
+    "all-constituency.json (107)"
+   ]
+  },
+  "NP": {
+   "name_en": null,
+   "records": 859,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Local Unit"
+   },
+   "counts": {
+    "1": 7,
+    "2": 77,
+    "3": 775
+   },
+   "file": "np.json.gz",
+   "bytes": 20631,
+   "sha256": "32bd7dc41080569f11beab27cd18643141f5d5941da47221550d101b71de4b50",
+   "sources": [
+    "all-flat.ndjson (84)",
+    "all-local_unit.json (775)"
+   ]
+  },
+  "NL": {
+   "name_en": null,
+   "records": 468,
+   "levels": {
+    "1": "Province",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 12,
+    "2": 456
+   },
+   "file": "nl.json.gz",
+   "bytes": 8783,
+   "sha256": "2c310a4d4adb8fab4f5eeaba14c704e2d69a8ae48fbdb9b34aaabcaeea4de10a",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-municipality.json (456)"
+   ]
+  },
+  "NZ": {
+   "name_en": null,
+   "records": 85,
+   "levels": {
+    "1": "Region",
+    "2": "District"
+   },
+   "counts": {
+    "1": 17,
+    "2": 68
+   },
+   "file": "nz.json.gz",
+   "bytes": 2020,
+   "sha256": "5285a784b0a64254547730f222b80eac82f679c43967cf79c7b7bc13e285bf57",
+   "sources": [
+    "all-flat.ndjson (17)",
+    "all-district.json (68)"
+   ]
+  },
+  "NI": {
+   "name_en": null,
+   "records": 170,
+   "levels": {
+    "1": "Department",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 17,
+    "2": 153
+   },
+   "file": "ni.json.gz",
+   "bytes": 3600,
+   "sha256": "9660cda583c0ad469a9f75e99ed7ed449084c6b0973b44ee66de87ff49105aaa",
+   "sources": [
+    "all-flat.ndjson (17)",
+    "all-municipality.json (153)"
+   ]
+  },
+  "NE": {
+   "name_en": null,
+   "records": 341,
+   "levels": {
+    "1": "Region",
+    "2": "Department",
+    "3": "Commune"
+   },
+   "counts": {
+    "1": 8,
+    "2": 67,
+    "3": 266
+   },
+   "file": "ne.json.gz",
+   "bytes": 6107,
+   "sha256": "a0b9ab62bc782b71c4f41e445ab6801136672ae373a7d002b7f852e939a6bef2",
+   "sources": [
+    "all-flat.ndjson (75)",
+    "all-commune.json (266)"
+   ]
+  },
+  "NG": {
+   "name_en": null,
+   "records": 9610,
+   "levels": {
+    "1": "State",
+    "2": "Local Government Area",
+    "3": "Ward"
+   },
+   "counts": {
+    "1": 37,
+    "2": 774,
+    "3": 8799
+   },
+   "file": "ng.json.gz",
+   "bytes": 143614,
+   "sha256": "2fb61b1b9a7baa06b3f8e5cfb324f9e315280074f43190b31d95550bb9d2401d",
+   "sources": [
+    "all-flat.ndjson (811)",
+    "all-ward.json (8799)"
+   ]
+  },
+  "KP": {
+   "name_en": null,
+   "records": 190,
+   "levels": {
+    "1": "Province",
+    "2": "County"
+   },
+   "counts": {
+    "1": 11,
+    "2": 179
+   },
+   "file": "kp.json.gz",
+   "bytes": 3392,
+   "sha256": "f931e7fd15d5e3b2c49372df5334cb5105f6aead6554d579a7220fa1b79eb093",
+   "sources": [
+    "all-flat.ndjson (11)",
+    "all-county.json (179)"
+   ]
+  },
+  "MK": {
+   "name_en": null,
+   "records": 79,
+   "levels": {
+    "1": "Region",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 8,
+    "2": 71
+   },
+   "file": "mk.json.gz",
+   "bytes": 2218,
+   "sha256": "718d22bb9afadde0e43ed6a2e42273fdc976b0f02ee66d512b0c2284a9af508e",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-municipality.json (71)"
+   ]
+  },
+  "NO": {
+   "name_en": null,
+   "records": 366,
+   "levels": {
+    "1": "County",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 12,
+    "2": 354
+   },
+   "file": "no.json.gz",
+   "bytes": 6929,
+   "sha256": "1477787ded517dda064502439ea502ba198fdf6dba2d3c5a2bf6cf35af61ef2f",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-municipality.json (354)"
+   ]
+  },
+  "OM": {
+   "name_en": null,
+   "records": 421,
+   "levels": {
+    "1": "Governorate",
+    "2": "Wilayat",
+    "3": "Village"
+   },
+   "counts": {
+    "1": 11,
+    "2": 49,
+    "3": 361
+   },
+   "file": "om.json.gz",
+   "bytes": 11036,
+   "sha256": "9b09763e0ce0adedc1d689e22044c5412876df581d6ea115f844cd80ea4aeba8",
+   "sources": [
+    "all-flat.ndjson (60)",
+    "all-village.json (361)"
+   ]
+  },
+  "PK": {
+   "name_en": null,
+   "records": 744,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Tehsil"
+   },
+   "counts": {
+    "1": 7,
+    "2": 160,
+    "3": 577
+   },
+   "file": "pk.json.gz",
+   "bytes": 16160,
+   "sha256": "9407fb4e94ec9fee5fe10269dae646e0e481d511f8aa67b22422c93d739c1d9d",
+   "sources": [
+    "all-flat.ndjson (167)",
+    "all-tehsil.json (577)"
+   ]
+  },
+  "PW": {
+   "name_en": null,
+   "records": 92,
+   "levels": {
+    "1": "State",
+    "2": "Hamlet"
+   },
+   "counts": {
+    "1": 16,
+    "2": 76
+   },
+   "file": "pw.json.gz",
+   "bytes": 1846,
+   "sha256": "24fb03284ac4e092ce50aa4ff93776eed9ee58b62345cdcd3f9fa9ea09288e0d",
+   "sources": [
+    "all-flat.ndjson (16)",
+    "all-hamlet.json (76)"
+   ]
+  },
+  "PS": {
+   "name_en": null,
+   "records": 18,
+   "levels": {
+    "1": "Region",
+    "2": "Governorate"
+   },
+   "counts": {
+    "1": 2,
+    "2": 16
+   },
+   "file": "ps.json.gz",
+   "bytes": 667,
+   "sha256": "031b236c6be8beb0a809b428992059dcaac6f41337e8bbe409c183bee04dbf50",
+   "sources": [
+    "all-flat.ndjson (2)",
+    "all-governorate.json (16)"
+   ]
+  },
+  "PA": {
+   "name_en": null,
+   "records": 683,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Corregimiento"
+   },
+   "counts": {
+    "1": 13,
+    "2": 76,
+    "3": 594
+   },
+   "file": "pa.json.gz",
+   "bytes": 12791,
+   "sha256": "216d8d3ffa1726d60565dd3b85eb23bd8391836751266ae827b28fd1997822a2",
+   "sources": [
+    "all-flat.ndjson (89)",
+    "all-corregimiento.json (594)"
+   ]
+  },
+  "PG": {
+   "name_en": null,
+   "records": 435,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Local Level Government"
+   },
+   "counts": {
+    "1": 22,
+    "2": 87,
+    "3": 326
+   },
+   "file": "pg.json.gz",
+   "bytes": 9540,
+   "sha256": "5db970bc0f0dce98861969c6a324b86f80cf90874c1d692d563901f7a6cbd5af",
+   "sources": [
+    "all-flat.ndjson (109)",
+    "all-llg.json (326)"
+   ]
+  },
+  "PY": {
+   "name_en": null,
+   "records": 268,
+   "levels": {
+    "1": "Department",
+    "2": "District"
+   },
+   "counts": {
+    "1": 18,
+    "2": 250
+   },
+   "file": "py.json.gz",
+   "bytes": 5778,
+   "sha256": "0fcba11b032414e6d22e5f0890d9973b17b7bea95cd6efc62be83349c74d8abd",
+   "sources": [
+    "all-flat.ndjson (18)",
+    "all-district.json (250)"
+   ]
+  },
+  "PE": {
+   "name_en": null,
+   "records": 2094,
+   "levels": {
+    "1": "Department",
+    "2": "Province",
+    "3": "District"
+   },
+   "counts": {
+    "1": 25,
+    "2": 196,
+    "3": 1873
+   },
+   "file": "pe.json.gz",
+   "bytes": 38683,
+   "sha256": "7f227c8279b0382e7b497b872f18044944018faf8c584c2460aa96dcb4040949",
+   "sources": [
+    "all-flat.ndjson (221)",
+    "all-district.json (1873)"
+   ]
+  },
+  "PH": {
+   "name_en": null,
+   "records": 43771,
+   "levels": {
+    "1": "Region",
+    "2": "Province",
+    "3": "Municipality",
+    "4": "Barangay"
+   },
+   "counts": {
+    "1": 17,
+    "2": 84,
+    "3": 1634,
+    "4": 42036
+   },
+   "file": "ph.json.gz",
+   "bytes": 682206,
+   "sha256": "777308a264fb188f8c7b5a02154d44a7667c2a100bf09119cc110427445fc413",
+   "sources": [
+    "all-flat.ndjson (1735)",
+    "barangay-by-region/autonomous-region-in-muslim-mindanao-ARMM.json (2490)",
+    "barangay-by-region/bicol-region-R05.json (3471)",
+    "barangay-by-region/cagayan-valley-R02.json (2311)",
+    "barangay-by-region/calabarzon-R04A.json (4018)",
+    "barangay-by-region/caraga-R13.json (1311)",
+    "barangay-by-region/central-luzon-R03.json (3102)",
+    "barangay-by-region/central-visayas-R07.json (3003)",
+    "barangay-by-region/cordillera-administrative-region-CAR.json (1176)",
+    "barangay-by-region/davao-region-R11.json (1162)",
+    "barangay-by-region/eastern-visayas-R08.json (4390)",
+    "barangay-by-region/ilocos-region-R01.json (3265)",
+    "barangay-by-region/mimaropa-region-R17.json (1459)",
+    "barangay-by-region/national-capital-region-NCR.json (1706)",
+    "barangay-by-region/northern-mindanao-R10.json (2022)",
+    "barangay-by-region/soccsksargen-R12.json (1195)",
+    "barangay-by-region/western-visayas-R06.json (4051)",
+    "barangay-by-region/zamboanga-peninsula-R09.json (1904)"
+   ]
+  },
+  "PL": {
+   "name_en": null,
+   "records": 396,
+   "levels": {
+    "1": "Voivodeship",
+    "2": "County"
+   },
+   "counts": {
+    "1": 16,
+    "2": 380
+   },
+   "file": "pl.json.gz",
+   "bytes": 7303,
+   "sha256": "7e1535707f3e4f44c8f6e5ca574e361fdfef0a3d1be02592fa0d41509f53822a",
+   "sources": [
+    "all-flat.ndjson (16)",
+    "all-county.json (380)"
+   ]
+  },
+  "PT": {
+   "name_en": null,
+   "records": 3370,
+   "levels": {
+    "1": "District",
+    "2": "Municipality",
+    "3": "Parish"
+   },
+   "counts": {
+    "1": 20,
+    "2": 308,
+    "3": 3042
+   },
+   "file": "pt.json.gz",
+   "bytes": 62956,
+   "sha256": "9f5c4dd9be4c568656901d317d3421838bc4adc66011970e6df354338fdb06d7",
+   "sources": [
+    "all-flat.ndjson (328)",
+    "all-parish.json (3042)"
+   ]
+  },
+  "QA": {
+   "name_en": null,
+   "records": 880,
+   "levels": {
+    "1": "Municipality",
+    "2": "Zone",
+    "3": "Area"
+   },
+   "counts": {
+    "1": 8,
+    "2": 91,
+    "3": 781
+   },
+   "file": "qa.json.gz",
+   "bytes": 20352,
+   "sha256": "7114093bb8c6c393fd5c24830b5be7002d1df6fd5d4eecf392e163b571af4a07",
+   "sources": [
+    "all-flat.ndjson (99)",
+    "all-area.json (781)"
+   ]
+  },
+  "CG": {
+   "name_en": null,
+   "records": 101,
+   "levels": {
+    "1": "Department",
+    "2": "District"
+   },
+   "counts": {
+    "1": 12,
+    "2": 89
+   },
+   "file": "cg.json.gz",
+   "bytes": 1974,
+   "sha256": "d7cdfdffe5075eae3154ecd99e018ec428f20acb90a5663119fabec24e509f71",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-district.json (89)"
+   ]
+  },
+  "RO": {
+   "name_en": null,
+   "records": 254,
+   "levels": {
+    "1": "Region",
+    "2": "County",
+    "3": "City"
+   },
+   "counts": {
+    "1": 8,
+    "2": 42,
+    "3": 204
+   },
+   "file": "ro.json.gz",
+   "bytes": 4573,
+   "sha256": "ecd39e06d6db49ff5e1280626e10a1257da00788ad43a1d75c60b9ed24b780fd",
+   "sources": [
+    "all-flat.ndjson (50)",
+    "all-city.json (204)"
+   ]
+  },
+  "RU": {
+   "name_en": null,
+   "records": 2370,
+   "levels": {
+    "1": "Federal Subject",
+    "2": "District"
+   },
+   "counts": {
+    "1": 83,
+    "2": 2287
+   },
+   "file": "ru.json.gz",
+   "bytes": 46581,
+   "sha256": "87e8272a4d0a6d803c9639b2a05ecc716f3a3972be3031d9f969f58222cb91e2",
+   "sources": [
+    "all-flat.ndjson (83)",
+    "all-district.json (2287)"
+   ]
+  },
+  "RW": {
+   "name_en": null,
+   "records": 451,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Sector"
+   },
+   "counts": {
+    "1": 5,
+    "2": 30,
+    "3": 416
+   },
+   "file": "rw.json.gz",
+   "bytes": 7144,
+   "sha256": "2feec1c18533245ca6786cb72cf26befd2bb8a54e8a7726580c1de88ab3d844a",
+   "sources": [
+    "all-flat.ndjson (35)",
+    "all-sector.json (416)"
+   ]
+  },
+  "KN": {
+   "name_en": null,
+   "records": 133,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 14,
+    "2": 119
+   },
+   "file": "kn.json.gz",
+   "bytes": 2471,
+   "sha256": "4a7ec9d902e2775f81e32ad997b9a8c0c58fbaba51370fc07c5e61911569b6b8",
+   "sources": [
+    "all-flat.ndjson (14)",
+    "all-locality.json (119)"
+   ]
+  },
+  "LC": {
+   "name_en": null,
+   "records": 557,
+   "levels": {
+    "1": "District",
+    "2": "Settlement"
+   },
+   "counts": {
+    "1": 10,
+    "2": 547
+   },
+   "file": "lc.json.gz",
+   "bytes": 9597,
+   "sha256": "a7f22b5910dd40c40688f3dca12217644594128061dc41eea71688ffb5c608a5",
+   "sources": [
+    "all-flat.ndjson (10)",
+    "all-settlement.json (547)"
+   ]
+  },
+  "VC": {
+   "name_en": null,
+   "records": 97,
+   "levels": {
+    "1": "Parish",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 6,
+    "2": 91
+   },
+   "file": "vc.json.gz",
+   "bytes": 1847,
+   "sha256": "739aa1c3e14ed6ab8dcbf7c99864a022ab846433ce2a253c0a5bf424b5b80b8b",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-locality.json (91)"
+   ]
+  },
+  "WS": {
+   "name_en": null,
+   "records": 54,
+   "levels": {
+    "1": "District",
+    "2": "Constituency"
+   },
+   "counts": {
+    "1": 11,
+    "2": 43
+   },
+   "file": "ws.json.gz",
+   "bytes": 1304,
+   "sha256": "afbe709d0563506aec341c703978ab606b5dfcb71c04d68f87dbddd9cd8cd791",
+   "sources": [
+    "all-flat.ndjson (11)",
+    "all-constituency.json (43)"
+   ]
+  },
+  "SM": {
+   "name_en": null,
+   "records": 29,
+   "levels": {
+    "1": "Municipality",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 9,
+    "2": 20
+   },
+   "file": "sm.json.gz",
+   "bytes": 667,
+   "sha256": "f38ee366dbbcbc547d17774bb189066c406afab380d5494b70448f0c7a99d46f",
+   "sources": [
+    "all-flat.ndjson (9)",
+    "all-locality.json (20)"
+   ]
+  },
+  "ST": {
+   "name_en": null,
+   "records": 9,
+   "levels": {
+    "1": "Island",
+    "2": "District"
+   },
+   "counts": {
+    "1": 2,
+    "2": 7
+   },
+   "file": "st.json.gz",
+   "bytes": 330,
+   "sha256": "e768309f5747ba4e88103de6967c1d628c6fd95d30e4c6ab3a0b045729e44a77",
+   "sources": [
+    "all-flat.ndjson (2)",
+    "all-district.json (7)"
+   ]
+  },
+  "SA": {
+   "name_en": null,
+   "records": 74,
+   "levels": {
+    "1": "Region",
+    "2": "Governorate"
+   },
+   "counts": {
+    "1": 13,
+    "2": 61
+   },
+   "file": "sa.json.gz",
+   "bytes": 2110,
+   "sha256": "949bc068fa061ef225b26334f326a403bc08ff3bf6b877a9cf900168ca01bc85",
+   "sources": [
+    "all-flat.ndjson (13)",
+    "all-governorate.json (61)"
+   ]
+  },
+  "SN": {
+   "name_en": null,
+   "records": 185,
+   "levels": {
+    "1": "Region",
+    "2": "Department",
+    "3": "Arrondissement"
+   },
+   "counts": {
+    "1": 14,
+    "2": 46,
+    "3": 125
+   },
+   "file": "sn.json.gz",
+   "bytes": 3715,
+   "sha256": "5b7c4e2fa484b3b8c8cf6b3e9495a97e28e738ace7d726d28e9008e0f744c52a",
+   "sources": [
+    "all-flat.ndjson (60)",
+    "all-arrondissement.json (125)"
+   ]
+  },
+  "RS": {
+   "name_en": null,
+   "records": 189,
+   "levels": {
+    "1": "District",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 25,
+    "2": 164
+   },
+   "file": "rs.json.gz",
+   "bytes": 3690,
+   "sha256": "55b53b040d738167b72c9b292af21489597a1d720f4af6407874b060e6ff4c95",
+   "sources": [
+    "all-flat.ndjson (25)",
+    "all-municipality.json (164)"
+   ]
+  },
+  "SC": {
+   "name_en": null,
+   "records": 39,
+   "levels": {
+    "1": "Island Group",
+    "2": "Region",
+    "3": "District"
+   },
+   "counts": {
+    "1": 4,
+    "2": 8,
+    "3": 27
+   },
+   "file": "sc.json.gz",
+   "bytes": 934,
+   "sha256": "9cd7a6332a5dc386cf998961ac09d4585c64b302e7a22ec6082208169d16230d",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-district.json (27)"
+   ]
+  },
+  "SL": {
+   "name_en": null,
+   "records": 1504,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Chiefdom",
+    "4": "Section"
+   },
+   "counts": {
+    "1": 5,
+    "2": 16,
+    "3": 167,
+    "4": 1316
+   },
+   "file": "sl.json.gz",
+   "bytes": 25772,
+   "sha256": "1236400d3c4d3b880496e4c53f3ee99ec2aab1938b34e16a4df3c8176e9186ad",
+   "sources": [
+    "all-flat.ndjson (188)",
+    "all-section.json (1316)"
+   ]
+  },
+  "SG": {
+   "name_en": null,
+   "records": 392,
+   "levels": {
+    "1": "Region",
+    "2": "Planning Area",
+    "3": "Subzone"
+   },
+   "counts": {
+    "1": 5,
+    "2": 55,
+    "3": 332
+   },
+   "file": "sg.json.gz",
+   "bytes": 8832,
+   "sha256": "a702ef96a3de07e43114d46b995f685b376bcb1b0249285573da5700d842440b",
+   "sources": [
+    "all-flat.ndjson (60)",
+    "all-subzone.json (332)"
+   ]
+  },
+  "SK": {
+   "name_en": null,
+   "records": 87,
+   "levels": {
+    "1": "Region",
+    "2": "District"
+   },
+   "counts": {
+    "1": 8,
+    "2": 79
+   },
+   "file": "sk.json.gz",
+   "bytes": 2008,
+   "sha256": "cbb1529c876fb2dea43af3868f2b31b318e1123f12435352fac6060add590df5",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-district.json (79)"
+   ]
+  },
+  "SI": {
+   "name_en": null,
+   "records": 224,
+   "levels": {
+    "1": "Statistical Region",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 12,
+    "2": 212
+   },
+   "file": "si.json.gz",
+   "bytes": 4608,
+   "sha256": "825ecaff0fe949ab287ea6e012dafe4a4e8998e37a8e049e8a1b41393fb080c9",
+   "sources": [
+    "all-flat.ndjson (12)",
+    "all-municipality.json (212)"
+   ]
+  },
+  "SB": {
+   "name_en": null,
+   "records": 243,
+   "levels": {
+    "1": "Province",
+    "2": "Constituency",
+    "3": "Ward"
+   },
+   "counts": {
+    "1": 10,
+    "2": 50,
+    "3": 183
+   },
+   "file": "sb.json.gz",
+   "bytes": 3980,
+   "sha256": "bd14912f2d5f014da6d41decf4dc416fd083923f37f774633678a0777fc55ead",
+   "sources": [
+    "all-flat.ndjson (60)",
+    "all-ward.json (183)"
+   ]
+  },
+  "SO": {
+   "name_en": null,
+   "records": 109,
+   "levels": {
+    "1": "Region",
+    "2": "District"
+   },
+   "counts": {
+    "1": 18,
+    "2": 91
+   },
+   "file": "so.json.gz",
+   "bytes": 2217,
+   "sha256": "e2ce70567c0872d62aedaa33512f94f6791c685d026be5af1dd0607a9f873e97",
+   "sources": [
+    "all-flat.ndjson (18)",
+    "all-district.json (91)"
+   ]
+  },
+  "ZA": {
+   "name_en": null,
+   "records": 4666,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Municipality",
+    "4": "Ward"
+   },
+   "counts": {
+    "1": 9,
+    "2": 52,
+    "3": 213,
+    "4": 4392
+   },
+   "file": "za.json.gz",
+   "bytes": 55514,
+   "sha256": "d95fa27ccfed13b63aaddfabf5a2dea57dd42ff242979c41a41f31725da5d7a4",
+   "sources": [
+    "all-flat.ndjson (274)",
+    "all-ward.json (4392)"
+   ]
+  },
+  "KR": {
+   "name_en": null,
+   "records": 242,
+   "levels": {
+    "1": "Province/City",
+    "2": "District"
+   },
+   "counts": {
+    "1": 17,
+    "2": 225
+   },
+   "file": "kr.json.gz",
+   "bytes": 4928,
+   "sha256": "3e22c7f8c08bc2004e2d468529c95e58fef7e922d372671f70ac589a23312d3b",
+   "sources": [
+    "all-flat.ndjson (17)",
+    "all-district.json (225)"
+   ]
+  },
+  "SS": {
+   "name_en": null,
+   "records": 601,
+   "levels": {
+    "1": "State",
+    "2": "County",
+    "3": "Payam"
+   },
+   "counts": {
+    "1": 10,
+    "2": 79,
+    "3": 512
+   },
+   "file": "ss.json.gz",
+   "bytes": 10533,
+   "sha256": "8529b24b0e13a518e8e9f74efac9d1e5d8138089d1a1b2353aaea583b216980d",
+   "sources": [
+    "all-flat.ndjson (89)",
+    "all-payam.json (512)"
+   ]
+  },
+  "ES": {
+   "name_en": null,
+   "records": 72,
+   "levels": {
+    "1": "Autonomous Community",
+    "2": "Province"
+   },
+   "counts": {
+    "1": 19,
+    "2": 53
+   },
+   "file": "es.json.gz",
+   "bytes": 1614,
+   "sha256": "31dc0401d1f378a2dd34446f26b8322f3c6d0554302c312e0b98f2870745d385",
+   "sources": [
+    "all-flat.ndjson (19)",
+    "all-province.json (53)"
+   ]
+  },
+  "LK": {
+   "name_en": null,
+   "records": 14416,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Divisional Secretariat",
+    "4": "GN Division"
+   },
+   "counts": {
+    "1": 9,
+    "2": 25,
+    "3": 339,
+    "4": 14043
+   },
+   "file": "lk.json.gz",
+   "bytes": 295511,
+   "sha256": "4cda73402efc80f1cf81c4666c690e4e3bc801b591258294269cff3d4cc2ef49",
+   "sources": [
+    "all-flat.ndjson (373)",
+    "all-gnd.json (14043)"
+   ]
+  },
+  "SD": {
+   "name_en": null,
+   "records": 208,
+   "levels": {
+    "1": "State",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 19,
+    "2": 189
+   },
+   "file": "sd.json.gz",
+   "bytes": 5254,
+   "sha256": "af310ae84bd7c5b3e0cb0d324c753c0e73029838128a438e11eaa618f7f3861a",
+   "sources": [
+    "all-flat.ndjson (19)",
+    "all-locality.json (189)"
+   ]
+  },
+  "SR": {
+   "name_en": null,
+   "records": 72,
+   "levels": {
+    "1": "District",
+    "2": "Ressort"
+   },
+   "counts": {
+    "1": 10,
+    "2": 62
+   },
+   "file": "sr.json.gz",
+   "bytes": 1440,
+   "sha256": "f55a3e4ecc8898286828469c1c4c8c33ef2b442d2e1c4cf31d455caf6951966f",
+   "sources": [
+    "all-flat.ndjson (10)",
+    "all-ressort.json (62)"
+   ]
+  },
+  "SE": {
+   "name_en": null,
+   "records": 310,
+   "levels": {
+    "1": "County",
+    "2": "Municipality"
+   },
+   "counts": {
+    "1": 21,
+    "2": 289
+   },
+   "file": "se.json.gz",
+   "bytes": 5873,
+   "sha256": "27db4efda80719bce56ffd89772d417ac2e6dc4006273784a6cffeee894c4e40",
+   "sources": [
+    "all-flat.ndjson (21)",
+    "all-municipality.json (289)"
+   ]
+  },
+  "CH": {
+   "name_en": null,
+   "records": 174,
+   "levels": {
+    "1": "Canton",
+    "2": "District"
+   },
+   "counts": {
+    "1": 26,
+    "2": 148
+   },
+   "file": "ch.json.gz",
+   "bytes": 3406,
+   "sha256": "4f7909dca787220cb7ea109dad58b8fd16c501e34355d1c646307653c660e161",
+   "sources": [
+    "all-flat.ndjson (26)",
+    "all-district.json (148)"
+   ]
+  },
+  "SY": {
+   "name_en": null,
+   "records": 348,
+   "levels": {
+    "1": "Governorate",
+    "2": "District",
+    "3": "Sub-district"
+   },
+   "counts": {
+    "1": 14,
+    "2": 62,
+    "3": 272
+   },
+   "file": "sy.json.gz",
+   "bytes": 8025,
+   "sha256": "c057c54249914d649972aa0289ab1e3a0376f40eb3f2f6161ca21a2dfbbbe4dc",
+   "sources": [
+    "all-flat.ndjson (76)",
+    "all-subdistrict.json (272)"
+   ]
+  },
+  "TW": {
+   "name_en": null,
+   "records": 256,
+   "levels": {
+    "1": "County/City",
+    "2": "District"
+   },
+   "counts": {
+    "1": 22,
+    "2": 234
+   },
+   "file": "tw.json.gz",
+   "bytes": 4115,
+   "sha256": "b24753e065b213050ae1acafdc42647d2d200a286de2ea76bff01a9d0c370ca2",
+   "sources": [
+    "all-flat.ndjson (22)",
+    "all-district.json (234)"
+   ]
+  },
+  "TJ": {
+   "name_en": null,
+   "records": 81,
+   "levels": {
+    "1": "Province",
+    "2": "District"
+   },
+   "counts": {
+    "1": 5,
+    "2": 76
+   },
+   "file": "tj.json.gz",
+   "bytes": 2191,
+   "sha256": "4599f1c99367ad50c4f978c46621bb60494b8876a3ebac8d5e0e4c627e786963",
+   "sources": [
+    "all-flat.ndjson (5)",
+    "all-district.json (76)"
+   ]
+  },
+  "TZ": {
+   "name_en": null,
+   "records": 3844,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "Ward"
+   },
+   "counts": {
+    "1": 31,
+    "2": 170,
+    "3": 3643
+   },
+   "file": "tz.json.gz",
+   "bytes": 65285,
+   "sha256": "9c81600dc539a7906d7e226c940cb98af30612f396d3ef4f3684212fc387aef6",
+   "sources": [
+    "all-flat.ndjson (201)",
+    "all-ward.json (3643)"
+   ]
+  },
+  "TH": {
+   "name_en": null,
+   "records": 88187,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Subdistrict",
+    "4": "village"
+   },
+   "counts": {
+    "1": 77,
+    "2": 928,
+    "3": 7364,
+    "4": 79818
+   },
+   "file": "th.json.gz",
+   "bytes": 1517759,
+   "sha256": "0d8b64e6aa79dc312d1eab11881cea6046b7e23b8249bb11b70da2171206139f",
+   "sources": [
+    "all-flat.ndjson (1005)",
+    "all-subdistrict.json (7364)",
+    "villages-by-province/amnat-charoen.json (638)",
+    "villages-by-province/ang-thong.json (545)",
+    "villages-by-province/buogkan.json (617)",
+    "villages-by-province/buri-ram.json (2587)",
+    "villages-by-province/chachoengsao.json (924)",
+    "villages-by-province/chai-nat.json (527)",
+    "villages-by-province/chaiyaphum.json (1645)",
+    "villages-by-province/chanthaburi.json (770)",
+    "villages-by-province/chiang-mai.json (2127)",
+    "villages-by-province/chiang-rai.json (1817)",
+    "villages-by-province/chon-buri.json (961)",
+    "villages-by-province/chumphon.json (798)",
+    "villages-by-province/kalasin.json (1625)",
+    "villages-by-province/kamphaeng-phet.json (990)",
+    "villages-by-province/kanchanaburi.json (980)",
+    "villages-by-province/khon-kaen.json (2484)",
+    "villages-by-province/krabi.json (397)",
+    "villages-by-province/lampang.json (1025)",
+    "villages-by-province/lamphun.json (594)",
+    "villages-by-province/loburi.json (1168)",
+    "villages-by-province/loei.json (967)",
+    "villages-by-province/mae-hong-son.json (413)",
+    "villages-by-province/maha-sarakham.json (1961)",
+    "villages-by-province/mukdahan.json (553)",
+    "villages-by-province/nakhon-nayok.json (434)",
+    "villages-by-province/nakhon-pathom.json (1079)",
+    "villages-by-province/nakhon-phanom.json (1124)",
+    "villages-by-province/nakhon-ratchasima.json (3786)",
+    "villages-by-province/nakhon-sawan.json (1535)",
+    "villages-by-province/nakhon-si-thammarat.json (1636)",
+    "villages-by-province/nan.json (921)",
+    "villages-by-province/narathiwat.json (671)",
+    "villages-by-province/nong-bua-lam-phu.json (721)",
+    "villages-by-province/nong-khai.json (740)",
+    "villages-by-province/nonthaburi.json (641)",
+    "villages-by-province/pathum-thani.json (867)",
+    "villages-by-province/pattani.json (684)",
+    "villages-by-province/phangnga.json (337)",
+    "villages-by-province/phatthalung.json (715)",
+    "villages-by-province/phayao.json (820)",
+    "villages-by-province/phetchabun.json (1456)",
+    "villages-by-province/phetchaburi.json (739)",
+    "villages-by-province/phichit.json (930)",
+    "villages-by-province/phitsanulok.json (1112)",
+    "villages-by-province/phra-nakhon-si-ayutthaya.json (1553)",
+    "villages-by-province/phrae.json (726)",
+    "villages-by-province/phuket.json (137)",
+    "villages-by-province/prachin-buri.json (720)",
+    "villages-by-province/prachuap-khiri-khan.json (489)",
+    "villages-by-province/ranong.json (198)",
+    "villages-by-province/ratchaburi.json (1046)",
+    "villages-by-province/rayong.json (530)",
+    "villages-by-province/roi-et.json (2456)",
+    "villages-by-province/sa-kaeo.json (770)",
+    "villages-by-province/sakon-nakhon.json (1564)",
+    "villages-by-province/samut-prakan.json (577)",
+    "villages-by-province/samut-sakhon.json (359)",
+    "villages-by-province/samut-songkhram.json (308)",
+    "villages-by-province/saraburi.json (1049)",
+    "villages-by-province/satun.json (300)",
+    "villages-by-province/si-sa-ket.json (2668)",
+    "villages-by-province/sing-buri.json (378)",
+    "villages-by-province/songkhla.json (1325)",
+    "villages-by-province/sukhothai.json (866)",
+    "villages-by-province/suphan-buri.json (1037)",
+    "villages-by-province/surat-thani.json (1315)",
+    "villages-by-province/surin.json (2161)",
+    "villages-by-province/tak.json (588)",
+    "villages-by-province/trang.json (809)",
+    "villages-by-province/trat.json (264)",
+    "villages-by-province/ubon-ratchathani.json (2886)",
+    "villages-by-province/udon-thani.json (2036)",
+    "villages-by-province/uthai-thani.json (650)",
+    "villages-by-province/uttaradit.json (635)",
+    "villages-by-province/yala.json (449)",
+    "villages-by-province/yasothon.json (908)"
+   ]
+  },
+  "TL": {
+   "name_en": null,
+   "records": 520,
+   "levels": {
+    "1": "Municipality",
+    "2": "Administrative Post",
+    "3": "Suco"
+   },
+   "counts": {
+    "1": 13,
+    "2": 65,
+    "3": 442
+   },
+   "file": "tl.json.gz",
+   "bytes": 8975,
+   "sha256": "e3a1a11cf9e764c5cef585fa5cf7bb098112f0e3fbcd60ab6111f4de053f2129",
+   "sources": [
+    "all-flat.ndjson (78)",
+    "all-suco.json (442)"
+   ]
+  },
+  "TG": {
+   "name_en": null,
+   "records": 418,
+   "levels": {
+    "1": "Region",
+    "2": "Prefecture",
+    "3": "Canton"
+   },
+   "counts": {
+    "1": 5,
+    "2": 40,
+    "3": 373
+   },
+   "file": "tg.json.gz",
+   "bytes": 7396,
+   "sha256": "eedcfd6db321d7653fbaa68e8529d493c03eaa1c503ae6160737e7dfe17f0aa6",
+   "sources": [
+    "all-flat.ndjson (45)",
+    "all-canton.json (373)"
+   ]
+  },
+  "TO": {
+   "name_en": null,
+   "records": 194,
+   "levels": {
+    "1": "Division",
+    "2": "District",
+    "3": "Village"
+   },
+   "counts": {
+    "1": 5,
+    "2": 23,
+    "3": 166
+   },
+   "file": "to.json.gz",
+   "bytes": 2281,
+   "sha256": "6a97a2e348fcf339f05b034b40d16da971664eeb164a28de3668fb05cb4f0567",
+   "sources": [
+    "all-flat.ndjson (28)",
+    "all-village.json (166)"
+   ]
+  },
+  "TT": {
+   "name_en": null,
+   "records": 415,
+   "levels": {
+    "1": "Municipality",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 15,
+    "2": 400
+   },
+   "file": "tt.json.gz",
+   "bytes": 7374,
+   "sha256": "d319d7308c2bd3f2b36e8d3399b5438103a7878539c9ef5170bfa4d76af9ca24",
+   "sources": [
+    "all-flat.ndjson (15)",
+    "all-locality.json (400)"
+   ]
+  },
+  "TN": {
+   "name_en": null,
+   "records": 2378,
+   "levels": {
+    "1": "Region",
+    "2": "Governorate",
+    "3": "Delegation",
+    "4": "Sector"
+   },
+   "counts": {
+    "1": 6,
+    "2": 24,
+    "3": 264,
+    "4": 2084
+   },
+   "file": "tn.json.gz",
+   "bytes": 50970,
+   "sha256": "af225a2582331a189760b3f52a28907338997b8911c913cd7c129bfbc556d8c2",
+   "sources": [
+    "all-flat.ndjson (294)",
+    "all-sector.json (2084)"
+   ]
+  },
+  "TR": {
+   "name_en": null,
+   "records": 3523,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Town"
+   },
+   "counts": {
+    "1": 81,
+    "2": 973,
+    "3": 2469
+   },
+   "file": "tr.json.gz",
+   "bytes": 51002,
+   "sha256": "19e52e6e0eaa0470aa603ff5ae3bf4583d80c30c0e99b374dca9d5b0599b5e3a",
+   "sources": [
+    "all-flat.ndjson (1054)",
+    "all-town.json (2469)"
+   ]
+  },
+  "TV": {
+   "name_en": null,
+   "records": 42,
+   "levels": {
+    "1": "Island",
+    "2": "Village"
+   },
+   "counts": {
+    "1": 8,
+    "2": 34
+   },
+   "file": "tv.json.gz",
+   "bytes": 928,
+   "sha256": "ebd3ae8120360ff9f46caa3655225f6df721aed566fe622dd7ac61bf9165ff06",
+   "sources": [
+    "all-flat.ndjson (8)",
+    "all-village.json (34)"
+   ]
+  },
+  "UG": {
+   "name_en": null,
+   "records": 1862,
+   "levels": {
+    "1": "Region",
+    "2": "District",
+    "3": "County",
+    "4": "Sub-county"
+   },
+   "counts": {
+    "1": 4,
+    "2": 135,
+    "3": 203,
+    "4": 1520
+   },
+   "file": "ug.json.gz",
+   "bytes": 31894,
+   "sha256": "39dcef1ca0f895cede14140165a4e17bc82fb4cf6507883d24a7b31979a034f3",
+   "sources": [
+    "all-flat.ndjson (342)",
+    "all-subcounty.json (1520)"
+   ]
+  },
+  "UA": {
+   "name_en": null,
+   "records": 1935,
+   "levels": {
+    "1": "Oblast",
+    "2": "Raion",
+    "3": "Hromada"
+   },
+   "counts": {
+    "1": 27,
+    "2": 139,
+    "3": 1769
+   },
+   "file": "ua.json.gz",
+   "bytes": 30507,
+   "sha256": "bc29b76b00fd7fa3ef3c61c0267865311bcbe84a7659908909197c0e7f45d2f1",
+   "sources": [
+    "all-flat.ndjson (166)",
+    "all-hromada.json (1769)"
+   ]
+  },
+  "AE": {
+   "name_en": null,
+   "records": 114,
+   "levels": {
+    "1": "Emirate",
+    "2": "City"
+   },
+   "counts": {
+    "1": 7,
+    "2": 107
+   },
+   "file": "ae.json.gz",
+   "bytes": 2759,
+   "sha256": "ea5e56c0a66f09139219777a5847d5c3e4909b3f9cf74c9f2a5495e546d3e2c6",
+   "sources": [
+    "all-flat.ndjson (7)",
+    "all-city.json (107)"
+   ]
+  },
+  "GB": {
+   "name_en": null,
+   "records": 365,
+   "levels": {
+    "1": "Nation",
+    "2": "County/Council"
+   },
+   "counts": {
+    "1": 4,
+    "2": 361
+   },
+   "file": "gb.json.gz",
+   "bytes": 7192,
+   "sha256": "fd07427ae770abf3d473a9b65d42ed577d07fc4eee213edb5309d1cc8c7534fe",
+   "sources": [
+    "all-flat.ndjson (4)",
+    "all-county.json (361)"
+   ]
+  },
+  "US": {
+   "name_en": null,
+   "records": 3192,
+   "levels": {
+    "1": "State",
+    "2": "County"
+   },
+   "counts": {
+    "1": 51,
+    "2": 3141
+   },
+   "file": "us.json.gz",
+   "bytes": 54114,
+   "sha256": "d170d186ec46bd3983c784de60ba8046ea2f9608854eeb123542391fbff00217",
+   "sources": [
+    "all-flat.ndjson (51)",
+    "all-county.json (3141)"
+   ]
+  },
+  "UY": {
+   "name_en": null,
+   "records": 671,
+   "levels": {
+    "1": "Department",
+    "2": "Locality"
+   },
+   "counts": {
+    "1": 19,
+    "2": 652
+   },
+   "file": "uy.json.gz",
+   "bytes": 12775,
+   "sha256": "8c3219358198f87d3cf6f07794f4ebb2045ba9df1a0d4d3f48f403be013fe368",
+   "sources": [
+    "all-flat.ndjson (19)",
+    "all-locality.json (652)"
+   ]
+  },
+  "UZ": {
+   "name_en": null,
+   "records": 213,
+   "levels": {
+    "1": "Province",
+    "2": "District"
+   },
+   "counts": {
+    "1": 14,
+    "2": 199
+   },
+   "file": "uz.json.gz",
+   "bytes": 4402,
+   "sha256": "ceeb11e109e44aeee69a3aabaf4f873e5f7a1b39205651bc235446caf10e98c0",
+   "sources": [
+    "all-flat.ndjson (14)",
+    "all-district.json (199)"
+   ]
+  },
+  "VU": {
+   "name_en": null,
+   "records": 72,
+   "levels": {
+    "1": "Province",
+    "2": "Area Council"
+   },
+   "counts": {
+    "1": 6,
+    "2": 66
+   },
+   "file": "vu.json.gz",
+   "bytes": 1443,
+   "sha256": "0aad26ff9da0b7edf06723e69e35832097872a703e0a1ec98df32a65d54a7e6b",
+   "sources": [
+    "all-flat.ndjson (6)",
+    "all-area_council.json (66)"
+   ]
+  },
+  "VE": {
+   "name_en": null,
+   "records": 1493,
+   "levels": {
+    "1": "State",
+    "2": "Municipality",
+    "3": "Parish"
+   },
+   "counts": {
+    "1": 24,
+    "2": 335,
+    "3": 1134
+   },
+   "file": "ve.json.gz",
+   "bytes": 30159,
+   "sha256": "a897abab104d1eb72a84ff6cf66ccab3781fa373a9e603e91a779c03fcbb3b02",
+   "sources": [
+    "all-flat.ndjson (359)",
+    "all-parish.json (1134)"
+   ]
+  },
+  "VN": {
+   "name_en": null,
+   "records": 3355,
+   "levels": {
+    "1": "Province/City",
+    "2": "Commune/Ward"
+   },
+   "counts": {
+    "1": 34,
+    "2": 3321
+   },
+   "file": "vn.json.gz",
+   "bytes": 62064,
+   "sha256": "3c42cf947e6bba765b27afe81d94208ad97c1cbe6010d64d94273c007a47ddf3",
+   "sources": [
+    "all-flat.ndjson (34)",
+    "all-ward.json (3321)"
+   ]
+  },
+  "YE": {
+   "name_en": null,
+   "records": 357,
+   "levels": {
+    "1": "Governorate",
+    "2": "District"
+   },
+   "counts": {
+    "1": 22,
+    "2": 335
+   },
+   "file": "ye.json.gz",
+   "bytes": 8103,
+   "sha256": "959ed8503ac416ba605b1d66088e6add9d622425472f09e375703aaef11b6211",
+   "sources": [
+    "all-flat.ndjson (22)",
+    "all-district.json (335)"
+   ]
+  },
+  "ZM": {
+   "name_en": null,
+   "records": 2135,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Constituency",
+    "4": "Ward"
+   },
+   "counts": {
+    "1": 10,
+    "2": 116,
+    "3": 156,
+    "4": 1853
+   },
+   "file": "zm.json.gz",
+   "bytes": 37050,
+   "sha256": "86e7d46d30c6c4ec2a930e0c69c006b359836b2f10a1ee2213a43546e9a5d649",
+   "sources": [
+    "all-flat.ndjson (282)",
+    "all-ward.json (1853)"
+   ]
+  },
+  "ZW": {
+   "name_en": null,
+   "records": 2062,
+   "levels": {
+    "1": "Province",
+    "2": "District",
+    "3": "Ward"
+   },
+   "counts": {
+    "1": 10,
+    "2": 91,
+    "3": 1961
+   },
+   "file": "zw.json.gz",
+   "bytes": 24025,
+   "sha256": "1872767da55323652e1f3e7a49d820fc04b70ac62eb5161e19f4f5fe14f0bc6c",
+   "sources": [
+    "all-flat.ndjson (101)",
+    "all-ward.json (1961)"
+   ]
+  }
+ },
+ "totals": {
+  "countries": 194,
+  "records": 421822,
+  "by_level": {
+   "1": 3192,
+   "2": 56928,
+   "3": 110930,
+   "4": 250772
+  }
+ },
+ "gaps": [
+  "nauru-administrative-divisions: no country code in README"
+ ],
+ "notes": [
+  "Names, identifiers, parents and centroids only — no geometry.",
+  "Identifiers are the source's own and are never used as SIRAJ P-codes; they are stored as source_feature_id.",
+  "Local-script names are kept in the bundle; label_ar is filled only when the local name is Arabic."
+ ]
+}

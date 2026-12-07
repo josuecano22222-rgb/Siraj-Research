@@ -212,5 +212,62 @@ def offline_pack_status(context):
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("civil-catalogue-status")
+@click.option("--country", default="", help="One ISO code, e.g. PS (default: all 194).")
+@pass_context
+def civil_catalogue_status(context, country):
+    """What the bundled civil catalogue publishes, and what this site stores.
+
+    Read-only. Prints, per country, the published records per level, the SIRAJ
+    level each source level maps to, the rows already stored, and the shortfall.
+    ""missing": 0" is the only line that means a country is fully stored.
+    """
+
+    def run():
+        from siraj_research import civil_catalogue
+
+        wanted = [country.strip().upper()] if country else None
+        return civil_catalogue.status(wanted)
+
+    return _emit(_with_site(context, run))
+
+
+@siraj_research.command("civil-catalogue-import")
+@click.option("--country", default="", help="One ISO code (default: every country in the pack).")
+@click.option("--levels", default="", help="Comma-separated SIRAJ levels, e.g. 1,2 (default: all).")
+@click.option("--limit", default=0, help="Rows per country (default: every row).")
+@click.option("--dry-run", is_flag=True, default=False,
+              help="Report what would be stored; write nothing.")
+@click.option("--create-countries", is_flag=True, default=False,
+              help="Create a missing Country row instead of skipping the country.")
+@click.option("--place-orphans", is_flag=True, default=False,
+              help="Keep records whose source publishes no parent, under the country.")
+@pass_context
+def civil_catalogue_import(context, country, levels, limit, dry_run, create_countries,
+                           place_orphans):
+    """Store every published level in Country → Governorate → … → Community.
+
+    Idempotent: a second run matches what the first wrote (source id, then name)
+    and creates nothing. Commits every 100 rows, so an interrupted run resumes.
+    Palestine in one line::
+
+        bench --site <site> siraj-research civil-catalogue-import --country PS
+    """
+
+    def run():
+        from siraj_research import civil_catalogue
+
+        wanted_levels = None
+        if levels:
+            wanted_levels = {int(part) for part in levels.split(",") if part.strip()}
+        codes = [country.strip().upper()] if country else None
+        return civil_catalogue.import_catalogue(
+            codes, levels=wanted_levels, per_country_limit=limit,
+            dry_run=dry_run, create_countries=create_countries,
+            place_orphans=place_orphans)
+
+    return _emit(_with_site(context, run))
+
+
 #: frappe's bench helper collects ``module.commands`` (name -> command).
 commands = [siraj_research]
