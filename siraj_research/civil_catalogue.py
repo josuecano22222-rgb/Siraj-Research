@@ -303,7 +303,7 @@ def _existing(doctype: str, country_docname: str,
     fields = _columns(doctype, ["name", "code", "pcode", "parent_pcode", "label_en",
                                 "label_ar", "source_feature_id", "latitude",
                                 "longitude", "source_kind", "creation",
-                                *extra])
+                                "source_dataset", *extra])
     reader = getattr(frappe, "get_all", None) or getattr(frappe.db, "get_all", None)
     if reader is None:  # pragma: no cover - defensive
         raise RuntimeError("frappe.get_all is unavailable; refusing to import blind")
@@ -825,6 +825,7 @@ def find_duplicates(country_codes: Iterable[str] | None = None) -> dict:
     found: list[dict] = []
     review: list[dict] = []
     unexplained: list[dict] = []
+    unexplained_counts: dict[str, dict[str, int]] = {}
     surplus: dict[str, int] = {}
     for code in wanted:
         meta = countries().get(code)
@@ -900,26 +901,40 @@ def find_duplicates(country_codes: Iterable[str] | None = None) -> dict:
                                 for m in members],
                 })
 
-        if surplus:
-            for level, rows in everything.items():
-                source_level = source_level_of.get(level)
-                if source_level is None or not published.get(source_level):
+        # Only the levels that actually hold more rows than the pack publishes.
+        # The first version of this scanned every level of a country with any
+        # surplus, so Egypt's nine Governorates whose spelling differs from the
+        # pack's ("Asyut" vs "Assiut") were listed as if they were extra rows.
+        for level in sorted({int(value) for value in surplus}):
+            rows = everything[level]
+            source_level = source_level_of.get(level)
+            if source_level is None or not published.get(source_level):
+                continue
+            names = _pack_names(code, source_level)
+            samples: list[dict] = []
+            for row in sorted(rows, key=lambda item: str(item.get("name"))):
+                key = norm_name(row.get("label_en"))
+                if key and key in names:
                     continue
-                names = _pack_names(code, source_level)
-                for row in rows:
-                    key = norm_name(row.get("label_en"))
-                    if key and key in names:
-                        continue
-                    if len(unexplained) >= 25:
-                        break
-                    unexplained.append({
+                # A row this importer created always carries a parent_pcode;
+                # one without it came from somewhere else.
+                provenance = ("not_from_the_catalogue" if not row.get("parent_pcode")
+                              else "unmatched_name")
+                counts = unexplained_counts.setdefault(str(level), {})
+                counts[provenance] = counts.get(provenance, 0) + 1
+                if len(samples) < 25:
+                    samples.append({
                         "country": code, "level": level,
                         "doctype": LEVEL_DOCTYPE[level],
                         "name": row.get("name"), "label": row.get("label_en"),
                         "pcode": row.get("pcode"),
+                        "parent_pcode": row.get("parent_pcode"),
                         "source_kind": row.get("source_kind"),
+                        "source_dataset": row.get("source_dataset"),
+                        "provenance": provenance,
                         "creation": str(row.get("creation") or ""),
                     })
+            unexplained.extend(samples)
     return {
         "pack": PACK_NAME,
         "safe_to_merge": sum(1 for row in found if row["safe"]),
@@ -930,6 +945,7 @@ def find_duplicates(country_codes: Iterable[str] | None = None) -> dict:
         "needs_review": len(review),
         "review": review,
         "unexplained": unexplained,
+        "unexplained_counts": unexplained_counts,
     }
 
 
@@ -974,7 +990,7 @@ def repair_links(country_codes: Iterable[str] | None = None, *,
     report: dict[str, Any] = {
         "pack": PACK_NAME, "apply": apply, "countries": {},
         "would_fix": 0, "fixed": 0, "rows": [],
-        "skipped_manual": 0, "unresolved": 0,
+        "skipped_manual": 0, "no_parent_code": 0,
     }
     for code in wanted:
         if code not in countries():
@@ -1004,7 +1020,9 @@ def repair_links(country_codes: Iterable[str] | None = None, *,
                     continue
                 parent_pcode = str(row.get("parent_pcode") or "")
                 if not parent_pcode:
-                    report["unresolved"] += 1
+                    # This importer always writes parent_pcode, so a row without
+                    # one is not its row. Reported, never guessed at.
+                    report["no_parent_code"] += 1
                     continue
                 links = _ancestor_links(parent_pcode, by_pcode, docname)
                 need = {field: value for field, value in links.items()
@@ -1184,8 +1202,10 @@ def status(countries_list: Iterable[str] | None = None) -> dict:
             # A surplus is almost always duplicated rows from an earlier run, so point
             # at the tool that finds them instead of leaving the operator guessing.
             "advice": (f"{sum(surplus.values())} stored rows at level "
-                       f"{', '.join(sorted(surplus))} are not in the pack; run "
-                       f"`civil-catalogue-duplicates --country {code}`"
+                       f"{', '.join(sorted(surplus))} are beyond what the pack "
+                       f"publishes. They are not necessarily duplicates: run "
+                       f"`civil-catalogue-duplicates --country {code}` to see "
+                       f"which are, and where the rest came from."
                        if surplus else None),
         })
     totals = {

@@ -5,6 +5,43 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.5] — 2026-12-03
+
+Patch release. `__version__ = "2.9.5"`, build stamp `2026-12-03.v2.9.5`.
+
+The 2.9.3/2.9.4 tools met a real site: 410 286 rows got their parents back, and
+Egypt's 147-row surplus answered the question it had raised. Two defects fell out.
+
+### Fixed
+
+- **`unexplained` examined every level of a country with a surplus.** Egypt's
+  District level holds 147 rows the pack does not publish, and the report
+  answered with nine **Governorate** rows whose only sin is a different spelling
+  ("Asyut" for the pack's "Assiut"). Only the levels that actually hold more rows
+  than the pack publishes are examined now.
+- **A row that is not a duplicate was not explained either.** Every
+  `unexplained` row now carries `provenance`: `not_from_the_catalogue` when it has
+  no `parent_pcode` (this importer always writes one, so the row predates it),
+  `unmatched_name` otherwise — plus `source_dataset`, `source_kind` and its
+  parent. `unexplained_counts` gives the exact count per level and provenance
+  beside the 25-row sample.
+- **`civil-catalogue-repair-links` reported `unresolved`** for rows it could
+  never have resolved: 220 Egyptian Districts have no `parent_pcode` at all. The
+  field is now `no_parent_code`, and it means exactly that.
+
+### Changed
+
+- `status()`'s per-country advice no longer sends the operator to a merge tool as
+  if a surplus were duplicates: it says the rows are beyond what the pack
+  publishes, and that `civil-catalogue-duplicates` tells duplicates from other
+  sources.
+
+### Tests
+
+1 065 passed, 414 subtests (2.9.4: 1 063); `tests/test_civil_catalogue.py` 49. New:
+a surplus is scoped to its own level, a row without a parent code is reported as
+another source's, and the repair no longer calls that "unresolved".
+
 ## [2.9.4] — 2026-12-03
 
 Patch release. `__version__ = "2.9.4"`, build stamp `2026-12-03.v2.9.4`.

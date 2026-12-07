@@ -252,7 +252,21 @@ disagree:
 | `surplus` | stored rows beyond what the pack publishes, per level (`{"2": 147}`) |
 | `rows` | duplicates it can prove and remove (`safe_to_merge` / `blocked`) |
 | `review` | same-label groups it will **not** merge, with every member's P-code, `source_kind` and creation |
-| `unexplained` | rows at a surplus level whose name the pack does not publish at all — hand-made data, most likely |
+| `unexplained` | up to 25 rows per surplus level whose name the pack does not publish, with `provenance`, `parent_pcode`, `source_kind` and `source_dataset` |
+| `unexplained_counts` | exact counts behind that sample: `{"2": {"not_from_the_catalogue": 147}}` |
+
+`provenance` answers the only question that matters when the rows turn out not to
+be duplicates:
+
+* `not_from_the_catalogue` — the row has **no `parent_pcode`**. This importer
+  always writes one, so the row predates the catalogue: it came from the OSM
+  boundary import, a spreadsheet or somebody's hands.
+* `unmatched_name` — it has a P-code parent but the pack publishes nothing under
+  that name. Either it is extra data or the pack spells the record differently.
+
+Only levels that hold **more** rows than the pack publishes are examined, so a
+country whose Governorate names are spelled differently by the pack ("Asyut" vs
+"Assiut") does not fill the report with rows that are not surplus at all.
 
 A group of same-named rows is only a surplus when it holds **more** rows than the
 pack publishes under that name (Egypt publishes some district names many times

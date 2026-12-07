@@ -756,3 +756,34 @@ def test_a_clean_site_has_nothing_to_review(monkeypatch):
     assert report["surplus"] == {}
     assert report["review"] == [] and report["unexplained"] == []
     assert report["safe_to_merge"] == 0
+
+
+def test_a_surplus_only_lists_rows_at_the_surplus_level(monkeypatch):
+    """Egypt's Governorates are all published; listing them was a bug."""
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    cc.import_country("EG")
+    for index in range(3):
+        _seed(db, "District", name=f"EG-OLD-{index}", label_en=f"Cairo Centre {index}",
+              country="Egypt", extra={"source_kind": "Imported", "source_dataset": "OSM-EG"})
+
+    report = cc.find_duplicates(["EG"])
+    assert report["surplus"] == {"2": 3}
+    assert report["unexplained_counts"] == {"2": {"not_from_the_catalogue": 3}}
+    assert {row["level"] for row in report["unexplained"]} == {2}, \
+        "level 1 holds exactly what the pack publishes"
+    assert {row["provenance"] for row in report["unexplained"]} == {"not_from_the_catalogue"}
+    assert report["unexplained"][0]["source_dataset"] == "OSM-EG"
+
+
+def test_a_row_without_a_parent_code_is_not_this_importers_row(monkeypatch):
+    """The repair says so instead of guessing where the row belongs."""
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    cc.import_country("EG")
+    for index in range(2):
+        _seed(db, "District", name=f"EG-OLD-{index}", label_en=f"Old {index}",
+              country="Egypt", extra={"source_kind": "Imported"})
+
+    report = cc.repair_links(["EG"])
+    assert report["no_parent_code"] == 2
+    assert report["would_fix"] == 0, "the imported rows are already linked"
+    assert "unresolved" not in report, "the old name said nothing about why"
