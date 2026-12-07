@@ -14,6 +14,12 @@ was the gate telling the truth about three things.
 
 ### Fixed
 
+- **A bench module required geometry a fresh CI site cannot have.**
+  `test_api_data_group_isolation` called `admin_outline("PS")` and demanded a
+  drawn polygon, but the isolation fixtures build users, groups and places —
+  never a boundary. The test now asserts what it is actually about: a Viewer may
+  call the endpoint, and when there is nothing to draw it says
+  `no_geometry_for_code` instead of raising.
 - **The whitelisted-endpoint census was stale.** `ALL_WHITELISTED_ENDPOINTS`
   grew from 52 to 58 between v2.8.0 and v2.9.0; the assertion still said 56, so
   `test_api_data_group_isolation` failed on every run since. The tripwire now
