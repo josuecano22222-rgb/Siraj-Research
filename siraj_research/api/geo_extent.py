@@ -37,8 +37,12 @@ MIN_ZOOM = 3
 MAX_ZOOM = 15
 TILE_SIZE = 256
 
-#: DocTypes whose ``code``/``pcode`` is an administrative P-code.
-ADMIN_DOCTYPES = ("Governorate", "District", "Province", "Locality", "Place", "Country")
+#: DocTypes a map selection can come from. ``Province`` and ``Locality`` are the
+#: names other datasets use for the same levels; ``Municipality``, ``Village``
+#: and ``Community`` are SIRAJ's own and were missing here, so a village selected
+#: in the desk was answered as if it were unsupported.
+ADMIN_DOCTYPES = ("Country", "Governorate", "District", "Municipality", "Village",
+                  "Community", "Province", "Locality", "Place")
 
 
 def parse_bbox(value) -> tuple[float, float, float, float] | None:
@@ -800,10 +804,30 @@ if frappe is not None:  # pragma: no cover - bench only
         """
         if not frappe.has_permission("Place", "read"):
             frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
+        # A caller may hand the selection over as one object; accepting it costs
+        # nothing and turns a mysterious 500 into the same answer as the kwargs.
+        if isinstance(pcode, dict):
+            selection = pcode
+            pcode = selection.get("pcode")
+            doctype = doctype or selection.get("doctype")
+            name = name or selection.get("name")
         try:
             width = float(width) if width else DEFAULT_WIDTH
             height = float(height) if height else DEFAULT_HEIGHT
         except (TypeError, ValueError):
             width, height = DEFAULT_WIDTH, DEFAULT_HEIGHT
-        return resolve_extent(pcode or None, doctype=doctype or None, name=name or None,
-                              width=width, height=height)
+        if doctype and doctype not in ADMIN_DOCTYPES:
+            return not_found("unsupported_doctype", doctype=doctype, name=name)
+        try:
+            return resolve_extent(pcode or None, doctype=doctype or None,
+                                  name=name or None, width=width, height=height)
+        except Exception as exc:
+            # A diagnostic beats a blank 500: the next click says what broke, and
+            # the log keeps the traceback for whoever fixes it.
+            try:
+                frappe.log_error(frappe.get_traceback(), "admin_extent")
+            except Exception:  # pragma: no cover - logging must not raise
+                pass
+            payload = not_found("server_error", pcode=pcode, doctype=doctype, name=name)
+            payload["error"] = {"type": type(exc).__name__, "message": str(exc)[:300]}
+            return payload

@@ -477,6 +477,46 @@ sent, `bbox_all` is the unit's true extent including parts too small to draw
 4.4 MB (level 1) for the whole world. Everything is read from this site's
 database; the basemap tiles remain a separate, optional capability.
 
+### 10g. Links that point at nothing (v2.9.6)
+
+A Link is stored as text and nothing validates it on write, so a site can hold
+`Place.governorate = "IL-D"` from a dataset that was imported once and is gone
+from the bench. The desk then says **"Governorate: IL-D did not match any
+results."** every time the form opens, and the map's extent lookup is asked about
+a unit that does not exist.
+
+```
+bench --site site1.local siraj-research dangling-links
+```
+
+It reads the app's own DocType files for every Link into Country / Governorate /
+District / Municipality / Village / Community — 45 fields today — and reports
+each field that points at nothing: how many rows, how many distinct values, a
+sample, and the useful part, how many of those values are the `pcode` or `code`
+of a document that *does* exist.
+
+```json
+{"checked": 45,
+ "findings": [{"doctype": "Place", "field": "governorate", "target": "Governorate",
+               "rows": 3, "values": 1, "repointable": 0, "dangling": 1,
+               "rows_sample": [{"row": "PL-001", "value": "IL-D", "repoint_to": null}]}],
+ "rows_affected": 3, "repointable": 0, "dangling": 1}
+```
+
+`--apply` re-points only the provable ones (`IL-D` → the Governorate whose
+`pcode` is `IL-D`). `--clear` additionally unsets the values that answer to
+nothing; that rewrites data, so run the report first. Neither invents a value:
+`IL-D` on a site whose governorates are stored under other codes is a question
+for a person, not a guess for a command.
+
+**The map answers instead of failing.** `admin_extent` now returns
+`{found: false, reason: …}` for a selection that is not there — `document_not_found`,
+`unsupported_doctype`, or `server_error` with the exception's type and message,
+plus a traceback in the Error Log — and it accepts the `{doctype, name}` object
+the map sends (binding it to `pcode` was one way to get a 500), and it recognises
+`Municipality`, `Village` and `Community` as selection doctypes instead of
+treating them as unknown. The console says which of the three happened.
+
 ### 10b. Worldwide coverage (v2.6.0)
 
 The detail pack answers six countries. The world pack answers everywhere else —
@@ -621,6 +661,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.9.6` | Links that point at nothing: `dangling-links` finds every administrative Link whose value is no document in this site (45 fields, read from the app's own DocType files), re-points the ones whose value is a real `pcode`/`code` with `--apply`, and names the rest instead of guessing; `admin_extent` answers `{found: false, reason}` — `document_not_found`, `unsupported_doctype`, `server_error` with the exception — instead of a bare 500, accepts the `{doctype, name}` object the map sends, and knows `Municipality`/`Village`/`Community` (2026-12-03) |
 | `v2.9.5` | the surplus report tells the truth about provenance: `unexplained` is scoped to the levels that actually hold extra rows (it used to list a country's Governorates whenever any level had a surplus), every row carries `provenance` (`not_from_the_catalogue` when it has no `parent_pcode`) and `source_dataset`, and `repair-links` reports `no_parent_code` instead of the meaningless `unresolved` (2026-12-03) |
 | `v2.9.4` | a migrate can no longer run backwards: `before_migrate` refuses a checkout whose DocType JSONs lack columns the database is holding, before any schema sync; the runbook gains the diverged-branch recovery (`git reset --hard` to the release, old tip kept as a tag) after a 2.2.0 checkout was pointed at a 2.9.1 site (2026-12-03) |
 | `v2.9.3` | the hierarchy the import never linked: imported Districts carried no Governorate and imported Municipalities carried a District's name there — `civil-catalogue-repair-links` restores the chain from the P-code for rows already on a site; `civil-catalogue-duplicates` now reports a surplus it cannot merge (`needs_review`, `unexplained`) instead of "0 rows" (2026-12-03) |

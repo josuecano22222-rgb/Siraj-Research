@@ -5,6 +5,51 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.6] — 2026-12-03
+
+Patch release. `__version__ = "2.9.6"`, build stamp `2026-12-03.v2.9.6`.
+
+A real site's console showed what 2.9.5 could not fix from inside the catalogue:
+
+```
+Governorate: IL-D did not match any results.
+Village / locality: V-M-IL-D-RAMAT-NEGEV-REGIONAL-COUNCIL-4013 did not match any results.
+Municipality: M-IL-D-RAMAT-NEGEV-REGIONAL-COUNCIL did not match any results.
+POST …/api/method/siraj_research.api.geo_extent.admin_extent → 500
+```
+
+The first three are Frappe telling the truth about a Link: the document is not
+on this site. The fourth was SIRAJ's fault, and this release is about both.
+
+### Added
+
+- **`dangling-links`** — every administrative Link whose value is no document in
+  this site, per DocType and field, with counts, distinct values, a sample, and
+  how many of those values are the `pcode`/`code` of a document that *does*
+  exist. The field list is read from the app's own DocType JSONs (45 fields
+  across 15 DocTypes), so a new administrative field is covered the day it lands.
+  `--apply` re-points the provable ones; `--clear` also unsets the rest. A
+  rehearsal is the default and nothing is ever invented.
+
+### Fixed
+
+- **`admin_extent` can no longer answer 500.** It validates the DocType, accepts
+  the `{doctype, name}` object the map sends (binding that to `pcode` was one way
+  to break it), and converts any exception into
+  `{found: false, reason: "server_error", error: {type, message}}` with the
+  traceback in the Error Log. A selection that is not there is
+  `document_not_found`; an unknown DocType is `unsupported_doctype`.
+- **`Municipality`, `Village` and `Community` are selection DocTypes.** They were
+  missing from `ADMIN_DOCTYPES`, so a municipality or village chosen in the desk
+  was answered as if this app did not know the level.
+- The map's console now says which answer came back (not on this site / server
+  error and why) instead of `undefined`.
+
+### Tests
+
+1 074 passed / 414 subtests (was 1 065 / 414); `tests/test_links.py` is new
+(5 tests), `tests/test_geo_extent.py` gains 4. JS 66 / 21 files, ruff clean.
+
 ## [2.9.5] — 2026-12-03
 
 Patch release. `__version__ = "2.9.5"`, build stamp `2026-12-03.v2.9.5`.

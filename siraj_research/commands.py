@@ -272,6 +272,32 @@ def civil_catalogue_import(context, country, levels, limit, dry_run, create_coun
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("dangling-links")
+@click.option("--doctype", default="", help="One DocType, e.g. Place (default: every one).")
+@click.option("--apply", is_flag=True, default=False,
+              help="Re-point values that are a real pcode/code. Writes nothing else.")
+@click.option("--clear", is_flag=True, default=False,
+              help="Also unset values that answer to nothing. Rewrites data; report first.")
+@pass_context
+def dangling_links(context, doctype, apply, clear):
+    """Administrative Links that point at a document which does not exist.
+
+    A Link is stored as text and nothing validates it on write, so a site can
+    hold "Governorate: IL-D" from a dataset that is no longer imported — and the
+    form says "did not match any results." every time it opens. This finds them
+    all, re-points the ones whose value is a real pcode/code (with --apply), and
+    names the rest so a person can decide what they should have been.
+    """
+
+    def run():
+        from siraj_research import links
+
+        wanted = [doctype.strip()] if doctype else None
+        return links.repair(wanted, apply=apply, clear=clear)
+
+    return _emit(_with_site(context, run))
+
+
 @siraj_research.command("civil-catalogue-repair-links")
 @click.option("--country", default="", help="One ISO code, e.g. EG (default: all 194).")
 @click.option("--apply", is_flag=True, default=False,

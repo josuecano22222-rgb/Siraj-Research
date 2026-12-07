@@ -378,3 +378,91 @@ def test_a_small_unit_is_not_even_asked_for_its_geometry(monkeypatch):
     assert extent["fit"] == "stored"
     assert extent["bbox"] == [34.85, 31.83, 35.30, 32.10]
     assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# The endpoint the desk calls: it must answer, never 500
+# ---------------------------------------------------------------------------
+
+
+class _ApiFrappe(FakeFrappe):
+    """The whitelisted wrapper's dependencies, without a bench."""
+
+    PermissionError = RuntimeError
+
+    def __init__(self, db, settings=None):
+        super().__init__(db, settings)
+        self.logged = []
+
+    @staticmethod
+    def has_permission(*args, **kwargs):
+        return True
+
+    @staticmethod
+    def whitelist(*args, **kwargs):
+        return lambda function: function
+
+    def log_error(self, message, title=None):
+        self.logged.append((title, message))
+
+    @staticmethod
+    def get_traceback():
+        return "Traceback (most recent call last): ..."
+
+
+@pytest.fixture()
+def api(monkeypatch):
+    """The whitelisted endpoints only exist when `frappe` does, so install it first."""
+    import importlib
+    import sys
+
+    def make(rows=None, governorates=None):
+        fake = _ApiFrappe(FakeDb(rows or [], governorates=governorates or {}),
+                          settings=SimpleNamespace(active_boundary_dataset=None))
+        monkeypatch.setitem(sys.modules, "frappe", fake)
+        importlib.reload(ge)
+        monkeypatch.setattr(ge, "frappe", fake)
+        return fake
+
+    yield make
+    monkeypatch.delitem(sys.modules, "frappe", raising=False)
+    importlib.reload(ge)
+
+
+def test_a_selection_that_does_not_exist_is_an_answer_not_a_500(api):
+    """The desk held "Governorate: IL-D" from a dataset that is gone."""
+    api()
+    payload = ge.admin_extent(doctype="Governorate", name="IL-D")
+    assert payload["found"] is False
+    assert payload["reason"] == "document_not_found"
+    assert payload["bbox"] is None
+
+
+def test_the_selection_may_arrive_as_one_object(api):
+    """The map sends {doctype, name}; binding that to `pcode` was a 500 class."""
+    api()
+    payload = ge.admin_extent({"doctype": "Municipality",
+                               "name": "M-IL-D-RAMAT-NEGEV-REGIONAL-COUNCIL"})
+    assert payload["found"] is False
+    assert payload["reason"] == "document_not_found"
+
+
+def test_an_unsupported_doctype_is_refused_before_any_query(api):
+    api()
+    payload = ge.admin_extent(doctype="Not A Doctype", name="x")
+    assert payload["reason"] == "unsupported_doctype"
+
+
+def test_a_failure_inside_the_lookup_returns_its_own_diagnosis(api, monkeypatch):
+    fake = api()
+
+    def boom(*args, **kwargs):
+        raise ValueError("the boundary table is unhappy")
+
+    monkeypatch.setattr(ge, "resolve_extent", boom)
+    payload = ge.admin_extent(doctype="Governorate", name="IL-D")
+    assert payload["found"] is False
+    assert payload["reason"] == "server_error"
+    assert payload["error"]["type"] == "ValueError"
+    assert "unhappy" in payload["error"]["message"]
+    assert fake.logged and fake.logged[0][0] == "admin_extent", "the traceback is kept"

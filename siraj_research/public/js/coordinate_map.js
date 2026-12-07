@@ -890,6 +890,19 @@
 			try { console.warn('[SIRAJ coord] extent lookup failed:', err && err.message); } catch (_) {}
 			return null;
 		}
+		// The endpoint answers instead of failing, so say what it answered: a
+		// selection that is not on this site is far more common than a broken
+		// boundary, and the console is where somebody will look.
+		if (extent && extent.reason === 'server_error') {
+			try {
+				console.warn('[SIRAJ coord] the server could not read this boundary:',
+					(extent.error && extent.error.message) || extent.error, choice);
+			} catch (_) {}
+		} else if (extent && extent.reason === 'document_not_found') {
+			try {
+				console.warn('[SIRAJ coord] not on this site:', choice.doctype, choice.name);
+			} catch (_) {}
+		}
 		// A unit with no polygon of its own still gets a map: the nearest
 		// ancestor that has one, drawn dashed and named, instead of a dead end.
 		const viaAncestor = !!(extent && extent.found === false && extent.fallback
