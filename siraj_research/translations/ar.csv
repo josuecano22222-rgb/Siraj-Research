@@ -2158,3 +2158,33 @@ Preview,معاينة
 "Store {0} catalogue records for {1}? Re-running is safe: existing rows are matched, not duplicated.",خزِّن {0} سجلاً من السجل المدني للبلد {1}؟ إعادة التنفيذ آمنة: تُطابق الصفوف الموجودة ولا تُكرَّر.
 Storing…,جارٍ التخزين…
 "Stored {0}, matched {1}",خُزِّن {0}، وطُوبِق {1}
+Person Marriage,زواج الشخص
+"One marriage of a person: its status, its dates, and the spouse — linked to their own Person record when they have one.",زواج واحد لشخص: حالته وتواريخه والزوج أو الزوجة — مرتبط بسجل الشخص الخاص به إن وُجد.
+Spouse (linked Person record),الزوج/الزوجة (سجل الشخص المرتبط)
+Set when the spouse has their own Person record; the reciprocal marriage is kept on that record too. Leave blank when the source only names them.,يُملأ عندما يكون للزوج أو الزوجة سجل شخص خاص به؛ ويُحفظ الزواج المقابل في ذلك السجل أيضاً. اتركه فارغاً إذا كان المصدر يذكر الاسم فقط.
+Marriage status,حالة الزواج
+Current marriage,الزواج الحالي
+Derived on save: the union is ongoing while it is marked Married and has no end date.,يُحسب عند الحفظ: يبقى الزواج قائماً ما دام موسوماً بـ«متزوج» وبلا تاريخ انتهاء.
+End date (as stated),تاريخ الانتهاء (كما ورد)
+"The divorce, separation, or the spouse's death — whichever ended the union.",الطلاق أو الانفصال أو وفاة الزوج أو الزوجة — أيّها أنهى الزواج.
+Marriages,الزيجات
+"One row per marriage — each with its own status, dates and place. While rows exist, the marital status above is derived from them.",صف واحد لكل زواج — ولكل منها حالته وتواريخه ومكانه. وما دامت هناك صفوف، تُشتق الحالة الاجتماعية أعلاه منها.
+"Add a row for every union, in any order: a second wife, a former husband, a marriage that ended. The single Spouse block below stays for the primary spouse exactly as a source states it.",أضف صفاً لكل زواج بأي ترتيب: زوجة ثانية، زوج سابق، زواج انتهى. وتبقى خانة الزوج/الزوجة المفردة أدناه للزوج/الزوجة الأساسي كما يوردها المصدر.
+Current spouse,الزوج/الزوجة الحالية
+Derived on save from the marriages above: the other partner of the newest ongoing union.,يُحسب عند الحفظ من الزيجات أعلاه: الطرف الآخر في أحدث زواج قائم.
+Current spouse: {0},الزوج/الزوجة الحالية: {0}
+Marriages: {0},الزيجات: {0}
+Divorced,مطلّق
+Widowed,أرمل
+Separated,منفصل
+Marriage record,سجل الزواج
+Row {0}: {1}.,السطر {0}: {1}.
+A person cannot be married to themselves.,لا يمكن أن يكون الشخص متزوجاً من نفسه.
+"Name the spouse, or link their Person record.",اذكر اسم الزوج أو الزوجة، أو اربط سجل الشخص الخاص به.
+The marriage status is not one this record understands.,حالة الزواج ليست إحدى الحالات التي يعرفها هذا السجل.
+The end date cannot precede the marriage date.,لا يمكن أن يسبق تاريخ الانتهاء تاريخ الزواج.
+A marriage marked Married cannot also have an end date.,الزواج الموسوم بـ«متزوج» لا يمكن أن يحمل تاريخ انتهاء.
+A marriage date cannot be in the future.,لا يمكن أن يكون تاريخ الزواج في المستقبل.
+An end date cannot be in the future.,لا يمكن أن يكون تاريخ الانتهاء في المستقبل.
+The marriage could not be recorded on {0}: you may not change that record.,تعذّر تسجيل الزواج على {0}: لا تملك صلاحية تغيير ذلك السجل.
+The marriage could not be recorded on {0}: {1},تعذّر تسجيل الزواج على {0}: {1}

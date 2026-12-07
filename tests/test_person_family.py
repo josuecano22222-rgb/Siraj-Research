@@ -160,28 +160,41 @@ class TestPersonFamilyTab:
 	def test_marital_status_options(self):
 		fields = {f["fieldname"]: f for f in self.person()["fields"]}
 		options = fields["marital_status"]["options"].split("\n")
-		assert options == ["", "Single", "Married"]
+		# v2.10.0 appended Divorced; the blank stays first as "not known yet".
+		assert options == ["", "Single", "Married", "Divorced"]
 
 	def test_conditional_visibility(self):
 		fields = {f["fieldname"]: f for f in self.person()["fields"]}
-		married = "eval:doc.marital_status == 'Married'"
-		assert fields["sb_spouse"]["depends_on"] == married
-		assert fields["sb_children"]["depends_on"] == married
-		grand = "eval:doc.marital_status == 'Married' && doc.is_grandparent"
+		# A divorce does not erase the family a marriage produced: the spouse and
+		# children sections stay visible for Divorced as well as Married.
+		family = "eval:doc.marital_status == 'Married' || doc.marital_status == 'Divorced'"
+		assert fields["sb_spouse"]["depends_on"] == family
+		assert fields["sb_children"]["depends_on"] == family
+		grand = (
+			"eval:(doc.marital_status == 'Married' || doc.marital_status == 'Divorced')"
+			" && doc.is_grandparent"
+		)
 		assert fields["sb_grandchildren"]["depends_on"] == grand
 		# Siblings and origin stay visible regardless of marital status.
 		assert "depends_on" not in fields["sb_siblings"]
 		assert "depends_on" not in fields["sb_family_origin"]
 
-	def test_no_person_links_beyond_the_sibling_exception(self):
-		"""Only father_person and the sibling row's person may link a Person."""
+	def test_no_person_links_beyond_the_named_exceptions(self):
+		"""A Person link here is deliberate: the father, and the current spouse.
+
+		``father_person`` has always linked out. ``current_spouse`` (v2.10.0) is the
+		derived answer to "who is the spouse now"; the marriage itself lives in the
+		``Person Marriage`` rows, and the sibling row keeps its own optional link.
+		"""
 		fields = {f["fieldname"]: f for f in self.person()["fields"]}
 		person_links = {
 			name
 			for name, f in fields.items()
 			if f["fieldtype"] == "Link" and f.get("options") == "Person"
 		}
-		assert person_links == {"father_person"}
+		assert person_links == {"father_person", "current_spouse"}
+		# The derived pointer is read-only: the marriage lives in the rows.
+		assert fields["current_spouse"]["read_only"] == 1
 
 	def test_search_fields_include_family_summary(self):
 		assert "family_summary" in self.person()["search_fields"]

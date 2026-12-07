@@ -22,45 +22,42 @@
   "sb_identity",
   "naming_series",
   "display_name",
-  "first_name_ar",
-  "second_name_ar",
-  "third_name_ar",
-  "last_name_ar",
   "cb_identity",
   "name_ar",
   "name_en",
   "name_original",
   "name_original_lang",
-  "name_variants",
   "name_transliteration",
+  "name_variants",
   "first_name_en",
+  "first_name_ar",
   "second_name_en",
+  "second_name_ar",
   "third_name_en",
+  "third_name_ar",
   "last_name_en",
+  "last_name_ar",
   "cb_name_components",
-  "personal_id_number",
   "full_name_en",
   "full_name_ar",
+  "personal_id_number",
+  "phone_table",
   "cb_media",
   "image",
   "image_url",
   "image_alt",
-  "phone_numbers_section",
-  "phone_table",
   "tab_life",
   "sb_birth",
-  "birth_column",
   "birth_date_as_stated",
   "birth_date",
   "birth_date_precision",
   "gender",
-  "death_column",
   "death_date_as_stated",
   "death_date",
   "death_date_precision",
   "sb_origin",
   "nationality",
-  "column_break_kugg",
+  "cb_origin",
   "birthplace",
   "birthplace_as_stated",
   "tab_career",
@@ -76,15 +73,13 @@
   "branch",
   "commission_date",
   "service_status",
-  "leadership_assessments",
-  "column_break_rovi",
   "military_biography",
+  "leadership_assessments",
   "sb_expertise",
   "specializations",
   "sb_activity",
   "public_activity",
   "website",
-  "column_break_ymnc",
   "social_accounts",
   "sb_additional_fields",
   "additional_fields",
@@ -94,6 +89,10 @@
   "family_summary",
   "cb_marital",
   "is_grandparent",
+  "sb_marriages",
+  "marriages",
+  "cb_marriages",
+  "current_spouse",
   "sb_spouse",
   "spouse_name",
   "spouse_personal_id_number",
@@ -117,7 +116,7 @@
   "father_person",
   "father_personal_id_number",
   "father_phone_numbers",
-  "cb_origin",
+  "cb_family_origin",
   "mother_name",
   "mother_personal_id_number",
   "mother_phone_numbers",
@@ -130,12 +129,6 @@
   "latitude",
   "longitude",
   "geo_point",
-  "coordinate_origin_confirmed",
-  "geo_precision",
-  "geocoding_method",
-  "geo_uncertainty_m",
-  "geometry_source",
-  "cb_admin",
   "country",
   "governorate",
   "district",
@@ -143,6 +136,12 @@
   "village",
   "community",
   "place_name",
+  "coordinate_origin_confirmed",
+  "geo_precision",
+  "geocoding_method",
+  "geo_uncertainty_m",
+  "geometry_source",
+  "cb_admin",
   "tab_provenance",
   "sb_evidence",
   "primary_source",
@@ -158,7 +157,12 @@
   "tab_quality",
   "completeness_score",
   "data_group",
-  "cb_family_origin"
+  "phone_numbers_section",
+  "birth_column",
+  "death_column",
+  "column_break_kugg",
+  "column_break_rovi",
+  "column_break_ymnc"
  ],
  "fields": [
   {
@@ -172,7 +176,7 @@
   },
   {
    "default": "PER-.####",
-   "description": "Identifier series. 'PER-.####' numbers continuously; 'PER-.YY.-.####' restarts each year \u2014 the native equivalent of the original `sequence.reset_policy = yearly`.",
+   "description": "Identifier series. 'PER-.####' numbers continuously; 'PER-.YY.-.####' restarts each year — the native equivalent of the original `sequence.reset_policy = yearly`.",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
@@ -224,7 +228,7 @@
    "length": 140
   },
   {
-   "description": "Native `Language` doctype \u2014 not a free-text language code.",
+   "description": "Native `Language` doctype — not a free-text language code.",
    "fieldname": "name_original_lang",
    "fieldtype": "Link",
    "label": "Original-name language",
@@ -238,7 +242,7 @@
    "length": 140
   },
   {
-   "description": "Spellings met in sources that are not the preferred form. Searchable, so 'Mosul' finds 'M\u016b\u1e63il'.",
+   "description": "Spellings met in sources that are not the preferred form. Searchable, so 'Mosul' finds 'Mūṣil'.",
    "fieldname": "name_variants",
    "fieldtype": "Small Text",
    "label": "Other recorded forms of the name"
@@ -449,7 +453,7 @@
    "options": "\nMale\nFemale\nUnknown"
   },
   {
-   "description": "Exactly as the source gives it: 1950 \u00b7 1950-05 \u00b7 1950-05-12 \u00b7 1950-05-12T21:45 \u00b7 'c. 1850' \u00b7 '1850s' \u00b7 '1850?'. Authoritative value; the date field beside it is derived from it.",
+   "description": "Exactly as the source gives it: 1950 · 1950-05 · 1950-05-12 · 1950-05-12T21:45 · 'c. 1850' · '1850s' · '1850?'. Authoritative value; the date field beside it is derived from it.",
    "fieldname": "death_date_as_stated",
    "fieldtype": "Data",
    "in_global_search": 1,
@@ -496,7 +500,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "Association only \u2014 it never assigns that place's coordinates to this person.",
+   "description": "Association only — it never assigns that place's coordinates to this person.",
    "fieldname": "birthplace",
    "fieldtype": "Link",
    "label": "Place of birth",
@@ -530,7 +534,7 @@
    "remember_last_selected_value": 1
   },
   {
-   "description": "Living, deceased, whereabouts unknown \u2026",
+   "description": "Living, deceased, whereabouts unknown …",
    "fieldname": "person_status",
    "fieldtype": "Link",
    "in_preview": 1,
@@ -587,7 +591,7 @@
   },
   {
    "depends_on": "eval:doc.category == 'Military'",
-   "description": "Army, Navy, Air Force, Joint, Gendarmerie, Coast Guard \u2014 a governed vocabulary (migration 020 domain `military_branch`), extendable without a code change.",
+   "description": "Army, Navy, Air Force, Joint, Gendarmerie, Coast Guard — a governed vocabulary (migration 020 domain `military_branch`), extendable without a code change.",
    "fieldname": "branch",
    "fieldtype": "Link",
    "label": "Service branch",
@@ -602,7 +606,7 @@
   },
   {
    "depends_on": "eval:doc.category == 'Military'",
-   "description": "Active \u2192 Reserve \u2192 Retired, and Retired is terminal (source `SERVICE_STATUS_TRANSITIONS`). The transition is enforced in the controller; see Del. 12 \u00a74.",
+   "description": "Active → Reserve → Retired, and Retired is terminal (source `SERVICE_STATUS_TRANSITIONS`). The transition is enforced in the controller; see Del. 12 §4.",
    "fieldname": "service_status",
    "fieldtype": "Link",
    "in_standard_filter": 1,
@@ -611,7 +615,7 @@
   },
   {
    "depends_on": "eval:doc.category == 'Military'",
-   "description": "Service history, commands and campaigns \u2014 the military record behind the rank.",
+   "description": "Service history, commands and campaigns — the military record behind the rank.",
    "fieldname": "military_biography",
    "fieldtype": "Text Editor",
    "label": "Military biography"
@@ -690,7 +694,7 @@
    "fieldname": "marital_status",
    "fieldtype": "Select",
    "label": "Marital status",
-   "options": "\nSingle\nMarried"
+   "options": "\nSingle\nMarried\nDivorced"
   },
   {
    "description": "Computed on save from marital status and family rows.",
@@ -713,7 +717,32 @@
    "read_only": 1
   },
   {
-   "depends_on": "eval:doc.marital_status == 'Married'",
+   "fieldname": "sb_marriages",
+   "fieldtype": "Section Break",
+   "label": "Marriages",
+   "description": "One row per marriage — each with its own status, dates and place. While rows exist, the marital status above is derived from them."
+  },
+  {
+   "fieldname": "marriages",
+   "fieldtype": "Table",
+   "label": "Marriages",
+   "options": "Person Marriage",
+   "description": "Add a row for every union, in any order: a second wife, a former husband, a marriage that ended. The single Spouse block below stays for the primary spouse exactly as a source states it."
+  },
+  {
+   "fieldname": "cb_marriages",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "current_spouse",
+   "fieldtype": "Link",
+   "label": "Current spouse",
+   "options": "Person",
+   "read_only": 1,
+   "description": "Derived on save from the marriages above: the other partner of the newest ongoing union."
+  },
+  {
+   "depends_on": "eval:doc.marital_status == 'Married' || doc.marital_status == 'Divorced'",
    "fieldname": "sb_spouse",
    "fieldtype": "Section Break",
    "label": "Spouse"
@@ -779,7 +808,7 @@
    "label": "Spouse notes"
   },
   {
-   "depends_on": "eval:doc.marital_status == 'Married'",
+   "depends_on": "eval:doc.marital_status == 'Married' || doc.marital_status == 'Divorced'",
    "fieldname": "sb_children",
    "fieldtype": "Section Break",
    "label": "Children"
@@ -791,7 +820,7 @@
    "options": "Person Child"
   },
   {
-   "depends_on": "eval:doc.marital_status == 'Married' && doc.is_grandparent",
+   "depends_on": "eval:(doc.marital_status == 'Married' || doc.marital_status == 'Divorced') && doc.is_grandparent",
    "fieldname": "sb_grandchildren",
    "fieldtype": "Section Break",
    "label": "Grandchildren"
@@ -1044,7 +1073,7 @@
   },
   {
    "default": "Draft",
-   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft \u2192 In Review \u2192 Verified \u2192 Published, plus Needs Update / Disputed / Archived / Rejected).",
+   "description": "Editorial state, driven by the SIRAJ Review workflow (Draft → In Review → Verified → Published, plus Needs Update / Disputed / Archived / Rejected).",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
    "in_standard_filter": 1,

@@ -272,6 +272,30 @@ def civil_catalogue_import(context, country, levels, limit, dry_run, create_coun
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("marriages-backfill")
+@click.option("--limit", default=0, type=int,
+              help="How many flat-spouse Person records to read (default 200).")
+@click.option("--apply", is_flag=True, default=False,
+              help="Write the marriage row. Without it this is a rehearsal.")
+@pass_context
+def marriages_backfill(context, limit, apply):
+    """Give existing single-spouse dossiers their first marriage row.
+
+    `Person Marriage` (v2.10.0) is the record of unions, so a dossier that only
+    fills `spouse_name` / `marriage_date` would lose its spouse the moment a
+    second marriage is added. This converts what those fields prove — Married,
+    Divorced — into one row, and reports the rest as ambiguous instead of
+    inventing a union. A rehearsal is the default.
+    """
+
+    def run():
+        from siraj_research import marriages
+
+        return marriages.backfill(limit or marriages.DEFAULT_LIMIT, apply=apply)
+
+    return _emit(_with_site(context, run))
+
+
 @siraj_research.command("dangling-links")
 @click.option("--doctype", default="", help="One DocType, e.g. Place (default: every one).")
 @click.option("--apply", is_flag=True, default=False,

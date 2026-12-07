@@ -5,6 +5,57 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.10.0] — 2026-12-03
+
+Minor release. `__version__ = "2.10.0"`, build stamp `2026-12-03.v2.10.0`.
+
+The desk asked for a third marital option and for a way to record more than one
+spouse. One field cannot answer the second question, so a marriage became a row.
+
+### Added
+
+- **`Person Marriage`** — a child table on `Person`, one row per union: the
+  spouse (a `Person` link when they have their own record, a name when they do
+  not), a per-union status (Married / Divorced / Widowed / Separated), the
+  marriage and end dates (comparable and as stated), the place, and notes.
+- **Derived facts** — `is_current` per row (Married and no end date);
+  `marital_status` from the rows while rows exist (Married if any union is
+  ongoing, Divorced if every union ended in divorce, otherwise left as typed);
+  `current_spouse` (the other partner of the newest ongoing union); and
+  `family_summary` gains `Marriages: 2 · Current spouse: …`.
+- **One union, both dossiers** — a row that links a `Person` writes the
+  reciprocal row on that record, matched on `(person, marriage_date)`, updated
+  in place, and removed when the row is. An ambiguous undated pair appends
+  rather than guessing; a spouse this user may not write to is reported, never
+  bypassed.
+- **`marriages-backfill`** — turns what the flat `spouse_name` block proves
+  (`Married`, `Divorced`) into a first row; `Single`, Widowed and blank are
+  reported as `skipped_ambiguous`. A rehearsal is the default.
+
+### Changed
+
+- `marital_status` gains **Divorced** (`""`, Single, Married kept as they were).
+- `sb_spouse` / `sb_children` / `sb_grandchildren` no longer hide themselves for
+  a divorced person: a divorce does not erase the family a marriage produced.
+- `field_order` on `Person` now lists every field, so `bench migrate` keeps the
+  layout the JSON describes.
+
+### Notes
+
+- Existing data is untouched: the flat spouse fields are kept, never cleared.
+  `marriages-backfill` is the only thing that writes rows into old dossiers.
+- Documented in `docs/person-family.md` — including why a shared `Marriage`
+  DocType was rejected (a spouse who is not a record still has to be recordable).
+
+### Tests
+
+1 096 passed / 414 subtests (was 1 074 / 414). New: `tests/test_marriage.py`
+(22). `tests/test_person_family.py` updated for the new option, the two
+visibility gates and the deliberate `current_spouse` link. Bench-side:
+`siraj_research/tests/test_person_family.py::TestMarriages` (7 integration
+tests: polygamy, derivation, the mirror, its removal, self-marriage, bad dates).
+JS 66 / 21 files, ruff clean on every touched file.
+
 ## [2.9.6] — 2026-12-03
 
 Patch release. `__version__ = "2.9.6"`, build stamp `2026-12-03.v2.9.6`.

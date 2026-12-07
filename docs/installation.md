@@ -552,6 +552,34 @@ From that moment the live site uses only local bench / same-origin assets.
 
 ---
 
+### 10h. More than one spouse (v2.10.0)
+
+`Person` had one `spouse_name` block, which cannot hold a second wife or a
+former husband. A marriage is now a **row**: the `Marriages` table in the
+person's **Family** tab holds one row per union — its own status (Married,
+Divorced, Widowed, Separated), its own dates and place, and optionally the
+spouse's own `Person` record. `Marital status` gained **Divorced**, and a
+divorce no longer hides the Spouse and Children sections.
+
+With rows present the person-level `marital_status` is derived from them
+(Married if any union is ongoing; Divorced if every union ended in divorce;
+otherwise left as typed — Widowed and Separated are union facts the field cannot
+express). `Current spouse` is derived too: the other partner of the newest
+ongoing union. When a row links a `Person`, the same union is written on that
+record, matched on `(person, marriage_date)`, and removed when the row is.
+
+An existing dossier keeps its flat `spouse_name` block. To turn what it proves
+into a first row:
+
+```
+bench --site site1.local siraj-research marriages-backfill
+bench --site site1.local siraj-research marriages-backfill --apply
+```
+
+A rehearsal is the default; `Single`, Widowed and blank are reported as
+`skipped_ambiguous` rather than converted. The full contract is
+[`person-family.md`](person-family.md).
+
 ## Act V — Verification (the station is ready)
 
 Walk this checklist after every install or sync.
@@ -661,6 +689,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.10.0` | more than one spouse: `Marital status` gains **Divorced** (and stops hiding the family it produced), a marriage becomes a row in the new `Person Marriage` table — its own status, dates and place, the spouse optionally linked to their own record — with `marital_status`/`current_spouse` derived from the rows, the reciprocal row kept on the spouse's dossier, and `marriages-backfill` to give existing single-spouse records their first one (2026-12-03) |
 | `v2.9.6` | Links that point at nothing: `dangling-links` finds every administrative Link whose value is no document in this site (45 fields, read from the app's own DocType files), re-points the ones whose value is a real `pcode`/`code` with `--apply`, and names the rest instead of guessing; `admin_extent` answers `{found: false, reason}` — `document_not_found`, `unsupported_doctype`, `server_error` with the exception — instead of a bare 500, accepts the `{doctype, name}` object the map sends, and knows `Municipality`/`Village`/`Community` (2026-12-03) |
 | `v2.9.5` | the surplus report tells the truth about provenance: `unexplained` is scoped to the levels that actually hold extra rows (it used to list a country's Governorates whenever any level had a surplus), every row carries `provenance` (`not_from_the_catalogue` when it has no `parent_pcode`) and `source_dataset`, and `repair-links` reports `no_parent_code` instead of the meaningless `unresolved` (2026-12-03) |
 | `v2.9.4` | a migrate can no longer run backwards: `before_migrate` refuses a checkout whose DocType JSONs lack columns the database is holding, before any schema sync; the runbook gains the diverged-branch recovery (`git reset --hard` to the release, old tip kept as a tag) after a 2.2.0 checkout was pointed at a 2.9.1 site (2026-12-03) |

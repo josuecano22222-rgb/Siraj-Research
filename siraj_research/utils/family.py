@@ -43,6 +43,14 @@ def build_family_summary(
         parts.append(_("Spouse: {0}").format(spouse or _("unknown")))
     elif status == "Single":
         parts.append(_("Single"))
+    elif status:
+        parts.append(_(status))
+    unions = int(data.get("marriages_count") or 0)
+    if unions:
+        parts.append(_("Marriages: {0}").format(unions))
+    current = str(data.get("current_spouse_name") or "").strip()
+    if unions and current:
+        parts.append(_("Current spouse: {0}").format(current))
     children = int(data.get("children_count") or 0)
     if children:
         parts.append(_("Children: {0}").format(children))

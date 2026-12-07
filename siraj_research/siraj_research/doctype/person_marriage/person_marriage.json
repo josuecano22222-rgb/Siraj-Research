@@ -1,0 +1,119 @@
+{
+ "doctype": "DocType",
+ "module": "Siraj Research",
+ "custom": 0,
+ "engine": "InnoDB",
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "modified",
+ "sort_order": "ASC",
+ "row_format": "Dynamic",
+ "autoname": "hash",
+ "istable": 1,
+ "editable_grid": 1,
+ "in_create": 0,
+ "issingle": 0,
+ "creation": "2026-12-03 00:00:00.000000",
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "name": "Person Marriage",
+ "description": "One marriage of a person: its status, its dates, and the spouse — linked to their own Person record when they have one.",
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Spouse (linked Person record)",
+   "options": "Person",
+   "description": "Set when the spouse has their own Person record; the reciprocal marriage is kept on that record too. Leave blank when the source only names them.",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "spouse_name",
+   "fieldtype": "Data",
+   "label": "Spouse name (as stated)",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "cb_union",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Marriage status",
+   "options": "Married\nDivorced\nWidowed\nSeparated",
+   "default": "Married",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "is_current",
+   "fieldtype": "Check",
+   "label": "Current marriage",
+   "default": "0",
+   "read_only": 1,
+   "description": "Derived on save: the union is ongoing while it is marked Married and has no end date.",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "marriage_date",
+   "fieldtype": "Date",
+   "label": "Marriage date",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "marriage_date_as_stated",
+   "fieldtype": "Data",
+   "label": "Marriage date (as stated)"
+  },
+  {
+   "fieldname": "cb_union_dates",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End date",
+   "description": "The divorce, separation, or the spouse's death — whichever ended the union."
+  },
+  {
+   "fieldname": "end_date_as_stated",
+   "fieldtype": "Data",
+   "label": "End date (as stated)"
+  },
+  {
+   "fieldname": "marriage_place",
+   "fieldtype": "Link",
+   "label": "Marriage place",
+   "options": "Place"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "field_order": [
+  "person",
+  "spouse_name",
+  "cb_union",
+  "status",
+  "is_current",
+  "marriage_date",
+  "marriage_date_as_stated",
+  "cb_union_dates",
+  "end_date",
+  "end_date_as_stated",
+  "marriage_place",
+  "notes"
+ ]
+}
