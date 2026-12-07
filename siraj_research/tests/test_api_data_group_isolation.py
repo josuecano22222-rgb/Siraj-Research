@@ -1572,12 +1572,18 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		self.assertEqual(len(levels["levels"]), 5)
 		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]))
 
-		# A dry run computes rows and writes none.
+		# A dry run computes rows and writes none. `install-app` seeds Palestine's
+		# 16 governorates as reference data (with source_kind Imported), so the
+		# count of rows a dry run *would* create is 0 on an installed site and 16
+		# on an empty one: the two must add up to the pack's 16, and the table
+		# must not move either way.
+		stored = palestine["countries"][0]["stored_total"]
+		governorates_before = frappe.db.count("Governorate")
 		preview = civil_catalogue.preview(country="PS")
 		self.assertTrue(preview["dry_run"])
-		self.assertEqual(preview["created"], 16)
-		self.assertFalse(frappe.db.exists("Governorate", {"country": "Palestine",
-		                                                    "source_kind": "Imported"}))
+		self.assertEqual(preview["created"] + stored, 16)
+		self.assertEqual(frappe.db.count("Governorate"), governorates_before,
+		                 "a dry run writes nothing")
 
 		# Guest may read nothing and may run nothing.
 		frappe.set_user("Guest")

@@ -14,6 +14,12 @@ was the gate telling the truth about three things.
 
 ### Fixed
 
+- **A bench module expected a bare site.** `test_api_data_group_isolation`
+  asserted that a dry run of the civil catalogue for PS would create 16 rows and
+  that no `Governorate` carried `source_kind: Imported` — but `install-app` seeds
+  Palestine's 16 governorates as reference data, *with* that source kind. It now
+  asserts what the pack promises: `created + stored == 16`, and the table does
+  not move.
 - **A bench module required geometry a fresh CI site cannot have.**
   `test_api_data_group_isolation` called `admin_outline("PS")` and demanded a
   drawn polygon, but the isolation fixtures build users, groups and places —
