@@ -37,6 +37,7 @@ country: created, matched, skipped and why.
 
 from __future__ import annotations
 
+import bisect
 import gzip
 import hashlib
 import json
@@ -44,6 +45,7 @@ import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -105,7 +107,14 @@ def attribution() -> str:
 
 
 def verify(deep: bool = False) -> dict:
-    """Check the bundle is the one the manifest describes."""
+    """Check the bundle is the one the manifest describes.
+
+    ``deep`` re-hashes all 195 files (7.5 MB). ``bench execute`` evaluates its
+    ``--kwargs`` as Python, so it wants ``{"deep": True}``; a string "true" is
+    accepted too, because that mistake cost a round-trip once already.
+    """
+    if isinstance(deep, str):
+        deep = deep.strip().lower() in {"1", "true", "yes", "y", "on"}
     data = manifest()
     problems = []
     if data.get("pack") != PACK_NAME:
@@ -250,6 +259,37 @@ def _country_docname(code: str, create: bool = False) -> str | None:
     return doc.name
 
 
+REFERENCE_FILES = ("governorates.json", "districts.json", "admin_units.json")
+
+
+@lru_cache(maxsize=1)
+def reference_aliases() -> dict[str, tuple[str, ...]]:
+    """``{code: (label, aliases…)}`` from the app's own reference data.
+
+    ``governorates.json`` already records that ``PS-RBH`` is "Ramallah and
+    al-Bireh", known as "Ramallah". The catalogue says "Ramallah". Without this
+    the importer created a second Ramallah — the one thing identity must prevent.
+    """
+    data_dir = Path(__file__).with_name("setup") / "reference_data"
+    aliases: dict[str, list[str]] = {}
+    for name in REFERENCE_FILES:
+        path = data_dir / name
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            code = str(row.get("code") or "").strip()
+            if not code:
+                continue
+            names = [row.get("label_en"), row.get("label_ar")]
+            names.extend(row.get("aliases") or [])
+            aliases.setdefault(code, []).extend(n for n in names if n)
+    return {code: tuple(dict.fromkeys(names)) for code, names in aliases.items()}
+
+
 def _existing(doctype: str, country_docname: str) -> list[dict]:
     """Rows already stored for this country.
 
@@ -257,8 +297,11 @@ def _existing(doctype: str, country_docname: str) -> list[dict]:
     rows" means "write 421 822 new ones", so a silent read error would duplicate
     the whole catalogue.
     """
-    fields = ["name", "code", "pcode", "parent_pcode", "label_en", "label_ar",
-              "source_feature_id", "latitude", "longitude"]
+    # District, Municipality, Village and Community have no source_feature_id:
+    # asking MySQL for it is error 1054, which killed the first full run.
+    fields = _columns(doctype, ["name", "code", "pcode", "parent_pcode", "label_en",
+                                "label_ar", "source_feature_id", "latitude",
+                                "longitude", "source_kind"])
     reader = getattr(frappe, "get_all", None) or getattr(frappe.db, "get_all", None)
     if reader is None:  # pragma: no cover - defensive
         raise RuntimeError("frappe.get_all is unavailable; refusing to import blind")
@@ -291,6 +334,56 @@ BASE_COLUMNS = ["name", "owner", "creation", "modified", "modified_by",
                 "admin_level_type", "latitude", "longitude", "country",
                 "governorate", "district", "municipality", "village",
                 "source_kind", "source_feature_id", "description_en"]
+
+
+def _unique_at(rows: list[dict], target: int) -> dict | None:
+    """One row at this level, or nothing — an ambiguous name is never a match."""
+    picked = {(r.get("doctype"), r.get("name")): r for r in rows if r.get("level") == target}
+    return next(iter(picked.values())) if len(picked) == 1 else None
+
+
+def _starts_with(by_name: dict[str, list[dict]], names_sorted: list[str], key: str,
+                 target: int) -> list[dict]:
+    """Rows whose name begins with ``key`` at a word boundary (bisect, not a scan)."""
+    found: list[dict] = []
+    if not key:
+        return found
+    index = bisect.bisect_left(names_sorted, key + " ")
+    while index < len(names_sorted) and names_sorted[index].startswith(key + " "):
+        found.extend(c for c in by_name[names_sorted[index]] if c.get("level") == target)
+        index += 1
+    return found
+
+
+def _contained_in(by_name: dict[str, list[dict]], key: str, target: int) -> list[dict]:
+    """Rows whose whole name is a word-prefix of ``key`` ("Ramallah" ⊂ "Ramallah and …")."""
+    found: list[dict] = []
+    for split in range(len(key) - 1, 1, -1):
+        if key[split] != " ":
+            continue
+        found.extend(c for c in by_name.get(key[:split], []) if c.get("level") == target)
+    return found
+
+
+def _twin(row: dict, target: int, by_name: dict[str, list[dict]],
+          names_sorted: list[str]) -> dict | None:
+    """A name-twin of ``row`` that the app did not import itself.
+
+    An import that created "Ramallah" because it could not see the alias leaves a
+    row that shadows the reference one. The twin is what the record really is; an
+    imported twin would be another artefact, and merging two artefacts would be
+    guesswork.
+    """
+    near: list[dict] = []
+    for label in (row.get("label_en"), row.get("label_ar")):
+        key = norm_name(label)
+        if not key:
+            continue
+        near.extend(_starts_with(by_name, names_sorted, key, target))
+        near.extend(_contained_in(by_name, key, target))
+    near = [r for r in near
+            if r.get("name") != row.get("name") and r.get("source_kind") != "Imported"]
+    return _unique_at(near, target)
 
 
 def _write(doctype: str, rows: list[dict]) -> tuple[int, list[str]]:
@@ -406,7 +499,7 @@ def import_country(code: str, *, country_docname: str | None = None,
         "country": str(code).upper(), "created": 0, "matched": 0, "updated": 0,
         "skipped": 0, "conflicts": [], "by_level": {}, "unmapped": {},
         "dry_run": bool(dry_run), "failures": [], "orphans": [],
-        "place_orphans": bool(place_orphans),
+        "place_orphans": bool(place_orphans), "duplicates": [],
     }
     if "error" in plan:
         report["error"] = plan["error"]
@@ -433,26 +526,32 @@ def import_country(code: str, *, country_docname: str | None = None,
     by_name: dict[str, list[dict]] = defaultdict(list)
     by_pcode: dict[str, tuple[int, str]] = {}
     used: set[str] = set()
+    claimed: set[str] = set()   # rows already answered for, so siblings do not collide
     indexed: set[str] = set()
     for target in sorted(set(plan["mapping"].values())):
         doctype = LEVEL_DOCTYPE[target]
         if doctype in indexed:
             continue
         indexed.add(doctype)
+        aliases = reference_aliases()
         for row in _existing(doctype, docname):
             used.add(row.get("name"))
             if row.get("pcode"):
                 by_pcode[str(row["pcode"])] = (target, row["name"])
+            record = {**row, "doctype": doctype, "level": target}
             if row.get("source_feature_id"):
-                by_source[str(row["source_feature_id"])] = {**row, "doctype": doctype}
-            for label in (row.get("label_en"), row.get("label_ar")):
+                by_source[str(row["source_feature_id"])] = record
+            keyed = [row.get("label_en"), row.get("label_ar")]
+            keyed.extend(aliases.get(str(row.get("pcode") or row.get("name") or ""), ()))
+            for label in keyed:
                 key = norm_name(label)
                 if key:
-                    by_name[key].append({**row, "doctype": doctype, "level": target})
+                    by_name[key].append(record)
 
     pending: dict[str, list[dict]] = defaultdict(list)
     resolved: dict[str, dict] = {}
     sequence: dict[str, int] = defaultdict(int)
+    names_sorted = sorted(by_name)
     all_rows = records(code)
     parents = {str(r[0]): r[2] for r in all_rows}
     levels_by_id = {str(r[0]): int(r[1]) for r in all_rows}
@@ -472,11 +571,25 @@ def import_country(code: str, *, country_docname: str | None = None,
             "source_level": level, "doctype": doctype, "created": 0,
             "matched": 0, "skipped": 0})
 
+        match, how = None, None
         if source_id in by_source:
-            resolved[source_id] = by_source[source_id]
-            report["matched"] += 1
-            bucket["matched"] += 1
-            continue
+            holder = by_source[source_id]
+            twin = (_twin(holder, target, by_name, names_sorted)
+                    if holder.get("source_kind") == "Imported" else None)
+            if twin is None:
+                resolved[source_id] = holder
+                report["matched"] += 1
+                bucket["matched"] += 1
+                continue
+            # The source id sits on a row an earlier run created next to the real
+            # one. Follow the row that means something, and say so.
+            if len(report["duplicates"]) < 20:
+                report["duplicates"].append({
+                    "doctype": doctype, "remove": holder.get("name"),
+                    "keep": twin.get("name"), "reason": "alias_of",
+                    "source_id": source_id,
+                })
+            match, how = twin, "twin"
 
         parent = None
         if level > 1:
@@ -496,24 +609,49 @@ def import_country(code: str, *, country_docname: str | None = None,
                     continue
                 kind_unknown = True
         parent_pcode = (parent.get("pcode") if parent else str(code).upper())
-        match, how = None, None
-        for candidate in (by_name.get(norm_name(name_en), [])
-                          + by_name.get(norm_name(name_local), [])):
-            if candidate.get("level") == target:
-                match, how = candidate, "exact"
-                break
-        if match is None and name_en:
-            for key, rows in by_name.items():
-                if names_match(key, name_en) == "prefix":
-                    for candidate in rows:
-                        if candidate.get("level") == target:
-                            match, how = candidate, "prefix"
-                            if match:
-                                break
-                if match:
+        keys = [key for key in (norm_name(name_en), norm_name(name_local)) if key]
+
+        # A twin found above is the answer already; do not look for a second one.
+        # 1. the same name, at the same level; the same parent outranks a stranger.
+        if match is None:
+            pool: list[dict] = []
+            for key in keys:
+                pool.extend(by_name.get(key, []))
+            same_parent = [c for c in pool
+                           if (c.get("parent_pcode") or "") == (parent_pcode or "")]
+            match = _unique_at(same_parent, target) or _unique_at(pool, target)
+            if match is not None:
+                how = "exact"
+
+        # 2. the code this record would be given already exists. Siblings that
+        #    share a name ("Markaz …" twice in one governorate) get base, base-2 …
+        #    so each record claims a different row.
+        if match is None:
+            wanted = derive_code(parent_pcode, name_en or name_local, source_id)
+            for attempt in range(1, 51):
+                suffix = "" if attempt == 1 else f"-{attempt}"
+                candidate = wanted if not suffix else \
+                    wanted[: MAX_CODE_LENGTH - len(suffix)] + suffix
+                known = by_pcode.get(candidate)
+                if known and known[0] == target and known[1] not in claimed:
+                    match, how = {"doctype": doctype, "name": known[1], "pcode": candidate,
+                                  "level": target, "parent_pcode": parent_pcode}, "pcode"
                     break
 
+        # 3. "Ramallah" ↔ "Ramallah and al-Bireh" — one name is a word-prefix of the
+        #    other and exactly one row at this level fits. Aliases (step 1) already
+        #    cover the cases the reference data knows; this covers the rest.
+        if match is None:
+            near: list[dict] = []
+            for key in keys:
+                near.extend(_starts_with(by_name, names_sorted, key, target))
+                near.extend(_contained_in(by_name, key, target))
+            match = _unique_at(near, target)
+            if match is not None:
+                how = "contained"
+
         if match:
+            claimed.add(str(match.get("name")))
             resolved[source_id] = match
             report["matched"] += 1
             bucket["matched"] += 1
@@ -524,6 +662,8 @@ def import_country(code: str, *, country_docname: str | None = None,
                 fill["source_feature_id"] = source_id
             if not match.get("label_ar") and arabic_label(name_local):
                 fill["label_ar"] = arabic_label(name_local)
+            fill = {field: value for field, value in fill.items()
+                    if field in _columns(match["doctype"], list(fill))}
             if fill:
                 report["updated"] += 1
                 if not dry_run and frappe is not None:
@@ -537,6 +677,9 @@ def import_country(code: str, *, country_docname: str | None = None,
 
         pcode = derive_code(parent_pcode, name_en or name_local, source_id, used)
         used.add(pcode)
+        # A row created in this run must never be re-used as another record's
+        # identity: two districts with one name are two rows, not one.
+        claimed.add(pcode)
         sequence[parent_pcode] += 1
         new_row = {
             "name": pcode, "code": pcode, "pcode": pcode,
@@ -570,6 +713,125 @@ def import_country(code: str, *, country_docname: str | None = None,
         if inserted != len(rows):
             report["failures"].append(
                 f"{doctype}: {len(rows) - inserted} rows were not stored")
+    return report
+
+
+# ---------------------------------------------------------------------------
+# Rows an earlier run created beside the real one
+# ---------------------------------------------------------------------------
+
+
+def _deeper_references(level: int, name: str, pcode: str) -> int:
+    """How many rows below this one point at it — a row with children is never removed."""
+    count = 0
+    for other_level, other_doctype in LEVEL_DOCTYPE.items():
+        if other_level <= level:
+            continue
+        fields = [field for field in ANCESTOR_FIELDS.get(other_level, ())
+                  if field != "country"]
+        for field in _columns(other_doctype, [*fields, "parent_pcode"]):
+            try:
+                count += frappe.db.count(other_doctype, {field: name if field != "parent_pcode"
+                                                         else pcode})
+            except Exception:  # pragma: no cover - defensive
+                continue
+    return count
+
+
+def _has_geometry(doctype: str, name: str) -> bool:
+    """A row someone drew on a map outranks a catalogue duplicate."""
+    for field in ("boundary", "geojson"):
+        if field not in _columns(doctype, [field]):
+            continue
+        try:
+            if frappe.db.get_value(doctype, name, field):
+                return True
+        except Exception:  # pragma: no cover - defensive
+            continue
+    return False
+
+
+def _name_index(rows: list[dict], doctype: str, level: int) -> tuple[dict, list[str]]:
+    aliases = reference_aliases()
+    by_name: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        record = {**row, "doctype": doctype, "level": level}
+        keyed = [row.get("label_en"), row.get("label_ar")]
+        keyed.extend(aliases.get(str(row.get("pcode") or row.get("name") or ""), ()))
+        for label in keyed:
+            key = norm_name(label)
+            if key:
+                by_name[key].append(record)
+    return by_name, sorted(by_name)
+
+
+def find_duplicates(country_codes: Iterable[str] | None = None) -> dict:
+    """Rows an import created beside the reference row they were a copy of.
+
+    Version 2.9.0 shipped without reading the reference aliases and created a
+    second Ramallah. Finding it is not enough: the row is only safe to remove if
+    nothing points at it and nobody drew on it, and that is what this says.
+    """
+    wanted = [str(c).upper() for c in (country_codes or [])] or sorted(countries())
+    found: list[dict] = []
+    for code in wanted:
+        if code not in countries():
+            continue
+        docname = _country_docname(code) if frappe is not None else None
+        if not docname:
+            continue
+        for level, doctype in LEVEL_DOCTYPE.items():
+            rows = _existing(doctype, docname)
+            imported = [row for row in rows if row.get("source_kind") == "Imported"]
+            if not imported:
+                continue
+            by_name, names_sorted = _name_index(rows, doctype, level)
+            for row in imported:
+                twin = _twin(row, level, by_name, names_sorted)
+                if twin is None:
+                    continue
+                children = _deeper_references(level, str(row.get("name")),
+                                              str(row.get("pcode") or row.get("name")))
+                geometry = _has_geometry(doctype, str(row.get("name")))
+                found.append({
+                    "country": code, "doctype": doctype, "level": level,
+                    "remove": row.get("name"), "remove_label": row.get("label_en"),
+                    "keep": twin.get("name"), "keep_label": twin.get("label_en"),
+                    "children": children, "has_geometry": geometry,
+                    "safe": children == 0 and not geometry,
+                })
+    return {
+        "pack": PACK_NAME,
+        "safe_to_merge": sum(1 for row in found if row["safe"]),
+        "blocked": sum(1 for row in found if not row["safe"]),
+        "rows": found,
+    }
+
+
+def merge_duplicates(country_codes: Iterable[str] | None = None,
+                     apply: bool = False) -> dict:
+    """Remove the safe duplicates ``find_duplicates`` identified.
+
+    ``apply=False`` is a rehearsal: it says what would go and why. Nothing with
+    children or geometry is ever removed.
+    """
+    report = find_duplicates(country_codes)
+    deleted = []
+    for row in report["rows"]:
+        if not row["safe"]:
+            continue
+        if apply and frappe is not None:
+            try:
+                frappe.delete_doc(row["doctype"], row["remove"],
+                                  ignore_permissions=True, force=True)
+            except Exception as exc:  # pragma: no cover - defensive
+                row["error"] = str(exc)[:160]
+                continue
+        deleted.append({"doctype": row["doctype"], "name": row["remove"],
+                        "kept": row["keep"]})
+    report["apply"] = bool(apply)
+    report["removed"] = deleted if apply else []
+    report["would_remove"] = deleted
     return report
 
 

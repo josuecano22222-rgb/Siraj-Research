@@ -269,5 +269,28 @@ def civil_catalogue_import(context, country, levels, limit, dry_run, create_coun
     return _emit(_with_site(context, run))
 
 
+@siraj_research.command("civil-catalogue-duplicates")
+@click.option("--country", default="", help="One ISO code (default: every country).")
+@click.option("--apply", is_flag=True, default=False,
+              help="Remove the duplicates that are safe to remove (default: report only).")
+@pass_context
+def civil_catalogue_duplicates(context, country, apply):
+    """Rows an import created beside the reference row they duplicated.
+
+    Version 2.9.0 did not read the reference aliases, so Palestine gained a
+    second "Ramallah" next to PS-RBH. This finds such rows by name and alias,
+    proves they are safe to remove — no children, no geometry — and removes them
+    only with ``--apply``. Without it, nothing is written.
+    """
+
+    def run():
+        from siraj_research import civil_catalogue
+
+        codes = [country.strip().upper()] if country else None
+        return civil_catalogue.merge_duplicates(codes, apply=apply)
+
+    return _emit(_with_site(context, run))
+
+
 #: frappe's bench helper collects ``module.commands`` (name -> command).
 commands = [siraj_research]

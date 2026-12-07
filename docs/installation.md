@@ -344,10 +344,12 @@ the second says exactly what the import would do without writing; the fourth
 must show `"missing": 0` for every level the country publishes.
 
 Palestine is the smallest useful check: **18 published records**, of which 16
-governorates are stored (`"created": 16`) and 2 *Regions* are reported as
-`level_not_declared` — SIRAJ has no Region level, and the import says so rather
-than forcing them into Governorate. A second import reports
-`"created": 0, "matched": 16`.
+governorates are stored and 2 *Regions* are reported as `level_not_declared` —
+SIRAJ has no Region level, and the import says so rather than forcing them into
+Governorate. Which number you see depends on the site: a site that already holds
+the reference governorates reports `"created": 0, "matched": 16` (the normal
+case — all 16 are already there); an empty one reports `"created": 16`. A second
+import always reports `"created": 0`.
 
 Storing all 194 countries:
 
@@ -373,10 +375,22 @@ Egypt's 5 716 Shiyakhas, Israeli sub-districts) — reported, never forced.
 Verify the pack itself, offline:
 
 ```bash
-bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": true}'
+bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": True}'
 ```
 
 Expect `{"ok": true, "pack": "siraj-civil-catalogue-1", "countries": 194, "records": 421822}`.
+
+If a 2.9.0 import ran before 2.9.1, it may have created a row beside the
+reference row it duplicated (Palestine: a second "Ramallah", because 2.9.0 did
+not read the reference aliases). Find and remove it — rehearse first:
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-duplicates --country PS
+bench --site site1.local siraj-research civil-catalogue-duplicates --country PS --apply
+```
+
+`--apply` removes only rows with no children and no geometry; anything else is
+reported as `blocked` and left alone.
 
 In the desk, open any **Country**: the *Civil catalogue* section shows
 `Published · Stored · Missing` per level, with **Preview** for everyone who may
@@ -593,6 +607,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.9.1` | the catalogue meets a real bench: the District `source_feature_id` read that killed the full import (MySQL 1054), a second Ramallah from unread reference aliases, `civil-catalogue-duplicates`, and `--kwargs '{"deep": True}'` (2026-12-03) |
 | `v2.7.1` | `admin_outline` reports `bbox` (what it drew) separately from `bbox_all` (the true extent); detected units are labelled in their own vocabulary — Tokyo is a **Prefecture**, not a Governorate — from the Open Admin Data reference (2026-12-03) |
 | `v2.7.0` | Country-link audit (`world-audit`, read-only), detected-but-unregistered display in the map status line, and on-demand outline fetching so a world unit is drawn without shipping the world pack (2026-12-03) |
 | `v2.6.2` | the map fits a unit's **main part**, not its outlying islands: Tokyo Metropolis no longer zooms out to the North Pacific, while a country's archipelago extent is untouched (2026-12-03) |

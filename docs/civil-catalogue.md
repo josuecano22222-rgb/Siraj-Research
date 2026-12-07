@@ -54,7 +54,11 @@ kept in `admin_level_type`, so a Thai *Tambon* is a Municipality whose
 
 ### 2. Identity comes from the source, codes come from SIRAJ
 
-Every row's `source_feature_id` is the identifier the source publishes
+Only **Governorate** carries a `source_feature_id` column; District,
+Municipality, Village and Community do not, so the importer asks each DocType
+only for the columns it has (asking MySQL for a missing one is error 1054, which
+is how 2.9.0's first full run died). Every row's `source_feature_id` is the
+identifier the source publishes
 (`JP13`, `PS0101`, a 10-digit BPS code). Those are **never** used as SIRAJ
 P-codes — they are a different namespace, and a P-code is what the rest of the
 app joins on.
@@ -65,12 +69,17 @@ collision. Deterministic, so the same bundle always produces the same codes.
 
 Re-running is therefore safe. For each record, in order:
 
-1. **same `source_feature_id`** → the row already exists: matched, not written;
-2. **same normalised name inside the same level** → matched (`exact`), and it
-   learns what it was missing: the source id, and an Arabic label if the source
-   name is Arabic;
-3. **one extra token** (`Tokyo Metropolis` ↔ `Tokyo`) → matched (`prefix`);
-4. anything else → created.
+1. **same `source_feature_id`** → the row already exists: matched, not written.
+   If that row was created by an earlier import and a reference twin exists, the
+   twin is followed instead (`matched_by: {"twin": 1}`) and the artefact is
+   listed in `duplicates`;
+2. **same normalised name at the same level** → matched (`exact`). The same parent
+   outranks a stranger, an ambiguous name never matches, and reference aliases
+   count as names — `PS-RBH` is "Ramallah and al-Bireh", alias "Ramallah";
+3. **the P-code this record would be given already exists** → matched (`pcode`);
+4. **one name is a word-prefix of the other and only one row fits** → matched
+   (`contained`): "Ramallah" ⊂ "Ramallah and al-Bireh";
+5. anything else → created.
 
 A hand-made `PS-JEN` keeps its name and gains `source_feature_id: PS0101` and
 `label_ar: جنين`. It is not renamed, not duplicated.
@@ -93,6 +102,24 @@ Two edge cases are handled explicitly and reported:
 * **Filtered ancestors** — `--levels 2` alone will not attach a district to the
   country because its governorate was excluded; it is reported as
   `parent_not_imported` instead.
+* **Repeated names inside one parent** — Egypt has districts that share a name
+  within a governorate. A row created during a run is claimed by the record that
+  made it, so 392 source records are 392 rows, and a second run creates none.
+
+## Duplicates left by an earlier run
+
+An import can only fail this way once: 2.9.0 did not read the reference aliases
+and created a second "Ramallah". `civil-catalogue-duplicates` finds such rows
+across every country and proves what removing them would cost:
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-duplicates --country PS
+bench --site site1.local siraj-research civil-catalogue-duplicates --country PS --apply
+```
+
+A row is removed only when it was created by this importer (`source_kind:
+Imported`), has **no children** and **no geometry**. Anything else is reported as
+`blocked` and left alone. Without `--apply` nothing is written.
 
 ## The reconciliation
 
@@ -209,7 +236,7 @@ openadmindata.org. It is the second-largest thing the app ships and it is
 verified like the others:
 
 ```bash
-bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": true}'
+bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": True}'
 ```
 
 `deep: true` re-hashes all 195 files (7.5 MB) and compares them to the manifest.

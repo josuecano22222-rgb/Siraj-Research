@@ -109,7 +109,7 @@ Then, on the site:
 
 ```bash
 # 1. The pack is intact (re-hashes all 195 files, 7.5 MB, offline).
-bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": true}'
+bench --site site1.local execute siraj_research.civil_catalogue.verify --kwargs '{"deep": True}'
 
 # 2. Japan's own numbers: 47 prefectures, 1 597 municipalities.
 bench --site site1.local siraj-research civil-catalogue-status --country JP

@@ -86,9 +86,19 @@ class _Db:
     def get_value(self, doctype, filters, fieldname=None, as_dict=False, **kwargs):
         if doctype == "Country" and isinstance(filters, dict) and "code" in filters:
             return self.countries.get(filters["code"])
+        if isinstance(filters, str) and filters in self.tables.get(doctype, {}):
+            return self.tables[doctype][filters].get(fieldname)
         return None
 
+    def _check_columns(self, doctype, columns):
+        """MySQL answers an unknown column with error 1054, not silence."""
+        valid = set(_Meta(doctype).get_valid_columns())
+        unknown = [column for column in columns if column not in valid]
+        if unknown:
+            raise RuntimeError(f"1054 Unknown column {unknown[0]!r} in 'SELECT'")
+
     def get_all(self, doctype, filters=None, fields=None, limit_page_length=0, **kwargs):
+        self._check_columns(doctype, fields or [])
         rows = list(self.tables.get(doctype, {}).values())
         if isinstance(filters, dict) and filters.get("country"):
             rows = [r for r in rows if r.get("country") == filters["country"]]
@@ -99,6 +109,7 @@ class _Db:
 
     # -- writes -----------------------------------------------------------
     def bulk_insert(self, doctype, columns, values, ignore_duplicates=False):
+        self._check_columns(doctype, columns)
         self.insert_batches += 1
         table = self.tables.setdefault(doctype, {})
         for value in values:
@@ -108,6 +119,7 @@ class _Db:
             table[row["name"]] = row
 
     def set_value(self, doctype, name, values, update_modified=True):
+        self._check_columns(doctype, list(values))
         self.tables.setdefault(doctype, {}).setdefault(name, {}).update(values)
 
     def commit(self):
@@ -135,6 +147,11 @@ def _install(monkeypatch, countries=None, user="Administrator", can_write=True):
     frappe.session = types.SimpleNamespace(user="Administrator")
     frappe.get_doc = lambda payload: types.SimpleNamespace(
         name=payload.get("name"), insert=lambda **k: None)
+
+    def _delete_doc(doctype, name, **kwargs):
+        return db.tables.get(doctype, {}).pop(name, None)
+
+    frappe.delete_doc = _delete_doc
     monkeypatch.setitem(sys.modules, "frappe", frappe)
     monkeypatch.setattr(cc, "frappe", frappe, raising=False)
     monkeypatch.setattr(api, "frappe", frappe, raising=False)
@@ -142,6 +159,7 @@ def _install(monkeypatch, countries=None, user="Administrator", can_write=True):
 
 
 def _seed(db, doctype, **row):
+    extra = row.pop("extra", {})
     db.tables.setdefault(doctype, {})[row["name"]] = {
         "name": row["name"], "code": row.get("code", row["name"]),
         "pcode": row.get("pcode", row["name"]), "parent_pcode": row.get("parent_pcode"),
@@ -149,6 +167,7 @@ def _seed(db, doctype, **row):
         "source_feature_id": row.get("source_feature_id"),
         "latitude": row.get("latitude"), "longitude": row.get("longitude"),
         "country": row.get("country", "Palestine"),
+        **extra,
     }
 
 
@@ -245,6 +264,126 @@ def test_re_running_changes_nothing(monkeypatch):
     assert len(db.tables["Governorate"]) == 16
 
 
+def test_a_doctype_without_source_feature_id_is_never_queried_for_it(monkeypatch):
+    """The first full run died on MySQL 1054: District has no source_feature_id.
+
+    The fake site now answers an unknown column the way MySQL does, so this test
+    fails if the importer ever asks a DocType for a column it does not have.
+    """
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    _seed(db, "District", name="EG-CAI", label_en="Cairo", country="Egypt")
+    report = cc.import_country("EG")  # maps to Governorate *and* District
+    assert report["error"] is None if "error" in report else True
+    assert report["created"] + report["matched"] == 392
+    assert not report["failures"], report["failures"]
+    assert db.tables["District"]["EG-CAI"]["label_en"] == "Cairo"
+
+
+def test_the_reference_alias_stops_a_second_ramallah(monkeypatch):
+    """governorates.json says PS-RBH is "Ramallah and al-Bireh", alias "Ramallah".
+
+    The live bench created a duplicate because the importer never read its own
+    reference aliases.
+    """
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    for code, label in (("PS-RBH", "Ramallah and al-Bireh"), ("PS-JEN", "Jenin")):
+        _seed(db, "Governorate", name=code, label_en=label, country="Palestine")
+    report = cc.import_country("PS")
+    assert report["created"] == 14  # the other 14 governorates, not a 15th Ramallah
+    assert report["matched"] == 2
+    assert "PS-RBH" in db.tables["Governorate"]
+    assert not any("RAMALLAH" in name for name in db.tables["Governorate"])
+
+
+def test_a_contained_name_matches_when_no_alias_exists(monkeypatch):
+    """Without an alias, "Ramallah" still identifies "Ramallah and al-Bireh X"."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    _seed(db, "Governorate", name="PS-RBH-X",
+          label_en="Ramallah and al-Bireh Governorate", country="Palestine")
+    report = cc.import_country("PS")
+    assert report["matched_by"].get("contained") == 1
+    assert not any("RAMALLAH" in name for name in db.tables["Governorate"])
+
+
+def test_the_derived_code_identifies_a_row_whose_name_changed(monkeypatch):
+    """A row created by an earlier run keeps its identity through its P-code."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    _seed(db, "Governorate", name="PS-JENIN", label_en="Jenin Governorate (old)",
+          country="Palestine")
+    report = cc.import_country("PS")
+    assert report["matched_by"].get("pcode") == 1
+    assert "PS-JENIN" in db.tables["Governorate"]
+
+
+def test_an_ambiguous_name_is_not_a_match(monkeypatch):
+    """Two rows called "Khan Younis" mean nobody gets matched by name."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    _seed(db, "Governorate", name="PS-KYS", label_en="Khan Younis",
+          country="Palestine")
+    _seed(db, "Governorate", name="PS-KYS-2", label_en="Khan Younis",
+          country="Palestine")
+    report = cc.import_country("PS", dry_run=True)
+    assert report["matched"] < 16
+    assert any(o["name"] == "Khan Younis" for o in report["orphans"]) is False
+    assert report["created"] >= 1
+
+
+def test_an_artefact_holding_the_source_id_defers_to_the_reference_row(monkeypatch):
+    """2.9.0 created "Ramallah" holding PS0130; the record is PS-RBH, not that row."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    for code, label in (("PS-RBH", "Ramallah and al-Bireh"), ("PS-JEN", "Jenin"),
+                        ("PS-GZA", "Gaza")):
+        _seed(db, "Governorate", name=code, label_en=label, country="Palestine")
+    _seed(db, "Governorate", name="PS-RAMALLAH", label_en="Ramallah",
+          country="Palestine", source_feature_id="PS0130",
+          extra={"source_kind": "Imported"})
+    report = cc.import_country("PS", dry_run=True)
+    assert report["duplicates"] == [{"doctype": "Governorate", "remove": "PS-RAMALLAH",
+                                     "keep": "PS-RBH", "reason": "alias_of",
+                                     "source_id": "PS0130"}]
+    assert report["matched_by"].get("twin") == 1
+
+
+def test_merge_duplicates_is_a_rehearsal_until_apply(monkeypatch):
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    _seed(db, "Governorate", name="PS-RBH", label_en="Ramallah and al-Bireh")
+    _seed(db, "Governorate", name="PS-RAMALLAH", label_en="Ramallah",
+          extra={"source_kind": "Imported"})
+
+    rehearsal = cc.merge_duplicates(["PS"])
+    assert rehearsal["safe_to_merge"] == 1
+    assert rehearsal["removed"] == []
+    assert rehearsal["would_remove"][0]["name"] == "PS-RAMALLAH"
+    assert "PS-RAMALLAH" in db.tables["Governorate"], "a rehearsal writes nothing"
+
+    applied = cc.merge_duplicates(["PS"], apply=True)
+    assert applied["removed"] == [{"doctype": "Governorate", "name": "PS-RAMALLAH",
+                                   "kept": "PS-RBH"}]
+    assert sorted(db.tables["Governorate"]) == ["PS-RBH"]
+
+
+def test_a_duplicate_someone_drew_on_is_never_removed(monkeypatch):
+    """A row with geometry is somebody's work, not an import artefact."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    _seed(db, "Governorate", name="PS-RBH", label_en="Ramallah and al-Bireh")
+    _seed(db, "Governorate", name="PS-RAMALLAH", label_en="Ramallah",
+          extra={"source_kind": "Imported", "boundary": '{"type": "Polygon"}'})
+    table = cc.find_duplicates(["PS"])
+    assert table["rows"][0]["has_geometry"] is True
+    assert table["rows"][0]["safe"] is False
+    assert cc.merge_duplicates(["PS"], apply=True)["removed"] == []
+    assert "PS-RAMALLAH" in db.tables["Governorate"]
+
+
+def test_only_rows_this_importer_created_are_ever_merged(monkeypatch):
+    """Two reference rows that happen to share a prefix are both left alone."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    _seed(db, "Governorate", name="PS-RBH", label_en="Ramallah and al-Bireh")
+    _seed(db, "Governorate", name="PS-RAM", label_en="Ramallah")
+    assert cc.find_duplicates(["PS"])["rows"] == []
+    assert cc.merge_duplicates(["PS"], apply=True)["removed"] == []
+
+
 # ---------------------------------------------------------------------------
 # Fields keep their meaning
 # ---------------------------------------------------------------------------
@@ -328,6 +467,20 @@ def test_codes_are_deterministic_unique_and_bounded():
 ])
 def test_name_matching_is_conservative(left, right, expected):
     assert cc.names_match(left, right) == expected
+
+
+def test_a_repeated_district_name_stores_both_rows(monkeypatch):
+    """Egypt repeats district names inside a governorate; 22 were being collapsed."""
+    db = _install(monkeypatch, countries={"EG": "Egypt"})
+    first = cc.import_country("EG")
+    assert first["created"] == 392
+    assert len(db.tables["District"]) == 365
+    assert len(db.tables["Governorate"]) == 27
+
+    second = cc.import_country("EG")
+    assert second["created"] == 0, "a second run must not add rows"
+    assert second["matched"] == 392
+    assert len(db.tables["District"]) == 365
 
 
 def test_status_reports_the_shortfall_not_just_the_counts(monkeypatch):

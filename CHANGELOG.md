@@ -5,6 +5,59 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.1] — 2026-12-03
+
+Patch release. `__version__ = "2.9.1"`, build stamp `2026-12-03.v2.9.1`.
+
+2.9.0's tests ran against a fake site that never said no. The bench said no
+three times.
+
+### Fixed
+
+- **`MySQLdb.OperationalError: (1054, "Unknown column 'source_feature_id' in
+  'SELECT'")`** — the full import died on the first country whose mapping
+  reached District. Only Governorate has that column; `_existing()` now asks each
+  DocType for the columns it actually has, and the fake site raises `1054` on an
+  unknown column so the regression cannot return silently.
+- **A second Ramallah.** The importer did not read its own reference aliases
+  (`PS-RBH` = "Ramallah and al-Bireh", alias "Ramallah"), so the source's
+  "Ramallah" became a new row: `created: 1, matched: 15` on a site that already
+  had all 16. Identity now also matches on the deterministic P-code and on a
+  unique word-prefix, and indexes reference aliases beside every row's labels.
+  Palestine: `created: 0, matched: 16`.
+- **22 Egyptian districts were collapsed into their namesakes.** A row created
+  earlier in the same run was re-used as another record's identity, so the first
+  run reported `created: 343, matched: 22` on an empty site and the second
+  created 18 more. Rows created in a run are now claimed: Egypt writes 392 and a
+  second run writes 0.
+- **`bench execute --kwargs '{"deep": true}'` → `NameError: name 'true' is not
+  defined`.** `--kwargs` is evaluated as Python. Every example now passes
+  `{"deep": True}`, and `verify()` also accepts `"true"`.
+
+### Added
+
+- **`civil-catalogue-duplicates`** (`--country`, `--apply`) — finds rows an
+  earlier import created beside the reference row they copied, proves each is
+  safe to remove (no children, no geometry, `source_kind: Imported`) and removes
+  them only with `--apply`. `find_duplicates()` and `merge_duplicates()` back it.
+- **`duplicates` in the import report.** When a source id sits on an artefact
+  that has a reference twin, the import follows the twin (`matched_by: {"twin":
+  1}`) and lists the artefact instead of reinforcing it.
+
+### Changed
+
+- `_existing()` also reads `source_kind`, so "did this importer create this row?"
+  is answerable without a second query.
+
+### Tests
+
+1 046 passed, 414 subtests (was 1 036 / 414). New tests: the unknown-column read,
+the alias match, the contained-name match, the P-code match, an ambiguous name
+that must *not* match, the artefact-with-source-id case, three on duplicate
+merging (rehearsal, geometry blocks, only imported rows are candidates), and
+Egypt's repeated district names (392 rows, idempotent on re-run).
+
+
 ## [2.9.0] — 2026-12-03
 
 Minor release. `__version__ = "2.9.0"`, build stamp `2026-12-03.v2.9.0`.
