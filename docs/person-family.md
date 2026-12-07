@@ -84,6 +84,13 @@ Only what the flat fields prove is converted: `Married` becomes an open union,
 inventing one would be worse than leaving the legacy field alone. A record that
 already has rows is counted as `already_has_rows` and left untouched.
 
+The report states the archive size, so `examined: 0` is never a mystery:
+`persons_total` is every Person record, `examined` is how many have a spouse
+name, and `skipped_no_name` counts records whose flat fields prove a union
+(`Married`/`Divorced` with a date or a place) but never name the spouse — those
+are reported, not converted, because a row without a spouse could not be saved.
+When nothing is examined the report carries a `hint` saying so.
+
 ## What was deliberately not built
 
 A shared `Marriage` DocType (one document per couple, both partners linked) is

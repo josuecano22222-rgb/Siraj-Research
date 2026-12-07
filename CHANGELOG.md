@@ -5,6 +5,30 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.10.1] — 2026-12-03
+
+Patch release. `__version__ = "2.10.1"`, build stamp `2026-12-03.v2.10.1`.
+
+On a real bench, `marriages-backfill` answered `{"examined": 0, …}`. That is a
+fact about the data — no Person on that site carries a `spouse_name` — but the
+report did not say so, and an operator cannot tell an empty archive from a
+command that failed to find the field.
+
+### Changed
+
+- The report now states `persons_total` (every Person record), `examined` (how
+  many carry a spouse name), and `skipped_no_name` (records whose flat fields
+  prove a union — `Married`/`Divorced` with a date or a place — but never name
+  the spouse; a row without a spouse cannot be saved, so they are reported).
+- When nothing is examined the report carries a `hint` explaining exactly that.
+
+Nothing about what is converted changed.
+
+### Tests
+
+1 098 passed / 414 subtests (was 1 096 / 414): two new tests pin the empty
+archive and the nameless union.
+
 ## [2.10.0] — 2026-12-03
 
 Minor release. `__version__ = "2.10.0"`, build stamp `2026-12-03.v2.10.0`.

@@ -234,6 +234,46 @@ class TestTheBackfill:
 
 		assert plan_row(self.flat(spouse_name="   ")) is None
 
+	def test_zero_examined_says_why(self):
+		"""`examined: 0` on a real bench must not read as a broken command."""
+		import sys
+		import types
+
+		fake = types.ModuleType("frappe")
+		fake.get_all = lambda *args, **kwargs: []
+		fake.db = types.SimpleNamespace(count=lambda *args, **kwargs: 412, commit=lambda: None)
+		module = sys.modules["siraj_research.marriages"]
+		previous = module.frappe
+		module.frappe = fake
+		try:
+			report = module.backfill(10)
+			assert report["examined"] == 0
+			assert report["persons_total"] == 412, "the archive size is stated, not implied"
+			assert "hint" in report and "nothing to convert" in report["hint"]
+		finally:
+			module.frappe = previous
+
+	def test_a_union_proved_without_a_name_is_counted_not_invented(self):
+		import sys
+		import types
+
+		fake = types.ModuleType("frappe")
+		fake.get_all = lambda *args, **kwargs: [
+			{"name": "PER-0009", "spouse_name": None, "marital_status": "Married",
+			 "marriage_date": "1974-05-05", "marriage_date_as_stated": None,
+			 "marriage_place": None},
+		]
+		fake.db = types.SimpleNamespace(count=lambda *args, **kwargs: 1, commit=lambda: None)
+		module = sys.modules["siraj_research.marriages"]
+		previous = module.frappe
+		module.frappe = fake
+		try:
+			report = module.backfill(10, apply=True)
+			assert report["skipped_no_name"] == 1
+			assert report["created"] == 0, "a union with no name cannot be saved as a row"
+		finally:
+			module.frappe = previous
+
 	def test_the_backfill_is_a_rehearsal_until_asked(self):
 		import sys
 		import types

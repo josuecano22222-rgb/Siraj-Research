@@ -72,11 +72,30 @@ def backfill(limit: int = DEFAULT_LIMIT, apply: bool = False) -> dict:
 		order_by="modified desc",
 	)
 
+	# A report that says "examined: 0" without saying *why* is a dead end: the
+	# operator cannot tell an empty archive from a field nobody filled. These two
+	# counts answer that, and `skipped_no_name` names the case this command
+	# deliberately refuses to convert.
+	nameless = frappe.get_all(
+		"Person",
+		filters={"marital_status": ["in", ["Married", "Divorced"]]},
+		fields=["name", "spouse_name", "marriage_date", "marriage_date_as_stated",
+				"marriage_place"],
+		limit_page_length=limit or DEFAULT_LIMIT,
+		order_by="modified desc",
+	)
 	report = {
 		"apply": bool(apply),
+		"persons_total": frappe.db.count("Person"),
 		"examined": len(rows or []),
 		"already_has_rows": 0,
 		"skipped_ambiguous": 0,
+		"skipped_no_name": sum(
+			1 for row in nameless or []
+			if not (row.get("spouse_name") or "").strip()
+			and (row.get("marriage_date") or row.get("marriage_date_as_stated")
+				 or row.get("marriage_place"))
+		),
 		"would_create": 0,
 		"created": 0,
 		"rows": [],
@@ -101,6 +120,12 @@ def backfill(limit: int = DEFAULT_LIMIT, apply: bool = False) -> dict:
 		except Exception as exc:
 			report.setdefault("errors", []).append({"person": row["name"], "error": str(exc)[:200]})
 
+	if not report["examined"]:
+		report["hint"] = (
+			"No Person on this site has a spouse name, so there is nothing to convert. "
+			"Only marital_status Married or Divorced plus a spouse name proves a union; "
+			"new marriages are recorded in the Marriages table."
+		)
 	if apply:
 		try:
 			frappe.db.commit()
