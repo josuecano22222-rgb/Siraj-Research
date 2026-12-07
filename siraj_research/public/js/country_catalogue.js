@@ -32,10 +32,15 @@
 		}
 	}
 
-	/** "Published 18 · Stored 16 · Missing 2" — the only three numbers that matter. */
+	/** "Published 16 · Stored 16 · Missing 0" — the only three numbers that matter.
+	 *
+	 * "Published" counts what SIRAJ can store: a source level with no home (a
+	 * Region, a Shiyakha) is listed grey in the table, not counted as missing.
+	 */
 	function summaryLine(row) {
+		const placeable = typeof row.placeable === 'number' ? row.placeable : row.published;
 		const parts = [
-			`${t('Published')} ${fmt(row.published)}`,
+			`${t('Published')} ${fmt(placeable)}`,
 			`${t('Stored')} ${fmt(row.stored)}`,
 			`${t('Missing')} ${fmt(row.missing)}`,
 		];

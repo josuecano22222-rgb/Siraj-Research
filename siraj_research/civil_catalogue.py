@@ -908,6 +908,27 @@ def _grouped_counts() -> dict[str, dict[str, int]] | None:
     return grouped
 
 
+def summarise(table: dict) -> dict:
+    """The same report, minus countries that are done: totals plus what is left.
+
+    A full status table is a thousand lines on a 194-country site, so the operator
+    gets the four numbers for the whole site and one line per country that still
+    owes rows — biggest shortfall first.
+    """
+    incomplete = sorted(
+        ({"country": row["country"], "placeable": row["placeable"],
+          "stored_placeable": row["stored_placeable"], "missing": row["missing"]}
+         for row in table["countries"] if row["missing"]),
+        key=lambda row: row["missing"], reverse=True)
+    surplus = sorted(
+        ({"country": row["country"], "by_level": row["surplus"],
+          "surplus": row["surplus_total"]}
+         for row in table["countries"] if row["surplus_total"]),
+        key=lambda row: row["surplus"], reverse=True)
+    return {"pack": table["pack"], "verify": table["verify"],
+            "totals": table["totals"], "incomplete": incomplete, "surplus": surplus}
+
+
 def status(countries_list: Iterable[str] | None = None) -> dict:
     """What the bundle holds versus what this site stores, per country and level."""
     wanted = [c.upper() for c in (countries_list or [])] or sorted(countries())
@@ -936,6 +957,18 @@ def status(countries_list: Iterable[str] | None = None) -> dict:
             bundle[str(level)] = count
         published = sum(bundle.values())
         stored_total = sum(stored.values())
+        # A level with no SIRAJ home can never be stored, so it is not "missing":
+        # Egypt's 5 716 Shiyakhas were making 5 569 records look unimported forever.
+        placeable = sum(int(bundle.get(str(source_level), 0)) for source_level in mapping)
+        stored_placeable = sum(int(stored.get(str(target), 0)) for target in mapping.values())
+        # The other direction: rows this site holds that the pack does not publish at
+        # that level. Egypt stores 512 districts against 365 published; before this
+        # field, a clamped "missing" made a 147-row over-count indistinguishable from
+        # a perfect import.
+        surplus = {str(source_level): int(stored.get(str(target), 0))
+                   - int(bundle.get(str(source_level), 0))
+                   for source_level, target in mapping.items()}
+        surplus = {level: extra for level, extra in surplus.items() if extra > 0}
         rows.append({
             "country": code,
             "country_document": docname,
@@ -944,18 +977,35 @@ def status(countries_list: Iterable[str] | None = None) -> dict:
             "mapping": {str(k): v for k, v in mapping.items()},
             "unmapped": unmapped,
             "stored": stored,
-            # The number an operator acts on: published minus stored, never negative
-            # (a site may hold hand-made rows the pack does not publish).
+            # The numbers an operator acts on: what could be stored, what is, and the
+            # difference. Never negative — a site may hold hand-made rows the pack
+            # does not publish.
             "published": published,
+            "placeable": placeable,
             "stored_total": stored_total,
-            "missing": max(published - stored_total, 0),
+            "stored_placeable": stored_placeable,
+            "missing": max(placeable - stored_placeable, 0),
+            "surplus": surplus,
+            "surplus_total": sum(surplus.values()),
+            # A surplus is almost always duplicated rows from an earlier run, so point
+            # at the tool that finds them instead of leaving the operator guessing.
+            "advice": (f"{sum(surplus.values())} stored rows at level "
+                       f"{', '.join(sorted(surplus))} are not in the pack; run "
+                       f"`civil-catalogue-duplicates --country {code}`"
+                       if surplus else None),
         })
     totals = {
         "countries": len(rows),
         "published": sum(row["published"] for row in rows),
+        "placeable": sum(row["placeable"] for row in rows),
         "stored": sum(row["stored_total"] for row in rows),
-        "complete_countries": sum(1 for row in rows if row["missing"] == 0 and row["published"]),
+        "stored_placeable": sum(row["stored_placeable"] for row in rows),
+        "surplus": sum(row["surplus_total"] for row in rows),
+        "complete_countries": sum(1 for row in rows
+                                  if row["missing"] == 0 and row["placeable"]),
+        "surplus_countries": sum(1 for row in rows if row["surplus_total"]),
     }
-    totals["missing"] = max(totals["published"] - totals["stored"], 0)
+    totals["unplaceable"] = totals["published"] - totals["placeable"]
+    totals["missing"] = max(totals["placeable"] - totals["stored_placeable"], 0)
     return {"pack": PACK_NAME, "verify": verify(), "attribution": attribution(),
             "totals": totals, "countries": rows}

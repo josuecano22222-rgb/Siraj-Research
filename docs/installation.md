@@ -341,10 +341,15 @@ bench --site site1.local siraj-research civil-catalogue-status --country PS
 
 The first command prints what the pack publishes per level and what is stored;
 the second says exactly what the import would do without writing; the fourth
-must show `"missing": 0` for every level the country publishes.
+must show `"missing": 0` and `"surplus": {}` for every level. `missing` counts
+only the levels SIRAJ can store (see
+[`docs/civil-catalogue.md`](civil-catalogue.md#how-to-read-a-status-row)); a
+non-empty `surplus` means the site holds rows the pack does not publish, which is
+what `civil-catalogue-duplicates` is for.
 
 Palestine is the smallest useful check: **18 published records**, of which 16
-governorates are stored and 2 *Regions* are reported as `level_not_declared` —
+governorates are stored and 2 *Regions* are reported as `level_not_declared`
+(so the report reads `published 18, placeable 16, missing 0`) —
 SIRAJ has no Region level, and the import says so rather than forcing them into
 Governorate. Which number you see depends on the site: a site that already holds
 the reference governorates reports `"created": 0, "matched": 16` (the normal
@@ -607,6 +612,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.9.2` | `civil-catalogue-status` stops hiding the truth: `missing` counts only levels SIRAJ can store (Egypt's 5 716 Shiyakhas are `unplaceable`, not 5 569 missing), a per-level `surplus` exposes rows the pack does not publish, and `--summary` prints totals plus only the countries still owing rows (2026-12-03) |
 | `v2.9.1` | the catalogue meets a real bench: the District `source_feature_id` read that killed the full import (MySQL 1054), a second Ramallah from unread reference aliases, `civil-catalogue-duplicates`, and `--kwargs '{"deep": True}'` (2026-12-03) |
 | `v2.7.1` | `admin_outline` reports `bbox` (what it drew) separately from `bbox_all` (the true extent); detected units are labelled in their own vocabulary — Tokyo is a **Prefecture**, not a Governorate — from the Open Admin Data reference (2026-12-03) |
 | `v2.7.0` | Country-link audit (`world-audit`, read-only), detected-but-unregistered display in the map status line, and on-demand outline fetching so a world unit is drawn without shipping the world pack (2026-12-03) |

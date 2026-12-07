@@ -142,6 +142,9 @@ to 414 477 and orphans fall to zero.
 bench --site site1.local siraj-research civil-catalogue-status
 bench --site site1.local siraj-research civil-catalogue-status --country PS
 
+# Totals, plus only the countries that still owe rows (a 194-country dump is long).
+bench --site site1.local siraj-research civil-catalogue-status --summary
+
 # See exactly what would happen. Writes nothing.
 bench --site site1.local siraj-research civil-catalogue-import --country PS --dry-run
 
@@ -206,10 +209,42 @@ fallback, so one bad row cannot abort a country; each chunk commits. A run
 interrupted halfway leaves a consistent prefix, and re-running completes it
 without duplicating anything.
 
+### How to read a status row
+
+Three numbers, and the difference between them is the whole point:
+
+| field | means |
+| --- | --- |
+| `published` | every record the source prints for that country (Palestine: 18) |
+| `placeable` | the published records that sit at a level SIRAJ has a DocType for (16) |
+| `stored_placeable` | how many of those this site holds |
+| `missing` | `placeable − stored_placeable`, never below zero — **the number to act on** |
+| `unplaceable` | published records with no SIRAJ level (2 Regions, Egypt's 5 716 Shiyakhas); reported, never imported, never counted as missing |
+| `surplus` | stored rows the pack does not publish at that level, per level |
+
+`missing` deliberately ignores the unplaceable levels. Before v2.9.2 it did not,
+so Egypt — 27 governorates and 365 districts stored, 5 716 Shiyakhas that can
+never be stored — read `"missing": 5569` forever, and an operator re-running the
+import could never clear it.
+
+`surplus` is the other direction and it exists because a clamped `missing` hides
+it: a site holding **512** districts against 365 published reads `"missing": 0`,
+which looks healthy. It is not. On Egypt that is 147 rows, usually duplicates
+left by an import that ran before the v2.9.1 identity fixes:
+
+```bash
+bench --site site1.local siraj-research civil-catalogue-status --country EG   # surplus { "2": 147 }
+bench --site site1.local siraj-research civil-catalogue-duplicates --country EG
+bench --site site1.local siraj-research civil-catalogue-duplicates --country EG --apply
+```
+
+Hand-made rows are not duplicates and are never touched: the command only
+proposes rows it can prove share an identity, and says why it refuses the rest.
+
 ## In the desk
 
 Open any **Country** and the form carries a *Civil catalogue* section:
-`Published 18 · Stored 16 · Missing 2`, a line per level, the unmapped source
+`Published 16 · Stored 16 · Missing 0`, a line per level, the unmapped source
 levels, the licence and attribution. Two actions:
 
 * **Preview what would be stored** — a dry run, for everyone who may read.

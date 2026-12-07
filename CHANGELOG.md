@@ -5,6 +5,54 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.9.2] — 2026-12-03
+
+Patch release. `__version__ = "2.9.2"`, build stamp `2026-12-03.v2.9.2`.
+
+The full 194-country import that 2.9.1 made possible succeeded, and then the
+report told the operator two untrue things about it.
+
+### Fixed
+
+- **`missing` counted rows that can never be stored.** `status()` summed stored
+  rows across every level and compared them with *everything* the source
+  publishes. Egypt publishes 27 governorates, 365 districts and 5 716
+  Shiyakhas; SIRAJ has no Shiyakha DocType, so a perfect import read
+  `"missing": 5569` forever and re-running could never clear it. A row can only
+  be missing if there is somewhere to put it: the report now carries
+  `placeable` / `stored_placeable` / `missing` (`missing` = the difference) and
+  `unplaceable` (5 716 on Egypt, 2 Regions on Palestine), reported rather than
+  mistaken for work to do.
+- **A surplus was indistinguishable from a clean import.** The clamp
+  `max(published - stored, 0)` hides over-counts by construction: a site storing
+  512 districts against 365 published reported `"missing": 0`. Each row now
+  carries a per-level `surplus` and `surplus_total` (Egypt: `{"2": 147}`),
+  the totals carry `surplus` and `surplus_countries`, and a row with a surplus
+  carries an `advice` line naming `civil-catalogue-duplicates --country …`.
+
+### Added
+
+- **`civil-catalogue-status --summary`** — the four site-wide totals plus one
+  line per country that still owes rows, biggest shortfall first, and a
+  `surplus` list. A 194-country status dump is a thousand lines; this is the
+  shape an operator can act on.
+- `coverage` returns the same `placeable`, `surplus` and `surplus_total` fields,
+  and the desk panel's headline now counts what can be stored
+  (`Published 16 · Stored 16 · Missing 0` on Palestine instead of
+  `Published 18 · Stored 16 · Missing 2`).
+
+### Changed
+
+- `complete` / `complete_countries` mean "nothing that can be stored is
+  missing". A country with a surplus still counts as complete — the rows are all
+  there — but its surplus is reported beside it.
+
+### Tests
+
+1 048 passed, 414 subtests (2.9.1: 1 046). New: an over-count shows up as
+`surplus` and never as a healthy zero, and the summary prints totals plus only
+the countries that owe rows.
+
 ## [2.9.1] — 2026-12-03
 
 Patch release. `__version__ = "2.9.1"`, build stamp `2026-12-03.v2.9.1`.

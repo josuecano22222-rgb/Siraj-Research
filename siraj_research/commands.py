@@ -214,8 +214,10 @@ def offline_pack_status(context):
 
 @siraj_research.command("civil-catalogue-status")
 @click.option("--country", default="", help="One ISO code, e.g. PS (default: all 194).")
+@click.option("--summary", is_flag=True, default=False,
+              help="Totals plus only the countries still missing rows.")
 @pass_context
-def civil_catalogue_status(context, country):
+def civil_catalogue_status(context, country, summary):
     """What the bundled civil catalogue publishes, and what this site stores.
 
     Read-only. Prints, per country, the published records per level, the SIRAJ
@@ -227,7 +229,8 @@ def civil_catalogue_status(context, country):
         from siraj_research import civil_catalogue
 
         wanted = [country.strip().upper()] if country else None
-        return civil_catalogue.status(wanted)
+        table = civil_catalogue.status(wanted)
+        return civil_catalogue.summarise(table) if summary else table
 
     return _emit(_with_site(context, run))
 

@@ -59,6 +59,7 @@ const palestine = {
 			country: 'PS',
 			country_document: 'Palestine',
 			published: 18,
+			placeable: 16,
 			stored: 16,
 			missing: 2,
 			complete: false,
@@ -82,8 +83,10 @@ function table(dom) {
 	const { dom, panel } = boot({ payload: palestine });
 	const host = dom.window.document.getElementById('host');
 	panel.render(host, palestine, { doc: { code: 'PS' } });
-	assert.ok(host.querySelector('.siraj-catalogue-head').textContent.includes('18'));
-	assert.ok(host.querySelector('.siraj-catalogue-head').textContent.includes('16'));
+	// "Published" counts what can be stored: 16, not the 18 the source publishes.
+	assert.ok(!host.querySelector('.siraj-catalogue-head').textContent.includes('18'),
+		'an unplaceable level must not inflate the headline');
+	assert.ok(host.querySelector('.siraj-catalogue-head').textContent.includes('Published 16'));
 	assert.deepStrictEqual(table(dom)[0], ['Governorate', 'Governorate', '16', '16']);
 	// District is a real SIRAJ level this country does not publish: zero, not blank.
 	assert.deepStrictEqual(table(dom)[1], ['District', 'not published', '0', '0']);
@@ -110,7 +113,8 @@ function table(dom) {
 // 3. A country too big for a request gets the bench command instead of a button.
 {
 	const big = JSON.parse(JSON.stringify(palestine));
-	big.countries[0] = { ...big.countries[0], country: 'TH', published: 88187, stored: 0, missing: 88187 };
+	big.countries[0] = { ...big.countries[0], country: 'TH', published: 88187,
+		placeable: 88187, stored: 0, missing: 88187 };
 	const { dom, panel } = boot({ payload: big });
 	const host = dom.window.document.getElementById('host');
 	panel.render(host, big, { doc: { code: 'TH' } });
@@ -164,7 +168,8 @@ function table(dom) {
 // 7. A complete country says so.
 {
 	const done = JSON.parse(JSON.stringify(palestine));
-	done.countries[0] = { ...done.countries[0], stored: 18, missing: 0, complete: true, stored_by_level: { 1: 2, 2: 16 } };
+	done.countries[0] = { ...done.countries[0], stored: 16, placeable: 16, missing: 0,
+		complete: true, stored_by_level: { 1: 16, 2: 0 } };
 	const { dom, panel } = boot({ payload: done });
 	const host = dom.window.document.getElementById('host');
 	panel.render(host, done, { doc: { code: 'PS' } });

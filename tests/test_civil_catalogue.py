@@ -488,11 +488,14 @@ def test_status_reports_the_shortfall_not_just_the_counts(monkeypatch):
     cc.import_country("PS")
     table = cc.status(["PS"])
     row = table["countries"][0]
-    assert row["published"] == 18
+    assert row["published"] == 18, "everything the source publishes"
+    assert row["placeable"] == 16, "the 2 Regions have no SIRAJ level"
     assert row["stored_total"] == 16
-    assert row["missing"] == 2
-    assert table["totals"]["missing"] == 2
-    assert table["totals"]["complete_countries"] == 0
+    assert row["missing"] == 0, "nothing that *could* be stored is missing"
+    assert row["surplus"] == {} and row["advice"] is None
+    assert table["totals"]["unplaceable"] == 2
+    assert table["totals"]["missing"] == 0
+    assert table["totals"]["complete_countries"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -507,9 +510,10 @@ def test_coverage_says_what_is_missing_not_just_what_exists(monkeypatch):
     row = report["countries"][0]
     assert row["country"] == "PS"
     assert row["published"] == 18  # 2 regions (no SIRAJ level) + 16 governorates
+    assert row["placeable"] == 16
     assert row["stored"] == 16
-    assert row["missing"] == 2
-    assert row["complete"] is False
+    assert row["missing"] == 0, "an unplaceable level is not a missing row"
+    assert row["complete"] is True
     assert row["mapping"] == {"2": 1}
     assert report["licence"] == "CC BY 4.0"
     assert len(db.tables["Governorate"]) == 16
@@ -518,7 +522,9 @@ def test_coverage_says_what_is_missing_not_just_what_exists(monkeypatch):
 def test_coverage_of_an_empty_site_reports_everything_missing(monkeypatch):
     _install(monkeypatch, countries={"PS": "Palestine"})
     row = api.coverage(country="PS")["countries"][0]
-    assert row["stored"] == 0 and row["missing"] == 18
+    assert row["stored"] == 0
+    assert row["missing"] == 16, "the 2 Regions are unplaceable, not missing"
+    assert row["complete"] is False
 
 
 def test_levels_explains_the_source_vocabulary(monkeypatch):
@@ -571,3 +577,49 @@ def test_a_reader_who_cannot_write_may_read_and_preview_but_not_store(monkeypatc
     assert api.preview(country="PS")["created"] == 16  # a dry run is a read
     with pytest.raises(_PermissionError):
         api.run(country="PS")
+
+
+def test_status_shows_a_surplus_instead_of_masking_it_as_complete(monkeypatch):
+    """The bench case: EG stores 512 districts against 365 published.
+
+    ``missing`` clamps at zero, so without a surplus field 147 stray rows looked
+    exactly like a clean import.
+    """
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    cc.import_country("PS")
+    _seed(db, "Governorate", name="PS-STRAY-1", country="Palestine")
+    _seed(db, "Governorate", name="PS-STRAY-2", country="Palestine")
+
+    row = cc.status(["PS"])["countries"][0]
+    assert row["stored"]["1"] == 18, "16 imported + 2 stray (level 2 -> Governorate)"
+    assert row["missing"] == 0
+    assert row["surplus"] == {"2": 2}
+    assert row["surplus_total"] == 2
+    assert "civil-catalogue-duplicates --country PS" in row["advice"]
+    assert cc.status(["PS"])["countries"][0]["advice"]
+    assert cc.status(["PS"])["totals"]["surplus"] == 2
+
+    summary = cc.summarise(cc.status(["PS"]))
+    assert summary["incomplete"] == []
+    assert summary["surplus"] == [
+        {"country": "PS", "by_level": {"2": 2}, "surplus": 2}
+    ]
+
+
+def test_the_summary_shows_totals_and_only_the_countries_that_owe_rows(monkeypatch):
+    """A done country must not be printed; the shortfall ones come biggest first."""
+    db = _install(monkeypatch, countries={"PS": "Palestine"})
+    cc.import_country("PS")
+    table = cc.status(["PS"])
+    summary = cc.summarise(table)
+
+    assert summary["totals"]["missing"] == 0
+    assert summary["incomplete"] == [], "a complete site has nothing to list"
+    assert summary["totals"]["placeable"] == 16
+    assert summary["totals"]["unplaceable"] == 2
+
+    db.tables["Governorate"].clear()
+    left = cc.summarise(cc.status(["PS"]))
+    assert left["incomplete"] == [
+        {"country": "PS", "placeable": 16, "stored_placeable": 0, "missing": 16}
+    ]
