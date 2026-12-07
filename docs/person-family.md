@@ -39,6 +39,22 @@ wife who is not — and may never become — a record of her own. That is the sa
 rule the siblings table already follows: the link is a convenience, the row is
 the truth.
 
+## When the section appears
+
+The Marriages section follows the Spouse and Children sections: it is hidden for
+a person recorded as **Single**, because there is no marriage to describe. Two
+details are deliberate.
+
+* **The rows keep it visible.** The condition is
+  `marital_status != 'Single' || marriages.length` — a status change never hides
+  a union that has already been recorded. Values behind a hidden section are
+  kept anyway (Frappe submits what is in the document), but a table the
+  researcher cannot see is a table they cannot check.
+* **A blank status shows it.** Spouse and Children hide when the status is
+  blank; the marriages table does not, because a widowed or separated person's
+  union is *recorded here* and the three-option field cannot say "Widowed". A
+  blank means "not recorded yet", and this is where it gets recorded.
+
 ## What is derived
 
 * `is_current` — `status == "Married"` **and** no `end_date`. Neither half alone

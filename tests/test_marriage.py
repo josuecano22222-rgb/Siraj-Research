@@ -80,9 +80,12 @@ class TestTheDocType:
 		assert fields["current_spouse"]["fieldtype"] == "Link"
 		assert fields["current_spouse"]["options"] == "Person"
 		assert fields["current_spouse"]["read_only"] == 1
-		assert "depends_on" not in fields["sb_marriages"], (
-			"a person's marriages stay visible whatever the marital status says"
-		)
+		# v2.10.2: the section shows/hides with the marital status, like Spouse and
+		# Children — hidden for a person recorded as Single — but the rows themselves
+		# keep it on screen, so a recorded union is never hidden by a status change.
+		gate = "eval:doc.marital_status != 'Single' || (doc.marriages && doc.marriages.length)"
+		assert fields["sb_marriages"]["depends_on"] == gate
+		assert "marriages" in gate and "length" in gate
 
 
 class TestTheRules:

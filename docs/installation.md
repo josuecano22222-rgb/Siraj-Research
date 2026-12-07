@@ -567,6 +567,9 @@ otherwise left as typed — Widowed and Separated are union facts the field cann
 express). `Current spouse` is derived too: the other partner of the newest
 ongoing union. When a row links a `Person`, the same union is written on that
 record, matched on `(person, marriage_date)`, and removed when the row is.
+Like the Spouse and Children sections, the table hides for a person recorded
+as **Single** — and never while rows exist, so a status change cannot hide a
+recorded marriage.
 
 An existing dossier keeps its flat `spouse_name` block. To turn what it proves
 into a first row:
@@ -689,6 +692,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | --- | --- |
 | `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.10.2` | the Marriages section obeys the marital status like Spouse and Children do — hidden for a person recorded as Single — while the rows themselves keep it visible, and a blank status still shows it (a widow's union is recorded here) (2026-12-03) |
 | `v2.10.1` | `marriages-backfill` says why it found nothing: `persons_total`, `examined`, `skipped_no_name` and a `hint` on an empty archive, so "0 rows" is a fact about the data instead of a command that looks broken (2026-12-03) |
 | `v2.10.0` | more than one spouse: `Marital status` gains **Divorced** (and stops hiding the family it produced), a marriage becomes a row in the new `Person Marriage` table — its own status, dates and place, the spouse optionally linked to their own record — with `marital_status`/`current_spouse` derived from the rows, the reciprocal row kept on the spouse's dossier, and `marriages-backfill` to give existing single-spouse records their first one (2026-12-03) |
 | `v2.9.6` | Links that point at nothing: `dangling-links` finds every administrative Link whose value is no document in this site (45 fields, read from the app's own DocType files), re-points the ones whose value is a real `pcode`/`code` with `--apply`, and names the rest instead of guessing; `admin_extent` answers `{found: false, reason}` — `document_not_found`, `unsupported_doctype`, `server_error` with the exception — instead of a bare 500, accepts the `{doctype, name}` object the map sends, and knows `Municipality`/`Village`/`Community` (2026-12-03) |

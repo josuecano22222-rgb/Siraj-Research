@@ -2188,3 +2188,4 @@ A marriage date cannot be in the future.,لا يمكن أن يكون تاريخ 
 An end date cannot be in the future.,لا يمكن أن يكون تاريخ الانتهاء في المستقبل.
 The marriage could not be recorded on {0}: you may not change that record.,تعذّر تسجيل الزواج على {0}: لا تملك صلاحية تغيير ذلك السجل.
 The marriage could not be recorded on {0}: {1},تعذّر تسجيل الزواج على {0}: {1}
+"One row per marriage — each with its own status, dates and place. It appears unless the person is recorded as Single, and always when rows already exist, so a recorded union is never hidden.",صف واحد لكل زواج — ولكل منها حالته وتواريخه ومكانه. يظهر ما لم يكن الشخص مسجلاً كأعزب، ويظهر دائماً عند وجود صفوف، فلا يُخفى زواج مُسجَّل أبداً.

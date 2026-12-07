@@ -5,6 +5,30 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.10.2] — 2026-12-03
+
+Patch release. `__version__ = "2.10.2"`, build stamp `2026-12-03.v2.10.2`.
+
+The Marriages section was always visible; the Spouse and Children sections hide
+themselves for a person whose marital status says there is nothing to show. The
+desk asked for the same rule on the marriages table.
+
+### Changed
+
+- `sb_marriages` now carries
+  `eval:doc.marital_status != 'Single' || (doc.marriages && doc.marriages.length)`.
+  Hidden for a person recorded as **Single**, visible for Married and Divorced —
+  and **visible whenever rows exist**, so a status change can never hide a union
+  that has been recorded. A blank status also shows it, unlike Spouse/Children:
+  a widowed or separated person's union is recorded here, and the three-option
+  field cannot say "Widowed" — hiding the table would make it unreachable.
+- The section's description says so, in both languages.
+
+### Tests
+
+1 098 passed / 414 subtests; the two contract tests that pinned "always visible"
+now pin the gate, including the row clause.
+
 ## [2.10.1] — 2026-12-03
 
 Patch release. `__version__ = "2.10.1"`, build stamp `2026-12-03.v2.10.1`.

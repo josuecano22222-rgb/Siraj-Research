@@ -720,7 +720,8 @@
    "fieldname": "sb_marriages",
    "fieldtype": "Section Break",
    "label": "Marriages",
-   "description": "One row per marriage — each with its own status, dates and place. While rows exist, the marital status above is derived from them."
+   "description": "One row per marriage — each with its own status, dates and place. It appears unless the person is recorded as Single, and always when rows already exist, so a recorded union is never hidden.",
+   "depends_on": "eval:doc.marital_status != 'Single' || (doc.marriages && doc.marriages.length)"
   },
   {
    "fieldname": "marriages",

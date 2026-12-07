@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.10.1            # the release you are deploying — keep this current
+TAG=v2.10.2            # the release you are deploying — keep this current
 ```
 
 ---
@@ -98,7 +98,7 @@ test -f siraj_research/civil_catalogue.py    && echo "catalogue   OK"
 test -d siraj_research/offline_data/civil_catalogue_v1 && echo "civil pack  OK"
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.10.1"` — the world
+Every line must print `OK`, and `__version__` must read `"2.10.2"` — the world
 pack and the civil catalogue ship inside the app, so a missing
 `civil_catalogue.py` means the checkout is stale and every later command would
 run old code. If they do not, **stop here**: do not migrate, do not build. The
@@ -410,7 +410,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-03.v2.10.1"` (and `"version": "2.10.1"`) |
+| 4.1 | `"build": "2026-12-03.v2.10.2"` (and `"version": "2.10.2"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
