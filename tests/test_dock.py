@@ -92,12 +92,14 @@ def test_every_dock_entry_opens_something_real():
         seen.add(key)
 
 
-def test_the_rail_starts_at_the_apps_own_sidebar():
+def test_the_rail_starts_at_the_home_context_sidebar():
     rows = _dock()["items"]
     first = rows[0]
     assert first["link_type"] == "Sidebar"
-    assert first["link_to"] == "Siraj Research"
-    assert first["title"] == "SIRAJ Research"
+    assert first["link_to"] == "SIRAJ Home"
+    assert first["title"] == "Home"
+    sidebar = json.loads((MODULE / "sidebar" / "siraj_research" / "siraj_home.json").read_text(encoding="utf-8"))
+    assert any(row.get("link_type") == "Workspace" and row.get("link_to") == "Siraj Research" for row in sidebar["items"])
 
 
 def test_apps_screen_uses_the_v16_desk_route():

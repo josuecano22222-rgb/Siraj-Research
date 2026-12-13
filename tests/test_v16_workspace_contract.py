@@ -154,17 +154,15 @@ def test_workspace_carries_the_v16_metadata():
 def test_workspaces_are_standard_and_have_importable_paths():
     pages = _workspaces()
     assert {page["name"] for page in pages} == {"Siraj Research"} | {f"SIRAJ {name}" for name in (
-        "People & Expertise", "Institutions & Governance", "Events & Evidence",
-        "Military & Operations", "Places & Geospatial", "Relationships & Connections",
-        "Reference & Administration",
+        "Registry", "Administrative Geography", "Spatial Data", "Military & Operations",
+        "Reference Data", "Access & Governance", "Configuration", "Insights",
     )}
     for path in (MODULE / "workspace").glob("*/*.json"):
         page = json.loads(path.read_text(encoding="utf-8"))
         assert page["doctype"] == "Workspace" and page["standard"] == 1
         assert page["public"] == 1 and page["module"] == "Siraj Research"
         assert path.parent.name == "siraj_research"
-        stem_label = page["name"][6:] if page["name"].startswith("SIRAJ ") else page["name"]
-        expected_stem = re.sub(r"[^a-z0-9]+", "_", stem_label.lower().replace("&", "and")).strip("_")
+        expected_stem = re.sub(r"[^a-z0-9]+", "_", page["name"].lower().replace("&", "and")).strip("_")
         assert path.stem == expected_stem
 
 

@@ -8,26 +8,50 @@
     {
       "added": 0,
       "hidden": 0,
-      "icon": "users",
-      "link_to": "SIRAJ People & Expertise",
+      "icon": "house",
+      "link_to": "SIRAJ Home",
       "link_type": "Sidebar",
-      "title": "People & Expertise"
+      "title": "Home"
     },
     {
       "added": 0,
       "hidden": 0,
-      "icon": "landmark",
-      "link_to": "SIRAJ Institutions & Governance",
+      "icon": "compass",
+      "link_to": "SIRAJ Explorer",
       "link_type": "Sidebar",
-      "title": "Institutions & Governance"
+      "title": "SIRAJ Explorer"
     },
     {
       "added": 0,
       "hidden": 0,
-      "icon": "calendar-days",
-      "link_to": "SIRAJ Events & Evidence",
+      "icon": "activity",
+      "link_to": "SIRAJ Diagnostics",
       "link_type": "Sidebar",
-      "title": "Events & Evidence"
+      "title": "SIRAJ Diagnostics"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "database",
+      "link_to": "SIRAJ Registry",
+      "link_type": "Sidebar",
+      "title": "Registry"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "map",
+      "link_to": "SIRAJ Administrative Geography",
+      "link_type": "Sidebar",
+      "title": "Administrative Geography"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "layers",
+      "link_to": "SIRAJ Spatial Data",
+      "link_type": "Sidebar",
+      "title": "Spatial Data"
     },
     {
       "added": 0,
@@ -40,26 +64,34 @@
     {
       "added": 0,
       "hidden": 0,
-      "icon": "map",
-      "link_to": "SIRAJ Places & Geospatial",
+      "icon": "tags",
+      "link_to": "SIRAJ Reference Data",
       "link_type": "Sidebar",
-      "title": "Places & Geospatial"
+      "title": "Reference Data"
     },
     {
       "added": 0,
       "hidden": 0,
-      "icon": "git-branch",
-      "link_to": "SIRAJ Relationships & Connections",
+      "icon": "lock-keyhole",
+      "link_to": "SIRAJ Access & Governance",
       "link_type": "Sidebar",
-      "title": "Relationships & Connections"
+      "title": "Access & Governance"
     },
     {
       "added": 0,
       "hidden": 0,
-      "icon": "settings",
-      "link_to": "SIRAJ Reference & Administration",
+      "icon": "settings-2",
+      "link_to": "SIRAJ Configuration",
       "link_type": "Sidebar",
-      "title": "Reference & Administration"
+      "title": "Configuration"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "chart-no-axes-combined",
+      "link_to": "SIRAJ Insights",
+      "link_type": "Sidebar",
+      "title": "Insights"
     }
   ],
   "modified": "2026-12-13 10:00:00.000000",

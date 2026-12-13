@@ -1,35 +1,35 @@
 {
   "charts": [],
-  "content": "[{\"id\":\"crd-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Places & Geospatial\",\"col\":3}}]",
+  "content": "[{\"id\":\"crd-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Military & Operations\",\"col\":3}}]",
   "creation": "2026-12-13 10:00:00.000000",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
   "for_user": "",
   "hide_custom": 0,
-  "icon": "map",
+  "icon": "shield",
   "idx": 0,
   "indicator_color": "blue",
   "is_hidden": 0,
-  "label": "Places & Geospatial",
-  "link_type": "Workspace",
+  "label": "Military & Operations",
+  "link_type": "DocType",
   "links": [
     {
-      "description": "Work with 12 records in the Places & Geospatial area.",
+      "description": "Open 9 destinations for Military & Operations.",
       "hidden": 0,
-      "icon": "map",
+      "icon": "shield",
       "is_query_report": 0,
-      "label": "Places & Geospatial",
-      "link_count": 12,
+      "label": "Military & Operations",
+      "link_count": 9,
       "onboard": 0,
       "type": "Card Break"
     },
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Place",
+      "label": "Military Unit",
       "link_count": 0,
-      "link_to": "Place",
+      "link_to": "Military Unit",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -37,9 +37,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Place Type",
+      "label": "Military Branch",
       "link_count": 0,
-      "link_to": "Place Type",
+      "link_to": "Military Branch",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -47,9 +47,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Gazetteer Place",
+      "label": "Military Service Status",
       "link_count": 0,
-      "link_to": "Gazetteer Place",
+      "link_to": "Military Service Status",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -57,9 +57,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Admin Boundary",
+      "label": "Unit Classification",
       "link_count": 0,
-      "link_to": "Admin Boundary",
+      "link_to": "Unit Classification",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -67,9 +67,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Boundary Dataset",
+      "label": "Armament",
       "link_count": 0,
-      "link_to": "Boundary Dataset",
+      "link_to": "Armament",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -77,9 +77,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Geo Settings",
+      "label": "Mission",
       "link_count": 0,
-      "link_to": "Geo Settings",
+      "link_to": "Mission",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -87,9 +87,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Governorate",
+      "label": "Operational Deployment",
       "link_count": 0,
-      "link_to": "Governorate",
+      "link_to": "Operational Deployment",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -97,9 +97,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "District",
+      "label": "Training Exercise",
       "link_count": 0,
-      "link_to": "District",
+      "link_to": "Training Exercise",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -107,39 +107,9 @@
     {
       "hidden": 0,
       "is_query_report": 0,
-      "label": "Municipality",
+      "label": "Command Appointment",
       "link_count": 0,
-      "link_to": "Municipality",
-      "link_type": "DocType",
-      "onboard": 0,
-      "type": "Link"
-    },
-    {
-      "hidden": 0,
-      "is_query_report": 0,
-      "label": "Village",
-      "link_count": 0,
-      "link_to": "Village",
-      "link_type": "DocType",
-      "onboard": 0,
-      "type": "Link"
-    },
-    {
-      "hidden": 0,
-      "is_query_report": 0,
-      "label": "Community",
-      "link_count": 0,
-      "link_to": "Community",
-      "link_type": "DocType",
-      "onboard": 0,
-      "type": "Link"
-    },
-    {
-      "hidden": 0,
-      "is_query_report": 0,
-      "label": "Natural Earth Vector Pack",
-      "link_count": 0,
-      "link_to": "Natural Earth Vector Pack",
+      "link_to": "Command Appointment",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
@@ -148,16 +118,17 @@
   "modified": "2026-12-13 10:00:00.000000",
   "modified_by": "Administrator",
   "module": "Siraj Research",
-  "name": "SIRAJ Places & Geospatial",
+  "module_onboarding": "SIRAJ Research Setup",
+  "name": "SIRAJ Military & Operations",
   "number_cards": [],
   "owner": "Administrator",
   "parent_page": "",
   "public": 1,
   "quick_lists": [],
   "roles": [],
-  "sequence_id": null,
+  "sequence_id": 5.0,
   "shortcuts": [],
   "standard": 1,
-  "title": "SIRAJ Places & Geospatial",
+  "title": "SIRAJ Military & Operations",
   "type": "Workspace"
 }
