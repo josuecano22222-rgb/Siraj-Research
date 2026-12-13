@@ -120,5 +120,5 @@
  "charts": [],
  "quick_lists": [],
  "custom_blocks": [],
- "content": "[{\"id\":\"reference data-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reference Data · القوائم المرجعية وموثوقية المصادر والتصنيفات البحثية المشتركة.</b></span>\",\"col\":12}},{\"id\":\"reference data-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Controlled vocabularies, source reliability and shared research taxonomies.\\n\\nالقوائم المرجعية وموثوقية المصادر والتصنيفات البحثية المشتركة.\",\"col\":12}},{\"id\":\"reference data-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Sources & Taxonomies\",\"col\":4}}]"
+ "content": "[{\"id\":\"reference data-title\",\"type\":\"header\",\"data\":{\"text\":\"Reference Data\",\"col\":12}},{\"id\":\"reference data-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Controlled vocabularies, source reliability and shared research taxonomies.\",\"col\":12}},{\"id\":\"reference data-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Sources & Taxonomies\",\"col\":4}}]"
 }

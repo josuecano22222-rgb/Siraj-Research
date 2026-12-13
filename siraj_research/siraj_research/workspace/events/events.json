@@ -240,5 +240,5 @@
  "charts": [],
  "quick_lists": [],
  "custom_blocks": [],
- "content": "[{\"id\":\"events-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Events · الأحداث والأدلة والعلاقات التي تربط الكيانات البحثية.</b></span>\",\"col\":12}},{\"id\":\"events-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Events, evidence and the relationships that connect research entities.\\n\\nالأحداث والأدلة والعلاقات التي تربط الكيانات البحثية.\",\"col\":12}},{\"id\":\"events-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Events & Evidence\",\"col\":4}},{\"id\":\"events-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Associations & Link Tables\",\"col\":4}}]"
+ "content": "[{\"id\":\"events-title\",\"type\":\"header\",\"data\":{\"text\":\"Events\",\"col\":12}},{\"id\":\"events-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Events, evidence and the relationships that connect research entities.\",\"col\":12}},{\"id\":\"events-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Events & Evidence\",\"col\":4}},{\"id\":\"events-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Associations & Link Tables\",\"col\":4}}]"
 }

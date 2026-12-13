@@ -90,5 +90,5 @@
  "charts": [],
  "quick_lists": [],
  "custom_blocks": [],
- "content": "[{\"id\":\"administration-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Administration · إعدادات التطبيق وحوكمة مجموعات البيانات وضوابط السجلات المشتركة.</b></span>\",\"col\":12}},{\"id\":\"administration-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Application configuration, data-group governance and shared-record controls.\\n\\nإعدادات التطبيق وحوكمة مجموعات البيانات وضوابط السجلات المشتركة.\",\"col\":12}},{\"id\":\"administration-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Setup\",\"col\":4}},{\"id\":\"administration-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Data Isolation\",\"col\":4}}]"
+ "content": "[{\"id\":\"administration-title\",\"type\":\"header\",\"data\":{\"text\":\"Administration\",\"col\":12}},{\"id\":\"administration-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Application configuration, data-group governance and shared-record controls.\",\"col\":12}},{\"id\":\"administration-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Setup\",\"col\":4}},{\"id\":\"administration-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Data Isolation\",\"col\":4}}]"
 }

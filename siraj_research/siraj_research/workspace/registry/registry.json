@@ -330,5 +330,5 @@
  "charts": [],
  "quick_lists": [],
  "custom_blocks": [],
- "content": "[{\"id\":\"registry-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Registry · السجلات البحثية والأشخاص والخبرات والمؤسسات.</b></span>\",\"col\":12}},{\"id\":\"registry-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Research records, people, expertise and institutions.\\n\\nالسجلات البحثية والأشخاص والخبرات والمؤسسات.\",\"col\":12}},{\"id\":\"registry-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Core Research Registry\",\"col\":4}},{\"id\":\"registry-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"People & Expertise\",\"col\":4}},{\"id\":\"registry-card-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Institutions & Leadership\",\"col\":4}}]"
+ "content": "[{\"id\":\"registry-title\",\"type\":\"header\",\"data\":{\"text\":\"Registry\",\"col\":12}},{\"id\":\"registry-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Research records, people, expertise and institutions.\",\"col\":12}},{\"id\":\"registry-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Core Research Registry\",\"col\":4}},{\"id\":\"registry-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"People & Expertise\",\"col\":4}},{\"id\":\"registry-card-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Institutions & Leadership\",\"col\":4}}]"
 }

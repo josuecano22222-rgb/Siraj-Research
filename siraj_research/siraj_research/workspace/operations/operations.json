@@ -130,5 +130,5 @@
  "charts": [],
  "quick_lists": [],
  "custom_blocks": [],
- "content": "[{\"id\":\"operations-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Operations · الوحدات العسكرية والانتشارات والمهام والأسلحة والتدريبات.</b></span>\",\"col\":12}},{\"id\":\"operations-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Military units, deployments, missions, armaments and exercises.\\n\\nالوحدات العسكرية والانتشارات والمهام والأسلحة والتدريبات.\",\"col\":12}},{\"id\":\"operations-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Military & Operations\",\"col\":4}}]"
+ "content": "[{\"id\":\"operations-title\",\"type\":\"header\",\"data\":{\"text\":\"Operations\",\"col\":12}},{\"id\":\"operations-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Military units, deployments, missions, armaments and exercises.\",\"col\":12}},{\"id\":\"operations-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Military & Operations\",\"col\":4}}]"
 }

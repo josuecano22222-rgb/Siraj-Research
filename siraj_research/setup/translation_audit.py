@@ -12,6 +12,7 @@ Pure functions (no frappe import) so CI can run them without a bench:
 from __future__ import annotations
 
 import csv
+import html
 import json
 import re
 from pathlib import Path
@@ -194,6 +195,20 @@ def extract_app_sources(app_dir: Path | None = None) -> set[str]:
             sources.add(doc["title"])
     for path in root.rglob("workspace/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
+        for key in ("title", "label"):
+            if isinstance(doc.get(key), str) and doc[key].strip():
+                sources.add(doc[key].strip())
+        content = doc.get("content") or ""
+        if isinstance(content, str):
+            try:
+                blocks = json.loads(content)
+            except ValueError:
+                blocks = []
+            for block in blocks if isinstance(blocks, list) else []:
+                if block.get("type") in {"header", "paragraph"}:
+                    text = block.get("data", {}).get("text")
+                    if isinstance(text, str) and text.strip():
+                        sources.add(text.strip())
         for link in doc.get("links") or []:
             for key in ("label", "description"):
                 if isinstance(link.get(key), str) and link[key].strip():
@@ -209,6 +224,11 @@ def extract_app_sources(app_dir: Path | None = None) -> set[str]:
         for block in doc.get("custom_blocks") or []:
             if isinstance(block, dict) and block.get("label"):
                 sources.add(block["label"])
+
+    for path in root.rglob("custom_html_block/*/*.json"):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        for source in re.findall(r'data-siraj-i18n="([^"]+)"', doc.get("html") or ""):
+            sources.add(html.unescape(source).strip())
 
     sources.add("SIRAJ Research")  # module
     return {s for s in sources if needs_translation(s)}
@@ -261,10 +281,15 @@ def coverage_gaps(app_dir: Path | None = None) -> set[str]:
 
 
 def audit_workspace_content(app_dir: Path | None = None) -> list[tuple]:
-    """EditorJS header/paragraph blocks render raw (no __()), so every one
-    must be bilingual (contain Arabic) for the workspace to read in Arabic."""
+    """Require single-language workspace source strings with Arabic catalog rows.
+
+    Frappe v16 translates Header and Paragraph block strings through ``__()``.
+    Keep their JSON source in English and place Arabic values in ``ar.csv``;
+    mixing both languages in the source duplicates content in every locale.
+    """
     root = app_dir or APP_DIR
     findings: list[tuple] = []
+    locale_sources = {source for source, _translation in read_locale_csv(root / "translations" / "ar.csv")}
     for path in root.rglob("workspace/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
         raw = doc.get("content") or ""
@@ -276,14 +301,16 @@ def audit_workspace_content(app_dir: Path | None = None) -> list[tuple]:
             findings.append(("content_not_json", path.name))
             continue
         for block in blocks if isinstance(blocks, list) else []:
-            if not isinstance(block, dict):
-                continue
-            if block.get("type") not in ("header", "paragraph"):
+            if not isinstance(block, dict) or block.get("type") not in ("header", "paragraph"):
                 continue
             text = (block.get("data") or {}).get("text") or ""
-            plain = re.sub(r"<[^>]+>", " ", text)
-            if plain.strip() and not ARABIC_RE.search(plain):
-                findings.append(("content_not_bilingual", path.name, plain[:70]))
+            plain = html.unescape(re.sub(r"<[^>]+>", " ", text)).strip()
+            if not plain:
+                continue
+            if ARABIC_RE.search(plain):
+                findings.append(("content_mixes_arabic", path.name, plain[:70]))
+            if plain not in locale_sources:
+                findings.append(("content_translation_missing", path.name, plain[:70]))
     return findings
 
 

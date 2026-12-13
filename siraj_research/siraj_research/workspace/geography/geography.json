@@ -170,5 +170,5 @@
  "charts": [],
  "quick_lists": [],
  "custom_blocks": [],
- "content": "[{\"id\":\"geography-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Geography · الجغرافيا الإدارية والسجلات المكانية وبيانات الحدود وموارد الخرائط.</b></span>\",\"col\":12}},{\"id\":\"geography-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Administrative geography, spatial records, boundary data and map resources.\\n\\nالجغرافيا الإدارية والسجلات المكانية وبيانات الحدود وموارد الخرائط.\",\"col\":12}},{\"id\":\"geography-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Geographic Administration\",\"col\":4}},{\"id\":\"geography-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Spatial Data & Imports\",\"col\":4}}]"
+ "content": "[{\"id\":\"geography-title\",\"type\":\"header\",\"data\":{\"text\":\"Geography\",\"col\":12}},{\"id\":\"geography-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Administrative geography, spatial records, boundary data and map resources.\",\"col\":12}},{\"id\":\"geography-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Geographic Administration\",\"col\":4}},{\"id\":\"geography-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Spatial Data & Imports\",\"col\":4}}]"
 }

@@ -2218,3 +2218,29 @@ Operations,العمليات
 Research Operations,عمليات البحث
 Admin,الإدارة
 Review Queues,قوائم المراجعة
+Quick access,وصول سريع
+Needs attention,يحتاج إلى متابعة
+Research coverage,نطاق البحث
+Field guide,دليل الميدان
+Action queues,قوائم الإجراءات
+Research indicators,مؤشرات البحث
+"A research registry for people, institutions, events, sources and bilingual administrative geography. Use the shortcuts for common records; use the functional workspaces in the sidebar for organized tasks.",سجل بحثي للأشخاص والمؤسسات والأحداث والمصادر والجغرافيا الإدارية الثنائية اللغة. استخدم الاختصارات للسجلات الشائعة، ومساحات العمل في الشريط الجانبي للمهام المنظمة.
+"Research records, people, expertise and institutions.",السجلات البحثية والأشخاص والخبرات والمؤسسات.
+"Events, evidence and the relationships that connect research entities.",الأحداث والأدلة والعلاقات التي تربط الكيانات البحثية.
+"Administrative geography, spatial records, boundary data and map resources.",الجغرافيا الإدارية والسجلات المكانية وبيانات الحدود وموارد الخرائط.
+"Military units, deployments, missions, armaments and exercises.",الوحدات العسكرية والانتشارات والمهام والأسلحة والتدريبات.
+"Controlled vocabularies, source reliability and shared research taxonomies.",القوائم المرجعية وموثوقية المصادر والتصنيفات البحثية المشتركة.
+"Application configuration, data-group governance and shared-record controls.",إعدادات التطبيق وحوكمة مجموعات البيانات وضوابط السجلات المشتركة.
+"Reports and visual summaries for research, geography and data quality.",التقارير والملخصات المرئية للبحث والجغرافيا وجودة البيانات.
+Review the filtered queues and open a record to complete the next research or data-stewardship action. Empty queues are normal when no records match.,راجع قوائم العمل المصفاة وافتح السجل لتنفيذ الإجراء البحثي أو الإشرافي التالي. ظهور قائمة فارغة أمر طبيعي عندما لا توجد سجلات مطابقة.
+"Find a record, work a queue, place it on the map.",ابحث عن سجل، راجع قائمة العمل، ثم ضع موقعه على الخريطة.
+Explorer,المستكشف
+"Search people, places and events across the relationship graph, with map and list side by side.",ابحث عن الأشخاص والأماكن والأحداث عبر شبكة العلاقات، واعرض الخريطة والقائمة جنباً إلى جنب.
+Persons,الأشخاص
+"Open a dossier: identity, career, family, geography and evidence in one record.",افتح ملفاً يضم الهوية والمسيرة والأسرة والجغرافيا والأدلة في سجل واحد.
+Assess reliability and attach the evidence that every research claim rests on.,قيّم الموثوقية وأرفق الأدلة التي تستند إليها الادعاءات البحثية.
+"Record what happened, when, where and with which precision.",سجّل ما حدث ومتى وأين وبدقة أي مستوى.
+Boundary datasets,مجموعات بيانات الحدود
+Queue a geographic import and watch its progress and feature count.,أدرج استيراداً جغرافياً في قائمة الانتظار وتابع تقدمه وعدد معالمه.
+Geo settings,إعدادات الجغرافيا
+"Choose the map source, offline packs and the defaults every coordinate field follows.",اختر مصدر الخريطة والحزم غير المتصلة والإعدادات الافتراضية لحقول الإحداثيات.

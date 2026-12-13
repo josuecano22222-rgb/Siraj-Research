@@ -393,8 +393,10 @@ def test_custom_blocks_ship_as_bilingual_app_content():
         assert SIRAJ_ROLES <= roles, f"{block_name}: SIRAJ roles missing: {SIRAJ_ROLES - roles}"
         assert "System Manager" in roles or "Administrator" in roles
         assert block.get("html", "").strip(), block_name
-        assert re.search(r"[\u0600-\u06FF]", block["html"]), "the block must carry Arabic"
-        assert re.search(r"[A-Za-z]{3,}", block["html"]), "the block must carry English"
+        assert not re.search(r"[\u0600-\u06FF]", block["html"]), "HTML source should not mix Arabic into the English source"
+        assert re.search(r"[A-Za-z]{3,}", block["html"]), "the block must carry English source text"
+        assert 'data-siraj-i18n=' in block["html"]
+        assert "__(source)" in block.get("script", ""), "field-guide text must use Frappe locale translations"
         assert block.get("style", "").strip(), "the shadow DOM needs its own stylesheet"
 
 
