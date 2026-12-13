@@ -92,6 +92,26 @@ def test_every_dock_entry_opens_something_real():
         seen.add(key)
 
 
+def test_app_dock_is_force_imported_from_its_app_root_file():
+    source = (APP / "setup" / "install.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "sync_app_navigation")
+    constants = {node.value for node in ast.walk(function) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+    assert "dock" in constants
+    assert any(
+        isinstance(node, ast.Call)
+        and getattr(node.func, "attr", getattr(node.func, "id", "")) == "get_app_path"
+        and any(isinstance(arg, ast.Constant) and arg.value == "siraj_research" for arg in node.args)
+        for node in ast.walk(function)
+    ), "Dock lives at the app root, unlike module-rooted Workspace and Sidebar exports"
+    assert any(
+        isinstance(node, ast.Call)
+        and getattr(node.func, "id", "") == "import_file_by_path"
+        and any(keyword.arg == "force" for keyword in node.keywords)
+        for node in ast.walk(function)
+    ), "force-import the Dock so a stale standard row cannot leave users with the old one-entry rail"
+
+
 def test_the_rail_starts_at_the_home_context_sidebar():
     rows = _dock()["items"]
     first = rows[0]

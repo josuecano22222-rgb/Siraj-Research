@@ -55,6 +55,15 @@ def _module_json_names(kind: str) -> set[str]:
     return names
 
 
+def test_comprehensive_home_links_every_app_doctype():
+    linked = {
+        row.get("link_to")
+        for row in _workspace().get("links") or []
+        if row.get("type") == "Link" and row.get("link_type") == "DocType"
+    }
+    assert _app_doctypes() <= linked, f"Home omits app DocTypes: {sorted(_app_doctypes() - linked)}"
+
+
 def test_every_doctype_is_linked_from_a_functional_workspace():
     linked = {
         row.get("link_to")

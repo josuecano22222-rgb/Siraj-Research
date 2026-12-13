@@ -56,15 +56,14 @@ def sync_insight_widgets():
 
 
 def sync_app_navigation():
-	"""Force-sync the app-owned workspace and sidebar sources on migrate.
+	"""Force-sync the app Dock, Workspaces and Sidebars on migrate.
 
-	Frappe's ordinary Desk import can skip a changed Workspace or Sidebar when
-	the database row has a newer ``modified`` timestamp than its app JSON. A
-	navigation release must therefore force-import every shipped Workspace and
-	Sidebar, including the app Home dashboard and the contextual area surfaces,
-	so the complete navigation reaches an existing Bench. Site customizations belong
-	in ``Custom Workspace`` / ``Custom Sidebar`` overlays and are intentionally
-	not imported here.
+	Frappe's ordinary Desk import can skip a changed Dock, Workspace or Sidebar
+	when the database row has a newer ``modified`` timestamp than its app JSON.
+	A navigation release must therefore force-import the app-rooted Dock and all
+	shipped Workspaces and Sidebars. The Dock file lives at the app root rather
+	than under the module directory. Site/user Dock arrangements remain separate
+	Frappe layers and are not overwritten here.
 	"""
 	import glob
 	import os
@@ -77,8 +76,15 @@ def sync_app_navigation():
 		for path in sorted(glob.glob(os.path.join(base, kind, "*", "*.json"))):
 			if import_file_by_path(path, force=1, ignore_version=True):
 				imported += 1
+
+	# Dock is app-rooted (unlike module-rooted Workspace and Sidebar exports).
+	app_root = frappe.get_app_path("siraj_research")
+	for path in sorted(glob.glob(os.path.join(app_root, "dock", "*", "*.json"))):
+		if import_file_by_path(path, force=1, ignore_version=True):
+			imported += 1
+
 	frappe.db.commit()
-	print(f"SIRAJ app navigation: {imported} workspace/sidebar records imported")
+	print(f"SIRAJ app navigation: {imported} Dock/Workspace/Sidebar records imported")
 	return imported
 
 

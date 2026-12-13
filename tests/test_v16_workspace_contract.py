@@ -174,7 +174,7 @@ def test_workspace_changes_are_force_synced_after_migrate():
     tree = ast.parse(source)
     function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "sync_app_navigation")
     constants = {node.value for node in ast.walk(function) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
-    assert {"workspace", "sidebar"} <= constants
+    assert {"workspace", "sidebar", "dock"} <= constants
     assert any(isinstance(node, ast.Call) and getattr(node.func, "id", "") == "import_file_by_path" and any(k.arg == "force" for k in node.keywords) for node in ast.walk(function))
     hooks = (APP / "hooks.py").read_text(encoding="utf-8")
     assert '"siraj_research.setup.install.sync_app_navigation"' in hooks
