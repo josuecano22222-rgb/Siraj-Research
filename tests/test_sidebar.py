@@ -32,9 +32,16 @@ def test_each_dock_section_selects_its_own_sidebar_and_direct_landing():
         assert sidebar["module"] == "Siraj Research"
         links = [r for r in sidebar["items"] if r["type"] == "Link"]
         assert links, dock_item["title"]
-        assert not any(r["type"] == "Section Break" for r in sidebar["items"]), (
-            "The Dock supplies the category label; repeating category headers inside its Sidebar duplicates navigation."
-        )
+        section_labels = [r["label"] for r in sidebar["items"] if r["type"] == "Section Break"]
+        assert len(section_labels) == len(set(section_labels))
+        assert not set(section_labels) & set(EXPECTED), "Do not repeat Dock section names inside the Sidebar."
+        current_section = None
+        for row in sidebar["items"]:
+            if row["type"] == "Section Break":
+                current_section = row["label"]
+                assert row.get("collapsible") == 1 and row.get("indent") == 1
+            elif current_section:
+                assert row.get("child") == 1 and row.get("link_type") in {"DocType", "Report"}
         if dock_item["title"] == "Home":
             assert len(links) == 1
             assert links[0]["link_type"] == "Workspace" and links[0]["link_to"] == "Siraj Research"

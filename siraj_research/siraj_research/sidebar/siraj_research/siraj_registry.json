@@ -43,6 +43,20 @@
   {
    "added": 0,
    "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "database",
+   "indent": 1,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Core Records",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Section Break"
+  },
+  {
+   "added": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -58,7 +72,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -74,7 +88,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -90,7 +104,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -106,7 +120,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -122,7 +136,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -139,6 +153,20 @@
   {
    "added": 0,
    "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "users",
+   "indent": 1,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "People & Institutional Links",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Section Break"
+  },
+  {
+   "added": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -154,7 +182,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -170,7 +198,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -186,7 +214,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -202,7 +230,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -218,7 +246,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -234,7 +262,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -251,6 +279,20 @@
   {
    "added": 0,
    "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "git-branch",
+   "indent": 1,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Event & Unit Links",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Section Break"
+  },
+  {
+   "added": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -266,7 +308,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -282,7 +324,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -298,7 +340,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -314,7 +356,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -330,7 +372,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
@@ -346,7 +388,7 @@
   },
   {
    "added": 0,
-   "child": 0,
+   "child": 1,
    "collapsible": 0,
    "hidden": 0,
    "icon": "",
