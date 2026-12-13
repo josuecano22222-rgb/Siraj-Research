@@ -2189,3 +2189,27 @@ An end date cannot be in the future.,لا يمكن أن يكون تاريخ ال
 The marriage could not be recorded on {0}: you may not change that record.,تعذّر تسجيل الزواج على {0}: لا تملك صلاحية تغيير ذلك السجل.
 The marriage could not be recorded on {0}: {1},تعذّر تسجيل الزواج على {0}: {1}
 "One row per marriage — each with its own status, dates and place. It appears unless the person is recorded as Single, and always when rows already exist, so a recorded union is never hidden.",صف واحد لكل زواج — ولكل منها حالته وتواريخه ومكانه. يظهر ما لم يكن الشخص مسجلاً كأعزب، ويظهر دائماً عند وجود صفوف، فلا يُخفى زواج مُسجَّل أبداً.
+Persons by Status,الأشخاص حسب الحالة
+Sources by Reliability,المصادر حسب الموثوقية
+Persons in Review,أشخاص قيد المراجعة
+Sources to Assess,مصادر بحاجة إلى تقييم
+No records yet.,لا توجد سجلات بعد.
+Persons in review,أشخاص قيد المراجعة
+Sources to assess,مصادر بحاجة إلى تقييم
+Events without a place,أحداث دون مكان
+Datasets in flight,مجموعات بيانات قيد المعالجة
+SIRAJ Field Guide,دليل سراج الميداني
+"The six front-door DocTypes: people, institutions, places, events, relationships and sources.",أنواع المستندات الستة الرئيسية: الأشخاص والمؤسسات والأماكن والأحداث والعلاقات والمصادر.
+"Categories, classifications, statuses, positions, expertise and the family tables.",الفئات والتصنيفات والحالات والمناصب والخبرات وجداول الأسرة.
+"Event types, evidence, documentation and authentication levels.",أنواع الأحداث والأدلة ومستويات التوثيق والتحقق.
+"Link tables that connect people, places, institutions, units and events.",جداول الربط التي تصل الأشخاص بالأماكن والمؤسسات والوحدات والأحداث.
+"Institution taxonomy, governance systems and leadership assessments.",تصنيف المؤسسات وأنظمة الحكم وتقييمات القيادة.
+"Units, branches, armaments, missions, deployments and training exercises.",الوحدات والأفرع والأسلحة والمهام والانتشارات والتدريبات.
+Country → Governorate → District → Municipality → Village → Community.,دولة ← محافظة ← منطقة ← بلدية ← قرية ← مجتمع.
+"Boundary datasets, imported boundaries, gazetteer places and map settings.",مجموعات بيانات الحدود والحدود المستوردة وأماكن المعجم وإعدادات الخرائط.
+"Source types, reliability, documentation levels, identifier schemes and shared taxonomies.",أنواع المصادر والموثوقية ومستويات التوثيق ومخططات المعرّفات والتصنيفات المشتركة.
+"Application and geography settings, with the setup checklist above.",إعدادات التطبيق والجغرافيا، مع قائمة الإعداد أعلاه.
+"Entity graph, force structure and data-quality reports.",تقارير الرسم البياني للكيانات والهيكل القتالي وجودة البيانات.
+"Data Groups, shared records and the relationship-pair allowlist.",مجموعات البيانات والسجلات المشتركة وقائمة أزواج العلاقات المسموح بها.
+Events Missing a Place,أحداث تفتقر إلى مكان
+Datasets In Flight,مجموعات بيانات قيد المعالجة

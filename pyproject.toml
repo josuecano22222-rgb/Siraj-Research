@@ -8,7 +8,7 @@ requires-python = ">=3.14,<3.15"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    # "frappe==16.62.2" # Installed and managed by bench.
+    # "frappe==16.65.0" # Installed and managed by bench.
     # Geospatial stack for boundary import + geo_resolve (Phase 2/3).
     # These are OPTIONAL: geo_import.deps_ok() and the "Check dependencies"
     # button on Boundary Dataset tell the admin what to install if they

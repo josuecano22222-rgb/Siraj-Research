@@ -316,3 +316,39 @@ node tests/test_tree_navigation.js
 node tests/test_nav_i18n.js
 /tmp/v16check/bin/ruff check siraj_research tests
 ```
+
+---
+
+## 5. v2.11.0 — the dock, editor roles, and the v16 navigation contract
+
+Frappe v16.65 splits desk navigation into three layers, and this app now ships
+all three:
+
+| Layer | File | Role |
+|-------|------|------|
+| Dock | `siraj_research/dock/siraj_research/siraj_research.json` | the app's rail; one standard entry opens the `Siraj Research` sidebar |
+| Sidebar | `siraj_research/siraj_research/sidebar/siraj_research/siraj_research.json` | the curated 45-item shell inside that rail |
+| Workspace | `siraj_research/siraj_research/workspace/siraj_research/siraj_research.json` | the landing page: queues, shortcuts, insights, field guide and every DocType |
+
+The dock is **app-rooted**: v16 reads `<app>/dock/<app>/<app>.json`, and an app
+without one is absent from the rail even when its sidebar and workspace are
+present. The record is `standard: 1`, `user: ""`, `name` = `app` =
+`siraj_research`, and its one row is a `Sidebar` link with its own icon and
+title.
+
+Two v16 sidebar fields are now set as well:
+
+- `allowed_item_types` — `Workspace`, `Page`, `DocType`, `Report`, `Dashboard`,
+  `URL`, `Section`, `Spacer`. This narrows what a site-wide or personal
+  `Custom Sidebar` may add; the shipped rows are unaffected.
+- `editor_roles` — `SIRAJ Administrator` and `System Manager`, the roles that
+  may curate the site-wide arrangement.
+
+The app screen route moved to the v16 desk route: `hooks.py` declares
+`/desk/siraj-research`, not the legacy `/app/...` path (`/app/*` still
+redirects, so old bookmarks keep working).
+
+The full block, filter and import contract is in
+[`docs/workspace-v16.md`](docs/workspace-v16.md). It is enforced by
+`tests/test_dock.py` and `tests/test_v16_workspace_contract.py`, which join the
+sidebar and workspace suites in CI.

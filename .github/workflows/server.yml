@@ -64,9 +64,9 @@ jobs:
           set -Eeuo pipefail
           trap 'echo "::error title=Setup bench failed::exit $? at: $BASH_COMMAND"' ERR
           pip install frappe-bench
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.62.2 --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.65.0 --python "$(which python)" ~/frappe-bench
           actual_frappe_sha="$(git -C ~/frappe-bench/apps/frappe rev-parse HEAD)"
-          test "$actual_frappe_sha" = "5cd95b920cbf849abe4064a8f83b882d2f9f4ff2"
+          test "$actual_frappe_sha" = "314dec450f578db4f4cd1987b152563648b32010"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 

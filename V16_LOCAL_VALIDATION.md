@@ -2,7 +2,7 @@
 
 **Purpose:** Re-run the repository checks and, when a correctly pinned disposable Bench is available, the Frappe-backed release tests. This guide is for the operator's own machine; none of its results have been observed from that machine yet.
 
-**Target:** Frappe v16.62.2 SHA `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`, Python 3.14, Node 24, MariaDB 10.11 (the configured integration-workflow baseline).
+**Target:** Frappe v16.65.0 SHA `314dec450f578db4f4cd1987b152563648b32010`, Python 3.14, Node 24, MariaDB 10.11 (the configured integration-workflow baseline).
 
 ## Safety boundary
 
@@ -129,7 +129,7 @@ Expected baseline: the `test:js` script passes. If Node is not v24, record the v
 
 ## 4. Frappe-backed tests — disposable target Bench only
 
-The configured `.github/workflows/server.yml` uses Python 3.14, Node 24, MariaDB 10.11 and Frappe SHA `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`. Do **not** point these commands at a live or production-backed site. The setup below creates a new local Bench and site, and `install-app` writes database state and runs app setup/patch code; use only a separate disposable environment. Do not run `bench migrate` as part of this validation.
+The configured `.github/workflows/server.yml` uses Python 3.14, Node 24, MariaDB 10.11 and Frappe SHA `314dec450f578db4f4cd1987b152563648b32010`. Do **not** point these commands at a live or production-backed site. The setup below creates a new local Bench and site, and `install-app` writes database state and runs app setup/patch code; use only a separate disposable environment. Do not run `bench migrate` as part of this validation.
 
 ### Create a new disposable Bench and site
 
@@ -159,10 +159,10 @@ python -m pip install --upgrade pip
 python -m pip install frappe-bench
 bench --version
 
-bench init --skip-assets --frappe-branch v16.62.2 \
+bench init --skip-assets --frappe-branch v16.65.0 \
   --python "$(command -v python3.14)" "$BENCH_ROOT"
 test "$(git -C "$BENCH_ROOT/apps/frappe" rev-parse HEAD)" = \
-  "5cd95b920cbf849abe4064a8f83b882d2f9f4ff2"
+  "314dec450f578db4f4cd1987b152563648b32010"
 
 cd "$BENCH_ROOT"
 bench get-app siraj_research "$APP_ROOT"
@@ -239,7 +239,7 @@ git -C apps/siraj_research rev-parse HEAD
 bench --site "$TEST_SITE" list-apps
 ```
 
-The Frappe SHA must be `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`; Python must be 3.14 and Node 24. Confirm the app checkout is the pushed branch under test and the site is disposable. If anything differs, stop and report it. Do not reset/overwrite a dirty app checkout or install the app into an existing-data site as a shortcut.
+The Frappe SHA must be `314dec450f578db4f4cd1987b152563648b32010`; Python must be 3.14 and Node 24. Confirm the app checkout is the pushed branch under test and the site is disposable. If anything differs, stop and report it. Do not reset/overwrite a dirty app checkout or install the app into an existing-data site as a shortcut.
 
 Run the exact curated server-test module set from `.github/workflows/server.yml`. The loop records one log per module, continues after a failure so the full matrix is visible, and exits nonzero if any module fails:
 

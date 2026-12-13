@@ -26,11 +26,14 @@ def ensure_default_workflow_state():
 
 
 def sync_insight_widgets():
-	"""Import the Number Card / Dashboard Chart JSON shipped with the app.
+	"""Import the dashboard widgets shipped with the app.
 
-	Frappe v16 also consumes the app's ``importable_doctypes`` hook during
-	module sync. This retained ``after_migrate`` import uses ``force=1`` and
-	may reapply shipped JSON over site customizations; review its actual
+	That is the Number Cards, Dashboard Charts and the public Custom HTML
+	Block the workspace embeds. Frappe v16 also consumes the app's
+	``importable_doctypes`` hook during module sync; this retained
+	``after_migrate`` import adds ``force=1`` so an edited widget file is
+	reapplied even when its ``modified`` timestamp was not bumped. It may
+	reapply shipped JSON over site customizations; review its actual
 	before/after effect on a clone before changing or removing it.
 	"""
 	import glob
@@ -40,7 +43,7 @@ def sync_insight_widgets():
 
 	base = frappe.get_app_path("siraj_research", "siraj_research")
 	imported = 0
-	for kind in ("number_card", "dashboard_chart"):
+	for kind in ("number_card", "dashboard_chart", "custom_html_block"):
 		for path in sorted(glob.glob(os.path.join(base, kind, "*", "*.json"))):
 			try:
 				if import_file_by_path(path, force=1, ignore_version=True):

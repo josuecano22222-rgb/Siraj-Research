@@ -46,7 +46,7 @@ required during preparation.
 ### 1. Runtime prerequisites and system packages
 
 Frappe v16 requires Python `>=3.14,<3.15`, Node.js `>=24`, Redis `>=6`, and
-MariaDB `>=10.6`. The Frappe v16.62.2 source baseline declares Python
+MariaDB `>=10.6`. The Frappe v16.65.0 source baseline declares Python
 `>=3.14,<3.15` and Node `>=24`; the CI integration job uses MariaDB 10.11.
 Some OS repositories still provide older Python/Node versions, so install the
 required runtimes from an approved package source. Install system packages:
@@ -99,7 +99,7 @@ bench --version
 
 ```bash
 cd ~
-bench init frappe-bench --frappe-branch v16.62.2 --python python3.14
+bench init frappe-bench --frappe-branch v16.65.0 --python python3.14
 cd frappe-bench
 bench get-app erpnext --branch version-16
 ```
@@ -690,8 +690,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
-| `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
-| `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.11.0` | the v16.65 desk surface: an app-rooted **Dock**, a standard **Workspace** with four quick lists, a bilingual field-guide custom block, two operational number cards and two charts, card icons/descriptions and accurate `link_count`, sidebar `allowed_item_types`/`editor_roles`, optional advanced onboarding, and a contract suite for every block and filter (2026-12-13) |
 | `v2.10.3` | CI green: the whitelisted-endpoint census catches up with the six endpoints v2.9.0 added (56 → 58), a bench test compares marriage dates as text instead of `str`/`date`, and `ar.csv` is LF again (2026-12-03) |
 | `v2.10.2` | the Marriages section obeys the marital status like Spouse and Children do — hidden for a person recorded as Single — while the rows themselves keep it visible, and a blank status still shows it (a widow's union is recorded here) (2026-12-03) |
 | `v2.10.1` | `marriages-backfill` says why it found nothing: `persons_total`, `examined`, `skipped_no_name` and a `hint` on an empty archive, so "0 rows" is a fact about the data instead of a command that looks broken (2026-12-03) |
@@ -702,6 +701,8 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | `v2.9.3` | the hierarchy the import never linked: imported Districts carried no Governorate and imported Municipalities carried a District's name there — `civil-catalogue-repair-links` restores the chain from the P-code for rows already on a site; `civil-catalogue-duplicates` now reports a surplus it cannot merge (`needs_review`, `unexplained`) instead of "0 rows" (2026-12-03) |
 | `v2.9.2` | `civil-catalogue-status` stops hiding the truth: `missing` counts only levels SIRAJ can store (Egypt's 5 716 Shiyakhas are `unplaceable`, not 5 569 missing), a per-level `surplus` exposes rows the pack does not publish, and `--summary` prints totals plus only the countries still owing rows (2026-12-03) |
 | `v2.9.1` | the catalogue meets a real bench: the District `source_feature_id` read that killed the full import (MySQL 1054), a second Ramallah from unread reference aliases, `civil-catalogue-duplicates`, and `--kwargs '{"deep": True}'` (2026-12-03) |
+| `v2.9.0` | every published level stored: 421 822 municipal records over 194 countries (openadmindata.org, CC BY 4.0) in Country → Governorate → District → Municipality → Village → Community, `civil-catalogue-import` / `-status`, and a coverage panel on the Country form (2026-12-03) |
+| `v2.8.0` | depth is a fact, not an impression: `depth-status`, a `depth` block on every click, ancestor fallback for selections below the boundary depth, and country-vocabulary labels in the picker (2026-12-03) |
 | `v2.7.1` | `admin_outline` reports `bbox` (what it drew) separately from `bbox_all` (the true extent); detected units are labelled in their own vocabulary — Tokyo is a **Prefecture**, not a Governorate — from the Open Admin Data reference (2026-12-03) |
 | `v2.7.0` | Country-link audit (`world-audit`, read-only), detected-but-unregistered display in the map status line, and on-demand outline fetching so a world unit is drawn without shipping the world pack (2026-12-03) |
 | `v2.6.2` | the map fits a unit's **main part**, not its outlying islands: Tokyo Metropolis no longer zooms out to the North Pacific, while a country's archipelago extent is untouched (2026-12-03) |
@@ -718,13 +719,13 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 | `v2.4.2` | Bench commands print their result · operator runbook for the 2.4.x geography deploy (2026-12-03) |
 | `v2.4.1` | Selecting an administrative unit fits the map to its extent (`geo_extent`) · Web-Mercator zoom computed server-side · programmatic chain fills never move the map (2026-12-03) |
 | `v2.4.0` | Bundled offline administrative pack (95 polygons, IL/PS/EG/IQ/LB/NL) · `install-offline-pack` · map click identifies immediately (2026-12-03) |
-| `v2.2.0` | Person phone table · name components · name decomposition · governorate geo fill · map filter builder (2026-11-24) |
 | `v2.3.1` | Country field never empties a form · full ISO 3166-1 country index on both sides · Palestine resolves to PS (2026-12-03) |
 | `v2.3.0` | Frappe v16 support · curated sidebar and tree-view controls · single-language sidebar labels translated at render time · Explorer identity card · ordered Leaflet/marker-cluster lease (2026-12-03) |
+| `v2.2.0` | Person phone table · name components · name decomposition · governorate geo fill · map filter builder (2026-11-24) |
 | `v2.1.0` | GD/GC isolation · quiet boundary review · Arabic Desk controls · UI lifecycle fixes (2026-11-23) |
 | `V2.0.0` | Family · map search · onboarding · demo data · quality scoring (2026-11-18) |
-| `v1.0.0` | First hierarchy foundation |
 | `v1.1.0` | Cascading + bootstrap stop control |
+| `v1.0.0` | First hierarchy foundation |
 | `v1.x.0` | Features |
 | `v1.0.x` | Fixes only |
 

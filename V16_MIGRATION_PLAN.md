@@ -1,5 +1,12 @@
 # Frappe v16.62.2 migration plan
 
+> **Historical snapshot — target Frappe v16.62.2.** The current target is
+> Frappe v16.65.0 (`314dec450f578db4f4cd1987b152563648b32010`). The v16.65
+> workspace/navigation deltas and the release implementing them are in
+> [`V16_65_WORKSPACE_UPGRADE.md`](V16_65_WORKSPACE_UPGRADE.md). The 16.62.2
+> findings below remain the evidence base for the controller, query, patch and
+> permission changes; nothing here certifies a v16.65 runtime.
+
 **Status:** Repository-side remediation implemented and partially tested; target-runtime and site-migration validation are pending.
 **Target:** Frappe Framework v16.62.2, source commit `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`.
 **Branch:** `arena/528970d5-siraj-research`.

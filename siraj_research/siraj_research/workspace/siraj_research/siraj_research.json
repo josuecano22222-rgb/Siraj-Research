@@ -23,11 +23,24 @@
   {
    "chart_name": "Places by Feature Code",
    "label": "Places by Feature Code"
+  },
+  {
+   "chart_name": "Persons by Status",
+   "label": "Persons by Status"
+  },
+  {
+   "chart_name": "Sources by Reliability",
+   "label": "Sources by Reliability"
   }
  ],
- "content": "[{\"id\":\"hdr-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>SIRAJ Research — Registry, Geography &amp; Insights<br>سراج للبحوث — السجل والجغرافيا والرؤى</b></span>\",\"col\":12}},{\"id\":\"p-welcome\",\"type\":\"paragraph\",\"data\":{\"text\":\"People, institutions, events and sources — linked to a six-level bilingual administrative geography (Country → Governorate → District → Municipality → Village → Community), offline-first. Work through the setup checklist, watch the live counts and distributions below, then explore every DocType by section.\\n\\nأشخاص ومؤسسات وأحداث ومصادر — مرتبطة بجغرافيا إدارية ثنائية اللغة من ستة مستويات (دولة ← محافظة ← منطقة ← بلدية ← قرية ← مجتمع)، أولوية دون الاتصال. ابدأ من قائمة الإعداد، وراقب العدّادات والتوزيعات أدناه، ثم استكشف كل نوع مستند حسب القسم.\",\"col\":12}},{\"id\":\"ob-setup\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"SIRAJ Research Setup\",\"col\":12}},{\"id\":\"sp-1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-quicknav\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick navigation · التنقل السريع</b></span>\",\"col\":12}},{\"id\":\"sc-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person\",\"col\":3}},{\"id\":\"sc-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Institution\",\"col\":3}},{\"id\":\"sc-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Place\",\"col\":3}},{\"id\":\"sc-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Siraj Event\",\"col\":3}},{\"id\":\"sc-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Relationship\",\"col\":3}},{\"id\":\"sc-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Source\",\"col\":3}},{\"id\":\"sc-6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Military Unit\",\"col\":3}},{\"id\":\"sc-7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SIRAJ Settings\",\"col\":3}},{\"id\":\"sc-8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SIRAJ Explorer\",\"col\":3}},{\"id\":\"sc-9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Governorate\",\"col\":3}},{\"id\":\"sc-10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Boundary Dataset\",\"col\":3}},{\"id\":\"sc-11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Settings\",\"col\":3}},{\"id\":\"sp-2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-insights\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Live insights · رؤى حية</b></span>\",\"col\":12}},{\"id\":\"nc-0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Persons\",\"col\":3}},{\"id\":\"nc-1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Institutions\",\"col\":3}},{\"id\":\"nc-2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Places\",\"col\":3}},{\"id\":\"nc-3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Events\",\"col\":3}},{\"id\":\"nc-4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Relationships\",\"col\":3}},{\"id\":\"nc-5\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Sources\",\"col\":3}},{\"id\":\"nc-6\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Military Units\",\"col\":3}},{\"id\":\"nc-7\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Admin Boundaries\",\"col\":3}},{\"id\":\"nc-8\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Gazetteer Places\",\"col\":6}},{\"id\":\"nc-9\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Boundary Datasets\",\"col\":6}},{\"id\":\"ch-1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Relationships by Type\",\"col\":6}},{\"id\":\"ch-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Events by Type\",\"col\":6}},{\"id\":\"ch-2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Datasets by Import Status\",\"col\":6}},{\"id\":\"ch-3\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Governorates by Country\",\"col\":6}},{\"id\":\"ch-4\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Boundaries by Level\",\"col\":6}},{\"id\":\"ch-5\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Places by Feature Code\",\"col\":6}},{\"id\":\"sp-3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-explore\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Explore — every DocType, by section · استكشف — كل نوع مستند حسب القسم</b></span>\",\"col\":12}},{\"id\":\"crd-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Core Research Registry\",\"col\":3}},{\"id\":\"crd-1\",\"type\":\"card\",\"data\":{\"card_name\":\"People & Expertise\",\"col\":3}},{\"id\":\"crd-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Events & Evidence\",\"col\":3}},{\"id\":\"crd-3\",\"type\":\"card\",\"data\":{\"card_name\":\"Associations & Link Tables\",\"col\":3}},{\"id\":\"crd-4\",\"type\":\"card\",\"data\":{\"card_name\":\"Institutions & Leadership\",\"col\":3}},{\"id\":\"crd-5\",\"type\":\"card\",\"data\":{\"card_name\":\"Military & Operations\",\"col\":3}},{\"id\":\"crd-6\",\"type\":\"card\",\"data\":{\"card_name\":\"Geographic Administration\",\"col\":3}},{\"id\":\"crd-7\",\"type\":\"card\",\"data\":{\"card_name\":\"Spatial Data & Imports\",\"col\":3}},{\"id\":\"crd-8\",\"type\":\"card\",\"data\":{\"card_name\":\"Sources & Taxonomies\",\"col\":3}},{\"id\":\"crd-9\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Setup\",\"col\":3}},{\"id\":\"crd-11\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports & Analytics\",\"col\":3}},{\"id\":\"crd-data-isolation\",\"type\":\"card\",\"data\":{\"card_name\":\"Data Isolation\",\"col\":3}}]",
+ "content": "[{\"id\":\"hdr-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>SIRAJ Research — Registry, Geography &amp; Insights<br>سراج للبحوث — السجل والجغرافيا والرؤى</b></span>\",\"col\":12}},{\"id\":\"p-welcome\",\"type\":\"paragraph\",\"data\":{\"text\":\"People, institutions, events and sources — linked to a six-level bilingual administrative geography (Country → Governorate → District → Municipality → Village → Community), offline-first. Start with the work queues, which surface the records that need attention, then the live counts and distributions, then every DocType by section. The field guide beneath the charts links to the Explorer and to the records you will open daily.\\n\\nأشخاص ومؤسسات وأحداث ومصادر — مرتبطة بجغرافيا إدارية ثنائية اللغة من ستة مستويات (دولة ← محافظة ← منطقة ← بلدية ← قرية ← مجتمع)، أولوية دون الاتصال. ابدأ بقوائم العمل التي تُبرز السجلات التي تحتاج إلى متابعة، ثم بالعدّادات والتوزيعات الحية، ثم استكشف كل نوع مستند حسب القسم. ويرشدك الدليل الميداني أسفل المخططات إلى المستكشف والسجلات التي ستفتحها يومياً.\",\"col\":12}},{\"id\":\"ob-setup\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"SIRAJ Research Setup\",\"col\":12}},{\"id\":\"sp-1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-queues\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Work queues · قوائم العمل</b></span>\",\"col\":12}},{\"id\":\"ql-0\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Persons in review\",\"col\":3}},{\"id\":\"ql-1\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Sources to assess\",\"col\":3}},{\"id\":\"ql-2\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Events without a place\",\"col\":3}},{\"id\":\"ql-3\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Datasets in flight\",\"col\":3}},{\"id\":\"hdr-backlog-counts\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Backlog counts · مؤشرات الأعمال المتراكمة</b></span>\",\"col\":12}},{\"id\":\"nc-12\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Events Missing a Place\",\"col\":6}},{\"id\":\"nc-13\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Datasets In Flight\",\"col\":6}},{\"id\":\"sp-2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-quicknav\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick navigation · التنقل السريع</b></span>\",\"col\":12}},{\"id\":\"sc-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person\",\"col\":3}},{\"id\":\"sc-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Institution\",\"col\":3}},{\"id\":\"sc-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Place\",\"col\":3}},{\"id\":\"sc-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Siraj Event\",\"col\":3}},{\"id\":\"sc-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Relationship\",\"col\":3}},{\"id\":\"sc-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Source\",\"col\":3}},{\"id\":\"sc-6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Military Unit\",\"col\":3}},{\"id\":\"sc-7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SIRAJ Settings\",\"col\":3}},{\"id\":\"sc-8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SIRAJ Explorer\",\"col\":3}},{\"id\":\"sc-9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Governorate\",\"col\":3}},{\"id\":\"sc-10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Boundary Dataset\",\"col\":3}},{\"id\":\"sc-11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Settings\",\"col\":3}},{\"id\":\"sp-3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-insights\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Live insights · رؤى حية</b></span>\",\"col\":12}},{\"id\":\"nc-0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Persons\",\"col\":3}},{\"id\":\"nc-1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Institutions\",\"col\":3}},{\"id\":\"nc-2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Places\",\"col\":3}},{\"id\":\"nc-3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Events\",\"col\":3}},{\"id\":\"nc-4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Relationships\",\"col\":3}},{\"id\":\"nc-5\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Sources\",\"col\":3}},{\"id\":\"nc-6\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Military Units\",\"col\":3}},{\"id\":\"nc-7\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Admin Boundaries\",\"col\":3}},{\"id\":\"nc-8\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Gazetteer Places\",\"col\":3}},{\"id\":\"nc-9\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Boundary Datasets\",\"col\":3}},{\"id\":\"nc-10\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Persons in Review\",\"col\":3}},{\"id\":\"nc-11\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Sources to Assess\",\"col\":3}},{\"id\":\"ch-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Events by Type\",\"col\":6}},{\"id\":\"ch-1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Relationships by Type\",\"col\":6}},{\"id\":\"ch-2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Datasets by Import Status\",\"col\":6}},{\"id\":\"ch-3\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Governorates by Country\",\"col\":6}},{\"id\":\"ch-4\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Boundaries by Level\",\"col\":6}},{\"id\":\"ch-5\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Places by Feature Code\",\"col\":6}},{\"id\":\"ch-6\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Persons by Status\",\"col\":6}},{\"id\":\"ch-7\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Sources by Reliability\",\"col\":6}},{\"id\":\"sp-4\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-guide\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Field guide · دليل الميدان</b></span>\",\"col\":12}},{\"id\":\"cb-guide\",\"type\":\"custom_block\",\"data\":{\"custom_block_name\":\"SIRAJ Field Guide\",\"col\":12}},{\"id\":\"sp-5\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr-explore\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Explore — every DocType, by section · استكشف — كل نوع مستند حسب القسم</b></span>\",\"col\":12}},{\"id\":\"crd-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Core Research Registry\",\"col\":3}},{\"id\":\"crd-7\",\"type\":\"card\",\"data\":{\"card_name\":\"People & Expertise\",\"col\":3}},{\"id\":\"crd-23\",\"type\":\"card\",\"data\":{\"card_name\":\"Events & Evidence\",\"col\":3}},{\"id\":\"crd-30\",\"type\":\"card\",\"data\":{\"card_name\":\"Associations & Link Tables\",\"col\":3}},{\"id\":\"crd-44\",\"type\":\"card\",\"data\":{\"card_name\":\"Institutions & Leadership\",\"col\":3}},{\"id\":\"crd-51\",\"type\":\"card\",\"data\":{\"card_name\":\"Military & Operations\",\"col\":3}},{\"id\":\"crd-61\",\"type\":\"card\",\"data\":{\"card_name\":\"Geographic Administration\",\"col\":3}},{\"id\":\"crd-68\",\"type\":\"card\",\"data\":{\"card_name\":\"Spatial Data & Imports\",\"col\":3}},{\"id\":\"crd-75\",\"type\":\"card\",\"data\":{\"card_name\":\"Sources & Taxonomies\",\"col\":3}},{\"id\":\"crd-84\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Setup\",\"col\":3}},{\"id\":\"crd-86\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports & Analytics\",\"col\":3}},{\"id\":\"crd-90\",\"type\":\"card\",\"data\":{\"card_name\":\"Data Isolation\",\"col\":3}}]",
  "creation": "2026-11-15 10:00:00",
- "custom_blocks": [],
+ "custom_blocks": [
+  {
+   "custom_block_name": "SIRAJ Field Guide",
+   "label": "SIRAJ Field Guide"
+  }
+ ],
  "docstatus": 0,
  "doctype": "Workspace",
  "for_user": "",
@@ -37,12 +50,15 @@
  "indicator_color": "blue",
  "is_hidden": 0,
  "label": "Siraj Research",
+ "link_type": "DocType",
  "links": [
   {
+   "description": "The six front-door DocTypes: people, institutions, places, events, relationships and sources.",
    "hidden": 0,
+   "icon": "database",
    "is_query_report": 0,
    "label": "Core Research Registry",
-   "link_count": 0,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -107,10 +123,12 @@
    "type": "Link"
   },
   {
+   "description": "Categories, classifications, statuses, positions, expertise and the family tables.",
    "hidden": 0,
+   "icon": "users-round",
    "is_query_report": 0,
    "label": "People & Expertise",
-   "link_count": 0,
+   "link_count": 15,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -265,10 +283,12 @@
    "type": "Link"
   },
   {
+   "description": "Event types, evidence, documentation and authentication levels.",
    "hidden": 0,
+   "icon": "calendar-clock",
    "is_query_report": 0,
    "label": "Events & Evidence",
-   "link_count": 0,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -333,10 +353,12 @@
    "type": "Link"
   },
   {
+   "description": "Link tables that connect people, places, institutions, units and events.",
    "hidden": 0,
+   "icon": "git-branch",
    "is_query_report": 0,
    "label": "Associations & Link Tables",
-   "link_count": 0,
+   "link_count": 13,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -471,10 +493,12 @@
    "type": "Link"
   },
   {
+   "description": "Institution taxonomy, governance systems and leadership assessments.",
    "hidden": 0,
+   "icon": "landmark",
    "is_query_report": 0,
    "label": "Institutions & Leadership",
-   "link_count": 0,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -539,10 +563,12 @@
    "type": "Link"
   },
   {
+   "description": "Units, branches, armaments, missions, deployments and training exercises.",
    "hidden": 0,
+   "icon": "shield",
    "is_query_report": 0,
    "label": "Military & Operations",
-   "link_count": 0,
+   "link_count": 9,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -637,10 +663,12 @@
    "type": "Link"
   },
   {
+   "description": "Country → Governorate → District → Municipality → Village → Community.",
    "hidden": 0,
+   "icon": "map",
    "is_query_report": 0,
    "label": "Geographic Administration",
-   "link_count": 0,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -705,10 +733,12 @@
    "type": "Link"
   },
   {
+   "description": "Boundary datasets, imported boundaries, gazetteer places and map settings.",
    "hidden": 0,
+   "icon": "layers",
    "is_query_report": 0,
    "label": "Spatial Data & Imports",
-   "link_count": 0,
+   "link_count": 6,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -773,10 +803,12 @@
    "type": "Link"
   },
   {
+   "description": "Source types, reliability, documentation levels, identifier schemes and shared taxonomies.",
    "hidden": 0,
+   "icon": "tags",
    "is_query_report": 0,
    "label": "Sources & Taxonomies",
-   "link_count": 0,
+   "link_count": 8,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -861,10 +893,12 @@
    "type": "Link"
   },
   {
+   "description": "Application and geography settings, with the setup checklist above.",
    "hidden": 0,
+   "icon": "settings-2",
    "is_query_report": 0,
    "label": "Settings & Setup",
-   "link_count": 0,
+   "link_count": 1,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -879,10 +913,12 @@
    "type": "Link"
   },
   {
+   "description": "Entity graph, force structure and data-quality reports.",
    "hidden": 0,
+   "icon": "chart-no-axes-combined",
    "is_query_report": 0,
    "label": "Reports & Analytics",
-   "link_count": 0,
+   "link_count": 3,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -917,10 +953,12 @@
    "type": "Link"
   },
   {
+   "description": "Data Groups, shared records and the relationship-pair allowlist.",
    "hidden": 0,
+   "icon": "lock",
    "is_query_report": 0,
    "label": "Data Isolation",
-   "link_count": 0,
+   "link_count": 3,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -955,9 +993,10 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-03 13:17:26.718982",
+ "modified": "2026-12-13 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
+ "module_onboarding": "SIRAJ Research Setup",
  "name": "Siraj Research",
  "number_cards": [
   {
@@ -999,74 +1038,128 @@
   {
    "label": "Total Boundary Datasets",
    "number_card_name": "Total Boundary Datasets"
+  },
+  {
+   "label": "Persons in Review",
+   "number_card_name": "Persons in Review"
+  },
+  {
+   "label": "Sources to Assess",
+   "number_card_name": "Sources to Assess"
+  },
+  {
+   "label": "Events Missing a Place",
+   "number_card_name": "Events Missing a Place"
+  },
+  {
+   "label": "Datasets In Flight",
+   "number_card_name": "Datasets In Flight"
   }
  ],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
- "quick_lists": [],
+ "quick_lists": [
+  {
+   "document_type": "Person",
+   "label": "Persons in review",
+   "quick_list_filter": "[[\"Person\",\"workflow_state\",\"=\",\"In Review\"]]"
+  },
+  {
+   "document_type": "Source",
+   "label": "Sources to assess",
+   "quick_list_filter": "[[\"Source\",\"source_reliability\",\"is\",\"not set\"]]"
+  },
+  {
+   "document_type": "Siraj Event",
+   "label": "Events without a place",
+   "quick_list_filter": "[[\"Siraj Event\",\"place\",\"is\",\"not set\"]]"
+  },
+  {
+   "document_type": "Boundary Dataset",
+   "label": "Datasets in flight",
+   "quick_list_filter": "[[\"Boundary Dataset\",\"import_status\",\"in\",[\"Pending\",\"Queued\",\"Running\"]]]"
+  }
+ ],
  "roles": [],
  "sequence_id": 1.0,
  "shortcuts": [
   {
    "color": "Blue",
    "doc_view": "List",
+   "icon": "user-round",
    "label": "Person",
    "link_to": "Person",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Green",
    "doc_view": "List",
+   "icon": "landmark",
    "label": "Institution",
    "link_to": "Institution",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Orange",
    "doc_view": "Tree",
+   "icon": "map-pin",
    "label": "Place",
    "link_to": "Place",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Purple",
    "doc_view": "List",
+   "icon": "calendar-days",
    "label": "Siraj Event",
    "link_to": "Siraj Event",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Cyan",
    "doc_view": "List",
+   "icon": "git-branch",
    "label": "Relationship",
    "link_to": "Relationship",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Yellow",
    "doc_view": "List",
+   "icon": "book-open",
    "label": "Source",
    "link_to": "Source",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Red",
    "doc_view": "Tree",
+   "icon": "shield",
    "label": "Military Unit",
    "link_to": "Military Unit",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Grey",
    "doc_view": "",
+   "icon": "settings-2",
    "label": "SIRAJ Settings",
    "link_to": "SIRAJ Settings",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Blue",
    "doc_view": "",
+   "icon": "compass",
    "label": "SIRAJ Explorer",
    "link_to": "siraj-explorer",
    "type": "Page"
@@ -1074,24 +1167,32 @@
   {
    "color": "Green",
    "doc_view": "List",
+   "icon": "map",
    "label": "Governorate",
    "link_to": "Governorate",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Yellow",
    "doc_view": "List",
+   "icon": "layers",
    "label": "Boundary Dataset",
    "link_to": "Boundary Dataset",
+   "stats_filter": "[]",
    "type": "DocType"
   },
   {
    "color": "Blue",
    "doc_view": "",
+   "icon": "globe",
    "label": "Geo Settings",
    "link_to": "Geo Settings",
+   "stats_filter": "[]",
    "type": "DocType"
   }
  ],
- "title": "Siraj Research"
+ "standard": 1,
+ "title": "Siraj Research",
+ "type": "Workspace"
 }

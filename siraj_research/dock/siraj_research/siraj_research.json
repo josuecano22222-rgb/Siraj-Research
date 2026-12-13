@@ -1,0 +1,23 @@
+{
+ "app": "siraj_research",
+ "creation": "2026-12-13 10:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "geo-pin-soft",
+   "link_to": "Siraj Research",
+   "link_type": "Sidebar",
+   "title": "SIRAJ Research"
+  }
+ ],
+ "modified": "2026-12-13 10:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "siraj_research",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}

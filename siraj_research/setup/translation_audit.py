@@ -176,8 +176,9 @@ def extract_app_sources(app_dir: Path | None = None) -> set[str]:
             sources.add(doc["label"])
     for path in root.rglob("dashboard_chart/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(doc.get("chart_name"), str) and doc["chart_name"].strip():
-            sources.add(doc["chart_name"].strip())
+        for key in ("chart_name", "empty_state_message"):
+            if isinstance(doc.get(key), str) and doc[key].strip():
+                sources.add(doc[key].strip())
     for path in root.rglob("onboarding_step/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
         for key in ("name", "title", "description"):
@@ -194,11 +195,20 @@ def extract_app_sources(app_dir: Path | None = None) -> set[str]:
     for path in root.rglob("workspace/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
         for link in doc.get("links") or []:
-            if link.get("label"):
-                sources.add(link["label"])
+            for key in ("label", "description"):
+                if isinstance(link.get(key), str) and link[key].strip():
+                    sources.add(link[key].strip())
         for shortcut in doc.get("shortcuts") or []:
             if isinstance(shortcut, dict) and shortcut.get("label"):
                 sources.add(shortcut["label"])
+        # Quick lists and custom blocks are addressed by label: the workspace
+        # stores a row, and the block renderer looks the row up by this string.
+        for quick_list in doc.get("quick_lists") or []:
+            if isinstance(quick_list, dict) and quick_list.get("label"):
+                sources.add(quick_list["label"])
+        for block in doc.get("custom_blocks") or []:
+            if isinstance(block, dict) and block.get("label"):
+                sources.add(block["label"])
 
     sources.add("SIRAJ Research")  # module
     return {s for s in sources if needs_translation(s)}

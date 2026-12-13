@@ -1,0 +1,34 @@
+{
+ "creation": "2026-12-13 10:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Custom HTML Block",
+ "html": "<div class=\"siraj-guide\">\n  <p class=\"lede\">\n    Find a record, work a queue, place it on the map.<br>\n    ابحث عن سجل، راجع قائمة العمل، ثم ضع موقعه على الخريطة.\n  </p>\n  <div class=\"grid\">\n    <a class=\"tile\" href=\"/desk/siraj-explorer\">\n      <span class=\"tile-title\">Explorer <span class=\"ar\">المستكشف</span></span>\n      <span class=\"tile-desc\">Search people, places and events across the relationship graph, with map and list side by side.</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/person\">\n      <span class=\"tile-title\">Persons <span class=\"ar\">الأشخاص</span></span>\n      <span class=\"tile-desc\">Open a dossier: identity, career, family, geography and evidence in one record.</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/source\">\n      <span class=\"tile-title\">Sources <span class=\"ar\">المصادر</span></span>\n      <span class=\"tile-desc\">Assess reliability and attach the evidence that every research claim rests on.</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/siraj-event\">\n      <span class=\"tile-title\">Events <span class=\"ar\">الأحداث</span></span>\n      <span class=\"tile-desc\">Record what happened, when, where and with which precision.</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/boundary-dataset\">\n      <span class=\"tile-title\">Boundary datasets <span class=\"ar\">مجموعات الحدود</span></span>\n      <span class=\"tile-desc\">Queue a geographic import and watch its progress and feature count.</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/geo-settings\">\n      <span class=\"tile-title\">Geo settings <span class=\"ar\">إعدادات الجغرافيا</span></span>\n      <span class=\"tile-desc\">Choose the map source, offline packs and the defaults every coordinate field follows.</span>\n    </a>\n  </div>\n</div>",
+ "idx": 0,
+ "modified": "2026-12-13 10:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "SIRAJ Field Guide",
+ "owner": "Administrator",
+ "private": 0,
+ "roles": [
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "SIRAJ Viewer"
+  },
+  {
+   "role": "SIRAJ Researcher"
+  },
+  {
+   "role": "SIRAJ Reviewer"
+  },
+  {
+   "role": "SIRAJ Administrator"
+  }
+ ],
+ "script": "",
+ "style": ".siraj-guide {\n  color: var(--text-color);\n  padding: 2px 2px 4px;\n}\n.siraj-guide .lede {\n  margin: 0 0 4px;\n  color: var(--text-muted);\n  font-size: var(--text-sm);\n  line-height: 1.6;\n}\n.siraj-guide .grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  margin-top: 10px;\n}\n.siraj-guide .tile {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 12px 14px;\n  border: 1px solid var(--border-color);\n  border-radius: 10px;\n  background: var(--card-bg);\n  text-decoration: none;\n  color: inherit;\n  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;\n}\n.siraj-guide .tile:hover,\n.siraj-guide .tile:focus-visible {\n  border-color: var(--primary);\n  box-shadow: 0 4px 14px rgb(0 0 0 / 8%);\n  text-decoration: none;\n  transform: translateY(-1px);\n}\n.siraj-guide .tile-title {\n  font-weight: 600;\n  color: var(--text-color);\n}\n.siraj-guide .tile-title .ar {\n  font-weight: 500;\n  color: var(--text-muted);\n  margin-inline-start: 6px;\n}\n.siraj-guide .tile-desc {\n  color: var(--text-muted);\n  font-size: var(--text-sm);\n  line-height: 1.5;\n}"
+}
