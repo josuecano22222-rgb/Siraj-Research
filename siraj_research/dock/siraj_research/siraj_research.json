@@ -9,89 +9,100 @@
       "added": 0,
       "hidden": 0,
       "icon": "house",
-      "link_to": "SIRAJ Home",
-      "link_type": "Sidebar",
-      "title": "Home"
+      "link_to": "Siraj Research",
+      "link_type": "Workspace",
+      "title": "Home",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "compass",
-      "link_to": "SIRAJ Explorer",
-      "link_type": "Sidebar",
-      "title": "SIRAJ Explorer"
+      "link_to": "",
+      "link_type": "URL",
+      "title": "SIRAJ Explorer",
+      "url": "/desk/siraj-research/siraj-explorer"
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "activity",
-      "link_to": "SIRAJ Diagnostics",
-      "link_type": "Sidebar",
-      "title": "SIRAJ Diagnostics"
+      "link_to": "",
+      "link_type": "URL",
+      "title": "SIRAJ Diagnostics",
+      "url": "/desk/siraj-research/siraj-diagnostics"
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "database",
       "link_to": "SIRAJ Registry",
-      "link_type": "Sidebar",
-      "title": "Registry"
+      "link_type": "Workspace",
+      "title": "Registry",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "map",
       "link_to": "SIRAJ Administrative Geography",
-      "link_type": "Sidebar",
-      "title": "Administrative Geography"
+      "link_type": "Workspace",
+      "title": "Administrative Geography",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "layers",
       "link_to": "SIRAJ Spatial Data",
-      "link_type": "Sidebar",
-      "title": "Spatial Data"
+      "link_type": "Workspace",
+      "title": "Spatial Data",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "shield",
       "link_to": "SIRAJ Military & Operations",
-      "link_type": "Sidebar",
-      "title": "Military & Operations"
+      "link_type": "Workspace",
+      "title": "Military & Operations",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "tags",
       "link_to": "SIRAJ Reference Data",
-      "link_type": "Sidebar",
-      "title": "Reference Data"
+      "link_type": "Workspace",
+      "title": "Reference Data",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "lock-keyhole",
       "link_to": "SIRAJ Access & Governance",
-      "link_type": "Sidebar",
-      "title": "Access & Governance"
+      "link_type": "Workspace",
+      "title": "Access & Governance",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "settings-2",
       "link_to": "SIRAJ Configuration",
-      "link_type": "Sidebar",
-      "title": "Configuration"
+      "link_type": "Workspace",
+      "title": "Configuration",
+      "url": ""
     },
     {
       "added": 0,
       "hidden": 0,
       "icon": "chart-no-axes-combined",
       "link_to": "SIRAJ Insights",
-      "link_type": "Sidebar",
-      "title": "Insights"
+      "link_type": "Workspace",
+      "title": "Insights",
+      "url": ""
     }
   ],
   "modified": "2026-12-13 10:00:00.000000",

@@ -64,7 +64,7 @@ importable_doctypes = [
 add_to_apps_screen = [
 	{
 		"name": "siraj_research",
-		"logo": "/assets/frappe/images/frappe-framework-logo.svg",
+		"logo": "/assets/siraj_research/images/siraj-app-mark.png",
 		"title": "Siraj Research",
 		# v16 serves the desk at /desk; /app/* is a compatibility redirect. The
 		# dock (dock/siraj_research/siraj_research.json) is the app's rail.

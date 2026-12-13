@@ -112,14 +112,11 @@ def test_app_dock_is_force_imported_from_its_app_root_file():
     ), "force-import the Dock so a stale standard row cannot leave users with the old one-entry rail"
 
 
-def test_the_rail_starts_at_the_home_context_sidebar():
-    rows = _dock()["items"]
-    first = rows[0]
-    assert first["link_type"] == "Sidebar"
-    assert first["link_to"] == "SIRAJ Home"
+def test_the_rail_starts_at_the_home_workspace_it_should_open():
+    first = _dock()["items"][0]
+    assert first["link_type"] == "Workspace"
+    assert first["link_to"] == "Siraj Research"
     assert first["title"] == "Home"
-    sidebar = json.loads((MODULE / "sidebar" / "siraj_research" / "siraj_home.json").read_text(encoding="utf-8"))
-    assert any(row.get("link_type") == "Workspace" and row.get("link_to") == "Siraj Research" for row in sidebar["items"])
 
 
 def test_apps_screen_uses_the_v16_desk_route():
@@ -133,7 +130,8 @@ def test_apps_screen_uses_the_v16_desk_route():
         "v16 serves the desk at /desk; /app is only a compatibility redirect"
     )
     assert entry["route"] == "/desk/siraj-research"
-    assert entry["logo"]
+    assert entry["logo"] == "/assets/siraj_research/images/siraj-app-mark.png"
+    assert (APP / "public" / "images" / "siraj-app-mark.png").is_file()
 
 
 def test_importable_doctypes_carry_the_workspace_content():
