@@ -19,6 +19,10 @@ def _workspace() -> dict:
     return json.loads(WS_PATH.read_text(encoding="utf-8"))
 
 
+def _workspaces() -> list[dict]:
+    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted((APP / "workspace").glob("*/*.json"))]
+
+
 def _content(workspace: dict) -> list[dict]:
     content = workspace.get("content")
     if isinstance(content, str):
@@ -51,11 +55,11 @@ def _module_json_names(kind: str) -> set[str]:
     return names
 
 
-def test_every_doctype_is_linked_from_the_workspace():
-    workspace = _workspace()
+def test_every_doctype_is_linked_from_a_functional_workspace():
     linked = {
         row.get("link_to")
-        for row in workspace["links"]
+        for workspace in _workspaces()
+        for row in workspace.get("links") or []
         if row.get("type") == "Link" and row.get("link_type") == "DocType"
     }
     missing = sorted(_app_doctypes() - linked)
@@ -66,8 +70,10 @@ def test_every_doctype_is_linked_from_the_workspace():
 
 
 def test_no_duplicate_workspace_links():
-    workspace = _workspace()
-    rows = [r for r in workspace["links"] if r.get("type") == "Link"]
+    rows = [
+        row for workspace in _workspaces() for row in workspace.get("links") or []
+        if row.get("type") == "Link"
+    ]
     seen, dupes = set(), []
     for row in rows:
         key = (row.get("link_type"), row.get("link_to"))
@@ -78,53 +84,47 @@ def test_no_duplicate_workspace_links():
 
 
 def test_every_card_block_matches_a_card_break():
-    workspace = _workspace()
-    breaks = {
-        r["label"] for r in workspace["links"] if r.get("type") == "Card Break"
-    }
-    for block in _content(workspace):
-        if block.get("type") == "card":
-            name = block.get("data", {}).get("card_name")
-            assert name in breaks, f"card block references unknown Card Break: {name!r}"
-    # every Card Break is rendered as a content card (no orphan sections)
-    rendered = {
-        b.get("data", {}).get("card_name")
-        for b in _content(workspace)
-        if b.get("type") == "card"
-    }
-    orphans = sorted(breaks - rendered)
-    assert not orphans, f"Card Break sections without a content card: {orphans}"
+    for workspace in _workspaces():
+        breaks = {
+            r["label"] for r in workspace.get("links") or [] if r.get("type") == "Card Break"
+        }
+        rendered = {
+            b.get("data", {}).get("card_name")
+            for b in _content(workspace)
+            if b.get("type") == "card"
+        }
+        assert rendered <= breaks, f"{workspace['name']}: card block without Card Break: {rendered - breaks}"
+        assert breaks == rendered, f"{workspace['name']}: unrendered Card Breaks: {breaks - rendered}"
 
 
 def test_every_widget_reference_ships_a_record():
-    workspace = _workspace()
     cards = _module_json_names("number_card")
     charts = _module_json_names("dashboard_chart")
     onboardings = _module_json_names("module_onboarding")
-    for block in _content(workspace):
-        typ = block.get("type")
-        data = block.get("data") or {}
-        if typ == "number_card":
-            name = data.get("number_card_name")
-            assert name in cards, f"number_card block without shipped Number Card: {name!r}"
-        elif typ == "chart":
-            name = data.get("chart_name")
-            assert name in charts, f"chart block without shipped Dashboard Chart: {name!r}"
-        elif typ == "onboarding":
-            name = data.get("onboarding_name")
-            assert name in onboardings, (
-                f"onboarding block without shipped Module Onboarding: {name!r}"
-            )
-        elif typ == "shortcut":
-            names = {s.get("label") for s in workspace.get("shortcuts") or []}
-            assert data.get("shortcut_name") in names, (
-                f"shortcut block without a shortcut row: {data.get('shortcut_name')!r}"
-            )
-    # child rows themselves must reference shipped documents
-    for row in workspace.get("number_cards") or []:
-        assert row.get("number_card_name") in cards, row
-    for row in workspace.get("charts") or []:
-        assert row.get("chart_name") in charts, row
+    for workspace in _workspaces():
+        for block in _content(workspace):
+            typ = block.get("type")
+            data = block.get("data") or {}
+            if typ == "number_card":
+                name = data.get("number_card_name")
+                assert name in cards, f"number_card block without shipped Number Card: {name!r}"
+            elif typ == "chart":
+                name = data.get("chart_name")
+                assert name in charts, f"chart block without shipped Dashboard Chart: {name!r}"
+            elif typ == "onboarding":
+                name = data.get("onboarding_name")
+                assert name in onboardings, (
+                    f"onboarding block without shipped Module Onboarding: {name!r}"
+                )
+            elif typ == "shortcut":
+                names = {s.get("label") for s in workspace.get("shortcuts") or []}
+                assert data.get("shortcut_name") in names, (
+                    f"{workspace['name']}: shortcut block without a row: {data.get('shortcut_name')!r}"
+                )
+        for row in workspace.get("number_cards") or []:
+            assert row.get("number_card_name") in cards, row
+        for row in workspace.get("charts") or []:
+            assert row.get("chart_name") in charts, row
 
 
 def test_module_onboarding_steps_all_ship():

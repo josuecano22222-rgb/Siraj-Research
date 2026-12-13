@@ -55,6 +55,33 @@ def sync_insight_widgets():
 	return imported
 
 
+def sync_app_navigation():
+	"""Force-sync the app-owned workspace and sidebar sources on migrate.
+
+	Frappe's ordinary Desk import can skip a changed Workspace or Sidebar when
+	the database row has a newer ``modified`` timestamp than its app JSON. A
+	workspace architecture release must therefore force-import these standard
+	app records so newly shipped functional workspaces and the refreshed
+	workspace shell actually reach an existing Bench. Site customizations belong
+	in ``Custom Workspace`` / ``Custom Sidebar`` overlays and are intentionally
+	not imported here.
+	"""
+	import glob
+	import os
+
+	from frappe.modules.import_file import import_file_by_path
+
+	base = frappe.get_app_path("siraj_research", "siraj_research")
+	imported = 0
+	for kind in ("workspace", "sidebar"):
+		for path in sorted(glob.glob(os.path.join(base, kind, "*", "*.json"))):
+			if import_file_by_path(path, force=1, ignore_version=True):
+				imported += 1
+	frappe.db.commit()
+	print(f"SIRAJ app navigation: {imported} workspace/sidebar records imported")
+	return imported
+
+
 def after_install():
 	"""Create roles, default workflow state and additive reference data."""
 	for role in ROLES:

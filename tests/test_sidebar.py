@@ -68,9 +68,12 @@ def _module_names(kind: str) -> set[str]:
     return names
 
 
+def _workspaces() -> list[dict]:
+    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted((APP / "workspace").glob("*/*.json"))]
+
+
 def _workspace_links() -> list[dict]:
-    workspace = json.loads(WORKSPACE_PATH.read_text(encoding="utf-8"))
-    return workspace.get("links") or []
+    return [row for workspace in _workspaces() for row in workspace.get("links") or []]
 
 
 def test_sidebar_ships_where_v16_imports_it():
@@ -102,7 +105,7 @@ def test_every_link_resolves_to_a_shipped_record():
     doctypes = _doctypes()
     pages = _module_names("page")
     reports = _module_names("report")
-    workspace = json.loads(WORKSPACE_PATH.read_text(encoding="utf-8"))["name"]
+    workspaces = {workspace["name"] for workspace in _workspaces()}
 
     for item in _links():
         label = item.get("label")
@@ -116,7 +119,7 @@ def test_every_link_resolves_to_a_shipped_record():
         elif item["link_type"] == "Report":
             assert item["link_to"] in reports, f"{label}: no shipped Report named {item['link_to']!r}"
         elif item["link_type"] == "Workspace":
-            assert item["link_to"] == workspace, f"{label}: unknown Workspace {item['link_to']!r}"
+            assert item["link_to"] in workspaces, f"{label}: unknown Workspace {item['link_to']!r}"
 
 
 def test_sections_are_well_formed():
@@ -175,35 +178,22 @@ def test_home_explorer_and_diagnostics_lead_the_shell():
         assert item.get("icon"), f"{item['label']}: top-level entries carry an icon"
 
 
-def test_registry_order_matches_the_workspace():
-    """The shell and the workspace must not disagree about the registry's order."""
-    workspace = _workspace_links()
-    break_index = next(i for i, row in enumerate(workspace) if row.get("type") == "Card Break")
-    workspace_order = []
-    for row in workspace[break_index + 1 :]:
-        if row.get("type") == "Card Break":
-            break
-        if row.get("link_type") == "DocType":
-            workspace_order.append(row["link_to"])
-    registry = next(section["label"] for section in _sections())
-    sidebar_order, inside = [], False
-    for item in _items():
-        if item.get("type") == "Section Break":
-            if inside:
-                break
-            inside = item["label"] == registry
-            continue
-        if inside and item.get("link_type") == "DocType":
-            sidebar_order.append(item["link_to"])
-    assert sidebar_order == workspace_order, (
-        f"registry order drifted from the workspace: {sidebar_order} != {workspace_order}"
-    )
+def test_sidebar_workspaces_are_the_functional_hubs():
+    """The concise shell routes users to domain workspaces, not long DocType lists."""
+    destinations = {item["link_to"] for item in _links() if item.get("link_type") == "Workspace"}
+    expected = {
+        "Siraj Research", "Registry", "Events", "Geography", "Operations",
+        "Reference Data", "Administration", "Insights", "Research Operations",
+    }
+    assert destinations == expected
+    assert not [item for item in _links() if item.get("link_type") == "DocType"]
 
 
 def test_singles_and_core_navigation_are_reachable():
     singles = {name for name, doc in _doctypes().items() if doc.get("issingle")}
-    linked = {item["link_to"] for item in _links()}
-    assert singles <= linked, f"settings pages missing from the sidebar: {sorted(singles - linked)}"
+    linked = {row["link_to"] for row in _workspace_links() if row.get("link_type") == "DocType"}
+    missing = singles - linked
+    assert not missing, f"single DocTypes missing from all workspace hubs: {sorted(missing)}"
     assert {"Person", "Institution", "Place", "Siraj Event", "Relationship", "Source"} <= linked
 
 

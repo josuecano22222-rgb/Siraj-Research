@@ -19,6 +19,7 @@ before_migrate = "siraj_research.guards.before_migrate"
 after_migrate = [
 	"siraj_research.setup.install.ensure_default_workflow_state",
 	"siraj_research.setup.install.sync_insight_widgets",
+	"siraj_research.setup.install.sync_app_navigation",
 	"siraj_research.setup.install.ensure_hierarchy_autoname",
 	# Country rows are layer 3 of the country identity index (see
 	# docs/country-field-visibility.md · the index is memoised per process).

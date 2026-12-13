@@ -82,6 +82,10 @@ def _workspace() -> dict:
     return json.loads(WS_PATH.read_text(encoding="utf-8"))
 
 
+def _workspaces() -> list[dict]:
+    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted((MODULE / "workspace").glob("*/*.json"))]
+
+
 def _blocks(workspace: dict) -> list[dict]:
     content = workspace.get("content")
     assert isinstance(content, str), "v16 requires `content` to be a JSON string"
@@ -147,6 +151,34 @@ def test_workspace_carries_the_v16_metadata():
     assert isinstance(workspace.get("roles"), list)
 
 
+def test_functional_workspaces_are_standard_and_have_importable_paths():
+    expected = {
+        "Siraj Research", "Registry", "Events", "Geography", "Operations",
+        "Reference Data", "Administration", "Insights", "Research Operations",
+    }
+    pages = _workspaces()
+    assert {page["name"] for page in pages} == expected
+    for path in (MODULE / "workspace").glob("*/*.json"):
+        page = json.loads(path.read_text(encoding="utf-8"))
+        assert page["doctype"] == "Workspace" and page["standard"] == 1
+        assert page["public"] == 1 and page["module"] == "Siraj Research"
+        assert path.parent.name == path.stem == re.sub(r"[^a-z0-9]+", "_", page["name"].lower()).strip("_")
+
+
+def test_workspace_changes_are_force_synced_after_migrate():
+    """Existing Desk rows may have a newer DB modified timestamp than shipped JSON."""
+    import ast
+
+    source = (APP / "setup" / "install.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "sync_app_navigation")
+    constants = {node.value for node in ast.walk(function) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+    assert {"workspace", "sidebar"} <= constants
+    assert any(isinstance(node, ast.Call) and getattr(node.func, "id", "") == "import_file_by_path" and any(k.arg == "force" for k in node.keywords) for node in ast.walk(function))
+    hooks = (APP / "hooks.py").read_text(encoding="utf-8")
+    assert '"siraj_research.setup.install.sync_app_navigation"' in hooks
+
+
 def test_workspace_links_its_module_onboarding():
     workspace = _workspace()
     name = workspace.get("module_onboarding")
@@ -188,110 +220,90 @@ def test_onboarding_marks_advanced_steps_optional():
 # -------------------------------------------------------------------- blocks
 
 def test_every_block_is_a_known_v16_block_with_a_valid_grid_span():
-    seen = set()
-    for block in _blocks(_workspace()):
-        assert block.get("type") in BLOCK_TYPES, f"unknown block type: {block.get('type')!r}"
-        data = block.get("data")
-        assert isinstance(data, dict), block
-        block_id = block.get("id")
-        assert block_id and block_id not in seen, f"duplicate or empty block id: {block_id!r}"
-        seen.add(block_id)
-        col = data.get("col")
-        assert isinstance(col, int) and 1 <= col <= 12, f"{block_id}: col {col!r}"
-
+    for workspace in _workspaces():
+        seen = set()
+        for block in _blocks(workspace):
+            assert block.get("type") in BLOCK_TYPES, f"{workspace['name']}: unknown block {block.get('type')!r}"
+            data = block.get("data")
+            assert isinstance(data, dict), block
+            block_id = block.get("id")
+            assert block_id and block_id not in seen, f"{workspace['name']}: duplicate/empty block id {block_id!r}"
+            seen.add(block_id)
+            col = data.get("col")
+            assert isinstance(col, int) and 1 <= col <= 12, f"{block_id}: col {col!r}"
 
 def test_widget_rows_fill_the_twelve_column_grid():
-    """No row may overflow the 12-column grid a v16 workspace renders on."""
-    used = 0
-    for block in _blocks(_workspace()):
-        data = block.get("data") or {}
-        col = data["col"]
-        if col == 12:
-            used = 0
-            continue
-        used += col
-        assert used <= 12, f"{block.get('id')}: a row overflows the 12-column grid"
-        if used == 12:
-            # The desk wraps a full row; the next block starts a new one.
-            used = 0
-
+    """No content row may overflow the 12-column grid on any functional page."""
+    for workspace in _workspaces():
+        used = 0
+        for block in _blocks(workspace):
+            col = (block.get("data") or {})["col"]
+            if col == 12:
+                used = 0
+                continue
+            used += col
+            assert used <= 12, f"{workspace['name']}/{block.get('id')}: row overflows"
+            if used == 12:
+                used = 0
 
 def test_every_content_block_renders_a_shipped_widget():
-    workspace = _workspace()
-    records = {
-        "shortcut": {row["label"] for row in workspace.get("shortcuts") or []},
-        "number_card": set(_module_records("number_card")),
-        "chart": set(_module_records("dashboard_chart")),
-        "quick_list": {row["label"] for row in workspace.get("quick_lists") or []},
-        "custom_block": {row["label"] for row in workspace.get("custom_blocks") or []},
-        "onboarding": set(_module_records("module_onboarding")),
-        "card": {
-            row["label"] for row in workspace["links"] if row.get("type") == "Card Break"
-        },
-    }
-    for block in _blocks(workspace):
-        typ = block["type"]
-        key = WIDGET_BLOCKS.get(typ)
-        if not key:
-            continue
-        assert key in block["data"], f"{block['id']}: {key} missing"
-        assert block["data"][key] in records[typ], (
-            f"{block['id']}: {typ} {block['data'][key]!r} has no shipped row"
-        )
-
+    number_cards = set(_module_records("number_card"))
+    charts = set(_module_records("dashboard_chart"))
+    onboardings = set(_module_records("module_onboarding"))
+    for workspace in _workspaces():
+        records = {
+            "shortcut": {row["label"] for row in workspace.get("shortcuts") or []},
+            "number_card": number_cards,
+            "chart": charts,
+            "quick_list": {row["label"] for row in workspace.get("quick_lists") or []},
+            "custom_block": {row["label"] for row in workspace.get("custom_blocks") or []},
+            "onboarding": onboardings,
+            "card": {row["label"] for row in workspace.get("links") or [] if row.get("type") == "Card Break"},
+        }
+        for block in _blocks(workspace):
+            typ = block["type"]
+            key = WIDGET_BLOCKS.get(typ)
+            if key:
+                assert key in block["data"], f"{workspace['name']}/{block['id']}: {key} missing"
+                assert block["data"][key] in records[typ], f"{workspace['name']}/{block['id']}: unresolved {typ} {block['data'][key]!r}"
 
 def test_every_widget_row_is_rendered_once():
+    keys = {"shortcut":"shortcut_name","number_card":"number_card_name","chart":"chart_name","quick_list":"quick_list_name","custom_block":"custom_block_name","card":"card_name"}
+    for workspace in _workspaces():
+        rendered = {typ: [] for typ in keys}
+        for block in _blocks(workspace):
+            typ = block["type"]
+            if typ in keys:
+                rendered[typ].append(block["data"][keys[typ]])
+        rows = {
+            "shortcut":[r["label"] for r in workspace.get("shortcuts") or []],
+            "number_card":[r["number_card_name"] for r in workspace.get("number_cards") or []],
+            "chart":[r["chart_name"] for r in workspace.get("charts") or []],
+            "quick_list":[r["label"] for r in workspace.get("quick_lists") or []],
+            "custom_block":[r["label"] for r in workspace.get("custom_blocks") or []],
+            "card":[r["label"] for r in workspace.get("links") or [] if r.get("type") == "Card Break"],
+        }
+        for typ, expected in rows.items():
+            assert sorted(rendered[typ]) == sorted(expected), f"{workspace['name']} {typ}: rendered {rendered[typ]} != rows {expected}"
+
+def test_homepage_is_an_operational_overview_not_the_full_catalogue():
     workspace = _workspace()
-    keys = {
-        "shortcut": "shortcut_name",
-        "number_card": "number_card_name",
-        "chart": "chart_name",
-        "quick_list": "quick_list_name",
-        "custom_block": "custom_block_name",
-        "card": "card_name",
-    }
-    rendered: dict[str, list[str]] = {typ: [] for typ in keys}
-    for block in _blocks(workspace):
-        typ = block["type"]
-        if typ in keys:
-            rendered[typ].append(block["data"][keys[typ]])
-
-    rows = {
-        "shortcut": [row["label"] for row in workspace.get("shortcuts") or []],
-        "number_card": [row["number_card_name"] for row in workspace.get("number_cards") or []],
-        "chart": [row["chart_name"] for row in workspace.get("charts") or []],
-        "quick_list": [row["label"] for row in workspace.get("quick_lists") or []],
-        "custom_block": [row["label"] for row in workspace.get("custom_blocks") or []],
-        "card": [row["label"] for row in workspace["links"] if row.get("type") == "Card Break"],
-    }
-    for typ, row_names in rows.items():
-        assert sorted(rendered[typ]) == sorted(row_names), (
-            f"{typ}: content and child table disagree "
-            f"(rendered {rendered[typ]} vs stored {row_names})"
-        )
-
-
-def test_the_page_keeps_its_working_sections():
-    types = {block["type"] for block in _blocks(_workspace())}
-    assert {
-        "header", "paragraph", "onboarding", "spacer", "quick_list",
-        "shortcut", "number_card", "chart", "custom_block", "card",
-    } <= types
-
-
-# ------------------------------------------------------------------ widgets
+    types = [block["type"] for block in _blocks(workspace)]
+    assert {"header", "paragraph", "onboarding", "shortcut", "number_card", "custom_block"} <= set(types)
+    assert "quick_list" not in types and "card" not in types, "large queues and catalogue cards belong on functional pages"
+    assert len(workspace.get("shortcuts") or []) <= 8
+    assert len(workspace.get("number_cards") or []) <= 8
 
 def test_quick_lists_resolve_their_doctype_and_filter_fields():
-    workspace = _workspace()
     doctypes = _doctypes()
-    labels = set()
-    for row in workspace.get("quick_lists") or []:
-        label = row["label"]
-        assert label and label not in labels, f"duplicate quick list label: {label!r}"
-        labels.add(label)
-        assert row["document_type"] in doctypes, row
-        _assert_filters_resolve(row["document_type"], row.get("quick_list_filter"), label)
-
+    for workspace in _workspaces():
+        labels = set()
+        for row in workspace.get("quick_lists") or []:
+            label = row["label"]
+            assert label and label not in labels, f"{workspace['name']}: duplicate quick list {label!r}"
+            labels.add(label)
+            assert row["document_type"] in doctypes, row
+            _assert_filters_resolve(row["document_type"], row.get("quick_list_filter"), label)
 
 def test_shortcuts_carry_icons_and_a_resolvable_count_filter():
     workspace = _workspace()
@@ -315,73 +327,56 @@ def test_shortcuts_carry_icons_and_a_resolvable_count_filter():
 
 
 def test_operational_backlog_cards_match_their_action_queues():
-    workspace = _workspace()
+    home = _workspace()
+    queues = next(page for page in _workspaces() if page["name"] == "Research Operations")
     cards = _module_records("number_card")
-    quick_lists = {row["label"]: row for row in workspace.get("quick_lists") or []}
+    quick_lists = {row["label"]: row for row in queues.get("quick_lists") or []}
     expected = {
-        "Events Missing a Place": (
-            "Siraj Event",
-            '[["Siraj Event","place","is","not set"]]',
-            "Events without a place",
-        ),
-        "Datasets In Flight": (
-            "Boundary Dataset",
-            '[["Boundary Dataset","import_status","in",["Pending","Queued","Running"]]]',
-            "Datasets in flight",
-        ),
+        "Events Missing a Place": ("Siraj Event", '[["Siraj Event","place","is","not set"]]', "Events without a place"),
+        "Datasets In Flight": ("Boundary Dataset", '[["Boundary Dataset","import_status","in",["Pending","Queued","Running"]]]', "Datasets in flight"),
     }
-    card_refs = {row["number_card_name"] for row in workspace.get("number_cards") or []}
+    card_refs = {row["number_card_name"] for row in home.get("number_cards") or []}
     for label, (doctype, filters, queue_label) in expected.items():
         card = cards[label]
         assert label in card_refs
-        assert card["document_type"] == doctype
-        assert card["filters_json"] == filters
-        assert card["show_percentage_stats"] == 0, (
-            "workflow backlogs do not have a defensible creation-date percentage baseline"
-        )
-        assert queue_label in quick_lists
+        assert card["document_type"] == doctype and card["filters_json"] == filters
+        assert card["show_percentage_stats"] == 0
         assert quick_lists[queue_label]["document_type"] == doctype
         assert quick_lists[queue_label]["quick_list_filter"] == filters
-
+    assert not queues.get("number_cards"), "do not duplicate home backlog indicators in the queue hub"
 
 def test_number_cards_resolve_and_filter_real_fields():
-    workspace = _workspace()
     cards = _module_records("number_card")
     doctypes = _doctypes()
-    assert {row["number_card_name"] for row in workspace.get("number_cards") or []} >= {
-        "Total Persons", "Total Institutions", "Total Places", "Total Events",
-        "Total Relationships", "Total Sources", "Total Military Units",
-        "Total Admin Boundaries", "Total Gazetteer Places",
-        "Total Boundary Datasets", "Persons in Review", "Sources to Assess",
+    home = _workspace()
+    assert {row["number_card_name"] for row in home.get("number_cards") or []} == {
+        "Persons in Review", "Sources to Assess", "Events Missing a Place", "Datasets In Flight",
+        "Total Persons", "Total Places", "Total Events", "Total Sources",
     }
-    for row in workspace["number_cards"]:
-        name = row["number_card_name"]
-        assert name in cards, name
-        card = cards[name]
-        assert card["document_type"] in doctypes, name
-        assert card["function"] in {"Count", "Sum", "Average", "Minimum", "Maximum"}
-        assert card.get("is_standard") == 1 and card.get("module") == "Siraj Research"
-        _assert_filters_resolve(card["document_type"], card.get("filters_json"), name)
-
+    for workspace in _workspaces():
+        for row in workspace.get("number_cards") or []:
+            name = row["number_card_name"]
+            assert name in cards, name
+            card = cards[name]
+            assert card["document_type"] in doctypes, name
+            assert card["function"] in {"Count", "Sum", "Average", "Minimum", "Maximum"}
+            assert card.get("is_standard") == 1 and card.get("module") == "Siraj Research"
+            _assert_filters_resolve(card["document_type"], card.get("filters_json"), name)
 
 def test_charts_group_by_a_real_field_and_ship_as_standard():
-    workspace = _workspace()
     charts = _module_records("dashboard_chart")
     doctypes = _doctypes()
-    for row in workspace.get("charts") or []:
-        name = row["chart_name"]
-        assert name in charts, name
-        chart = charts[name]
-        assert chart["document_type"] in doctypes, name
-        assert chart.get("is_standard") == 1 and chart.get("module") == "Siraj Research"
-        assert chart.get("empty_state_message"), f"{name}: add the v16 empty state message"
-        if chart["chart_type"] == "Group By":
-            field = chart.get("group_by_based_on")
-            assert field in _fields(chart["document_type"]), (
-                f"{name}: {chart['document_type']} has no field {field!r}"
-            )
-        _assert_filters_resolve(chart["document_type"], chart.get("filters_json"), name)
-
+    for workspace in _workspaces():
+        for row in workspace.get("charts") or []:
+            name = row["chart_name"]
+            assert name in charts, name
+            chart = charts[name]
+            assert chart["document_type"] in doctypes, name
+            assert chart.get("is_standard") == 1 and chart.get("module") == "Siraj Research"
+            assert chart.get("empty_state_message"), f"{name}: add the v16 empty state message"
+            if chart["chart_type"] == "Group By":
+                assert chart.get("group_by_based_on") in _fields(chart["document_type"]), name
+            _assert_filters_resolve(chart["document_type"], chart.get("filters_json"), name)
 
 def test_custom_blocks_ship_as_bilingual_app_content():
     workspace = _workspace()
@@ -406,30 +401,29 @@ def test_custom_blocks_ship_as_bilingual_app_content():
 # -------------------------------------------------------------------- links
 
 def test_every_card_break_describes_itself_and_counts_its_links():
-    links = _workspace()["links"]
-    seen = 0
-    while seen < len(links):
-        card = links[seen]
-        assert card["type"] == "Card Break", card
-        assert card.get("description"), f"{card['label']}: a card needs a description"
-        assert card.get("icon") and ICON_NAME.match(card["icon"]), card["label"]
-        count = 0
-        while seen + 1 + count < len(links) and links[seen + 1 + count]["type"] == "Link":
-            count += 1
-        assert card.get("link_count") == count, (
-            f"{card['label']}: link_count is {card.get('link_count')!r}, expected {count}"
-        )
-        seen += count + 1
-
+    for workspace in _workspaces():
+        links = workspace.get("links") or []
+        seen = 0
+        while seen < len(links):
+            card = links[seen]
+            assert card["type"] == "Card Break", (workspace["name"], card)
+            assert card.get("description"), f"{card['label']}: a card needs a description"
+            assert card.get("icon") and ICON_NAME.match(card["icon"]), card["label"]
+            count = 0
+            while seen + 1 + count < len(links) and links[seen + 1 + count]["type"] == "Link":
+                count += 1
+            assert card.get("link_count") == count, f"{card['label']}: expected {count} links"
+            seen += count + 1
 
 def test_icon_names_are_lower_case_lucide_style():
-    """Icons come from the lucide set; a space or capital silently renders nothing."""
-    workspace = _workspace()
-    icons = [row["icon"] for row in workspace.get("shortcuts") or []]
-    icons += [row["icon"] for row in workspace["links"] if row.get("icon")]
+    icons = []
+    for workspace in _workspaces():
+        if workspace.get("icon"):
+            icons.append(workspace["icon"])
+        icons.extend(row["icon"] for row in workspace.get("shortcuts") or [] if row.get("icon"))
+        icons.extend(row["icon"] for row in workspace.get("links") or [] if row.get("icon"))
     for icon in icons:
         assert ICON_NAME.match(icon), f"not a lucide icon name: {icon!r}"
-
 
 def test_sidebar_declares_the_item_types_it_offers_and_its_editors():
     sidebar = json.loads(

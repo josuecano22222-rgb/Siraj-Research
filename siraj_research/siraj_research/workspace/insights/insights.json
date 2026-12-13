@@ -1,0 +1,107 @@
+{
+ "creation": "2026-11-15 10:00:00",
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "idx": 0,
+ "modified": "2026-12-13 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "owner": "Administrator",
+ "public": 1,
+ "roles": [],
+ "standard": 1,
+ "type": "Workspace",
+ "name": "Insights",
+ "label": "Insights",
+ "title": "Insights",
+ "icon": "chart-no-axes-combined",
+ "indicator_color": "cyan",
+ "sequence_id": 8.0,
+ "is_hidden": 0,
+ "link_type": "DocType",
+ "module_onboarding": "",
+ "parent_page": "",
+ "links": [
+  {
+   "description": "Entity graph, force structure and data-quality reports.",
+   "hidden": 0,
+   "icon": "chart-no-axes-combined",
+   "is_query_report": 0,
+   "label": "Reports & Analytics",
+   "link_count": 3,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Entity Relationship Graph",
+   "link_count": 0,
+   "link_to": "Entity Relationship Graph",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Data Quality & Verification Summary",
+   "link_count": 0,
+   "link_to": "Data Quality & Verification Summary",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Military Force Structure",
+   "link_count": 0,
+   "link_to": "Military Force Structure",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "shortcuts": [],
+ "number_cards": [],
+ "charts": [
+  {
+   "chart_name": "Events by Type",
+   "label": "Events by Type"
+  },
+  {
+   "chart_name": "Relationships by Type",
+   "label": "Relationships by Type"
+  },
+  {
+   "chart_name": "Datasets by Import Status",
+   "label": "Datasets by Import Status"
+  },
+  {
+   "chart_name": "Governorates by Country",
+   "label": "Governorates by Country"
+  },
+  {
+   "chart_name": "Boundaries by Level",
+   "label": "Boundaries by Level"
+  },
+  {
+   "chart_name": "Places by Feature Code",
+   "label": "Places by Feature Code"
+  },
+  {
+   "chart_name": "Persons by Status",
+   "label": "Persons by Status"
+  },
+  {
+   "chart_name": "Sources by Reliability",
+   "label": "Sources by Reliability"
+  }
+ ],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "content": "[{\"id\":\"insights-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Insights · التقارير والملخصات المرئية للبحث والجغرافيا وجودة البيانات.</b></span>\",\"col\":12}},{\"id\":\"insights-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Reports and visual summaries for research, geography and data quality.\\n\\nالتقارير والملخصات المرئية للبحث والجغرافيا وجودة البيانات.\",\"col\":12}},{\"id\":\"insights-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports & Analytics\",\"col\":4}},{\"id\":\"insights-chart-title\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Research indicators · مؤشرات البحث</b></span>\",\"col\":12}},{\"id\":\"insight-chart-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Events by Type\",\"col\":6}},{\"id\":\"insight-chart-1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Relationships by Type\",\"col\":6}},{\"id\":\"insight-chart-2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Datasets by Import Status\",\"col\":6}},{\"id\":\"insight-chart-3\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Governorates by Country\",\"col\":6}},{\"id\":\"insight-chart-4\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Boundaries by Level\",\"col\":6}},{\"id\":\"insight-chart-5\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Places by Feature Code\",\"col\":6}},{\"id\":\"insight-chart-6\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Persons by Status\",\"col\":6}},{\"id\":\"insight-chart-7\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Sources by Reliability\",\"col\":6}}]"
+}

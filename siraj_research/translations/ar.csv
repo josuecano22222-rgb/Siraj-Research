@@ -2213,3 +2213,8 @@ Country → Governorate → District → Municipality → Village → Community.
 "Data Groups, shared records and the relationship-pair allowlist.",مجموعات البيانات والسجلات المشتركة وقائمة أزواج العلاقات المسموح بها.
 Events Missing a Place,أحداث تفتقر إلى مكان
 Datasets In Flight,مجموعات بيانات قيد المعالجة
+Events,الأحداث
+Operations,العمليات
+Research Operations,عمليات البحث
+Admin,الإدارة
+Review Queues,قوائم المراجعة
