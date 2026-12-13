@@ -1,0 +1,208 @@
+{
+  "allowed_item_types": [
+    {
+      "item_type": "Workspace"
+    },
+    {
+      "item_type": "Page"
+    },
+    {
+      "item_type": "DocType"
+    },
+    {
+      "item_type": "Report"
+    },
+    {
+      "item_type": "Dashboard"
+    },
+    {
+      "item_type": "URL"
+    },
+    {
+      "item_type": "Section"
+    },
+    {
+      "item_type": "Spacer"
+    }
+  ],
+  "app": "siraj_research",
+  "creation": "2026-12-13 10:00:00.000000",
+  "docstatus": 0,
+  "doctype": "Sidebar",
+  "editor_roles": [
+    {
+      "role": "SIRAJ Administrator"
+    },
+    {
+      "role": "System Manager"
+    }
+  ],
+  "header_icon": "landmark",
+  "idx": 0,
+  "items": [
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "house",
+      "indent": 0,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Home",
+      "link_to": "Siraj Research",
+      "link_type": "Workspace",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "landmark",
+      "indent": 0,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Institutions & Governance",
+      "link_to": "SIRAJ Institutions & Governance",
+      "link_type": "Workspace",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "indent": 1,
+      "keep_closed": 0,
+      "label": "Records",
+      "type": "Section Break",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "is_default_module": 0
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Institution",
+      "link_to": "Institution",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Institution Type",
+      "link_to": "Institution Type",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Institution Subcategory",
+      "link_to": "Institution Subcategory",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Governance System",
+      "link_to": "Governance System",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Leadership Level",
+      "link_to": "Leadership Level",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Leadership Quality",
+      "link_to": "Leadership Quality",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Command Appointment",
+      "link_to": "Command Appointment",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    }
+  ],
+  "modified": "2026-12-13 10:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Siraj Research",
+  "name": "SIRAJ Institutions & Governance",
+  "owner": "Administrator",
+  "standard": 1,
+  "title": "SIRAJ Institutions & Governance"
+}

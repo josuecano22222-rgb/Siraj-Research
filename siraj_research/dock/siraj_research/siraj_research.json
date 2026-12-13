@@ -1,23 +1,71 @@
 {
- "app": "siraj_research",
- "creation": "2026-12-13 10:00:00.000000",
- "docstatus": 0,
- "doctype": "Dock",
- "idx": 0,
- "items": [
-  {
-   "added": 0,
-   "hidden": 0,
-   "icon": "geo-pin-soft",
-   "link_to": "Siraj Research",
-   "link_type": "Sidebar",
-   "title": "SIRAJ Research"
-  }
- ],
- "modified": "2026-12-13 10:00:00.000000",
- "modified_by": "Administrator",
- "name": "siraj_research",
- "owner": "Administrator",
- "standard": 1,
- "user": ""
+  "app": "siraj_research",
+  "creation": "2026-12-13 10:00:00.000000",
+  "docstatus": 0,
+  "doctype": "Dock",
+  "idx": 0,
+  "items": [
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "users",
+      "link_to": "SIRAJ People & Expertise",
+      "link_type": "Sidebar",
+      "title": "People & Expertise"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "landmark",
+      "link_to": "SIRAJ Institutions & Governance",
+      "link_type": "Sidebar",
+      "title": "Institutions & Governance"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "calendar-days",
+      "link_to": "SIRAJ Events & Evidence",
+      "link_type": "Sidebar",
+      "title": "Events & Evidence"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "shield",
+      "link_to": "SIRAJ Military & Operations",
+      "link_type": "Sidebar",
+      "title": "Military & Operations"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "map",
+      "link_to": "SIRAJ Places & Geospatial",
+      "link_type": "Sidebar",
+      "title": "Places & Geospatial"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "git-branch",
+      "link_to": "SIRAJ Relationships & Connections",
+      "link_type": "Sidebar",
+      "title": "Relationships & Connections"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "settings",
+      "link_to": "SIRAJ Reference & Administration",
+      "link_type": "Sidebar",
+      "title": "Reference & Administration"
+    }
+  ],
+  "modified": "2026-12-13 10:00:00.000000",
+  "modified_by": "Administrator",
+  "name": "siraj_research",
+  "owner": "Administrator",
+  "standard": 1,
+  "user": ""
 }

@@ -69,18 +69,13 @@ def test_every_doctype_is_linked_from_a_functional_workspace():
     )
 
 
-def test_no_duplicate_workspace_links():
-    rows = [
-        row for workspace in _workspaces() for row in workspace.get("links") or []
-        if row.get("type") == "Link"
-    ]
-    seen, dupes = set(), []
-    for row in rows:
-        key = (row.get("link_type"), row.get("link_to"))
-        if key in seen:
-            dupes.append(key)
-        seen.add(key)
-    assert not dupes, f"duplicate workspace links: {dupes}"
+def test_no_duplicate_links_within_a_workspace():
+    # A DocType may appear both on the distinct Home dashboard and in its
+    # functional area workspace; duplication across those surfaces is intentional.
+    for workspace in _workspaces():
+        rows = [row for row in workspace.get("links") or [] if row.get("type") == "Link"]
+        destinations = [(row.get("link_type"), row.get("link_to")) for row in rows]
+        assert len(destinations) == len(set(destinations)), f"{workspace['name']}: duplicate destinations"
 
 
 def test_every_card_block_matches_a_card_break():

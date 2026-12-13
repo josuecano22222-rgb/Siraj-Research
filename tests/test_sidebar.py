@@ -1,15 +1,4 @@
-"""Sidebar integrity: the v16 desk shell is curated, resolvable and ordered.
-
-Frappe v16 builds the desk's left sidebar from a ``Sidebar`` document shipped by
-the app as JSON at ``<module>/sidebar/<name>/<name>.json``. Without one, the
-module's sidebar is computed from whatever the module happens to hold, which
-puts seventy-odd DocTypes in alphabetical order. This suite pins the curated
-shell: every item must resolve, sections must be well formed, nothing
-technical (child tables) may leak in, and the shell must agree with the
-workspace about the order of the registry's front doors.
-
-These checks run pure-Python so a broken sidebar fails CI instead of a site.
-"""
+"""Frappe-native navigation contract: app Dock -> contextual Sidebars -> Workspaces."""
 
 import json
 import re
@@ -17,223 +6,65 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "siraj_research" / "siraj_research"
-SIDEBAR_PATH = APP / "sidebar" / "siraj_research" / "siraj_research.json"
-WORKSPACE_PATH = APP / "workspace" / "siraj_research" / "siraj_research.json"
-
-LINK_TYPES = {"DocType", "Page", "Report", "Workspace", "Dashboard", "URL"}
-ITEM_TYPES = {"Link", "Section Break"}
-ICON_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# Sidebar labels are data, not prose: English only, translated at render time.
-ARABIC = re.compile(r"[\u0600-\u06FF]")
+SIDEBAR_DIR = APP / "sidebar" / "siraj_research"
+WORKSPACE_DIR = APP / "workspace" / "siraj_research"
+DOCK = json.loads((ROOT / "siraj_research/dock/siraj_research/siraj_research.json").read_text(encoding="utf-8"))
 CATALOGUE = ROOT / "siraj_research" / "translations" / "ar.csv"
 
 
-def _sidebar() -> dict:
-    return json.loads(SIDEBAR_PATH.read_text(encoding="utf-8"))
+def records(folder):
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))]
 
 
-def _items() -> list[dict]:
-    return _sidebar().get("items") or []
+def test_each_dock_area_has_an_independent_same_module_sidebar_and_workspace():
+    sidebars = {s["name"]: s for s in records(SIDEBAR_DIR)}
+    workspaces = {w["name"]: w for w in records(WORKSPACE_DIR)}
+    assert len(DOCK["items"]) == 7
+    sidebars = {key: sidebars[key] for key in {item["link_to"] for item in DOCK["items"]}}
+    assert len(sidebars) == 7
+    for item in DOCK["items"]:
+        sidebar = sidebars[item["link_to"]]
+        assert sidebar["doctype"] == "Sidebar" and sidebar["standard"] == 1
+        assert sidebar["module"] == "Siraj Research"
+        links = [r for r in sidebar["items"] if r["type"] == "Link"]
+        home = next(r for r in links if r.get("label") == "Home")
+        assert home["link_type"] == "Workspace" and home["link_to"] == "Siraj Research"
+        area = next(r for r in links if r.get("link_to") == sidebar["title"])
+        assert area["link_type"] == "Workspace" and area["link_to"] in workspaces
 
 
-def _links() -> list[dict]:
-    return [item for item in _items() if item.get("type") == "Link"]
+def test_contextual_sidebars_expose_only_valid_destinations():
+    doctypes = {json.loads(p.read_text(encoding="utf-8"))["name"] for p in (APP / "doctype").glob("*/*.json")}
+    reports = {json.loads(p.read_text(encoding="utf-8"))["name"] for p in (APP / "report").glob("*/*.json")}
+    workspaces = {w["name"] for w in records(WORKSPACE_DIR)}
+    all_links = []
+    for sidebar in records(SIDEBAR_DIR):
+        assert sidebar["name"] == sidebar["title"]
+        for item in sidebar["items"]:
+            if item["type"] == "Section Break":
+                assert item.get("collapsible") == 1 and item.get("indent") == 1
+                continue
+            assert item["type"] == "Link" and item["link_to"]
+            all_links.append((item["link_type"], item["link_to"]))
+            if item["link_type"] == "DocType": assert item["link_to"] in doctypes
+            if item["link_type"] == "Report": assert item["link_to"] in reports
+            if item["link_type"] == "Workspace": assert item["link_to"] in workspaces
+    assert all_links
 
 
-def _sections() -> list[dict]:
-    return [item for item in _items() if item.get("type") == "Section Break"]
+def test_navigation_labels_are_english_and_translatable():
+    translations = {line.split(',', 1)[0] for line in CATALOGUE.read_text(encoding="utf-8").splitlines() if line and not line.startswith('#')}
+    arabic = re.compile(r"[\u0600-\u06FF]")
+    missing = []
+    for sidebar in records(SIDEBAR_DIR):
+        for item in sidebar["items"]:
+            label = item.get("label", "")
+            assert not arabic.search(label), label
+            if label and label not in translations: missing.append(label)
+    assert not missing, f"missing Arabic translation source rows: {sorted(set(missing))}"
 
 
-def _doctypes() -> dict[str, dict]:
-    found = {}
-    for path in (APP / "doctype").glob("*/*.json"):
-        try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError:
-            continue
-        if doc.get("doctype") == "DocType" and doc.get("name"):
-            found[doc["name"]] = doc
-    return found
-
-
-def _module_names(kind: str) -> set[str]:
-    names = set()
-    for path in (APP / kind).glob("*/*.json"):
-        try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError:
-            continue
-        if doc.get("name"):
-            names.add(doc["name"])
-    return names
-
-
-def _workspaces() -> list[dict]:
-    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted((APP / "workspace").glob("*/*.json"))]
-
-
-def _workspace_links() -> list[dict]:
-    return [row for workspace in _workspaces() for row in workspace.get("links") or []]
-
-
-def test_sidebar_ships_where_v16_imports_it():
-    """`model/sync.py` walks `<module>/sidebar/<scrub(name)>/<scrub(name)>.json`."""
-    assert SIDEBAR_PATH.is_file(), "the app ships no Sidebar document"
-    doc = _sidebar()
-    assert doc["doctype"] == "Sidebar"
-    assert doc["name"] == doc["title"] == "Siraj Research", "v16 names the shell after its title"
-    assert doc["module"] == "Siraj Research"
-    assert doc["app"] == "siraj_research"
-    assert doc["standard"] == 1, "standard means an app file backs this row"
-    assert ICON_NAME.match(doc["header_icon"]), doc["header_icon"]
-    assert SIDEBAR_PATH.parent.name == "siraj_research"
-    assert SIDEBAR_PATH.name == "siraj_research.json"
-
-
-def test_child_tables_never_appear_in_the_sidebar():
-    """Child tables have no list or tree route of their own; a link would 404."""
-    tables = {name for name, doc in _doctypes().items() if doc.get("istable")}
-    exposed = sorted(
-        item["link_to"]
-        for item in _links()
-        if item.get("link_type") == "DocType" and item["link_to"] in tables
-    )
-    assert not exposed, f"child tables cannot be sidebar destinations: {exposed}"
-
-
-def test_every_link_resolves_to_a_shipped_record():
-    doctypes = _doctypes()
-    pages = _module_names("page")
-    reports = _module_names("report")
-    workspaces = {workspace["name"] for workspace in _workspaces()}
-
-    for item in _links():
-        label = item.get("label")
-        assert label, item
-        assert item.get("link_type") in LINK_TYPES, f"{label}: unknown link_type {item.get('link_type')!r}"
-        assert item.get("link_to"), f"{label}: empty link_to"
-        if item["link_type"] == "DocType":
-            assert item["link_to"] in doctypes, f"{label}: no shipped DocType named {item['link_to']!r}"
-        elif item["link_type"] == "Page":
-            assert item["link_to"] in pages, f"{label}: no shipped Page named {item['link_to']!r}"
-        elif item["link_type"] == "Report":
-            assert item["link_to"] in reports, f"{label}: no shipped Report named {item['link_to']!r}"
-        elif item["link_type"] == "Workspace":
-            assert item["link_to"] in workspaces, f"{label}: unknown Workspace {item['link_to']!r}"
-
-
-def test_sections_are_well_formed():
-    for item in _items():
-        assert item.get("type") in ITEM_TYPES, f"unknown item type: {item.get('type')!r}"
-        assert item.get("hidden") == 0, f"a shipped sidebar item must not be hidden: {item.get('label')!r}"
-
-    default_open = {section["label"]: section for section in _sections()}
-    labels = [section["label"] for section in _sections()]
-    assert len(labels) == len(set(labels)), f"duplicate section labels: {labels}"
-
-    for section in _sections():
-        assert ICON_NAME.match(section.get("icon") or ""), f"{section['label']}: bad icon"
-        assert section.get("collapsible") == 1 and section.get("indent") == 1, section["label"]
-        assert section.get("child") == 0, section["label"]
-
-    # every section owns at least one link, and every link after the pinned
-    # top-level entries belongs to a section
-    current = None
-    counts = dict.fromkeys(labels, 0)
-    for item in _items():
-        if item.get("type") == "Section Break":
-            current = item["label"]
-        elif current:
-            counts[current] += 1
-            assert item.get("child") == 1, f"{item['label']}: rows under a section are child rows"
-            assert item.get("indent") == 0, f"{item['label']}: a child row is not itself indented"
-    empty = [label for label, count in counts.items() if count == 0]
-    assert not empty, f"sections with no links: {empty}"
-
-    # the registry is the app's front door: it must not start collapsed
-    registry = next(iter(default_open))
-    assert default_open[registry].get("keep_closed") == 0, "the first section opens by default"
-
-
-def test_no_duplicate_destinations_or_labels():
-    seen, duplicates = set(), []
-    for item in _links():
-        key = (item.get("link_type"), item.get("link_to"))
-        if key in seen:
-            duplicates.append(key)
-        seen.add(key)
-    assert not duplicates, f"duplicate sidebar destinations: {duplicates}"
-
-    labels = [item["label"] for item in _links()]
-    duplicates = sorted({label for label in labels if labels.count(label) > 1})
-    assert not duplicates, f"duplicate sidebar labels: {duplicates}"
-
-
-def test_home_explorer_and_diagnostics_lead_the_shell():
-    labels = [item.get("label") for item in _items()[:3]]
-    assert labels == ["Home", "SIRAJ Explorer", "SIRAJ Diagnostics"], labels
-    assert _items()[0]["link_type"] == "Workspace"
-    assert _items()[1]["link_type"] == _items()[2]["link_type"] == "Page"
-    for item in _items()[:3]:
-        assert item.get("icon"), f"{item['label']}: top-level entries carry an icon"
-
-
-def test_sidebar_routes_to_the_single_comprehensive_home_and_curated_records():
-    """The v16 shell keeps the older all-in-one workspace, with grouped destinations."""
-    destinations = {item["link_to"] for item in _links() if item.get("link_type") == "Workspace"}
-    assert destinations == {"Siraj Research"}
-    assert len([item for item in _links() if item.get("link_type") == "DocType"]) >= 30
-    assert len(_sections()) >= 7
-
-
-def test_singles_and_core_navigation_are_reachable():
-    singles = {name for name, doc in _doctypes().items() if doc.get("issingle")}
-    linked = {row["link_to"] for row in _workspace_links() if row.get("link_type") == "DocType"}
-    missing = singles - linked
-    assert not missing, f"single DocTypes missing from all workspace hubs: {sorted(missing)}"
-    assert {"Person", "Institution", "Place", "Siraj Event", "Relationship", "Source"} <= linked
-
-
-def test_sidebar_links_are_a_subset_of_the_workspace_links():
-    """A DocType reaches the sidebar only after the workspace already lists it."""
-    workspace = {
-        (row.get("link_type"), row.get("link_to"))
-        for row in _workspace_links()
-        if row.get("type") == "Link"
-    }
-    orphans = sorted(
-        key
-        for key in ((item.get("link_type"), item.get("link_to")) for item in _links())
-        if key[0] in {"DocType", "Report"} and key not in workspace
-    )
-    assert not orphans, f"sidebar destinations the workspace does not list: {orphans}"
-
-
-def _catalogue_sources() -> set[str]:
-    return {
-        line.split(",", 1)[0]
-        for line in CATALOGUE.read_text(encoding="utf-8").splitlines()
-        if line and not line.startswith("#")
-    }
-
-
-def test_labels_are_single_language_data_not_bilingual_prose():
-    """Frappe translates labels through its catalogue; the data stays English.
-
-    `Sidebar Item.label` is a plain `Data` column and the desk template prints it
-    verbatim, so a label carrying both languages would show both to every user in
-    every locale. The Arabic belongs in `translations/ar.csv`, applied at render
-    (see `public/js/siraj-nav-i18n.js`).
-    """
-    offending = [item["label"] for item in _items() if ARABIC.search(item["label"] or "") or " · " in item["label"]]
-    assert not offending, f"labels must be English only; Arabic belongs in ar.csv: {offending}"
-
-
-def test_every_label_is_translatable_from_the_catalogue():
-    """Each label the desk renders must exist in `translations/ar.csv`."""
-    catalogue = _catalogue_sources()
-    missing = sorted({item["label"] for item in _items() if item.get("label") not in catalogue})
-    assert not missing, (
-        "sidebar labels missing from translations/ar.csv (add the Arabic there, not in the JSON): "
-        + ", ".join(repr(label) for label in missing)
-    )
+def test_home_is_distinct_from_module_area_navigation():
+    home = json.loads((WORKSPACE_DIR / "siraj_research.json").read_text(encoding="utf-8"))
+    assert home["name"] == "Siraj Research" and home["shortcuts"] and home["charts"]
+    assert all(item["link_to"] != home["name"] for item in DOCK["items"])

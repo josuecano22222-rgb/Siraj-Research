@@ -1,0 +1,208 @@
+{
+  "allowed_item_types": [
+    {
+      "item_type": "Workspace"
+    },
+    {
+      "item_type": "Page"
+    },
+    {
+      "item_type": "DocType"
+    },
+    {
+      "item_type": "Report"
+    },
+    {
+      "item_type": "Dashboard"
+    },
+    {
+      "item_type": "URL"
+    },
+    {
+      "item_type": "Section"
+    },
+    {
+      "item_type": "Spacer"
+    }
+  ],
+  "app": "siraj_research",
+  "creation": "2026-12-13 10:00:00.000000",
+  "docstatus": 0,
+  "doctype": "Sidebar",
+  "editor_roles": [
+    {
+      "role": "SIRAJ Administrator"
+    },
+    {
+      "role": "System Manager"
+    }
+  ],
+  "header_icon": "settings",
+  "idx": 0,
+  "items": [
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "house",
+      "indent": 0,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Home",
+      "link_to": "Siraj Research",
+      "link_type": "Workspace",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "settings",
+      "indent": 0,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Reference & Administration",
+      "link_to": "SIRAJ Reference & Administration",
+      "link_type": "Workspace",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "indent": 1,
+      "keep_closed": 0,
+      "label": "Records",
+      "type": "Section Break",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "is_default_module": 0
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Data Group",
+      "link_to": "Data Group",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Shared Record",
+      "link_to": "Shared Record",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "SIRAJ Settings",
+      "link_to": "SIRAJ Settings",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 1,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Social Platform",
+      "link_to": "Social Platform",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "chart-no-axes-combined",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Entity Relationship Graph",
+      "link_to": "Entity Relationship Graph",
+      "link_type": "Report",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "chart-no-axes-combined",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Data Quality & Verification Summary",
+      "link_to": "Data Quality & Verification Summary",
+      "link_type": "Report",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 0,
+      "hidden": 0,
+      "icon": "chart-no-axes-combined",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 0,
+      "label": "Military Force Structure",
+      "link_to": "Military Force Structure",
+      "link_type": "Report",
+      "open_in_new_tab": 0,
+      "show_arrow": 0,
+      "type": "Link"
+    }
+  ],
+  "modified": "2026-12-13 10:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Siraj Research",
+  "name": "SIRAJ Reference & Administration",
+  "owner": "Administrator",
+  "standard": 1,
+  "title": "SIRAJ Reference & Administration"
+}
