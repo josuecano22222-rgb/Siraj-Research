@@ -26,11 +26,14 @@ def ensure_default_workflow_state():
 
 
 def sync_insight_widgets():
-	"""Import the Number Card / Dashboard Chart JSON shipped with the app.
+	"""Import the dashboard widgets shipped with the app.
 
-	Frappe v16 also consumes the app's ``importable_doctypes`` hook during
-	module sync. This retained ``after_migrate`` import uses ``force=1`` and
-	may reapply shipped JSON over site customizations; review its actual
+	That is the Number Cards, Dashboard Charts and the public Custom HTML
+	Block the workspace embeds. Frappe v16 also consumes the app's
+	``importable_doctypes`` hook during module sync; this retained
+	``after_migrate`` import adds ``force=1`` so an edited widget file is
+	reapplied even when its ``modified`` timestamp was not bumped. It may
+	reapply shipped JSON over site customizations; review its actual
 	before/after effect on a clone before changing or removing it.
 	"""
 	import glob
@@ -40,7 +43,7 @@ def sync_insight_widgets():
 
 	base = frappe.get_app_path("siraj_research", "siraj_research")
 	imported = 0
-	for kind in ("number_card", "dashboard_chart"):
+	for kind in ("number_card", "dashboard_chart", "custom_html_block"):
 		for path in sorted(glob.glob(os.path.join(base, kind, "*", "*.json"))):
 			try:
 				if import_file_by_path(path, force=1, ignore_version=True):
@@ -49,6 +52,39 @@ def sync_insight_widgets():
 				frappe.logger().warning("widget import failed: %s", path, exc_info=True)
 	frappe.db.commit()
 	print(f"SIRAJ insight widgets: {imported} imported")
+	return imported
+
+
+def sync_app_navigation():
+	"""Force-sync the app Dock, Workspaces and Sidebars on migrate.
+
+	Frappe's ordinary Desk import can skip a changed Dock, Workspace or Sidebar
+	when the database row has a newer ``modified`` timestamp than its app JSON.
+	A navigation release must therefore force-import the app-rooted Dock and all
+	shipped Workspaces and Sidebars. The Dock file lives at the app root rather
+	than under the module directory. Site/user Dock arrangements remain separate
+	Frappe layers and are not overwritten here.
+	"""
+	import glob
+	import os
+
+	from frappe.modules.import_file import import_file_by_path
+
+	base = frappe.get_app_path("siraj_research", "siraj_research")
+	imported = 0
+	for kind in ("workspace", "sidebar"):
+		for path in sorted(glob.glob(os.path.join(base, kind, "*", "*.json"))):
+			if import_file_by_path(path, force=1, ignore_version=True):
+				imported += 1
+
+	# Dock is app-rooted (unlike module-rooted Workspace and Sidebar exports).
+	app_root = frappe.get_app_path("siraj_research")
+	for path in sorted(glob.glob(os.path.join(app_root, "dock", "*", "*.json"))):
+		if import_file_by_path(path, force=1, ignore_version=True):
+			imported += 1
+
+	frappe.db.commit()
+	print(f"SIRAJ app navigation: {imported} Dock/Workspace/Sidebar records imported")
 	return imported
 
 

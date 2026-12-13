@@ -19,6 +19,7 @@ before_migrate = "siraj_research.guards.before_migrate"
 after_migrate = [
 	"siraj_research.setup.install.ensure_default_workflow_state",
 	"siraj_research.setup.install.sync_insight_widgets",
+	"siraj_research.setup.install.sync_app_navigation",
 	"siraj_research.setup.install.ensure_hierarchy_autoname",
 	# Country rows are layer 3 of the country identity index (see
 	# docs/country-field-visibility.md · the index is memoised per process).
@@ -48,22 +49,26 @@ fixtures = [
 	{"dt": "Workflow Action Master"},
 ]
 
-# Ship Number Cards / Dashboard Charts as module JSON (the workspace's live
-# insights widgets). Frappe v16 consumes this hook during module sync. The
-# after_migrate force-import remains a separate compatibility path and must be
-# reviewed against site customizations before it is changed or removed.
+# App-shipped desk content, imported by `frappe.model.sync` during install and
+# migrate. Number Cards / Dashboard Charts are the workspace's live insights;
+# Custom HTML Block carries the bilingual field guide the workspace renders.
+# The after_migrate force-import remains a separate compatibility path and must
+# be reviewed against site customizations before it is changed or removed.
 importable_doctypes = [
 	"Number Card",
 	"Dashboard Chart",
+	"Custom HTML Block",
 ]
 
 # Each item in the list will be shown as an app in the apps page
 add_to_apps_screen = [
 	{
 		"name": "siraj_research",
-		"logo": "/assets/frappe/images/frappe-framework-logo.svg",
+		"logo": "/assets/siraj_research/images/siraj-app-mark.png",
 		"title": "Siraj Research",
-		"route": "/app/siraj-research",
+		# v16 serves the desk at /desk; /app/* is a compatibility redirect. The
+		# dock (dock/siraj_research/siraj_research.json) is the app's rail.
+		"route": "/desk/siraj-research",
 	}
 ]
 

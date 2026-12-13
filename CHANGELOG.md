@@ -5,6 +5,79 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.0] — 2026-12-13
+
+Minor release. `__version__ = "2.12.0"`, build stamp `2026-12-13.v2.12.0`.
+
+- Added an 11-entry SIRAJ Dock: Home, Explorer, Diagnostics, Registry,
+  Administrative Geography, Spatial Data, Military & Operations, Reference
+  Data, Access & Governance, Configuration, and Insights.
+- Gave every Dock entry its own focused Sidebar. Data/report shortcuts stay
+  scoped to their section and land directly on the selected destination;
+  section catalogs no longer duplicate the Dock or Home dashboard.
+- Organized Sidebar shortcuts into collapsible, translated groups; retained the
+  distinct Home dashboard and its shortcuts.
+- Added the formal SIRAJ app mark and aligned the app-screen branding.
+- Added navigation, Frappe v16 contract, translation, and asset regression
+  coverage. Validation: 1,128 Python tests and 415 subtests; JavaScript suite
+  passed in the release branch.
+
+
+## [2.11.0] — 2026-12-13
+
+Minor release. `__version__ = "2.11.0"`, build stamp `2026-12-13.v2.11.0`.
+Targets Frappe v16.65.0 (`314dec45`); source-aligned, not runtime-certified.
+
+The desk surface catches up with v16.65: the app ships the three records the
+version navigates by (Dock, Sidebar, Workspace), the workspace becomes standard
+app content with v16's own widgets, and two new suites pin the contract.
+
+### Added
+
+- `dock/siraj_research/siraj_research.json` — app-rooted standard dock with one
+  `Sidebar` → **SIRAJ Research** entry (icon `geo-pin-soft`), so the app appears
+  in the v16 rail (an app without a dock is absent from it).
+- `custom_html_block/siraj_field_guide/` — public, role-restricted, bilingual
+  **SIRAJ Field Guide** rendered in a shadow root; `hooks.py` adds
+  `Custom HTML Block` to `importable_doctypes`, which is what makes the block
+  reproducible on a fresh site.
+- Four workspace quick lists: **Persons in review** (`workflow_state`),
+  **Sources to assess** (no `source_reliability`), **Events without a place**
+  (no `place`), **Datasets in flight** (`import_status` Pending/Queued/Running).
+- Number cards **Persons in Review** and **Sources to Assess** (10 → 12).
+- Dashboard charts **Persons by Status** and **Sources by Reliability**
+  (6 → 8). All eight charts now carry `empty_state_message`.
+- Sidebar `allowed_item_types` (Workspace, Page, DocType, Report, Dashboard,
+  URL, Section, Spacer) and `editor_roles` (SIRAJ Administrator, System
+  Manager).
+- `tests/test_v16_workspace_contract.py` (18 checks) and `tests/test_dock.py`
+  (6 checks); `setup/translation_audit.py` now extracts quick-list labels,
+  custom-block labels, link descriptions and chart empty states.
+
+### Changed
+
+- Workspace metadata: `standard: 1`, `type: Workspace`,
+  `link_type: DocType`, `module_onboarding: SIRAJ Research Setup`; rebuilt to
+  62 blocks / 94 links / 12 shortcuts / 12 cards / 8 charts / 4 quick lists /
+  1 custom block.
+- Every Card Break carries an icon, a translated description and a correct
+  `link_count` (previously `0`); shortcuts carry icons and `stats_filter`.
+- Five of fourteen onboarding steps marked `is_optional: 1` (military units,
+  relationships, supporting imports, map search, quality review).
+- `add_to_apps_screen` route `/app/siraj-research` → `/desk/siraj-research`
+  (v16 redirects the legacy path).
+- `ar.csv`: 22 rows for the new cards, charts, queues, empty states and all
+  twelve card descriptions.
+- Docs: new `docs/workspace-v16.md` and `V16_65_WORKSPACE_UPGRADE.md`; README,
+  installation guide, CI workflow and local-validation pins moved from
+  v16.62.2 (`5cd95b92`) to v16.65.0 (`314dec45`); the 16.62.2 reports carry a
+  historical-snapshot banner.
+
+### Verification
+
+- `python3 -m pytest tests -q` — **1 122 passed, 414 subtests**.
+- `npm run test:js` — **66 passed / 21 files**.
+
 ## [2.10.3] — 2026-12-03
 
 Patch release. `__version__ = "2.10.3"`, build stamp `2026-12-03.v2.10.3`.

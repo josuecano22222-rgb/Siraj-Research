@@ -1,5 +1,12 @@
 # Migration discovery: `siraj_research` → Frappe v16.62.2
 
+> **Historical snapshot — target Frappe v16.62.2.** The current target is
+> Frappe v16.65.0 (`314dec450f578db4f4cd1987b152563648b32010`). The v16.65
+> workspace/navigation deltas and the release implementing them are in
+> [`V16_65_WORKSPACE_UPGRADE.md`](V16_65_WORKSPACE_UPGRADE.md). The findings
+> below remain the evidence base for the server-side changes; nothing here
+> certifies a v16.65 runtime.
+
 **Discovery date:** 2026-12-03 (UTC)
 **Branch:** `arena/528970d5-siraj-research`
 **App baseline:** `siraj_research` 2.2.0, branched from `497eda3bae09cf27d3d2d9d04bb6b9076cb4b32d`

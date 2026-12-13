@@ -6,6 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "siraj_research/public"
+# Original SIRAJ product mark: generated specifically for this app (Arena image
+# generation), then cropped and background-keyed to true alpha transparency.
+APP_IMAGES = {
+	"images/siraj-app-mark.png": "79af1a0b8fe84ed3b4c0179bfdc156b70e9b75d9c0debb8bf0cf797ba1bf3455",
+}
 IMAGES = {
 	"layers.png": "1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6",
 	"layers-2x.png": "066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf",
@@ -28,6 +33,13 @@ class ImageryAssetsTest(unittest.TestCase):
 				self.assertEqual(sha(folder / name), digest)
 		self.assertTrue((PUBLIC / "vendor/leaflet/LICENSE").is_file())
 
+	def test_siraj_app_mark_matches_its_recorded_generated_asset(self):
+		for name, digest in APP_IMAGES.items():
+			with self.subTest(name=name):
+				asset = PUBLIC / name
+				self.assertTrue(asset.is_file())
+				self.assertEqual(sha(asset), digest)
+
 	def test_world_overview_and_notice_present(self):
 		self.assertEqual(
 			sha(PUBLIC / "vendor/world-atlas/countries-110m.json"),
@@ -42,7 +54,7 @@ class ImageryAssetsTest(unittest.TestCase):
 			for p in PUBLIC.rglob("*")
 			if p.is_file() and p.suffix.lower() in extensions
 		}
-		expected = {"vendor/leaflet/images/" + name for name in IMAGES}
+		expected = {"vendor/leaflet/images/" + name for name in IMAGES} | set(APP_IMAGES)
 		self.assertEqual(
 			found, expected, "Update the licensing register and provenance checks for new assets"
 		)

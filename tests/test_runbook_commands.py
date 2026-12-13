@@ -65,10 +65,18 @@ def test_runbook_tag_matches_the_package_version(runbook):
     assert tags == {f"v{version}"}, tags
 
 
+def _build_stamp() -> str:
+    """The build the server and desk compare, not a date copied into the test."""
+    return re.search(r'SIRAJ_BUILD = "([^"]+)"',
+                     (ROOT / "siraj_research/record_icons.py").read_text()).group(1)
+
+
 def test_expected_build_stamp_matches_the_version(runbook):
     version = re.search(r'__version__ = "([^"]+)"',
                         (ROOT / "siraj_research/__init__.py").read_text()).group(1)
-    assert f"2026-12-03.v{version}" in runbook
+    stamp = _build_stamp()
+    assert stamp.endswith(f".v{version}"), stamp
+    assert stamp in runbook
 
 
 def test_release_notes_for_the_current_version_exist():
@@ -84,5 +92,5 @@ def test_every_version_probe_points_at_the_release(runbook):
     version = re.search(r'__version__ = "([^"]+)"',
                         (ROOT / "siraj_research/__init__.py").read_text()).group(1)
     assert f'`__version__` must read `"{version}"`' in runbook
-    assert f"2026-12-03.v{version}" in runbook
+    assert _build_stamp() in runbook
     assert f"`version`: `{version}`" in runbook or f'`"version": "{version}"`' in runbook

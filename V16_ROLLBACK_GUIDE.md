@@ -1,5 +1,12 @@
 # Frappe v16.62.2 rollback guide
 
+> **Historical snapshot — target Frappe v16.62.2.** The current target is
+> Frappe v16.65.0 (`314dec450f578db4f4cd1987b152563648b32010`). The v16.65
+> workspace/navigation deltas and the release implementing them are in
+> [`V16_65_WORKSPACE_UPGRADE.md`](V16_65_WORKSPACE_UPGRADE.md). The 16.62.2
+> findings below remain the evidence base for the controller, query, patch and
+> permission changes; nothing here certifies a v16.65 runtime.
+
 **Status:** Draft restore procedure; no rollback operation has been performed.
 **Principle:** Treat a Frappe schema/data migration as forward-only. Do not assume a git checkout or older `bench migrate` safely downgrades a v16 site.
 

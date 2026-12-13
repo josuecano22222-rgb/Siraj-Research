@@ -1,0 +1,34 @@
+{
+ "creation": "2026-12-13 10:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Custom HTML Block",
+ "html": "<div class=\"siraj-guide\">\n  <p class=\"lede\" data-siraj-i18n=\"Find a record, work a queue, place it on the map.\">Find a record, work a queue, place it on the map.</p>\n  <div class=\"grid\">\n    <a class=\"tile\" href=\"/desk/siraj-explorer\">\n      <span class=\"tile-title\" data-siraj-i18n=\"Explorer\">Explorer</span>\n      <span class=\"tile-desc\" data-siraj-i18n=\"Explorer\">Explorer</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/person\">\n      <span class=\"tile-title\" data-siraj-i18n=\"Persons\">Persons</span>\n      <span class=\"tile-desc\" data-siraj-i18n=\"Persons\">Persons</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/source\">\n      <span class=\"tile-title\" data-siraj-i18n=\"Sources\">Sources</span>\n      <span class=\"tile-desc\" data-siraj-i18n=\"Sources\">Sources</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/siraj-event\">\n      <span class=\"tile-title\" data-siraj-i18n=\"Events\">Events</span>\n      <span class=\"tile-desc\" data-siraj-i18n=\"Events\">Events</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/boundary-dataset\">\n      <span class=\"tile-title\" data-siraj-i18n=\"Boundary datasets\">Boundary datasets</span>\n      <span class=\"tile-desc\" data-siraj-i18n=\"Boundary datasets\">Boundary datasets</span>\n    </a>\n    <a class=\"tile\" href=\"/desk/geo-settings\">\n      <span class=\"tile-title\" data-siraj-i18n=\"Geo settings\">Geo settings</span>\n      <span class=\"tile-desc\" data-siraj-i18n=\"Geo settings\">Geo settings</span>\n    </a>\n  </div>\n</div>",
+ "idx": 0,
+ "modified": "2026-12-13 10:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "SIRAJ Field Guide",
+ "owner": "Administrator",
+ "private": 0,
+ "roles": [
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "SIRAJ Viewer"
+  },
+  {
+   "role": "SIRAJ Researcher"
+  },
+  {
+   "role": "SIRAJ Reviewer"
+  },
+  {
+   "role": "SIRAJ Administrator"
+  }
+ ],
+ "script": "const language = (frappe.boot?.lang || \"en\").toLowerCase();\nconst isArabic = language.startsWith(\"ar\");\nconst guide = root_element.querySelector(\".siraj-guide\");\nif (guide) guide.dir = isArabic ? \"rtl\" : \"ltr\";\nroot_element.querySelectorAll(\"[data-siraj-i18n]\").forEach((element) => {\n  const source = element.getAttribute(\"data-siraj-i18n\");\n  element.textContent = __(source) || source;\n  element.dir = isArabic ? \"rtl\" : \"ltr\";\n});",
+ "style": ".siraj-guide {\n  color: var(--text-color);\n  padding: 2px 2px 4px;\n}\n.siraj-guide .lede {\n  margin: 0 0 4px;\n  color: var(--text-muted);\n  font-size: var(--text-sm);\n  line-height: 1.6;\n}\n.siraj-guide .grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  margin-top: 10px;\n}\n.siraj-guide .tile {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 12px 14px;\n  border: 1px solid var(--border-color);\n  border-radius: 10px;\n  background: var(--card-bg);\n  text-decoration: none;\n  color: inherit;\n  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;\n}\n.siraj-guide .tile:hover,\n.siraj-guide .tile:focus-visible {\n  border-color: var(--primary);\n  box-shadow: 0 4px 14px rgb(0 0 0 / 8%);\n  text-decoration: none;\n  transform: translateY(-1px);\n}\n.siraj-guide .tile-title {\n  font-weight: 600;\n  color: var(--text-color);\n}\n.siraj-guide .tile-desc {\n  color: var(--text-muted);\n  font-size: var(--text-sm);\n  line-height: 1.5;\n}"
+}

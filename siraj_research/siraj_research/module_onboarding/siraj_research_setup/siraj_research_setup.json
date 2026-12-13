@@ -21,81 +21,81 @@
  "doctype": "Module Onboarding",
  "idx": 0,
  "is_complete": 0,
- "module": "Siraj Research",
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-13 10:00:00.000000",
  "modified_by": "Administrator",
+ "module": "Siraj Research",
  "name": "SIRAJ Research Setup",
  "owner": "Administrator",
  "steps": [
   {
-   "step": "Open the SIRAJ workspace",
+   "idx": 1,
    "is_optional": 0,
-   "idx": 1
+   "step": "Open the SIRAJ workspace"
   },
   {
-   "step": "Configure SIRAJ Settings",
+   "idx": 2,
    "is_optional": 0,
-   "idx": 2
+   "step": "Configure SIRAJ Settings"
   },
   {
-   "step": "Configure Geo Settings",
+   "idx": 3,
    "is_optional": 0,
-   "idx": 3
+   "step": "Configure Geo Settings"
   },
   {
-   "step": "Import a geographic dataset",
+   "idx": 4,
    "is_optional": 0,
-   "idx": 4
+   "step": "Import a geographic dataset"
   },
   {
-   "step": "Add a Place",
+   "idx": 5,
    "is_optional": 0,
-   "idx": 5
+   "step": "Add a Place"
   },
   {
-   "step": "Create your first Source",
+   "idx": 6,
    "is_optional": 0,
-   "idx": 6
+   "step": "Create your first Source"
   },
   {
-   "step": "Register a Person",
+   "idx": 7,
    "is_optional": 0,
-   "idx": 7
+   "step": "Register a Person"
   },
   {
-   "step": "Add an organization",
+   "idx": 8,
    "is_optional": 0,
-   "idx": 8
+   "step": "Add an organization"
   },
   {
-   "step": "Add a military unit",
-   "is_optional": 0,
-   "idx": 9
+   "idx": 9,
+   "is_optional": 1,
+   "step": "Add a military unit"
   },
   {
-   "step": "Add an event",
+   "idx": 10,
    "is_optional": 0,
-   "idx": 10
+   "step": "Add an event"
   },
   {
-   "step": "Add a relationship",
-   "is_optional": 0,
-   "idx": 11
+   "idx": 11,
+   "is_optional": 1,
+   "step": "Add a relationship"
   },
   {
-   "step": "Set up imports and supporting data",
-   "is_optional": 0,
-   "idx": 12
+   "idx": 12,
+   "is_optional": 1,
+   "step": "Set up imports and supporting data"
   },
   {
-   "step": "Try the map search",
-   "is_optional": 0,
-   "idx": 13
+   "idx": 13,
+   "is_optional": 1,
+   "step": "Try the map search"
   },
   {
-   "step": "Review data quality",
-   "is_optional": 0,
-   "idx": 14
+   "idx": 14,
+   "is_optional": 1,
+   "step": "Review data quality"
   }
  ],
  "title": "SIRAJ Research Setup"

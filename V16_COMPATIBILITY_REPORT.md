@@ -1,5 +1,12 @@
 # Frappe v16.62.2 compatibility report
 
+> **Historical snapshot — target Frappe v16.62.2.** The current target is
+> Frappe v16.65.0 (`314dec450f578db4f4cd1987b152563648b32010`). The v16.65
+> workspace/navigation deltas and the release implementing them are in
+> [`V16_65_WORKSPACE_UPGRADE.md`](V16_65_WORKSPACE_UPGRADE.md). The 16.62.2
+> findings below remain the evidence base for the controller, query, patch and
+> permission changes; nothing here certifies a v16.65 runtime.
+
 **Target:** Frappe Framework v16.62.2, commit `5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`
 **App baseline:** `siraj_research` 2.2.0, branched from `497eda3bae09cf27d3d2d9d04bb6b9076cb4b32d`
 **Branch:** `arena/528970d5-siraj-research`

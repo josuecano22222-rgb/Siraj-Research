@@ -35,8 +35,8 @@ def test_reference_data_arabic_labels():
     assert not findings, f"reference data label_ar findings: {findings}"
 
 
-def test_workspace_content_is_bilingual():
-    """EditorJS headers/paragraphs render raw — they must carry Arabic too."""
+def test_workspace_content_uses_locale_translations_without_mixing_languages():
+    """Workspace source stays English; the matching Arabic lives in ar.csv."""
     findings = audit_workspace_content(Path("siraj_research"))
     assert not findings, f"workspace content not bilingual: {findings}"
 

@@ -475,6 +475,17 @@ class SirajExplorer {
 				return { leaflet: window.L, cluster: !!(window.L && window.L.markerClusterGroup) };
 			})());
 		const L = lease.leaflet;
+		// The app bundle may have evaluated the toolbar while Frappe's own
+		// Leaflet (or another page's build) owned window.L. SirajLeaflet.ensure()
+		// leases our vendored Leaflet 1.9.4 and can replace that global, which
+		// also replaces its L.control registry. Bind the toolbar to this exact
+		// leased instance before constructing the map or any toolbar consumers.
+		if (window.SirajMapToolbar && typeof window.SirajMapToolbar.install === 'function') {
+			window.SirajMapToolbar.install(L);
+		}
+		if (!L.control || typeof L.control.sirajToolbar !== 'function') {
+			throw new Error('SIRAJ map toolbar did not install on leased Leaflet ' + (L.version || '(unknown version)'));
+		}
 		// MarkerCluster CSS files are not shipped in vendor/; inject minimal
 		// rules so cluster icons size correctly (without the official CSS the
 		// cluster divs collapse to 0x0 and pins never appear).

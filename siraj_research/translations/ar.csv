@@ -2189,3 +2189,114 @@ An end date cannot be in the future.,لا يمكن أن يكون تاريخ ال
 The marriage could not be recorded on {0}: you may not change that record.,تعذّر تسجيل الزواج على {0}: لا تملك صلاحية تغيير ذلك السجل.
 The marriage could not be recorded on {0}: {1},تعذّر تسجيل الزواج على {0}: {1}
 "One row per marriage — each with its own status, dates and place. It appears unless the person is recorded as Single, and always when rows already exist, so a recorded union is never hidden.",صف واحد لكل زواج — ولكل منها حالته وتواريخه ومكانه. يظهر ما لم يكن الشخص مسجلاً كأعزب، ويظهر دائماً عند وجود صفوف، فلا يُخفى زواج مُسجَّل أبداً.
+Persons by Status,الأشخاص حسب الحالة
+Sources by Reliability,المصادر حسب الموثوقية
+Persons in Review,أشخاص قيد المراجعة
+Sources to Assess,مصادر بحاجة إلى تقييم
+No records yet.,لا توجد سجلات بعد.
+Persons in review,أشخاص قيد المراجعة
+Sources to assess,مصادر بحاجة إلى تقييم
+Events without a place,أحداث دون مكان
+Datasets in flight,مجموعات بيانات قيد المعالجة
+SIRAJ Field Guide,دليل سراج الميداني
+"The six front-door DocTypes: people, institutions, places, events, relationships and sources.",أنواع المستندات الستة الرئيسية: الأشخاص والمؤسسات والأماكن والأحداث والعلاقات والمصادر.
+"Categories, classifications, statuses, positions, expertise and the family tables.",الفئات والتصنيفات والحالات والمناصب والخبرات وجداول الأسرة.
+"Event types, evidence, documentation and authentication levels.",أنواع الأحداث والأدلة ومستويات التوثيق والتحقق.
+"Link tables that connect people, places, institutions, units and events.",جداول الربط التي تصل الأشخاص بالأماكن والمؤسسات والوحدات والأحداث.
+"Institution taxonomy, governance systems and leadership assessments.",تصنيف المؤسسات وأنظمة الحكم وتقييمات القيادة.
+"Units, branches, armaments, missions, deployments and training exercises.",الوحدات والأفرع والأسلحة والمهام والانتشارات والتدريبات.
+Country → Governorate → District → Municipality → Village → Community.,دولة ← محافظة ← منطقة ← بلدية ← قرية ← مجتمع.
+"Boundary datasets, imported boundaries, gazetteer places and map settings.",مجموعات بيانات الحدود والحدود المستوردة وأماكن المعجم وإعدادات الخرائط.
+"Source types, reliability, documentation levels, identifier schemes and shared taxonomies.",أنواع المصادر والموثوقية ومستويات التوثيق ومخططات المعرّفات والتصنيفات المشتركة.
+"Application and geography settings, with the setup checklist above.",إعدادات التطبيق والجغرافيا، مع قائمة الإعداد أعلاه.
+"Entity graph, force structure and data-quality reports.",تقارير الرسم البياني للكيانات والهيكل القتالي وجودة البيانات.
+"Data Groups, shared records and the relationship-pair allowlist.",مجموعات البيانات والسجلات المشتركة وقائمة أزواج العلاقات المسموح بها.
+Events Missing a Place,أحداث تفتقر إلى مكان
+Datasets In Flight,مجموعات بيانات قيد المعالجة
+Events,الأحداث
+Operations,العمليات
+Research Operations,عمليات البحث
+Admin,الإدارة
+Review Queues,قوائم المراجعة
+Quick access,وصول سريع
+Needs attention,يحتاج إلى متابعة
+Research coverage,نطاق البحث
+Field guide,دليل الميدان
+Action queues,قوائم الإجراءات
+Research indicators,مؤشرات البحث
+"A research registry for people, institutions, events, sources and bilingual administrative geography. Use the shortcuts for common records; use the functional workspaces in the sidebar for organized tasks.",سجل بحثي للأشخاص والمؤسسات والأحداث والمصادر والجغرافيا الإدارية الثنائية اللغة. استخدم الاختصارات للسجلات الشائعة، ومساحات العمل في الشريط الجانبي للمهام المنظمة.
+"Research records, people, expertise and institutions.",السجلات البحثية والأشخاص والخبرات والمؤسسات.
+"Events, evidence and the relationships that connect research entities.",الأحداث والأدلة والعلاقات التي تربط الكيانات البحثية.
+"Administrative geography, spatial records, boundary data and map resources.",الجغرافيا الإدارية والسجلات المكانية وبيانات الحدود وموارد الخرائط.
+"Military units, deployments, missions, armaments and exercises.",الوحدات العسكرية والانتشارات والمهام والأسلحة والتدريبات.
+"Controlled vocabularies, source reliability and shared research taxonomies.",القوائم المرجعية وموثوقية المصادر والتصنيفات البحثية المشتركة.
+"Application configuration, data-group governance and shared-record controls.",إعدادات التطبيق وحوكمة مجموعات البيانات وضوابط السجلات المشتركة.
+"Reports and visual summaries for research, geography and data quality.",التقارير والملخصات المرئية للبحث والجغرافيا وجودة البيانات.
+Review the filtered queues and open a record to complete the next research or data-stewardship action. Empty queues are normal when no records match.,راجع قوائم العمل المصفاة وافتح السجل لتنفيذ الإجراء البحثي أو الإشرافي التالي. ظهور قائمة فارغة أمر طبيعي عندما لا توجد سجلات مطابقة.
+"Find a record, work a queue, place it on the map.",ابحث عن سجل، راجع قائمة العمل، ثم ضع موقعه على الخريطة.
+Explorer,المستكشف
+"Search people, places and events across the relationship graph, with map and list side by side.",ابحث عن الأشخاص والأماكن والأحداث عبر شبكة العلاقات، واعرض الخريطة والقائمة جنباً إلى جنب.
+Persons,الأشخاص
+"Open a dossier: identity, career, family, geography and evidence in one record.",افتح ملفاً يضم الهوية والمسيرة والأسرة والجغرافيا والأدلة في سجل واحد.
+Assess reliability and attach the evidence that every research claim rests on.,قيّم الموثوقية وأرفق الأدلة التي تستند إليها الادعاءات البحثية.
+"Record what happened, when, where and with which precision.",سجّل ما حدث ومتى وأين وبدقة أي مستوى.
+Boundary datasets,مجموعات بيانات الحدود
+Queue a geographic import and watch its progress and feature count.,أدرج استيراداً جغرافياً في قائمة الانتظار وتابع تقدمه وعدد معالمه.
+Geo settings,إعدادات الجغرافيا
+"Choose the map source, offline packs and the defaults every coordinate field follows.",اختر مصدر الخريطة والحزم غير المتصلة والإعدادات الافتراضية لحقول الإحداثيات.
+Featured reports,تقارير مميزة
+Additional registry coverage,تغطية إضافية للسجل
+"SIRAJ Research — Registry, Geography & Insights",سراج للبحوث — السجل والجغرافيا والرؤى
+"People, institutions, events and sources — connected to a six-level bilingual administrative geography (Country → Governorate → District → Municipality → Village → Community), designed for offline-first research. Start with the work queues, review live counts and distributions, then explore every DocType by section. The field guide links to the Explorer and the records used in daily work.",الأشخاص والمؤسسات والأحداث والمصادر — مرتبطة بجغرافيا إدارية ثنائية اللغة من ستة مستويات (الدولة ← المحافظة ← المنطقة ← البلدية ← القرية ← المجتمع)، ومصممة للبحث دون اتصال. ابدأ بقوائم العمل، وراجع المؤشرات والتوزيعات المباشرة، ثم استكشف كل أنواع المستندات حسب القسم. يربط الدليل الميداني بالمستكشف والسجلات المستخدمة في العمل اليومي.
+Work queues,قوائم العمل
+Backlog counts,أعداد الأعمال المعلقة
+Quick navigation,التنقل السريع
+Live insights,المؤشرات المباشرة
+Explore every DocType by section,استكشف جميع أنواع المستندات حسب القسم
+SIRAJ People & Expertise,سراج الأشخاص والخبرات
+Institutions & Governance,المؤسسات والحوكمة
+SIRAJ Institutions & Governance,سراج المؤسسات والحوكمة
+SIRAJ Events & Evidence,سراج الأحداث والأدلة
+SIRAJ Military & Operations,سراج العسكرية والعمليات
+Places & Geospatial,الأماكن والبيانات الجغرافية
+SIRAJ Places & Geospatial,سراج الأماكن والبيانات الجغرافية
+Relationships & Connections,العلاقات والروابط
+SIRAJ Relationships & Connections,سراج العلاقات والروابط
+Reference & Administration,المرجع والإدارة
+SIRAJ Reference & Administration,سراج المرجع والإدارة
+Work with 17 records in the People & Expertise area.,إدارة السجلات في مجال الأشخاص والخبرات.
+Work with 8 records in the Institutions & Governance area.,إدارة السجلات في مجال المؤسسات والحوكمة.
+Work with 8 records in the Events & Evidence area.,إدارة السجلات في مجال الأحداث والأدلة.
+Work with 9 records in the Military & Operations area.,إدارة السجلات في المجال العسكري والعمليات.
+Work with 13 records in the Places & Geospatial area.,إدارة السجلات في مجال الأماكن والبيانات الجغرافية.
+Work with 19 records in the Relationships & Connections area.,إدارة السجلات في مجال العلاقات والروابط.
+Work with 7 records in the Reference & Administration area.,إدارة السجلات في مجال المرجع والإدارة.
+Work with 8 records in the People & Expertise area.,إدارة السجلات في مجال الأشخاص والخبرات.
+Work with 7 records in the Institutions & Governance area.,إدارة السجلات في مجال المؤسسات والحوكمة.
+Work with 7 records in the Events & Evidence area.,إدارة السجلات في مجال الأحداث والأدلة.
+Work with 8 records in the Military & Operations area.,إدارة السجلات في المجال العسكري والعمليات.
+Work with 12 records in the Places & Geospatial area.,إدارة السجلات في مجال الأماكن والبيانات الجغرافية.
+Work with 17 records in the Relationships & Connections area.,إدارة السجلات في مجال العلاقات والروابط.
+SIRAJ Registry,سراج السجل
+SIRAJ Administrative Geography,سراج الجغرافيا الإدارية
+SIRAJ Spatial Data,سراج البيانات المكانية
+SIRAJ Reference Data,سراج البيانات المرجعية
+SIRAJ Access & Governance,سراج الوصول والحوكمة
+SIRAJ Configuration,إعدادات سراج
+SIRAJ Insights,رؤى سراج
+Open 2 destinations for Access & Governance.,افتح وجهتين لإدارة الوصول والحوكمة.
+Open 9 destinations for Military & Operations.,افتح تسعة وجهات للمجال العسكري والعمليات.
+Core Records,السجلات الأساسية
+People & Institutional Links,روابط الأشخاص والمؤسسات
+Event & Unit Links,روابط الأحداث والوحدات
+Boundary Catalog,فهرس الحدود
+Gazetteer & Imports,المعجم الجغرافي والاستيراد
+Unit Structure,هيكل الوحدات
+Operations & Command,العمليات والقيادة
+Events & Evidence Standards,معايير الأحداث والأدلة
+Places & Relationships,الأماكن والعلاقات
+Sources & Contact Methods,المصادر ووسائل الاتصال
+Administrative Hierarchy,التدرج الإداري
+Governance & Sharing,الحوكمة والمشاركة
+Application Settings,إعدادات التطبيق
+Reports,التقارير

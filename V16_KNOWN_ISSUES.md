@@ -1,5 +1,12 @@
 # Frappe v16.62.2 migration: known issues and blockers
 
+> **Historical snapshot — target Frappe v16.62.2.** The current target is
+> Frappe v16.65.0 (`314dec450f578db4f4cd1987b152563648b32010`). The v16.65
+> workspace/navigation deltas and the release implementing them are in
+> [`V16_65_WORKSPACE_UPGRADE.md`](V16_65_WORKSPACE_UPGRADE.md). The 16.62.2
+> findings below remain the evidence base for the controller, query, patch and
+> permission changes; nothing here certifies a v16.65 runtime.
+
 **Last reviewed:** 2026-12-03 (UTC)
 **Target:** Frappe v16.62.2 (`5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`)
 **Overall status:** **Not release-ready. Repository changes are partially tested outside Frappe; target runtime, site migration and production readiness remain unverified.**

@@ -5,18 +5,18 @@ Research platform with a global administrative hierarchy
 bilingual fields, deterministic P-Codes, offline-first maps, and fully local
 operation after setup.
 
-**Current release: [`v2.3.0`](RELEASE_NOTES_V2.3.0.md)** — highlights,
-upgrade steps and gates; full history in [`CHANGELOG.md`](CHANGELOG.md).
+**Current release: [`v2.12.0`](RELEASE_NOTES_V2.11.0.md)** — the contextual 11-entry SIRAJ Dock, section-specific Sidebars, and a
+focused Home dashboard; release details and validation gates in the release notes, full history in [`CHANGELOG.md`](CHANGELOG.md).
 Shipped geo data covers **Israel and Palestine (IL/PS) only**; coordinates
 are stored exactly as entered, never rounded.
 
 ### Frappe v16 validation and installation
 
-The current compatibility target is Frappe v16.62.2 (Python 3.14, Node 24). **The repository has not yet been certified on a target Bench, and this README is not authorization to migrate an existing site.** Start with [`V16_LOCAL_VALIDATION.md`](V16_LOCAL_VALIDATION.md) for the ordered local/source checks and disposable Bench test gates; its commands have not been validated on your machine. Review [`V16_MIGRATION_PLAN.md`](V16_MIGRATION_PLAN.md), [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md), and [`V16_ROLLBACK_GUIDE.md`](V16_ROLLBACK_GUIDE.md) before any site operation.
+The current compatibility target is Frappe v16.65.0 (Python 3.14, Node 24). **The repository has not yet been certified on a target Bench, and this README is not authorization to migrate an existing site.** Start with [`V16_LOCAL_VALIDATION.md`](V16_LOCAL_VALIDATION.md) for the ordered local/source checks and disposable Bench test gates; its commands have not been validated on your machine. Review [`V16_MIGRATION_PLAN.md`](V16_MIGRATION_PLAN.md), [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md), and [`V16_ROLLBACK_GUIDE.md`](V16_ROLLBACK_GUIDE.md) before any site operation.
 
 [`docs/installation.md`](docs/installation.md) is an unvalidated v16 fresh-install walkthrough; [`docs/from-scratch-runbook.md`](docs/from-scratch-runbook.md) is an archived log for an older checkout. Both include state-changing commands that create sites, install apps, run patches, or import/clean data. Use them only for a dedicated disposable environment; never run them against a production, staging, or existing-data site. A fresh `install-app` and any `bench migrate` execute database operations; `migrate` is not a dry run.
 
-Desk navigation — the v16 sidebar this app ships and the tree-view create controls — is documented in [`SIDEBAR_AND_TREE_VIEW.md`](SIDEBAR_AND_TREE_VIEW.md).
+Desk navigation — the dock, the v16 sidebar and the tree-view create controls — is documented in [`SIDEBAR_AND_TREE_VIEW.md`](SIDEBAR_AND_TREE_VIEW.md); the workspace, widget and import contract is in [`docs/workspace-v16.md`](docs/workspace-v16.md).
 
 For an existing site, do not use generic pull/reset/migrate snippets. First complete the exact-target Bench tests and a separately authorized migration rehearsal on an isolated clone restored from a verified database-plus-files backup. The Research Event table-drop patch and site-specific `after_migrate` effects require explicit review.
 
@@ -84,7 +84,7 @@ bench --site TEST_SITE run-tests --app siraj_research \
 ```
 
 Use the module-based test command above on the supported Frappe v16 runtime.
-The integration CI provisions Frappe v16.62.2 on Python 3.14 and Node 24; no
+The integration CI provisions Frappe v16.65.0 on Python 3.14 and Node 24; no
 production-site migration or compatibility certification is implied by the
 presence of this test command.
 

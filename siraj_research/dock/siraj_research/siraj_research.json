@@ -1,0 +1,103 @@
+{
+ "app": "siraj_research",
+ "creation": "2026-12-13 10:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "house",
+   "link_to": "SIRAJ Home Navigation",
+   "link_type": "Sidebar",
+   "title": "Home"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "compass",
+   "link_to": "SIRAJ Explorer Navigation",
+   "link_type": "Sidebar",
+   "title": "SIRAJ Explorer"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "activity",
+   "link_to": "SIRAJ Diagnostics Navigation",
+   "link_type": "Sidebar",
+   "title": "SIRAJ Diagnostics"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "database",
+   "link_to": "SIRAJ Registry",
+   "link_type": "Sidebar",
+   "title": "Registry"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "map",
+   "link_to": "SIRAJ Administrative Geography",
+   "link_type": "Sidebar",
+   "title": "Administrative Geography"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "layers",
+   "link_to": "SIRAJ Spatial Data",
+   "link_type": "Sidebar",
+   "title": "Spatial Data"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "shield",
+   "link_to": "SIRAJ Military & Operations",
+   "link_type": "Sidebar",
+   "title": "Military & Operations"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "tags",
+   "link_to": "SIRAJ Reference Data",
+   "link_type": "Sidebar",
+   "title": "Reference Data"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "lock-keyhole",
+   "link_to": "SIRAJ Access & Governance",
+   "link_type": "Sidebar",
+   "title": "Access & Governance"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "settings-2",
+   "link_to": "SIRAJ Configuration",
+   "link_type": "Sidebar",
+   "title": "Configuration"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "chart-no-axes-combined",
+   "link_to": "SIRAJ Insights",
+   "link_type": "Sidebar",
+   "title": "Insights"
+  }
+ ],
+ "modified": "2026-12-13 10:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "siraj_research",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}
