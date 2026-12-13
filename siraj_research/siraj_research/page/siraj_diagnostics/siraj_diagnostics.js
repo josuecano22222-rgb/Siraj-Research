@@ -50,10 +50,14 @@ frappe.pages['siraj-diagnostics'].on_page_load = function (wrapper) {
 		single_column: true,
 	});
 	page.main.html(SIRAJ_DIAG_HTML);
-	runSirajDiagnostics();
+	runSirajDiagnostics(page.main && page.main[0]);
 };
 
-function runSirajDiagnostics() {
+function runSirajDiagnostics(root) {
+  if (!root || !root.querySelector) {
+    console.error('[SIRAJ diagnostics] page root is not mounted');
+    return;
+  }
   const SERVER_BUILD_ENDPOINT = '/api/method/siraj_research.api.diagnostics.build_info';
   const SERVER_HASHES_ENDPOINT = '/api/method/siraj_research.api.diagnostics.asset_hashes';
   const CHECKS = [];
@@ -61,14 +65,24 @@ function runSirajDiagnostics() {
 
   function row(check){
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td style="padding:6px 8px;vertical-align:top;border-bottom:1px solid #e5ecec">'+check.label+'</td>'
-      +'<td class="res" style="padding:6px 8px;font-weight:700;border-bottom:1px solid #e5ecec">…</td>'
-      +'<td class="det" style="padding:6px 8px;font-family:ui-monospace,monospace;font-size:12px;border-bottom:1px solid #e5ecec"></td>';
-    document.querySelector('#siraj-diag-table tbody').appendChild(tr);
+    const label = document.createElement('td');
+    label.style.cssText = 'padding:6px 8px;vertical-align:top;border-bottom:1px solid #e5ecec';
+    label.textContent = check.label;
+    const result = document.createElement('td');
+    result.className = 'res';
+    result.style.cssText = 'padding:6px 8px;font-weight:700;border-bottom:1px solid #e5ecec';
+    result.textContent = '…';
+    const detail = document.createElement('td');
+    detail.className = 'det';
+    detail.style.cssText = 'padding:6px 8px;font-family:ui-monospace,monospace;font-size:12px;border-bottom:1px solid #e5ecec';
+    tr.append(label, result, detail);
+    const tbody = root.querySelector('#siraj-diag-table tbody');
+    if (tbody) tbody.appendChild(tr);
     return tr;
   }
   function setRes(tr, ok, detail){
-    const res = tr.querySelector('.res'), det = tr.querySelector('.det');
+    const res = tr && tr.querySelector('.res'), det = tr && tr.querySelector('.det');
+    if (!res || !det) return false;
     res.textContent = ok ? 'PASS' : 'FAIL';
     res.style.color = ok ? '#1f6a3a' : '#b03a2e';
     det.textContent = detail || '';
@@ -340,32 +354,45 @@ function runSirajDiagnostics() {
   });
 
   async function runAll(){
-    const tbody = document.querySelector('#siraj-diag-table tbody');
+    if (running) return;
+    running = true;
+    try {
+    const tbody = root.querySelector('#siraj-diag-table tbody');
+    if (!tbody) return;
     tbody.innerHTML = '';
     let pass=0, fail=0;
     const report = [];
     for(const c of CHECKS){
       const tr = row(c);
       try{
-        const before = tr.querySelector('.res').textContent;
         const ok = await c.fn(tr);
         if(ok) pass++; else fail++;
-        report.push((ok?'PASS':'FAIL')+' '+c.label+' — '+tr.querySelector('.det').textContent);
+        const detail = tr.querySelector('.det');
+        report.push((ok?'PASS':'FAIL')+' '+c.label+' — '+(detail ? detail.textContent : 'result row detached'));
       }catch(e){
         setRes(tr,false,'threw '+String(e && e.message || e));
         fail++;
         report.push('FAIL '+c.label+' — threw '+String(e && e.message || e));
       }
     }
-    const s = document.querySelector('#siraj-diag-summary');
-    s.textContent = pass+' passed, '+fail+' failed';
-    s.style.background = fail ? '#f5d7d3' : '#dff0e3';
-    s.style.color = fail ? '#7a2a2a' : '#1f6a3a';
-    document.querySelector('#siraj-diag-raw').textContent = report.join('\n');
-    document.querySelector('#siraj-diag-copy').onclick = async ()=>{
+    const s = root.querySelector('#siraj-diag-summary');
+    if (s) {
+      s.textContent = pass+' passed, '+fail+' failed';
+      s.style.background = fail ? '#f5d7d3' : '#dff0e3';
+      s.style.color = fail ? '#7a2a2a' : '#1f6a3a';
+    }
+    const raw = root.querySelector('#siraj-diag-raw');
+    if (raw) raw.textContent = report.join('\n');
+    const copy = root.querySelector('#siraj-diag-copy');
+    if (copy) copy.onclick = async ()=>{
       try{ await navigator.clipboard.writeText(report.join('\n')); }catch(_){}
     };
+    } finally {
+      running = false;
+    }
   }
-  document.getElementById('siraj-diag-run').onclick = runAll;
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', runAll); else runAll();
+  let running = false;
+  const run = root.querySelector('#siraj-diag-run');
+  if (run) run.onclick = runAll;
+  runAll();
 }

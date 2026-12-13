@@ -18,6 +18,7 @@ function makeEl(tag, cls, parent) {
     className: cls || '',
     children: [],
     attrs: {},
+    dataset: {},
     _style: {},
     _html: '',
     _events: {},
@@ -57,9 +58,10 @@ const L = {
     }, obj);
     return Ctor;
   }},
-  control: { sirajToolbar: options => new L.Control.SirajToolbar(options) },
+  // Start without the extension under test; the plugin registers it.
+  control: {},
 };
-const mapStub = { on(){}, off(){}, getContainer:()=>makeEl('div') };
+const mapStub = { on(){}, off(){}, getSize:()=>({x:1024,y:768}), getContainer:()=>makeEl('div') };
 
 function makeCtx() {
   const sandbox = {
@@ -88,6 +90,13 @@ function assert(c,m){ if(!c){console.error('FAIL:',m);process.exit(1);} console.
 
 function run() {
   const sb = makeCtx();
+  // Model SirajLeaflet.ensure() replacing window.L after the app bundle has
+  // installed the toolbar on Frappe's earlier Leaflet object.
+  const leasedL = Object.assign({}, sb.L, {control: {}});
+  sb.L = leasedL;
+  sb.window.L = leasedL;
+  assert(sb.window.SirajMapToolbar.install(leasedL), 'toolbar can install on the leased Leaflet instance');
+  assert(typeof leasedL.control.sirajToolbar === 'function', 'leased L.control registry has the toolbar factory');
   const si = sb.window.sirajIcons;
   assert(si && si.tools && si.toolSvg, 'sirajIcons.tools/toolSvg exist');
 
@@ -102,7 +111,7 @@ function run() {
   const bad = [];
   const seenMarkup = new Map();
   spec.forEach(s => {
-    const btn = toolbar._addButton({items:[]}, s);
+    const btn = toolbar._addButton({items:[], bodyEl:makeEl('div')}, s);
     // Look for the <svg> markup in btn._html.
     const m = /<svg[^>]*class="([^"]*)"[^>]*>([\s\S]*?)<\/svg>/.exec(btn._html);
     if (!m) { bad.push(s.id+': no svg rendered'); return; }
