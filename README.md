@@ -5,9 +5,8 @@ Research platform with a global administrative hierarchy
 bilingual fields, deterministic P-Codes, offline-first maps, and fully local
 operation after setup.
 
-**Current release: [`v2.11.0`](RELEASE_NOTES_V2.11.0.md)** — the v16.65 desk
-surface: dock, workspace, quick lists and field guide; highlights, upgrade steps
-and gates in the release notes, full history in [`CHANGELOG.md`](CHANGELOG.md).
+**Current release: [`v2.12.0`](RELEASE_NOTES_V2.11.0.md)** — the contextual 11-entry SIRAJ Dock, section-specific Sidebars, and a
+focused Home dashboard; release details and validation gates in the release notes, full history in [`CHANGELOG.md`](CHANGELOG.md).
 Shipped geo data covers **Israel and Palestine (IL/PS) only**; coordinates
 are stored exactly as entered, never rounded.
 

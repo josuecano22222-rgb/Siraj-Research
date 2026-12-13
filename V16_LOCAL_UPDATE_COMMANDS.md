@@ -1,4 +1,4 @@
-# Local update commands — Siraj Research 2.11.0 / Frappe v16.65.0
+# Local update commands — Siraj Research 2.12.0 / Frappe v16.65.0
 
 **Scope and safety:** this is a copy/paste procedure for a **fresh disposable test site only**. The repository's deployment gates do not authorize `bench migrate` on a production, staging, or existing-data site. `bench migrate` changes schema/data; do not run it against any such site. No real v16.65.0 Bench runtime has been certified in this work.
 

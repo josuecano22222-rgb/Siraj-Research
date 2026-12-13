@@ -5,6 +5,24 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.0] — 2026-12-13
+
+Minor release. `__version__ = "2.12.0"`, build stamp `2026-12-13.v2.12.0`.
+
+- Added an 11-entry SIRAJ Dock: Home, Explorer, Diagnostics, Registry,
+  Administrative Geography, Spatial Data, Military & Operations, Reference
+  Data, Access & Governance, Configuration, and Insights.
+- Gave every Dock entry its own focused Sidebar. Data/report shortcuts stay
+  scoped to their section and land directly on the selected destination;
+  section catalogs no longer duplicate the Dock or Home dashboard.
+- Organized Sidebar shortcuts into collapsible, translated groups; retained the
+  distinct Home dashboard and its shortcuts.
+- Added the formal SIRAJ app mark and aligned the app-screen branding.
+- Added navigation, Frappe v16 contract, translation, and asset regression
+  coverage. Validation: 1,128 Python tests and 415 subtests; JavaScript suite
+  passed in the release branch.
+
+
 ## [2.11.0] — 2026-12-13
 
 Minor release. `__version__ = "2.11.0"`, build stamp `2026-12-13.v2.11.0`.
