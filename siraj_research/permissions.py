@@ -37,21 +37,28 @@ def get_user_data_group(user: str | None = None) -> str | None:
 	)
 
 
-def get_permission_query_conditions(user: str | None = None) -> str:
-	"""SQL condition used by lists, reports, searches, exports and counts."""
+def get_permission_query_conditions(
+	user: str | None = None, doctype: str | None = None
+) -> str:
+	"""SQL condition used by lists, reports, searches, exports and counts.
+
+	Frappe v16 passes the queried DocType by keyword to permission-query hooks.
+	Always qualify ``data_group`` against that primary table: List View can join
+	linked DocTypes for display fields, several of which also carry a
+	``data_group`` column, making an unqualified predicate ambiguous in MariaDB.
+	"""
 	user = _user(user)
+	field = f"`tab{doctype}`.`{DATA_GROUP_FIELD}`" if doctype else f"`{DATA_GROUP_FIELD}`"
 	if user == "Administrator":
 		return ""
 	if is_official(user):
 		# Officials oversee both sections, but blank legacy rows remain
 		# Administrator-only as required by the fail-closed policy.
-		return f"COALESCE(`{DATA_GROUP_FIELD}`, '') != ''"
+		return f"COALESCE({field}, '') != ''"
 	data_group = get_user_data_group(user)
 	if not data_group:
 		return "1=0"
-	# The unqualified field makes this one hook reusable for every scoped DocType.
-	# Frappe's list query has the protected DocType as its primary table.
-	return f"`{DATA_GROUP_FIELD}` = {frappe.db.escape(data_group)}"
+	return f"{field} = {frappe.db.escape(data_group)}"
 
 
 def has_permission(

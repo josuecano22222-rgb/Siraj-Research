@@ -110,10 +110,13 @@ class PermissionHookV16Test(unittest.TestCase):
 			self.permissions.has_permission(ScopedDocument(new=True), user="unassigned", ptype="create")
 		)
 		self.assertEqual(self.permissions.get_permission_query_conditions("unassigned"), "1=0")
-		self.assertEqual(self.permissions.get_permission_query_conditions("member@gd"), "`data_group` = 'GD'")
 		self.assertEqual(
-			self.permissions.get_permission_query_conditions("official"),
-			"COALESCE(`data_group`, '') != ''",
+			self.permissions.get_permission_query_conditions("member@gd", doctype="Military Unit"),
+			"`tabMilitary Unit`.`data_group` = 'GD'",
+		)
+		self.assertEqual(
+			self.permissions.get_permission_query_conditions("official", doctype="Mission"),
+			"COALESCE(`tabMission`.`data_group`, '') != ''",
 		)
 		self.assertEqual(self.permissions.get_permission_query_conditions("Administrator"), "")
 
