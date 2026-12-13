@@ -2246,3 +2246,10 @@ Geo settings,إعدادات الجغرافيا
 "Choose the map source, offline packs and the defaults every coordinate field follows.",اختر مصدر الخريطة والحزم غير المتصلة والإعدادات الافتراضية لحقول الإحداثيات.
 Featured reports,تقارير مميزة
 Additional registry coverage,تغطية إضافية للسجل
+"SIRAJ Research — Registry, Geography & Insights",سراج للبحوث — السجل والجغرافيا والرؤى
+"People, institutions, events and sources — connected to a six-level bilingual administrative geography (Country → Governorate → District → Municipality → Village → Community), designed for offline-first research. Start with the work queues, review live counts and distributions, then explore every DocType by section. The field guide links to the Explorer and the records used in daily work.",الأشخاص والمؤسسات والأحداث والمصادر — مرتبطة بجغرافيا إدارية ثنائية اللغة من ستة مستويات (الدولة ← المحافظة ← المنطقة ← البلدية ← القرية ← المجتمع)، ومصممة للبحث دون اتصال. ابدأ بقوائم العمل، وراجع المؤشرات والتوزيعات المباشرة، ثم استكشف كل أنواع المستندات حسب القسم. يربط الدليل الميداني بالمستكشف والسجلات المستخدمة في العمل اليومي.
+Work queues,قوائم العمل
+Backlog counts,أعداد الأعمال المعلقة
+Quick navigation,التنقل السريع
+Live insights,المؤشرات المباشرة
+Explore every DocType by section,استكشف جميع أنواع المستندات حسب القسم

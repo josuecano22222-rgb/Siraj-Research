@@ -60,9 +60,9 @@ def sync_app_navigation():
 
 	Frappe's ordinary Desk import can skip a changed Workspace or Sidebar when
 	the database row has a newer ``modified`` timestamp than its app JSON. A
-	workspace architecture release must therefore force-import these standard
-	app records so newly shipped functional workspaces and the refreshed
-	workspace shell actually reach an existing Bench. Site customizations belong
+	workspace architecture release must therefore force-import the standard
+	Home workspace and its app Sidebar so the restored one-workspace layout
+	actually reaches an existing Bench. Site customizations belong
 	in ``Custom Workspace`` / ``Custom Sidebar`` overlays and are intentionally
 	not imported here.
 	"""

@@ -151,11 +151,8 @@ def test_workspace_carries_the_v16_metadata():
     assert isinstance(workspace.get("roles"), list)
 
 
-def test_functional_workspaces_are_standard_and_have_importable_paths():
-    expected = {
-        "Siraj Research", "Registry", "Events", "Geography", "Operations",
-        "Reference Data", "Administration", "Insights", "Research Operations",
-    }
+def test_comprehensive_workspace_is_standard_and_has_an_importable_path():
+    expected = {"Siraj Research"}
     pages = _workspaces()
     assert {page["name"] for page in pages} == expected
     for path in (MODULE / "workspace").glob("*/*.json"):
@@ -179,28 +176,21 @@ def test_workspace_changes_are_force_synced_after_migrate():
     assert '"siraj_research.setup.install.sync_app_navigation"' in hooks
 
 
-def test_insights_workspace_surfaces_real_reports_metrics_and_all_charts():
-    """The analytics hub offers direct report launches and complete coverage."""
-    insights = next(page for page in _workspaces() if page["name"] == "Insights")
-    reports = _module_records("report")
+def test_home_surfaces_the_full_dashboard_and_catalogue():
+    """The earlier Home composition retains queues, KPIs, charts, guide and cards."""
+    home = _workspace()
     cards = _module_records("number_card")
     charts = _module_records("dashboard_chart")
-
-    report_shortcuts = [row for row in insights.get("shortcuts") or [] if row["type"] == "Report"]
-    assert {row["link_to"] for row in report_shortcuts} == {
-        "Entity Relationship Graph", "Data Quality & Verification Summary", "Military Force Structure"
-    }
-    for row in report_shortcuts:
-        assert row["link_to"] in reports
-        assert row.get("icon") and ICON_NAME.match(row["icon"])
-
-    expected_metrics = {
-        "Total Institutions", "Total Relationships", "Total Military Units",
-        "Total Admin Boundaries", "Total Gazetteer Places", "Total Boundary Datasets",
-    }
-    assert {row["number_card_name"] for row in insights["number_cards"]} == expected_metrics
-    assert expected_metrics <= cards.keys()
-    assert {row["chart_name"] for row in insights["charts"]} == charts.keys()
+    reports = _module_records("report")
+    assert len(home["shortcuts"]) == 12
+    assert len(home["number_cards"]) == 14
+    assert len(home["charts"]) == 8
+    assert len(home["quick_lists"]) == 4
+    assert len(home["custom_blocks"]) == 1
+    assert len([row for row in home["links"] if row["type"] == "Card Break"]) >= 12
+    assert {row["chart_name"] for row in home["charts"]} == charts.keys()
+    assert {row["number_card_name"] for row in home["number_cards"]} == cards.keys()
+    assert {row["link_to"] for row in home["links"] if row.get("link_type") == "Report"} == reports.keys()
 
 
 def test_workspace_links_its_module_onboarding():
@@ -310,13 +300,14 @@ def test_every_widget_row_is_rendered_once():
         for typ, expected in rows.items():
             assert sorted(rendered[typ]) == sorted(expected), f"{workspace['name']} {typ}: rendered {rendered[typ]} != rows {expected}"
 
-def test_homepage_is_an_operational_overview_not_the_full_catalogue():
+def test_homepage_restores_the_comprehensive_single_workspace_layout():
     workspace = _workspace()
-    types = [block["type"] for block in _blocks(workspace)]
-    assert {"header", "paragraph", "onboarding", "shortcut", "number_card", "custom_block"} <= set(types)
-    assert "quick_list" not in types and "card" not in types, "large queues and catalogue cards belong on functional pages"
-    assert len(workspace.get("shortcuts") or []) <= 8
-    assert len(workspace.get("number_cards") or []) <= 8
+    types = {block["type"] for block in _blocks(workspace)}
+    assert {"header", "paragraph", "onboarding", "shortcut", "number_card", "custom_block", "quick_list", "chart", "card"} <= types
+    assert len(workspace.get("shortcuts") or []) == 12
+    assert len(workspace.get("number_cards") or []) == 14
+    assert len(workspace.get("charts") or []) == 8
+    assert len(workspace.get("quick_lists") or []) == 4
 
 def test_quick_lists_resolve_their_doctype_and_filter_fields():
     doctypes = _doctypes()
@@ -352,9 +343,8 @@ def test_shortcuts_carry_icons_and_a_resolvable_count_filter():
 
 def test_operational_backlog_cards_match_their_action_queues():
     home = _workspace()
-    queues = next(page for page in _workspaces() if page["name"] == "Research Operations")
     cards = _module_records("number_card")
-    quick_lists = {row["label"]: row for row in queues.get("quick_lists") or []}
+    quick_lists = {row["label"]: row for row in home.get("quick_lists") or []}
     expected = {
         "Events Missing a Place": ("Siraj Event", '[["Siraj Event","place","is","not set"]]', "Events without a place"),
         "Datasets In Flight": ("Boundary Dataset", '[["Boundary Dataset","import_status","in",["Pending","Queued","Running"]]]', "Datasets in flight"),
@@ -367,7 +357,6 @@ def test_operational_backlog_cards_match_their_action_queues():
         assert card["show_percentage_stats"] == 0
         assert quick_lists[queue_label]["document_type"] == doctype
         assert quick_lists[queue_label]["quick_list_filter"] == filters
-    assert not queues.get("number_cards"), "do not duplicate home backlog indicators in the queue hub"
 
 def test_number_cards_resolve_and_filter_real_fields():
     cards = _module_records("number_card")
@@ -375,7 +364,9 @@ def test_number_cards_resolve_and_filter_real_fields():
     home = _workspace()
     assert {row["number_card_name"] for row in home.get("number_cards") or []} == {
         "Persons in Review", "Sources to Assess", "Events Missing a Place", "Datasets In Flight",
-        "Total Persons", "Total Places", "Total Events", "Total Sources",
+        "Total Persons", "Total Institutions", "Total Places", "Total Events",
+        "Total Relationships", "Total Sources", "Total Military Units",
+        "Total Admin Boundaries", "Total Gazetteer Places", "Total Boundary Datasets",
     }
     for workspace in _workspaces():
         for row in workspace.get("number_cards") or []:

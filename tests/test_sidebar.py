@@ -178,15 +178,12 @@ def test_home_explorer_and_diagnostics_lead_the_shell():
         assert item.get("icon"), f"{item['label']}: top-level entries carry an icon"
 
 
-def test_sidebar_workspaces_are_the_functional_hubs():
-    """The concise shell routes users to domain workspaces, not long DocType lists."""
+def test_sidebar_routes_to_the_single_comprehensive_home_and_curated_records():
+    """The v16 shell keeps the older all-in-one workspace, with grouped destinations."""
     destinations = {item["link_to"] for item in _links() if item.get("link_type") == "Workspace"}
-    expected = {
-        "Siraj Research", "Registry", "Events", "Geography", "Operations",
-        "Reference Data", "Administration", "Insights", "Research Operations",
-    }
-    assert destinations == expected
-    assert not [item for item in _links() if item.get("link_type") == "DocType"]
+    assert destinations == {"Siraj Research"}
+    assert len([item for item in _links() if item.get("link_type") == "DocType"]) >= 30
+    assert len(_sections()) >= 7
 
 
 def test_singles_and_core_navigation_are_reachable():
