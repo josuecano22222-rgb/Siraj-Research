@@ -179,6 +179,30 @@ def test_workspace_changes_are_force_synced_after_migrate():
     assert '"siraj_research.setup.install.sync_app_navigation"' in hooks
 
 
+def test_insights_workspace_surfaces_real_reports_metrics_and_all_charts():
+    """The analytics hub offers direct report launches and complete coverage."""
+    insights = next(page for page in _workspaces() if page["name"] == "Insights")
+    reports = _module_records("report")
+    cards = _module_records("number_card")
+    charts = _module_records("dashboard_chart")
+
+    report_shortcuts = [row for row in insights.get("shortcuts") or [] if row["type"] == "Report"]
+    assert {row["link_to"] for row in report_shortcuts} == {
+        "Entity Relationship Graph", "Data Quality & Verification Summary", "Military Force Structure"
+    }
+    for row in report_shortcuts:
+        assert row["link_to"] in reports
+        assert row.get("icon") and ICON_NAME.match(row["icon"])
+
+    expected_metrics = {
+        "Total Institutions", "Total Relationships", "Total Military Units",
+        "Total Admin Boundaries", "Total Gazetteer Places", "Total Boundary Datasets",
+    }
+    assert {row["number_card_name"] for row in insights["number_cards"]} == expected_metrics
+    assert expected_metrics <= cards.keys()
+    assert {row["chart_name"] for row in insights["charts"]} == charts.keys()
+
+
 def test_workspace_links_its_module_onboarding():
     workspace = _workspace()
     name = workspace.get("module_onboarding")
