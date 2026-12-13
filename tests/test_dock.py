@@ -112,11 +112,23 @@ def test_app_dock_is_force_imported_from_its_app_root_file():
     ), "force-import the Dock so a stale standard row cannot leave users with the old one-entry rail"
 
 
-def test_the_rail_starts_at_the_home_workspace_it_should_open():
+def test_home_dock_entry_lands_on_the_home_workspace():
     first = _dock()["items"][0]
-    assert first["link_type"] == "Workspace"
-    assert first["link_to"] == "Siraj Research"
+    assert first["link_type"] == "Sidebar"
+    assert first["link_to"] == "SIRAJ Home Navigation"
     assert first["title"] == "Home"
+    sidebar = json.loads((MODULE / "sidebar" / "siraj_research" / "siraj_home_navigation.json").read_text(encoding="utf-8"))
+    assert sidebar["items"][0]["link_type"] == "Workspace"
+    assert sidebar["items"][0]["link_to"] == "Siraj Research"
+
+
+def test_every_non_home_dock_entry_lands_on_its_own_shortcut_not_home():
+    for dock_item in _dock()["items"][1:]:
+        sidebar = json.loads((MODULE / "sidebar" / "siraj_research" / (dock_item["link_to"].lower().replace("&", "and").replace(" ", "_") + ".json")).read_text(encoding="utf-8"))
+        first = sidebar["items"][0]
+        assert first["link_type"] != "Workspace" or first["link_to"] != "Siraj Research"
+        if dock_item["title"] in {"SIRAJ Explorer", "SIRAJ Diagnostics"}:
+            assert first["link_type"] == "Page"
 
 
 def test_apps_screen_uses_the_v16_desk_route():

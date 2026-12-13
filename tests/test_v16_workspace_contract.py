@@ -153,10 +153,7 @@ def test_workspace_carries_the_v16_metadata():
 
 def test_workspaces_are_standard_and_have_importable_paths():
     pages = _workspaces()
-    assert {page["name"] for page in pages} == {"Siraj Research"} | {f"SIRAJ {name}" for name in (
-        "Registry", "Administrative Geography", "Spatial Data", "Military & Operations",
-        "Reference Data", "Access & Governance", "Configuration", "Insights",
-    )}
+    assert {page["name"] for page in pages} == {"Siraj Research"}
     for path in (MODULE / "workspace").glob("*/*.json"):
         page = json.loads(path.read_text(encoding="utf-8"))
         assert page["doctype"] == "Workspace" and page["standard"] == 1
@@ -180,21 +177,20 @@ def test_workspace_changes_are_force_synced_after_migrate():
     assert '"siraj_research.setup.install.sync_app_navigation"' in hooks
 
 
-def test_home_surfaces_the_full_dashboard_and_catalogue():
-    """The earlier Home composition retains queues, KPIs, charts, guide and cards."""
+def test_home_surfaces_its_own_shortcuts_and_dashboard_only():
+    """The Home page keeps its personal dashboard/shortcuts; domain records live in Dock Sidebars."""
     home = _workspace()
     cards = _module_records("number_card")
     charts = _module_records("dashboard_chart")
-    reports = _module_records("report")
     assert len(home["shortcuts"]) == 12
     assert len(home["number_cards"]) == 14
     assert len(home["charts"]) == 8
     assert len(home["quick_lists"]) == 4
     assert len(home["custom_blocks"]) == 1
-    assert len([row for row in home["links"] if row["type"] == "Card Break"]) >= 12
+    assert home["links"] == []
+    assert not any(block.get("type") == "card" for block in _blocks(home))
     assert {row["chart_name"] for row in home["charts"]} == charts.keys()
     assert {row["number_card_name"] for row in home["number_cards"]} == cards.keys()
-    assert {row["link_to"] for row in home["links"] if row.get("link_type") == "Report"} == reports.keys()
 
 
 def test_workspace_links_its_module_onboarding():
@@ -307,7 +303,8 @@ def test_every_widget_row_is_rendered_once():
 def test_homepage_restores_the_comprehensive_single_workspace_layout():
     workspace = _workspace()
     types = {block["type"] for block in _blocks(workspace)}
-    assert {"header", "paragraph", "onboarding", "shortcut", "number_card", "custom_block", "quick_list", "chart", "card"} <= types
+    assert {"header", "paragraph", "onboarding", "shortcut", "number_card", "custom_block", "quick_list", "chart"} <= types
+    assert "card" not in types, "domain catalogue cards belong in the Dock Sidebars, not the Home page"
     assert len(workspace.get("shortcuts") or []) == 12
     assert len(workspace.get("number_cards") or []) == 14
     assert len(workspace.get("charts") or []) == 8

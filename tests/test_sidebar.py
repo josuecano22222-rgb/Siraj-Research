@@ -1,4 +1,4 @@
-"""SIRAJ module Sidebar and direct Dock destinations."""
+"""Frappe v16 Dock sections map to non-overlapping, focused Sidebars."""
 
 import json
 import re
@@ -11,52 +11,75 @@ SIDEBAR_DIR = APP / "sidebar" / "siraj_research"
 WORKSPACE_DIR = APP / "workspace" / "siraj_research"
 DOCK = json.loads((APP_ROOT / "dock/siraj_research/siraj_research.json").read_text(encoding="utf-8"))
 CATALOGUE = APP_ROOT / "translations" / "ar.csv"
+EXPECTED = [
+    "Home", "SIRAJ Explorer", "SIRAJ Diagnostics", "Registry",
+    "Administrative Geography", "Spatial Data", "Military & Operations",
+    "Reference Data", "Access & Governance", "Configuration", "Insights",
+]
 
 
 def records(folder):
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))]
 
 
-def test_module_sidebar_is_shipped_and_links_to_real_records():
-    sidebars = records(SIDEBAR_DIR)
-    assert len(sidebars) == 1
-    sidebar = sidebars[0]
-    assert sidebar["doctype"] == "Sidebar" and sidebar["standard"] == 1
-    assert sidebar["name"] == sidebar["title"] == sidebar["module"] == "Siraj Research"
-    doctypes = {json.loads(p.read_text(encoding="utf-8"))["name"] for p in (APP / "doctype").glob("*/*.json")}
-    pages = {json.loads(p.read_text(encoding="utf-8"))["name"] for p in (APP / "page").glob("*/*.json")}
-    workspaces = {w["name"] for w in records(WORKSPACE_DIR)}
-    for item in sidebar["items"]:
-        if item["type"] == "Section Break":
-            assert item.get("collapsible") == 1 and item.get("indent") == 1
-            continue
-        assert item["type"] == "Link" and item["link_to"]
-        if item["link_type"] == "DocType": assert item["link_to"] in doctypes or item["link_to"] == "Country"
-        elif item["link_type"] == "Page": assert item["link_to"] in pages
-        elif item["link_type"] == "Workspace": assert item["link_to"] in workspaces
-        elif item["link_type"] == "Report": assert (APP / "report").exists()
-        else: assert False, f"unsupported Sidebar link type: {item['link_type']}"
+def test_each_dock_section_selects_its_own_sidebar_and_direct_landing():
+    sidebars = {s["name"]: s for s in records(SIDEBAR_DIR)}
+    assert [item["title"] for item in DOCK["items"]] == EXPECTED
+    assert all(item["link_type"] == "Sidebar" for item in DOCK["items"])
+    for dock_item in DOCK["items"]:
+        sidebar = sidebars[dock_item["link_to"]]
+        assert sidebar["doctype"] == "Sidebar" and sidebar["standard"] == 1
+        assert sidebar["module"] == "Siraj Research"
+        links = [r for r in sidebar["items"] if r["type"] == "Link"]
+        assert links, dock_item["title"]
+        assert not any(r["type"] == "Section Break" for r in sidebar["items"]), (
+            "The Dock supplies the category label; repeating category headers inside its Sidebar duplicates navigation."
+        )
+        if dock_item["title"] == "Home":
+            assert len(links) == 1
+            assert links[0]["link_type"] == "Workspace" and links[0]["link_to"] == "Siraj Research"
+        elif dock_item["title"] in {"SIRAJ Explorer", "SIRAJ Diagnostics"}:
+            assert len(links) == 1 and links[0]["link_type"] == "Page"
+            assert links[0]["link_to"] == {"SIRAJ Explorer":"siraj-explorer","SIRAJ Diagnostics":"siraj-diagnostics"}[dock_item["title"]]
+        else:
+            assert links[0]["link_type"] in {"DocType", "Report"}, (
+                "Selecting a section should land on its own first data destination, not Home."
+            )
 
 
-def test_dock_workspace_entries_open_selected_workspace_not_home():
-    workspaces = {w["name"]: w for w in records(WORKSPACE_DIR)}
-    for item in DOCK["items"]:
-        if item["link_type"] == "Workspace":
-            workspace = workspaces[item["link_to"]]
-            assert workspace["module"] == "Siraj Research"
-            assert item["link_to"] == "Siraj Research" or item["link_to"].startswith("SIRAJ ")
-    assert [item["link_to"] for item in DOCK["items"] if item["link_type"] == "Workspace"][0] == "Siraj Research"
-    assert all(item["link_type"] != "Sidebar" for item in DOCK["items"]), (
-        "Sidebar links open the module's landing route; Workspace/URL entries land directly"
-    )
+def test_functional_sidebar_shortcuts_are_disjoint_and_cover_navigable_doctypes():
+    actual = {}
+    child_tables = set()
+    for path in (APP / "doctype").glob("*/*.json"):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if doc.get("istable"):
+            child_tables.add(doc["name"])
+        else:
+            actual[doc["name"]] = doc
+    seen = []
+    for sidebar in records(SIDEBAR_DIR):
+        for item in sidebar["items"]:
+            if item.get("link_type") == "DocType":
+                assert item["link_to"] in actual or item["link_to"] == "Country"
+                assert item["link_to"] not in child_tables, f"child table exposed as standalone shortcut: {item['link_to']}"
+                seen.append(item["link_to"])
+    assert len(seen) == len(set(seen)), f"record shortcuts duplicated across Dock sections: {seen}"
+    assert set(seen) == set(actual) | {"Country"}, f"Sidebar coverage gap: {sorted((set(actual) | {'Country'}) - set(seen))}"
 
 
-def test_page_shortcuts_point_directly_to_the_requested_pages():
-    by_title = {item["title"]: item for item in DOCK["items"]}
-    for title, page in (("SIRAJ Explorer", "siraj-explorer"), ("SIRAJ Diagnostics", "siraj-diagnostics")):
-        item = by_title[title]
-        assert item["link_type"] == "URL"
-        assert item["url"] == f"/desk/siraj-research/{page}"
+def test_reports_belong_only_to_insights_sidebar():
+    sidebars = {s["name"]: s for s in records(SIDEBAR_DIR)}
+    insight = sidebars["SIRAJ Insights"]
+    linked = [r["link_to"] for r in insight["items"] if r.get("link_type") == "Report"]
+    reports = {json.loads(p.read_text(encoding="utf-8"))["name"] for p in (APP / "report").glob("*/*.json")}
+    assert set(linked) == reports
+    assert len(linked) == len(reports)
+
+
+def test_home_has_its_own_dashboard_shortcuts_and_other_shortcuts_stay_in_bars():
+    home = json.loads((WORKSPACE_DIR / "siraj_research.json").read_text(encoding="utf-8"))
+    assert home["shortcuts"] and home["charts"]
+    assert home["links"] == [], "domain sections and DocType catalogue belong in their Dock Sidebars"
 
 
 def test_sidebar_labels_are_english_and_translatable():
@@ -66,11 +89,3 @@ def test_sidebar_labels_are_english_and_translatable():
     assert all(not arabic.search(label) for label in labels)
     missing = sorted({label for label in labels if label and label not in translations})
     assert not missing, f"missing Arabic translations: {missing}"
-
-
-def test_home_is_the_comprehensive_dashboard_target():
-    home = json.loads((WORKSPACE_DIR / "siraj_research.json").read_text(encoding="utf-8"))
-    assert home["name"] == "Siraj Research" and home["shortcuts"] and home["charts"]
-    linked = {r["link_to"] for r in home["links"] if r.get("type") == "Link" and r.get("link_type") == "DocType"}
-    actual = {json.loads(p.read_text(encoding="utf-8"))["name"] for p in (APP / "doctype").glob("*/*.json")}
-    assert actual <= linked

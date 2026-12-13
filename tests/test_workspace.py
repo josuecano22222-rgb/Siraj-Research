@@ -55,27 +55,36 @@ def _module_json_names(kind: str) -> set[str]:
     return names
 
 
-def test_comprehensive_home_links_every_app_doctype():
-    linked = {
-        row.get("link_to")
-        for row in _workspace().get("links") or []
-        if row.get("type") == "Link" and row.get("link_type") == "DocType"
+def _navigable_app_doctypes() -> set[str]:
+    return {
+        json.loads(path.read_text(encoding="utf-8"))["name"]
+        for path in (APP / "doctype").glob("*/*.json")
+        if not json.loads(path.read_text(encoding="utf-8")).get("istable")
     }
-    assert _app_doctypes() <= linked, f"Home omits app DocTypes: {sorted(_app_doctypes() - linked)}"
 
 
-def test_every_doctype_is_linked_from_a_functional_workspace():
-    linked = {
+def _sidebars() -> list[dict]:
+    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted((APP / "sidebar").glob("*/*.json"))]
+
+
+def test_home_workspace_keeps_only_its_own_page_shortcuts():
+    home = _workspace()
+    assert home.get("shortcuts"), "Home should retain its own shortcut cards"
+    assert not home.get("links"), "other Dock sections' shortcuts belong only in their contextual Sidebars"
+
+
+def test_every_navigable_doctype_has_exactly_one_contextual_sidebar_shortcut():
+    linked = [
         row.get("link_to")
-        for workspace in _workspaces()
-        for row in workspace.get("links") or []
+        for sidebar in _sidebars()
+        for row in sidebar.get("items") or []
         if row.get("type") == "Link" and row.get("link_type") == "DocType"
-    }
-    missing = sorted(_app_doctypes() - linked)
-    assert not missing, (
-        "DocTypes missing from the workspace links (add a Card Break section + Link row): "
-        + ", ".join(missing)
-    )
+    ]
+    assert len(linked) == len(set(linked)), f"duplicate shortcuts across Sidebars: {linked}"
+    missing = sorted(_navigable_app_doctypes() - set(linked))
+    extra = sorted(set(linked) - _navigable_app_doctypes() - {"Country"})
+    assert not missing, f"DocTypes missing from the Dock section Sidebars: {missing}"
+    assert not extra, f"Sidebar links to non-app or non-navigable records: {extra}"
 
 
 def test_no_duplicate_links_within_a_workspace():
