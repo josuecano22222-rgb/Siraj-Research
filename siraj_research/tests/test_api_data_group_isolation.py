@@ -1037,7 +1037,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertEqual(restricted_chain, missing_chain)
 
 		extent = geo_extent.admin_extent("PS")
-		self.assertTrue(extent["found"])
+		self.assertTrue(extent["found"], msg=f"admin_extent(PS) returned: {extent}")
 		self.assertEqual(len(extent["bbox"]), 4)
 		# On-demand outline: the same read permission, and a real GeoJSON body
 		# rather than a bare 200 — the whole point is what it returns.
@@ -1622,7 +1622,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 				fn()
 
 		frappe.set_user(RESEARCHER_GD_USER)
-		self.assertTrue(frappe.has_permission("Natural Earth Vector Pack", "read"))
+		self.assertTrue(frappe.has_permission("Natural Earth Vector Pack", "read"),
+		                 msg="researcher must retain read on Natural Earth Vector Pack")
 		self.assertFalse(frappe.has_permission("Natural Earth Vector Pack", "write"))
 		for fn in (natural_earth_vector.status, natural_earth_vector.provision):
 			with self.assertRaises(frappe.PermissionError):
@@ -1655,7 +1656,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		self.assertEqual(coverage["totals"]["countries"], 194)
 		self.assertGreater(coverage["totals"]["published"], 400000)
 		self.assertEqual(coverage["licence"], "CC BY 4.0")
-		self.assertTrue(coverage["verify"]["ok"])
+		self.assertTrue(coverage["verify"]["ok"],
+		                 msg=f"coverage verify: {coverage.get('verify')}")
 
 		palestine = civil_catalogue.coverage(country="PS")
 		self.assertEqual(len(palestine["countries"]), 1)
@@ -1663,7 +1665,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 
 		levels = civil_catalogue.levels()
 		self.assertEqual(len(levels["levels"]), 5)
-		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]))
+		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]),
+		                 msg=f"countries: {[r.get('country') for r in levels.get('countries', [])][:12]}")
 
 		# A dry run computes rows and writes none. How many rows it *would*
 		# create depends on what the site already holds (`install-app` seeds
@@ -1672,7 +1675,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		# same thing.
 		governorates_before = frappe.db.count("Governorate")
 		preview = civil_catalogue.preview(country="PS")
-		self.assertTrue(preview["dry_run"])
+		self.assertTrue(preview["dry_run"],
+		                 msg=f"dry_run={preview.get('dry_run')} keys={sorted(preview)[:12]}")
 		self.assertEqual(frappe.db.count("Governorate"), governorates_before,
 		                 "a dry run writes nothing")
 		self.assertEqual(civil_catalogue.preview(country="PS")["created"],
@@ -1714,7 +1718,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		}).insert(ignore_permissions=True)
 		try:
 			frappe.set_user(RESEARCHER_GD_USER)
-			self.assertTrue(frappe.has_permission("Governorate", "read", doc=doc))
+			self.assertTrue(frappe.has_permission("Governorate", "read", doc=doc),
+			                 msg="researcher must retain read on own-group Governorate")
 			self.assertFalse(frappe.has_permission("Governorate", "write", doc=doc))
 			before = {
 				field: doc.get(field)
