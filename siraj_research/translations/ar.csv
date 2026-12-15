@@ -2322,3 +2322,5 @@ Links,الروابط
 Toggle clusters,تبديل التجميع
 Open records panel,فتح لوحة السجلات
 Toggle basemaps,تبديل الخرائط الأساسية
+Default Data Group,مجموعة البيانات الافتراضية
+Fixed default applied to every new record when no group is set.,الافتراضية الثابتة التي تُطبَّق على كل سجل جديد عند عدم تعيين مجموعة.

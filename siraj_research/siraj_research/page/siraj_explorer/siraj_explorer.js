@@ -1,6 +1,6 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.3.phase4.graph';
+const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.4.phase4.graph';
 
 /** Error text that never stringifies raw objects ([object Object]). */
 function sirajErrText(e) {
@@ -257,15 +257,21 @@ class SirajExplorer {
 		wireType('object_type','object');
 		// The relationship joins the From record's group, so derive it
 		// from the subject (the server rejects any other value anyway).
+		// HD-4: the relationship must sit in the From record's group. When
+		// the subject has no group yet, fall back to the single fixed
+		// default (A-30) so the required read-only field is never blank.
 		const syncDataGroup = async () => {
+			let g = '';
 			const dt = dlg.get_value('subject_type');
 			const nm = dlg.get_value('subject');
-			if (!dt || !nm) return;
-			try {
-				const r = await frappe.db.get_value(dt, nm, 'data_group');
-				const g = r && r.message && r.message.data_group;
-				if (g) dlg.set_value('data_group', g);
-			} catch (err) { /* unreadable subject — the validator reports */ }
+			if (dt && nm) {
+				try {
+					const r = await frappe.db.get_value(dt, nm, 'data_group');
+					g = (r && r.message && r.message.data_group) || '';
+				} catch (err) { /* unreadable subject — fall through to the default */ }
+			}
+			if (!g) g = (frappe.boot && frappe.boot.siraj_default_data_group) || '';
+			if (g) dlg.set_value('data_group', g);
 		};
 		if (dlg.get_value('subject')) syncDataGroup();
 		if (dlg.fields_dict.subject && dlg.fields_dict.subject.$input) {

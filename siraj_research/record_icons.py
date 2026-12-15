@@ -199,7 +199,7 @@ INTERNAL = {
 #: delivered in bootinfo.siraj_record_meta.build; the client compares its
 #: window.SIRAJ_BUILD against this value on boot and shows a reload banner
 #: when they differ (catches stale bundles after bench build).
-SIRAJ_BUILD = "2026-12-15.v2.12.3"
+SIRAJ_BUILD = "2026-12-15.v2.12.4"
 
 
 #: DocTypes that carry coordinate fields and a per-form map editor.
@@ -414,3 +414,13 @@ def boot_session(bootinfo):
 			"index": country_index(),
 		},
 	}
+
+	# A-30: the single fixed default Data Group, so every Desk page (forms,
+	# the Explorer relationship dialog) can show it without an extra fetch.
+	# Fail-soft: pure/stub environments have no frappe runtime or table.
+	try:
+		from siraj_research.permissions import get_default_data_group
+
+		bootinfo.siraj_default_data_group = get_default_data_group() or ""
+	except Exception:
+		bootinfo.siraj_default_data_group = ""

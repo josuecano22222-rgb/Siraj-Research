@@ -5,6 +5,17 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.4] — 2026-12-15
+
+- Single fixed default Data Group (requester-directed): a new `is_default`
+  flag (one group only, auto-set for the first group, patched in on
+  migrate) is applied universally — the stamp fills blank groups, forms
+  never offer a picker, and the Explorer dialog falls back to it, so the
+  required field can never be left blank.
+- The default now sorts to the **top** of every Data Group list, search
+  and link dropdown (`sort_field: is_default desc, modified desc`) instead
+  of the bottom (`modified desc`).
+
 ## [2.12.3] — 2026-12-15
 
 - Explorer map overlays are fully translated: stats chips, the
