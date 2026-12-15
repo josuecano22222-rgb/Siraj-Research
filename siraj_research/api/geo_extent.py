@@ -490,11 +490,13 @@ def resolve_extent(pcode: str | None = None, *, doctype: str | None = None,
     code = pcode
     if not code and doctype and name:
         if frappe.db.exists(doctype, name):
-            row = frappe.db.get_value(
-                doctype, name,
-                ["code", "pcode", "bbox", "label_en", "label_ar", "name_en", "name_ar",
-                 "country", "latitude", "longitude"],
-                as_dict=True) or {}
+            # Not every selectable DocType carries every catalog column (Place
+            # has no code/pcode/bbox, the hierarchy units have no name_en/
+            # name_ar), and a hard-coded field list would make MariaDB reject
+            # the whole query with an unknown-column error — surfacing as
+            # server_error instead of the designed found:false answer. Read the
+            # row as it exists and pick the columns that are actually there.
+            row = frappe.db.get_value(doctype, name, "*", as_dict=True) or {}
             code = row.get("pcode") or row.get("code")
             parsed = parse_bbox(row.get("bbox"))
             if parsed:
