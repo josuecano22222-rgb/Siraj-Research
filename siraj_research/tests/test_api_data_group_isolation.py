@@ -1629,9 +1629,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		                     f"; has_role_rows={frappe.get_all('Has Role', filters={'parenttype': 'User', 'parent': frappe.session.user}, pluck='role')}"
 		                     f"; cached_roles={frappe.cache.hget('roles', frappe.session.user)}"
 		                     f"; user_exists={frappe.db.exists('User', frappe.session.user)}"
-		                     f"; user_type={frappe.db.get_value('User', frappe.session.user, 'user_type')}"
-		                     f"; n_users={frappe.db.count('User')}"
-		                     f"; all_has_role={frappe.get_all('Has Role', pluck='role', limit_page_length=60)}"))
+		                     f"; all_users={frappe.get_all('User', pluck='name', limit_page_length=0)}"
+		                     f"; researcher_up={frappe.get_all('User Permission', filters={'user': frappe.session.user}, pluck='for_value')}"))
 		self.assertFalse(frappe.has_permission("Natural Earth Vector Pack", "write"))
 		for fn in (natural_earth_vector.status, natural_earth_vector.provision):
 			with self.assertRaises(frappe.PermissionError):
