@@ -64,7 +64,7 @@ jobs:
             tests/test_data_group_scope.js \
             tests/test_country_visibility.js \
             tests/test_hierarchy_i18n.js \
-            tests/test_coordinate_map_options.js
+            tests/test_coordinate_map_options.js \
             tests/test_live_console_fixes.js
           do
             echo "::group::node $f"
