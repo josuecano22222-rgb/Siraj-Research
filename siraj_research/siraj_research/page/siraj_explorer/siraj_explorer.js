@@ -2047,7 +2047,9 @@ class SirajExplorer {
 			.add({ icon:'cluster', label:__('Marker clusters'), key:'clusters', tooltip:__('Cluster markers'), hotkey:'K', mode:'toggle', active:true, action: function() {
 				clustered=!clustered; this.toolbar.setActive('clusters',clustered);
 				map.removeLayer(markers);
-				markers = clustered
+				// lease.cluster is false when the plugin could not attach to the
+				// leased build: toggling must not call a missing constructor.
+				markers = (clustered && lease.cluster)
 					? L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false,spiderfyOnMaxZoom:true,iconCreateFunction:clusterIcon})
 					: L.featureGroup();
 				markers.addTo(map); draw();
