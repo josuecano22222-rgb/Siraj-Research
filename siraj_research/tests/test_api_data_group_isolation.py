@@ -1626,6 +1626,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		                 msg=("researcher read denied"
 		                     f"; user={frappe.session.user}"
 		                     f"; roles={frappe.get_roles()}"
+		                     f"; has_role_rows={frappe.get_all('Has Role', filters={'parenttype': 'User', 'parent': frappe.session.user}, pluck='role')}"
+		                     f"; cached_roles={frappe.cache.hget('roles', frappe.session.user)}"
 		                     f"; doc_perms={frappe.get_meta('Natural Earth Vector Pack').permissions}"))
 		self.assertFalse(frappe.has_permission("Natural Earth Vector Pack", "write"))
 		for fn in (natural_earth_vector.status, natural_earth_vector.provision):
