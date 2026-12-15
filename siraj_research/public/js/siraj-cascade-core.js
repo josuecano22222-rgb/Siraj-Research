@@ -17,6 +17,24 @@
 	const FIELDS = LEVELS.map(s => s.field);
 	const indexOfField = field => FIELDS.indexOf(String(field || ''));
 
+	function uiLang() {
+		const f = (typeof frappe !== 'undefined' && frappe)
+			|| (typeof globalThis !== 'undefined' && globalThis.frappe);
+		return (f && f.boot && f.boot.lang) || 'en';
+	}
+
+	/**
+	 * Pick a chain-summary label for the active locale. The bilingual row
+	 * carries both names; showing one language to every user was the defect.
+	 */
+	function pickChainLabel(row, lang) {
+		if (!row || !row.value) return null;
+		const l = lang || uiLang();
+		return (l === 'ar'
+			? (row.label_ar || row.label_en || row.value)
+			: (row.label_en || row.label_ar || row.value));
+	}
+
 	function optionFromRecord(field, rec) {
 		const r = rec || {};
 		const value = r.linked_name || r.name || r.pcode || '';
@@ -131,7 +149,7 @@
 		return rows.map(rec => optionFromRecord(field, rec)).sort(byLabel);
 	}
 
-	const api = { LEVELS, FIELDS, optionFromRecord, buildIndex, ancestorFilters, chainFromRecord, optionsFor };
+	const api = { LEVELS, FIELDS, optionFromRecord, buildIndex, ancestorFilters, chainFromRecord, optionsFor, uiLang, pickChainLabel };
 	root.SirajCascadeCore = api;
 	if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

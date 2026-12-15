@@ -79,16 +79,17 @@ const source = fs.readFileSync(MODULE_PATH, 'utf8');
 const moduleWrap = `
 (function() {
   var __ = function(s){ return s; };
-  var frappe = { ui: { form: { on: function() {} } } };
+  var frappe = { ui: { form: { on: function() {} } }, boot: { lang: 'en' } };
   var document = { readyState: 'complete', addEventListener: function() {} };
   var window = {};
   ${source}
-  return { visibility: window.SirajCountryVisibility, window: window };
+  return { visibility: window.SirajCountryVisibility, window: window, frappe: frappe };
 })();
 `;
 const _loaded = eval(moduleWrap); // eslint-disable-line no-eval
 const SirajCountryVisibility = _loaded.visibility;
 const window = _loaded.window;
+const _frappe = _loaded.frappe;
 
 // The module only writes when a value changes, so "visible" is a property of
 // the control's df, not of the write log.
@@ -328,6 +329,26 @@ assert(SirajCountryVisibility.getLevelLabel('ZZ', 'governorate', 'Governorate') 
 assert(SirajCountryVisibility.isConfiguredCountry('NL') === true, 'NL is configured');
 assert(SirajCountryVisibility.isConfiguredCountry('US') === false, 'US is not configured');
 assert(SirajCountryVisibility.isConfiguredCountry('') === false, 'no country is not configured');
+
+// --- Test 13b: country terminology follows the active locale ---
+// The label picker used to return `label.en` for every user, so an Arabic
+// Desk got English country terminology ("Province" instead of "المقاطعة").
+console.log('Test: labels follow frappe.boot.lang');
+_frappe.boot.lang = 'ar';
+assert(SirajCountryVisibility.getLevelLabel('NL', 'governorate', 'Governorate') === 'المقاطعة',
+  'Arabic locale gets the Arabic country-specific label');
+assert(SirajCountryVisibility.getLevelLabel('ZZ', 'governorate', 'Governorate') === 'Governorate',
+  'unknown country still falls back to the default label in Arabic');
+resetAdmin();
+const arFrm = makeFrm('Person', PERSON_FIELDS, { country: 'NL' });
+SirajCountryVisibility.applyCountryVisibility(arFrm, personConfig());
+assert(labelOf(arFrm, 'governorate') === 'المقاطعة',
+  'form relabels to the Arabic terminology in an Arabic locale');
+assert(visible(arFrm, 'municipality') && hidden(arFrm, 'district'),
+  'visibility rules are unchanged in an Arabic locale');
+_frappe.boot.lang = 'en';
+assert(SirajCountryVisibility.getLevelLabel('NL', 'governorate', 'Governorate') === 'Province',
+  'English locale restored after the Arabic pass');
 
 // --- Test 14: no country selected shows every admin field ---
 console.log('Test: no country selected shows every admin field');

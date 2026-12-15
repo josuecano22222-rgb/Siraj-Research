@@ -291,8 +291,8 @@ siraj_research/country_admin_config.py,function,get_resolvable_levels,not review
 siraj_research/country_admin_config.py,function,get_boundary_levels,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/country_admin_config.py,function,is_country_configured,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/country_admin_config.py,function,validate_config,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/geo_assets.py,function,_lexists,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/geo_assets.py,function,ensure_asset_link,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/geo_assets.py,function,_lexists,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/geo_assets.py,function,ensure_asset_link,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/geo_audit.py,function,_iso2,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/geo_audit.py,function,_fetch_rows,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/geo_audit.py,function,_fetch_countries,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -526,62 +526,62 @@ siraj_research/natural_earth_geography.py,function,choropleth_from_values,not re
 siraj_research/natural_earth_geography.py,function,enrich_country,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/natural_earth_geography.py,function,_enrichment_from_profile,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/natural_earth_geography.py,function,enrich_chain_country,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,class,NaturalEarthPackError,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,_site_root,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,pack_root,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,bundled_root,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,manifest_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,zip_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,_is_within,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,_require_catalog_file,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,bundled_manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,empty_manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,validate_manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,read_manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,write_manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,_sha256_file,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/natural_earth_vector.py,class,NaturalEarthPackError,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,_site_root,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,pack_root,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,bundled_root,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,manifest_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,zip_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,_is_within,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,_require_catalog_file,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,bundled_manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,empty_manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,validate_manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,read_manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,write_manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,_sha256_file,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/natural_earth_vector.py,function,_clone_repo,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/natural_earth_vector.py,function,_fetch_file,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/natural_earth_vector.py,function,provision_pack,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/natural_earth_vector.py,function,_provision_from_path,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/natural_earth_vector.py,function,build_zip,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
-siraj_research/natural_earth_vector.py,function,available_scales,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,available_layers,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,layer_file_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,read_layer,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,layer_etag,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,scale_for_zoom_with_fallback,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/natural_earth_vector.py,function,pack_stats,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,pack_dir,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,pack_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,pack_sha256,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,read_collection,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,iter_features,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,feature_geometry,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,bbox_of,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,feature_record,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,iter_records,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_whole,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_area_m2,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,coverage_report,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,gap_codes,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,verify_pack,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_require_deps,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_country_lookup,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_fit,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_ensure_dataset,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_dataset_up_to_date,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_resolve_country_names,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_capacity_from_column,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_area_capacity,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_area_value,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_admin_boundary_writer,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,import_pack,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_activate,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_export_package,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,_flush_resolver_caches,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/offline_admin.py,function,status,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/natural_earth_vector.py,function,available_scales,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,available_layers,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,layer_file_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,read_layer,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,layer_etag,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,scale_for_zoom_with_fallback,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/natural_earth_vector.py,function,pack_stats,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,pack_dir,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,pack_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,pack_sha256,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,read_collection,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,iter_features,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,feature_geometry,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,bbox_of,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,feature_record,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,iter_records,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_whole,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_area_m2,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,coverage_report,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,gap_codes,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,verify_pack,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_require_deps,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_country_lookup,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_fit,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_ensure_dataset,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_dataset_up_to_date,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_resolve_country_names,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_capacity_from_column,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_area_capacity,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_area_value,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_admin_boundary_writer,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,import_pack,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_activate,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_export_package,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,_flush_resolver_caches,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/offline_admin.py,function,status,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/offline_bootstrap.py,function,_clamp_max_zoom,partial,not run,"File/subsystem inspected, but this definition was not individually verified."
 siraj_research/offline_bootstrap.py,function,_require_admin,partial,not run,"File/subsystem inspected, but this definition was not individually verified."
 siraj_research/offline_bootstrap.py,function,progress_path,partial,not run,"File/subsystem inspected, but this definition was not individually verified."
@@ -659,9 +659,9 @@ siraj_research/profile_presentation.py,function,organise_profile,not reviewed,no
 siraj_research/record_icons.py,function,record_meta,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/record_icons.py,function,svg,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/record_icons.py,function,boot_session,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/report_access.py,function,_can_read_doctype,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/report_access.py,function,_can_read_doctype,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
 siraj_research/report_access.py,function,readable_rows,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
-siraj_research/report_access.py,function,can_read_link,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/report_access.py,function,can_read_link,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
 siraj_research/setup/__init__.py,module,,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/coordinate_audit.py,function,_classify,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/coordinate_audit.py,function,summarize,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -679,38 +679,38 @@ siraj_research/setup/coordinate_transition.py,function,prepare,not reviewed,not 
 siraj_research/setup/coordinate_transition.py,function,_same_rows,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/coordinate_transition.py,function,transition,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/demo_content.py,function,_p,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_remember,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_manifest_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_manifest_load,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_manifest_save,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_manifest_clear,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_gf,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_add,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_ws,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_codes,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_ref,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_admin_value,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,seed_demo_data,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,seed_demo_data._tally,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_kind_of,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_tagged,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,_tagged_relationships,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,teardown_demo_data,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,teardown_demo_data._delete,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,teardown_demo_data._names,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/demo_data.py,function,demo_status,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/setup/demo_data.py,function,_remember,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_manifest_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_manifest_load,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_manifest_save,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_manifest_clear,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_gf,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_add,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_ws,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_codes,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_ref,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_admin_value,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,seed_demo_data,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,seed_demo_data._tally,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_kind_of,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_tagged,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,_tagged_relationships,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,teardown_demo_data,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,teardown_demo_data._delete,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,teardown_demo_data._names,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/demo_data.py,function,demo_status,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/setup/imagery_inventory.py,function,_bucket,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/imagery_inventory.py,function,_image_type,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/imagery_inventory.py,function,_pages,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/imagery_inventory.py,function,inspect,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,ensure_default_workflow_state,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,sync_insight_widgets,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,sync_app_navigation,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,after_install,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,ensure_hierarchy_autoname,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,setup,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,_doctype_json,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/install.py,function,report_schema_drift,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/setup/install.py,function,ensure_default_workflow_state,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,sync_insight_widgets,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,sync_app_navigation,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,after_install,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,ensure_hierarchy_autoname,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,setup,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,_doctype_json,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/install.py,function,report_schema_drift,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/setup/link_query_probe.py,function,measure,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/link_query_probe.py,function,measure.counted,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/link_query_probe.py,function,measure.invoke,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -752,14 +752,14 @@ siraj_research/setup/test_data.py,function,_assert_event_safe,not reviewed,not r
 siraj_research/setup/test_data.py,function,_guard,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/test_data.py,function,seed_test_data,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/setup/test_data.py,function,seed_test_data.add,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,needs_translation,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,audit_reference_data,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,extract_app_sources,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,read_locale_csv,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,audit_locale_csv,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,coverage_gaps,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,audit_workspace_content,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/setup/translation_audit.py,function,main,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/setup/translation_audit.py,function,needs_translation,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,audit_reference_data,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,extract_app_sources,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,read_locale_csv,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,audit_locale_csv,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,coverage_gaps,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,audit_workspace_content,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/setup/translation_audit.py,function,main,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/siraj_research/__init__.py,module,,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/siraj_research/doctype/__init__.py,module,,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/siraj_research/doctype/admin_boundary/__init__.py,module,,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -910,14 +910,14 @@ siraj_research/siraj_research/doctype/municipality/municipality.py,class,Municip
 siraj_research/siraj_research/doctype/municipality/test_municipality.py,class,TestMunicipality,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/siraj_research/doctype/municipality/test_municipality.py,function,TestMunicipality.test_doctype_loads,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/siraj_research/doctype/natural_earth_vector_pack/__init__.py,module,,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,class,NaturalEarthVectorPack,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_scales_from_doc,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,class,NaturalEarthVectorPack,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_scales_from_doc,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
 siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_get_writable_pack_doc,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,get_catalog_layers,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,refresh_status,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_provision_job_id,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_provision_job_is_active,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_provision_parameters,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,get_catalog_layers,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,refresh_status,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_provision_job_id,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_provision_job_is_active,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_provision_parameters,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
 siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,_run_provision_job,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,get_provision_status,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/siraj_research/doctype/natural_earth_vector_pack/natural_earth_vector_pack.py,function,run_provision,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
@@ -1633,29 +1633,29 @@ siraj_research/tests/test_role_visibility.py,function,TestRoleVisibility.test_pe
 siraj_research/tests/test_role_visibility.py,function,TestRoleVisibility.test_audit_history_denies_unreadable_doctype,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/tests/test_role_visibility.py,function,TestRoleVisibility.test_explorer_and_graph_endpoints_for_viewer,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/tests/test_role_visibility.py,function,TestRoleVisibility.test_graph_and_history_do_not_leak_unreadable_records,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_settings,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_authz,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_cache_root,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_cache_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,cached_max_zoom,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_manifest_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,pack_manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_tiles_on_disk,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_measured_depth,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,packed_depth,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_valid_coord,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_resolve_url,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_fetch,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_serve,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/tile_cache.py,function,_settings,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_authz,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_cache_root,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_cache_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,cached_max_zoom,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_manifest_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,pack_manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_tiles_on_disk,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_measured_depth,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,packed_depth,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_valid_coord,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_resolve_url,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_fetch,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_serve,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/tile_cache.py,function,_resolve_layer,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
 siraj_research/tile_cache.py,function,active_layer,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
-siraj_research/tile_cache.py,function,_offline_ceiling,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_layer_caps,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,_enabled_layers,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,cache_stats,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/tile_cache.py,function,cache_purge,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/tile_cache.py,function,_offline_ceiling,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_layer_caps,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,_enabled_layers,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,cache_stats,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/tile_cache.py,function,cache_purge,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/tile_cache.py,function,tile,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
-siraj_research/tile_cache.py,function,enable_shared_basemaps,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/tile_cache.py,function,enable_shared_basemaps,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/treeview.py,function,get_children,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/__init__.py,module,,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/audit_history.py,function,_payload,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -1670,8 +1670,8 @@ siraj_research/utils/coordinates.py,function,bounded_coordinate,not reviewed,not
 siraj_research/utils/coordinates.py,function,map_number,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/display_name.py,function,set_display_name,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/display_name.py,function,set_relationship_display_name,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/family.py,function,derive_is_grandparent,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/family.py,function,build_family_summary,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/utils/family.py,function,derive_is_grandparent,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/family.py,function,build_family_summary,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
 siraj_research/utils/map_search.py,function,normalise_name,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/map_search.py,function,folded_like_clause,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/map_search.py,function,score_name,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -1693,43 +1693,43 @@ siraj_research/utils/map_search.py,function,lon_in_bbox,not reviewed,not run,No 
 siraj_research/utils/map_search.py,function,point_in_bbox,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/map_search.py,function,missing_chain_levels,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/map_search.py,function,bboxes_intersect,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,_as_date,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,is_current_union,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,derive_marital_status,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,union_problems,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,newest_union,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,reciprocal_index,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/marriage.py,function,reciprocal_payload,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,check_transition,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,_check_unit_tree,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,ancestors,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,descendants,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,is_ancestor,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,subtree_personnel,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/military.py,function,military_person,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,compose_full_name,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,normalise_arabic,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,_strip_honorific_tokens,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,_glue_patronymics,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,_distribute_edges,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,_distribute_sequential,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/name_parts.py,function,decompose_full_name,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,class,TilePackError,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,_open_readonly,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,_metadata,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,_tile_data,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,_xyz,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,read_tile,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,_x_ranges,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,_y,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,tile_ranges,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/offline_tiles.py,function,export_area,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/utils/marriage.py,function,_as_date,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/marriage.py,function,is_current_union,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/marriage.py,function,derive_marital_status,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/marriage.py,function,union_problems,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/marriage.py,function,newest_union,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/marriage.py,function,reciprocal_index,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/marriage.py,function,reciprocal_payload,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,check_transition,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,_check_unit_tree,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,ancestors,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,descendants,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,is_ancestor,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,subtree_personnel,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/military.py,function,military_person,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,compose_full_name,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,normalise_arabic,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,_strip_honorific_tokens,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,_glue_patronymics,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,_distribute_edges,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,_distribute_sequential,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/name_parts.py,function,decompose_full_name,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/offline_tiles.py,class,TilePackError,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,_open_readonly,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,_metadata,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,_tile_data,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,_xyz,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,read_tile,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,_x_ranges,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,_y,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,tile_ranges,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/offline_tiles.py,function,export_area,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 siraj_research/utils/offline_viewer.py,function,create_package,reviewed,not run,Named in audit coverage log/continuation; scope remains bounded to stated review.
-siraj_research/utils/offline_viewer.py,function,main,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/phone.py,function,normalize_phone,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/phone.py,function,phone_matches,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/phone.py,function,find_duplicate_normalized,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/utils/phone.py,function,validate_single_primary,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/utils/offline_viewer.py,function,main,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/utils/phone.py,function,normalize_phone,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/phone.py,function,phone_matches,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/phone.py,function,find_duplicate_normalized,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
+siraj_research/utils/phone.py,function,validate_single_primary,reviewed,static review; pure tests where applicable,Full per-function review in the 2026-12 locale/translation + security pass.
 siraj_research/utils/relationship_delete.py,function,block_delete_if_referenced,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/relationship_rules.py,function,symmetric_pair_key,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/utils/relationship_rules.py,function,directed_pair_key,not reviewed,not run,No review evidence recorded in this audit pass.
@@ -1751,23 +1751,23 @@ siraj_research/visualization.py,function,_finalize_forest,not reviewed,not run,N
 siraj_research/visualization.py,function,_hierarchy,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/visualization.py,function,_composite,not reviewed,not run,No review evidence recorded in this audit pass.
 siraj_research/visualization.py,function,structure_data,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,pack_dir,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,pack_path,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,manifest,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,pack_sha256,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,verify_pack,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,read_collection,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,iter_features,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,coverage,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_require_deps,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_fit,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_dataset_up_to_date,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_ensure_dataset,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,import_world_pack,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_existing_pcodes,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_country_names,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,_active_dataset,not reviewed,not run,No review evidence recorded in this audit pass.
-siraj_research/world_pack.py,function,status,not reviewed,not run,No review evidence recorded in this audit pass.
+siraj_research/world_pack.py,function,pack_dir,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,pack_path,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,manifest,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,pack_sha256,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,verify_pack,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,read_collection,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,iter_features,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,coverage,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_require_deps,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_fit,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_dataset_up_to_date,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_ensure_dataset,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,import_world_pack,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_existing_pcodes,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_country_names,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,_active_dataset,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
+siraj_research/world_pack.py,function,status,partial,not run,Filesystem/archive or locale-display sites inspected in the 2026-12 pass; not individually verified.
 tests/benchmark_synthetic_queries.py,function,timed,not reviewed,not run,No review evidence recorded in this audit pass.
 tests/benchmark_synthetic_queries.py,function,run_tree,not reviewed,not run,No review evidence recorded in this audit pass.
 tests/benchmark_synthetic_queries.py,function,run_report,not reviewed,not run,No review evidence recorded in this audit pass.

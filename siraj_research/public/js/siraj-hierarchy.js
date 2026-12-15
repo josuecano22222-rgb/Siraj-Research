@@ -9,6 +9,15 @@
 (() => {
   'use strict';
   const t = s => (typeof __ === 'function' ? __(s) : s);
+  // The active Desk locale, so labels follow the user's language instead of
+  // hard-prioritising one side of the bilingual payloads.
+  const uiLang = () => (typeof frappe !== 'undefined' && frappe && frappe.boot && frappe.boot.lang) || 'en';
+  // Arabic level labels mirroring the server's geo_hierarchy_ui.LEVEL_META;
+  // the offline worker payload carries no level labels of its own.
+  const LEVEL_LABELS_AR = {
+    country: 'الدولة', governorate: 'المحافظة', district: 'المنطقة',
+    municipality: 'البلدية', village: 'القرية', community: 'المجتمع',
+  };
   const CHAIN = ['country', 'governorate', 'district', 'municipality', 'village', 'community'];
   // Codes are for machines and logs; the panel is read by researchers. A code
   // with no entry falls back to the old underscore-to-space rendering.
@@ -62,7 +71,7 @@
         level, field,
         doctype: field === 'country' ? 'Country' : field[0].toUpperCase() + field.slice(1),
         label: field[0].toUpperCase() + field.slice(1),
-        label_ar: field,
+        label_ar: LEVEL_LABELS_AR[field] || field,
         name: linkedName,
         label_en: node && node.name_en ? node.name_en : null,
         label_ar_value: node && node.name_ar ? node.name_ar : null,
@@ -96,6 +105,22 @@
     return (result.levels || []).map(r => (
       (lang === 'ar' ? (r.label_ar_value || r.label_ar) : (r.label_en || r.label)) || '—'
     )).join(' › ');
+  }
+
+  // Level caption (الدولة / Country) — picked by locale, not by field order.
+  function levelLabel(row, lang) {
+    const l = lang || uiLang();
+    return (l === 'ar' ? (row.label_ar || row.label) : row.label) || '';
+  }
+
+  // Level value (the linked record's name) — Arabic names win in an Arabic
+  // locale, English everywhere else, code only as a last resort.
+  function levelValue(row, lang) {
+    const l = lang || uiLang();
+    const value = l === 'ar'
+      ? (row.label_ar_value || row.label_en || row.code)
+      : (row.label_en || row.label_ar_value || row.code);
+    return value || '—';
   }
 
   async function resolve(lat, lon, opts = {}) {
@@ -153,7 +178,9 @@
     const actions = $('<span class="siraj-hierarchy-actions"></span>').appendTo(head);
     $('<button type="button" class="btn btn-default btn-xs"></button>')
       .text(t('Copy')).on('click', () => {
-        const text = result.text_en || formatChain(result, 'en');
+        const text = uiLang() === 'ar'
+          ? (result.text_ar || formatChain(result, 'ar'))
+          : (result.text_en || formatChain(result, 'en'));
         if (navigator.clipboard) navigator.clipboard.writeText(text);
       }).appendTo(actions);
     if (opts.refresh) {
@@ -168,8 +195,8 @@
         .addClass(row.confidence === 'medium' ? 'is-online' : '')
         .attr('data-field', row.field || '');
       $('<span class="siraj-level-label"></span>')
-        .text(row.label_ar || row.label).appendTo($level);
-      const label = row.label_en || row.label_ar_value || row.code || '—';
+        .text(levelLabel(row)).appendTo($level);
+      const label = levelValue(row);
       if (row.doctype && row.name) {
         $('<a class="siraj-level-value" href="#"></a>').text(label)
           .attr('title', `${row.doctype}: ${row.name}`)
@@ -260,8 +287,11 @@
     return dlg;
   }
 
-  window.SirajHierarchy = {
+  const api = {
     resolve, render, formatChain, refreshForm, showPoint, showCoordinateDialog,
+    uiLang, levelLabel, levelValue, normaliseOffline,
     clearCache: () => cache.clear(),
   };
+  if (typeof window !== 'undefined') window.SirajHierarchy = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
