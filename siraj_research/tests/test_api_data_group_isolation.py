@@ -1811,9 +1811,37 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			)
 			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-direct"):
 				place.validate_admin_chain()
-			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-insert"):
-				place.insert(ignore_permissions=True)
-			self.fail("DIAG-23: place.insert() accepted a Place whose District has no governorate")
+			# Trace what validate sees during the real insert: if the save
+			# ever accepts the malformed chain, fail with the observed state.
+			from siraj_research.siraj_research.doctype.place.place import Place as PlaceController
+
+			observed: list = []
+			orig_validate = PlaceController.validate
+			orig_chain = PlaceController.validate_admin_chain
+
+			def traced_validate(self):
+				observed.append("validate-called")
+				return orig_validate(self)
+
+			def traced_chain(self):
+				dist = self.get("district")
+				actual = (
+					frappe.db.get_value("District", dist, "governorate") if dist else "<no district>"
+				)
+				observed.append(
+					f"district={dist!r} gov={self.get('governorate')!r} actual={actual!r}"
+				)
+				return orig_chain(self)
+
+			PlaceController.validate = traced_validate
+			PlaceController.validate_admin_chain = traced_chain
+			try:
+				with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-insert"):
+					place.insert(ignore_permissions=True)
+			finally:
+				PlaceController.validate = orig_validate
+				PlaceController.validate_admin_chain = orig_chain
+			self.fail(f"DIAG-23-trace: {observed}")
 		finally:
 			frappe.set_user("Administrator")
 			if place and place.get("name") and frappe.db.exists("Place", place.name):
