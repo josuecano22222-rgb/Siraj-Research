@@ -1170,6 +1170,7 @@ Relationship lines,خطوط العلاقات
 Relationship map,خريطة العلاقات
 Relationship matrix,مصفوفة العلاقات
 Relationship name is required,اسم العلاقة مطلوب
+Relationship not found or not readable.,العلاقة غير موجودة أو غير متاحة للقراءة.
 Relationship Type,نوع العلاقة
 Relationship type,نوع العلاقة
 Relationship {0} not found,العلاقة {0} غير موجودة
@@ -2300,3 +2301,7 @@ Administrative Hierarchy,التدرج الإداري
 Governance & Sharing,الحوكمة والمشاركة
 Application Settings,إعدادات التطبيق
 Reports,التقارير
+Could not queue provisioning. See the Message field.,تعذّر وضع مهمة التجهيز في قائمة الانتظار. راجع حقل الرسالة.
+Provisioning complete.,اكتمل تجهيز الحزمة.
+Provisioning has been queued. This form will update when it completes.,أُضيفت مهمة تجهيز الحزمة إلى قائمة الانتظار. ستُحدَّث هذه الاستمارة عند اكتمالها.
+Provisioning is still running. Use Refresh status to check it later.,لا تزال عملية التجهيز قيد التنفيذ. استخدم «تحديث الحالة» للتحقق لاحقًا.

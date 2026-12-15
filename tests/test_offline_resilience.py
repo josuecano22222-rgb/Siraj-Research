@@ -264,6 +264,23 @@ def test_locked_site_uses_the_pack_manifest(tmp_path):
     assert payload["caps"]["standard"]["maxNativeZoom"] == 13
 
 
+def test_disabled_standard_layer_rejects_direct_tile_access(tmp_path):
+    db = _FakeDB()
+    db.dead = False
+    frappe = _install_frappe_stub(db, tmp_path)
+    _SETTINGS.enable_standard_layer = 0
+    _reset_modules()
+    import siraj_research.tile_cache as tc
+
+    importlib.reload(tc)
+
+    with pytest.raises(frappe.PermissionError, match="Layer disabled"):
+        tc._resolve_layer("standard", tc._settings())
+
+    _SETTINGS.enable_standard_layer = 1
+    assert tc._resolve_layer("standard", tc._settings()) == ("standard", "base")
+
+
 def test_locked_site_without_a_manifest_never_trusts_a_sparse_directory(tmp_path):
     """No manifest, no bbox: fall back to the bootstrap's own ceiling, not 16."""
     db = _FakeDB()

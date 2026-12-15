@@ -175,6 +175,24 @@ class ReportTest(unittest.TestCase):
 		self.assertEqual(geo_quality.quality_report("Source"), {"totals": {}, "samples": {}})
 		self.assertEqual(geo_quality.quality_report("User"), {"totals": {}, "samples": {}})
 
+	def test_geo_quality_report_marks_bounded_scan_truncation(self):
+		geo_quality = load("siraj_research/geo_quality.py", "test_geo_quality_truncation", self.injected)
+		for row_count, expected_truncated in ((5000, False), (5001, True)):
+			geo_quality.readable_rows = lambda doctype, fields, n=row_count: iter(
+				{
+					"name": f"p-{index}",
+					"display_name": f"Person {index}",
+					"latitude": 31.5,
+					"longitude": 34.4,
+					"geo_precision": "Exact",
+				}
+				for index in range(n)
+			)
+			counts = geo_quality.quality_report("Person")["totals"]["Person"]
+			self.assertEqual(counts["analyzed"], 5000)
+			self.assertEqual(counts["truncated"], expected_truncated)
+			self.assertEqual(counts["total"], None if expected_truncated else 5000)
+
 
 if __name__ == "__main__":
 	unittest.main()

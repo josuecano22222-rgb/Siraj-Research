@@ -4,6 +4,9 @@
     const LIMIT = 512, MAX_BYTES = 16 * 1024 * 1024, MAX_TILE_BYTES = 4 * 1024 * 1024, LAT = 85.0511287798066;
     const assets = ['offline_map/index.html', 'offline_map/viewer.js', 'offline_map/records.js', 'offline_map/snapshot_verify.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/LICENSE',
         'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png'];
+    const vectorFiles = ['ne_110m_ocean.geojson', 'ne_110m_land.geojson', 'ne_110m_lakes.geojson', 'ne_110m_admin_0_countries.geojson',
+        'ne_110m_admin_0_boundary_lines_land.geojson', 'ne_110m_admin_1_states_provinces_lines.geojson',
+        'ne_110m_rivers_lake_centerlines.geojson', 'ne_110m_populated_places_simple.geojson'];
     const y = (lat,n) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
     function plan(bounds, min, max) {
         if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite) ||
@@ -53,6 +56,16 @@
             if (data.byteLength > 2 * 1024 * 1024) throw Error('asset');
             zip.file(name, data, {compression:'DEFLATE'});
         }
+        const vectors = {};
+        for (const file of vectorFiles) {
+            const response = await fetch('/assets/siraj_research/natural_earth/110m/' + file,
+                {credentials:'same-origin', cache:'no-store', signal});
+            if (!response.ok) throw Error('asset');
+            const data = await response.arrayBuffer();
+            if (!data.byteLength || data.byteLength > 2 * 1024 * 1024) throw Error('asset');
+            vectors[file] = JSON.parse(new TextDecoder().decode(data));
+        }
+        zip.file('natural_earth.js', 'window.SIRAJ_NATURAL_EARTH = ' + JSON.stringify(vectors) + ';\n', {compression:'DEFLATE'});
         const [west,south,east,north] = bounds, span = east > west ? east-west : (east-west+360)%360;
         const center = [(south+north)/2, ((west+span/2+180)%360+360)%360-180];
         zip.file('config.js', 'window.SIRAJ_OFFLINE_MAP = ' + JSON.stringify({minzoom:min,maxzoom:max,center,bounds,extension,attribution:pack.attribution || ''}) + ';\n');

@@ -148,7 +148,8 @@ def preview(country: str, levels=None):
         frappe.throw("A country code is required.", frappe.ValidationError)
     # A dry run writes nothing, so it is a read: any reader may ask.
     return _trim(catalogue.import_country(country.strip().upper(),
-                                          levels=_levels_arg(levels), dry_run=True))
+                                          levels=_levels_arg(levels), dry_run=True,
+                                          commit_chunks=False))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -174,6 +175,6 @@ def run(country: str, levels=None, create_countries: int = 0, place_orphans: int
         )
     report = catalogue.import_country(code, levels=_levels_arg(levels),
                                       create_countries=bool(int(create_countries)),
-                                      place_orphans=bool(int(place_orphans)))
-    frappe.db.commit()
+                                      place_orphans=bool(int(place_orphans)),
+                                      commit_chunks=False)
     return _trim(report)

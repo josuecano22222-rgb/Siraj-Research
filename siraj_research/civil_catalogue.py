@@ -410,8 +410,13 @@ def _twin(row: dict, target: int, by_name: dict[str, list[dict]],
     return _unique_at(near, target)
 
 
-def _write(doctype: str, rows: list[dict]) -> tuple[int, list[str]]:
-    """Insert rows in small committed chunks; one bad row never kills a country."""
+def _write(
+    doctype: str,
+    rows: list[dict],
+    *,
+    commit_chunks: bool = True,
+) -> tuple[int, list[str]]:
+    """Insert rows in small chunks; CLI imports may commit each chunk."""
     if not rows or frappe is None:
         return 0, []
     now = frappe.utils.now()
@@ -436,7 +441,8 @@ def _write(doctype: str, rows: list[dict]) -> tuple[int, list[str]]:
                 except Exception as exc:
                     if len(failures) < 10:
                         failures.append(str(exc)[:160])
-        frappe.db.commit()
+        if commit_chunks:
+            frappe.db.commit()
     return inserted, failures
 
 
@@ -524,7 +530,8 @@ def _ancestor_links(parent_pcode: str | None, by_pcode: dict[str, dict],
 def import_country(code: str, *, country_docname: str | None = None,
                    levels: set[int] | None = None, limit: int = 0,
                    dry_run: bool = False, create_countries: bool = False,
-                   place_orphans: bool = False) -> dict:
+                   place_orphans: bool = False,
+                   commit_chunks: bool = True) -> dict:
     """Store one country's catalogue rows in the hierarchy DocTypes.
 
     ``place_orphans`` decides what happens to a record whose ancestors the source
@@ -749,7 +756,7 @@ def import_country(code: str, *, country_docname: str | None = None,
             pending[doctype].append(new_row)
 
     for doctype, rows in pending.items():
-        inserted, failures = _write(doctype, rows)
+        inserted, failures = _write(doctype, rows, commit_chunks=commit_chunks)
         report["failures"].extend(failures)
         if inserted != len(rows):
             report["failures"].append(

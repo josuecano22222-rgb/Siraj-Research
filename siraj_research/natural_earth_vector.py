@@ -28,6 +28,7 @@ import datetime as dt
 import hashlib
 import json
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Optional
@@ -143,7 +144,7 @@ def empty_manifest(scales) -> dict:
     return {
         "name": "natural_earth_vector",
         "kind": "pack",
-        "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "created": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "scales": sorted(scales),
         "source": {"repo": SOURCE_REPO, "ref": SOURCE_REF, "data_version": DATA_VERSION,
                    "license": "public domain"},
@@ -205,18 +206,25 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def _clone_repo(dest: Path) -> Path:
-    """Clone the canonical Natural Earth mirror (blob-filtered, sparse).
+def _clone_repo(dest: Path, repo_url: str | None = None) -> Path:
+    """Clone the canonical Natural Earth mirror and check out its data folder.
 
     The git protocol is used deliberately: it has no API rate limits, so the
-    full 1:10m tier (129 files, ~1.1 GB) provisions reliably.
+    full 1:10m tier provisions reliably. ``--sparse`` initially checks out only
+    top-level paths; explicitly selecting ``geojson`` is required before the
+    pack builder can locate any layer files.
     """
     subprocess.run(
         [
-            "git", "clone", "--depth", "1", "--filter=blob:none",
-            "--sparse", "--no-checkout",
-            f"https://github.com/{SOURCE_REPO}.git", str(dest),
+            "git", "clone", "--depth", "1", "--filter=blob:none", "--sparse",
+            repo_url or f"https://github.com/{SOURCE_REPO}.git", str(dest),
         ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(dest), "sparse-checkout", "set", "geojson"],
         check=True,
         capture_output=True,
         text=True,
@@ -225,15 +233,21 @@ def _clone_repo(dest: Path) -> Path:
 
 
 def _fetch_file(mirror: Path, name: str) -> Path | None:
-    """Locate ``name`` inside the mirror tree; returns None when absent."""
+    """Locate a catalog layer inside the mirror, rejecting symlink escapes."""
+    root = mirror.resolve()
     rel = Path("geojson") / name
     candidate = mirror / rel
-    if candidate.is_file():
-        return candidate
-    # Some mirrors flatten the layout; fall back to a recursive search.
-    matches = list(mirror.rglob(name))
-    if matches:
-        return matches[0]
+    candidates = [candidate] if candidate.is_file() else list(mirror.rglob(name))
+    for source in candidates:
+        try:
+            resolved = source.resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        if not _is_within(resolved, root):
+            raise NaturalEarthPackError("Mirror layer resolves outside the mirror directory")
+        if not resolved.is_file():
+            continue
+        return resolved
     return None
 
 
@@ -276,11 +290,18 @@ def provision_pack(scales, layers=None, source="git_clone", mirror_path=None,
             raise NaturalEarthPackError("Mirror directory must live inside the site")
         if not path.is_dir():
             raise NaturalEarthPackError(f"Mirror directory not found: {mirror_path}")
-    elif source == "git_clone":
-        path = _clone_repo(root / "_clone")
-    else:
-        raise NaturalEarthPackError(f"Unknown provision source: {source}")
+        return _provision_from_path(path, root, wanted, scales)
+    if source == "git_clone":
+        # A unique temporary checkout avoids stale partial clones and makes
+        # repeated provisioning idempotent; it is removed after pack creation.
+        with tempfile.TemporaryDirectory(prefix="_clone-", dir=root) as clone_dir:
+            path = _clone_repo(Path(clone_dir))
+            return _provision_from_path(path, root, wanted, scales)
+    raise NaturalEarthPackError(f"Unknown provision source: {source}")
 
+
+def _provision_from_path(path: Path, root: Path, wanted: list[str], scales: list[str]) -> dict:
+    """Copy catalogued layers from a checked-out mirror and compile the pack."""
     manifest = empty_manifest(scales)
     copied = 0
     missing = []
@@ -311,8 +332,10 @@ def provision_pack(scales, layers=None, source="git_clone", mirror_path=None,
     if not copied:
         raise NaturalEarthPackError("No layers could be provisioned from the mirror")
 
-    manifest["stats"] = {"file_count": copied, "total_bytes": sum(
-        m["bytes"] for m in manifest["layers"].values())}
+    manifest["stats"] = {
+        "file_count": copied,
+        "total_bytes": sum(m["bytes"] for m in manifest["layers"].values()),
+    }
     if missing:
         manifest["missing"] = missing
     write_manifest(manifest)

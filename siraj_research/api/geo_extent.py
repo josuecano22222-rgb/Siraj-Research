@@ -818,6 +818,18 @@ if frappe is not None:  # pragma: no cover - bench only
             width, height = DEFAULT_WIDTH, DEFAULT_HEIGHT
         if doctype and doctype not in ADMIN_DOCTYPES:
             return not_found("unsupported_doctype", doctype=doctype, name=name)
+        if doctype and name:
+            # The Place read gate above authorizes the map resolver, not an
+            # arbitrary record selected by the caller. Check exact document
+            # access before resolve_extent performs direct db.exists/get_value
+            # reads. Use the same response for missing and unreadable names so
+            # this endpoint does not become a row-existence oracle.
+            try:
+                can_read = frappe.has_permission(doctype, "read", doc=name)
+            except frappe.exceptions.DoesNotExistError:
+                can_read = False
+            if not can_read:
+                return not_found("document_not_found", doctype=doctype, name=name)
         try:
             return resolve_extent(pcode or None, doctype=doctype or None,
                                   name=name or None, width=width, height=height)

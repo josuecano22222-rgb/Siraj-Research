@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const {JSDOM} = require('jsdom');
 const w = new JSDOM('', {runScripts:'outside-only'}).window;
+w.TextDecoder = TextDecoder;
+const vectorBytes = Uint8Array.from(Buffer.from(JSON.stringify({type:'FeatureCollection',features:[]}))).buffer;
 w.eval(fs.readFileSync(path.resolve(__dirname, '../siraj_research/public/js/offline_map_download.js'), 'utf8'));
 const plan = w.sirajOfflineDownload.plan;
 assert.equal(plan([-180,-85,180,85],0,1).count, 5);
@@ -23,13 +25,16 @@ console.log('Offline area planner: bounds, dateline, limits and zoom validation 
       requests++;
       return {ok:tileStatus===200,status:tileStatus,arrayBuffer:async()=>new ArrayBuffer(tileSize)};
     }
+    if (url.includes('/natural_earth/')) {
+      return {ok:!failAsset,status:failAsset?500:200,arrayBuffer:async()=>vectorBytes};
+    }
     return {ok:!failAsset,status:failAsset?500:200,arrayBuffer:async()=>new ArrayBuffer(1)};
   };
   const controller = new w.AbortController();
   let progress;
   let result = await w.sirajOfflineDownload.build(pack, [-180,-85,180,85], 0, 0, controller.signal, (...x)=>{progress=x;});
   assert.equal(result.stored,1); assert.equal(result.requested,1); assert.equal(result.bytes,1);
-  assert.equal(requests,1); assert.equal(progress[0],1); assert(files.includes('tiles/0/0/0.png')); assert(files.includes('index.html')); assert(files.includes('records.js')); assert(files.includes('snapshot_verify.js')); assert(files.includes('leaflet/LICENSE'));
+  assert.equal(requests,1); assert.equal(progress[0],1); assert(files.includes('tiles/0/0/0.png')); assert(files.includes('index.html')); assert(files.includes('records.js')); assert(files.includes('snapshot_verify.js')); assert(files.includes('natural_earth.js')); assert(files.includes('leaflet/LICENSE'));
   tileStatus=404;
   await assert.rejects(() => w.sirajOfflineDownload.build(pack, [-180,-85,180,85], 0, 0, controller.signal, ()=>{}), /empty/);
   tileStatus=403;

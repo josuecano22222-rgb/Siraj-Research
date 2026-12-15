@@ -85,17 +85,33 @@ def _governorate_centroid(row):
 	the 0/0 unset pair (null island). The gazetteer carries real populated
 	places tagged with ``admin1_pcode`` -- the governorate's own pcode -- so the
 	most populous such place is a faithful, on-land anchor for the region.
-	Returns ``[lat, lon]`` strings or None.
+	When configured, use only the active gazetteer dataset; another imported
+	pack may contain a conflicting feature with the same pcode. Read through
+	``_rows`` so Frappe's list query applies user and query permissions as well
+	as the DocType read gate. Returns ``[lat, lon]`` strings or None.
 	"""
 	pcode = row.get("pcode")
 	if not pcode:
 		return None
 	try:
-		rows = frappe.db.sql(
-			"SELECT latitude, longitude FROM `tabGazetteer Place` "
-			"WHERE admin1_pcode = %s AND latitude <> 0 AND longitude <> 0 "
-			"ORDER BY (population IS NULL), population DESC LIMIT 1",
-			(pcode,), as_dict=True)
+		filters = {
+			"admin1_pcode": pcode,
+			"latitude": ["!=", 0],
+			"longitude": ["!=", 0],
+		}
+		active_gazetteer = _settings().get("gazetteer")
+		if active_gazetteer:
+			filters["dataset"] = active_gazetteer
+		# Use the permission-aware list API rather than raw SQL. Besides the
+		# DocType role grant, get_list applies any query and User Permission
+		# filters on Gazetteer Place's linked Country/dataset fields.
+		rows = _rows(
+			"Gazetteer Place",
+			("latitude", "longitude"),
+			page_size=1,
+			filters=filters,
+			order_by="population desc, name asc",
+		)
 	except Exception:
 		return None
 	if not rows:
@@ -106,7 +122,7 @@ def _governorate_centroid(row):
 	return [lat, lon] if lat and lon else None
 
 
-def _rows(doctype, fields, page_size=20000, filters=None):
+def _rows(doctype, fields, page_size=20000, filters=None, order_by="name asc"):
 	"""One-shot role-permitted list read for the geo tables.
 
 	Gazetteer/boundary/hierarchy ship no custom has_permission hooks
@@ -122,7 +138,7 @@ def _rows(doctype, fields, page_size=20000, filters=None):
 		fields=fields,
 		filters=filters or {},
 		limit_page_length=page_size,
-		order_by="name asc",
+		order_by=order_by,
 	)
 
 
@@ -151,7 +167,11 @@ def _resolve_coordinate(result: dict, use_online: bool = False) -> dict:
 	Nominatim fallback is opt-in via ``use_online`` (geo_resolve's own
 	contract). Any resolver failure degrades to ``resolve_error`` — a
 	coordinate search must never die because geospatial libs are missing.
+	The internal resolver uses raw spatial queries, so enforce the same Place
+	read gate as its public ``resolve_point`` API before calling it.
 	"""
+	if not frappe.has_permission("Place", "read"):
+		frappe.throw("Not permitted to resolve coordinates.", frappe.PermissionError)
 	try:
 		from siraj_research.api.geo_resolve import _resolve_one, _with_fallback
 		lat, lon = float(result["lat"]), float(result["lon"])

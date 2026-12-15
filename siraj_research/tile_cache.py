@@ -344,7 +344,7 @@ def _resolve_layer(name: str, s: frappe._dict):
     if base not in LAYERS:
         frappe.throw("Unknown layer", frappe.DoesNotExistError)
     flag = _ENABLE_FLAG.get(base)
-    if flag and not getattr(s, flag, False) and base != "standard":
+    if flag and not getattr(s, flag, False):
         frappe.throw("Layer disabled", frappe.PermissionError)
     if variant == "overlay" and "overlay_url" not in LAYERS[base]:
         frappe.throw("Layer has no overlay", frappe.DoesNotExistError)

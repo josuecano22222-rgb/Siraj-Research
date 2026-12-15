@@ -37,6 +37,7 @@ class OfflineViewerTest(unittest.TestCase):
 					"viewer.js",
 					"records.js",
 					"snapshot_verify.js",
+					"natural_earth.js",
 					"leaflet/leaflet.js",
 					"leaflet/leaflet.css",
 					"leaflet/LICENSE",
@@ -57,7 +58,17 @@ class OfflineViewerTest(unittest.TestCase):
 			self.assertEqual(config["center"], [0, 0])
 			self.assertEqual(config["bounds"], [-180, -85, 180, 85])
 			self.assertEqual(config["attribution"], "Example attribution")
-			self.assertNotIn("https://", z.read("viewer.js").decode())
+			viewer = z.read("viewer.js").decode()
+			self.assertNotIn("https://", viewer)
+			self.assertNotIn("/assets/siraj_research/natural_earth", viewer)
+			self.assertIn("SIRAJ_NATURAL_EARTH", viewer)
+			vector_script = z.read("natural_earth.js").decode()
+			self.assertTrue(vector_script.startswith("window.SIRAJ_NATURAL_EARTH = "))
+			vectors = json.loads(
+				vector_script.removeprefix("window.SIRAJ_NATURAL_EARTH = ").strip().removesuffix(";")
+			)
+			self.assertEqual(len(vectors), 8)
+			self.assertTrue(all(v["type"] == "FeatureCollection" for v in vectors.values()))
 
 	def test_rights_limits_cleanup_and_no_overwrite(self):
 		with self.assertRaises(TilePackError):

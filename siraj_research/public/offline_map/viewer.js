@@ -20,8 +20,10 @@
         attribution: attribution.innerHTML}).addTo(map);
     L.control.scale({imperial: false}).addTo(map);
     /* Natural Earth Vector basemap (bundled 1:110m tier, public domain).
-     * Loaded from the app's static assets so it works fully offline. */
-    const NE_BASE = '/assets/siraj_research/natural_earth/110m';
+     * The ZIP builder embeds this data in natural_earth.js; never fetch from a
+     * server path because the extracted viewer is intentionally file:// local. */
+    const NE_DATA = window.SIRAJ_NATURAL_EARTH || {};
+    const NE_ATTRIBUTION = 'Natural Earth Vector (public domain)';
     const NE_ROLES = [
         ['ocean', 'ne_110m_ocean.geojson', {style:{color:'#d4e4f0', fillColor:'#d4e4f0', fillOpacity:0.9}}],
         ['land', 'ne_110m_land.geojson', {style:{color:'#7a6a4f', fillColor:'#e8e4cf', fillOpacity:1}}],
@@ -36,18 +38,20 @@
     async function setBasemap(mode) {
         if (mode === 'raster') {
             Object.values(neGroups).forEach(g => map.removeLayer(g));
+            map.attributionControl.removeAttribution(NE_ATTRIBUTION);
             if (!map.hasLayer(tileLayer)) tileLayer.addTo(map);
-            map.attributionControl.setAttribution(c.attribution);
             return;
         }
         if (map.hasLayer(tileLayer)) map.removeLayer(tileLayer);
-        map.attributionControl.setAttribution('Natural Earth Vector (public domain)');
+        map.attributionControl.addAttribution(NE_ATTRIBUTION);
         for (const [role, file, styleCfg] of NE_ROLES) {
-            if (neGroups[role]) continue;
+            if (neGroups[role]) {
+                if (!map.hasLayer(neGroups[role])) neGroups[role].addTo(map);
+                continue;
+            }
             try {
-                const res = await fetch(NE_BASE + '/' + file);
-                if (!res.ok) continue;
-                const gj = await res.json();
+                const gj = NE_DATA[file];
+                if (!gj) continue;
                 const cfg = Object.assign({}, styleCfg);
                 if (role === 'places') {
                     cfg.pointToLayer = (feature, latlng) => L.circleMarker(latlng, {radius: 2, color: '#555', fillColor: '#555'});

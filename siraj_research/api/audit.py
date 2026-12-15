@@ -90,7 +90,13 @@ def collect_history(doctype: str, name: str, limit: int = DEFAULT_LIMIT) -> dict
 		frappe.throw(_("Unknown DocType"), frappe.ValidationError)
 	if not isinstance(name, str) or not name:
 		frappe.throw(_("Unknown record"), frappe.ValidationError)
-	if not frappe.has_permission(doctype, "read", doc=name):
+	try:
+		can_read = frappe.has_permission(doctype, "read", doc=name, throw=False)
+	except Exception:
+		# Frappe can raise DoesNotExistError while resolving a name. Treat that
+		# exactly like a denied document so the endpoint is not an existence oracle.
+		can_read = False
+	if not can_read:
 		frappe.throw(
 			_("Not permitted to read {0} {1}").format(doctype, name),
 			frappe.PermissionError,

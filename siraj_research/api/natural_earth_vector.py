@@ -16,8 +16,9 @@ Administrator endpoints (whitelisted, permission-checked):
 
 - ``GET /api/method/siraj_research.api.natural_earth_vector.status``
   Pack/bundle statistics.
-- ``POST /api/method/siraj_research.api.natural_earth_vector.provision``
-  Provision the pack (``source`` = ``git_clone`` | ``local_mirror``).
+- The legacy synchronous ``provision`` route is retained only to return a
+  migration error; provisioning must use the Natural Earth Vector Pack form,
+  which queues work on Frappe's long worker queue.
 
 Country-intelligence endpoints (public, cacheable — derived from the bundled
 1:110m pack, no Siraj site data, no privacy-sensitive content):
@@ -37,8 +38,6 @@ choropleth only aggregates records the caller can already read.
 """
 
 from __future__ import annotations
-
-import json
 
 import frappe
 from werkzeug.wrappers import Response
@@ -139,8 +138,11 @@ def layer(layer: str):
 
 
 def _require_admin():
+    # Provisioning and status are administrative operations. A DocType-level
+    # read grant is not enough: SIRAJ Researchers can read this pack but must
+    # not trigger filesystem writes or inspect provisioning state.
     if frappe.session.user == "Guest" or not frappe.has_permission(
-        "Natural Earth Vector Pack", "read"
+        "Natural Earth Vector Pack", "write"
     ):
         frappe.throw("Administrator role required", frappe.PermissionError)
 
@@ -156,50 +158,12 @@ def status():
 
 @frappe.whitelist(methods=["POST"])
 def provision():
-    """Provision the Natural Earth Vector pack (administrators only).
-
-    Parameters (form dict): ``source`` (``git_clone`` | ``local_mirror``),
-    ``scales`` (comma-separated or JSON list), ``layers`` (optional explicit
-    layer names), ``mirror_path`` (required for ``local_mirror``).
-
-    Runs synchronously; large tiers (10m, ~1.1 GB) take several minutes and
-    are best run from the admin tool's background job wrapper.
-    """
+    """Reject the retired synchronous route; use the queue-backed admin form."""
     _require_admin()
-    source = frappe.form_dict.get("source") or "git_clone"
-    if source not in nev.PROVISION_SOURCES:
-        frappe.throw("Unknown provision source", frappe.ValidationError)
-
-    scales_raw = frappe.form_dict.get("scales") or "110m,50m,10m"
-    if isinstance(scales_raw, str):
-        scales = [s.strip() for s in scales_raw.split(",") if s.strip()]
-    else:
-        scales = list(scales_raw)
-
-    layers_raw = frappe.form_dict.get("layers")
-    layers = None
-    if layers_raw:
-        layers = (json.loads(layers_raw) if isinstance(layers_raw, str)
-                  else list(layers_raw))
-
-    mirror_path = frappe.form_dict.get("mirror_path") or None
-    try:
-        manifest = nev.provision_pack(
-            scales, layers=layers, source=source, mirror_path=mirror_path
-        )
-    except nev.NaturalEarthPackError as exc:
-        frappe.throw(f"Provisioning failed: {exc}", frappe.ValidationError)
-
-    frappe.clear_cache()
-    return {
-        "ok": True,
-        "source": source,
-        "scales": manifest["scales"],
-        "file_count": manifest["stats"]["file_count"],
-        "total_bytes": manifest["stats"]["total_bytes"],
-        "missing": manifest.get("missing", []),
-        "zip": str(nev.zip_path()) if nev.zip_path().is_file() else None,
-    }
+    frappe.throw(
+        "Synchronous provisioning is disabled. Use the Natural Earth Vector Pack form to queue the job.",
+        frappe.ValidationError,
+    )
 
 
 @frappe.whitelist(methods=["GET"])

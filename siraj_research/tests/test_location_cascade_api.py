@@ -120,6 +120,35 @@ class TestResolveLocationChainPermissions(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 resolve_location_chain(latitude=1, longitude=2)
 
+    def test_hides_unreadable_selected_document_as_not_found(self):
+        get_doc = mock.Mock(side_effect=AssertionError("denied rows must not be loaded"))
+
+        def has_permission(doctype, ptype="read", doc=None, **kwargs):
+            # The public resolver gate passes; selected Person rows are hidden.
+            return doctype == "Place" and ptype == "read" and doc is None
+
+        with mock.patch.object(frappe, "has_permission", side_effect=has_permission) as check, \
+             mock.patch(
+                 "siraj_research.api.location_cascade.frappe.get_doc",
+                 get_doc,
+             ), mock.patch(
+                 "siraj_research.api.location_cascade.display_resolution"
+             ) as resolver:
+            hidden = resolve_location_chain(
+                place_doctype="Person", place_name="PERSON-SECRET"
+            )
+            missing = resolve_location_chain(
+                place_doctype="Person", place_name="PERSON-MISSING"
+            )
+
+        self.assertEqual(hidden, missing)
+        self.assertEqual(hidden["warnings"], ["place_not_found"])
+        check.assert_any_call("Place", "read")
+        check.assert_any_call("Person", "read", doc="PERSON-SECRET", throw=False)
+        check.assert_any_call("Person", "read", doc="PERSON-MISSING", throw=False)
+        get_doc.assert_not_called()
+        resolver.assert_not_called()
+
 
 class TestBuildCfgFromMeta(FrappeTestCase):
     def _meta(self, fields):

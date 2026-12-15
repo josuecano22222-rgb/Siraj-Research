@@ -33,7 +33,7 @@ description, byte size).
 ```
 natural_earth_catalog.py      full 206-layer catalog + scale/zoom-tier logic
 natural_earth_vector.py       pack provision / manifest / validate / serve
-api/natural_earth_vector.py   public endpoints + admin provision endpoint
+api/natural_earth_vector.py   public endpoints + retired-route migration error
 doctype/natural_earth_vector_pack/   admin DocType + controller + UI
 public/natural_earth/110m/    bundled 1:110m GeoJSON (public assets)
 public/js/siraj-nevector.js   MapLibre + Leaflet vector basemap controller
@@ -67,7 +67,13 @@ into private storage and compiles the offline ZIP archive
    site, for air-gapped provisioning.
 
 Provisioning writes a validated `manifest.json` (per-layer sha256, byte
-counts, scales, provenance) and rebuilds the ZIP archive.
+counts, scales, provenance) and rebuilds the ZIP archive. The admin form queues
+this work on Frappe's `long` worker queue (up to six hours for large packs),
+then polls the persisted status once per minute through the worker's timeout.
+A running worker is required. If the browser is closed or the UI polling window
+ends, reopen the DocType and use **Refresh status** to inspect the result. The
+worker records failures in the pack's Message/Provision Log fields. The legacy
+synchronous API route now returns a migration error and never starts work.
 
 ## Advanced map capabilities
 
@@ -89,9 +95,13 @@ counts, scales, provenance) and rebuilds the ZIP archive.
 
 The basemap switchers expose **Natural Earth Vector** as a mode:
 `siraj-basemap.js` (Leaflet surfaces) and `siraj-map.js` (MapLibre Explorer).
-The offline viewer gains a **Raster / Natural Earth Vector** toggle that
-renders the bundled 110m vector layers, so offline packages show vector
-basemaps, not only raster imagery.
+The offline viewer's **Raster / Natural Earth Vector** toggle renders eight
+bundled 110m layers. The administrative ZIP builder embeds those GeoJSON files
+in a local `natural_earth.js` script, so the extracted `file://` package does
+not depend on an app-server path or network request. The separate
+`offline_map_download.js` helper also knows how to embed the vectors, but it is
+not currently loaded by Explorer; the documented in-Explorer area-download
+workflow is not available in this build (see `offline-map-packs.md`).
 
 ## Security & licensing
 

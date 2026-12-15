@@ -110,11 +110,20 @@ def get_relationship_profile(name, **kwargs):
 	if not name or not isinstance(name, str):
 		frappe.throw(_("Relationship name is required"))
 
+	# Check by name before loading the document so a caller cannot distinguish
+	# a foreign-group Relationship from a nonexistent one through the exception.
+	try:
+		can_read = frappe.has_permission("Relationship", "read", doc=name, throw=False)
+	except Exception:
+		can_read = False
+	if not can_read:
+		frappe.throw(_("Relationship not found or not readable."), frappe.PermissionError)
 	try:
 		doc = frappe.get_doc("Relationship", name)
 	except frappe.DoesNotExistError:
-		frappe.throw(_("Relationship {0} not found").format(name))
+		frappe.throw(_("Relationship not found or not readable."), frappe.PermissionError)
 
+	# Retain the document-level check after loading as defense in depth.
 	doc.check_permission("read")
 	meta = get_meta("Relationship")
 

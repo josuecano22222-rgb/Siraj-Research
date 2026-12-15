@@ -58,11 +58,15 @@ def _make_fake_frappe(site_private: Path, is_admin: bool = True):
 	fake.get_doc = MagicMock(return_value=fake_doc)
 
 	utils_pkg = types.ModuleType("frappe.utils")
+	utils_pkg.__path__ = []
 	fm_mod = types.ModuleType("frappe.utils.file_manager")
+	bg_mod = types.ModuleType("frappe.utils.background_jobs")
+	bg_mod.get_job_status = lambda job_id: None
 	utils_pkg.file_manager = fm_mod
+	utils_pkg.background_jobs = bg_mod
 	fake.utils = utils_pkg
 
-	return fake, utils_pkg, fm_mod
+	return fake, utils_pkg, fm_mod, bg_mod
 
 
 @pytest.fixture
@@ -70,7 +74,7 @@ def boundary_env(monkeypatch, tmp_path):
 	site_private = tmp_path / "site" / "private"
 	site_private.mkdir(parents=True, exist_ok=True)
 	state = {"is_admin": True, "roles": ["SIRAJ Administrator"], "user": "siraj.admin@example.com"}
-	fake, utils_pkg, fm_mod = _make_fake_frappe(site_private, is_admin=True)
+	fake, utils_pkg, fm_mod, bg_mod = _make_fake_frappe(site_private, is_admin=True)
 	fake.has_permission = lambda doctype, ptype="read": bool(state["is_admin"])
 	fake.get_roles = lambda user=None: (
 		list(state["roles"])
@@ -82,6 +86,8 @@ def boundary_env(monkeypatch, tmp_path):
 	monkeypatch.setitem(sys.modules, "frappe", fake)
 	monkeypatch.setitem(sys.modules, "frappe.utils", utils_pkg)
 	monkeypatch.setitem(sys.modules, "frappe.utils.file_manager", fm_mod)
+	monkeypatch.setitem(sys.modules, "frappe.utils.background_jobs", bg_mod)
+	fake._background_jobs = bg_mod
 
 	import siraj_research.geo_import as gi
 
@@ -130,9 +136,65 @@ def test_start_import_confines_file_path_and_blocks_symlink_escape(boundary_env,
 	valid_file = upload_dir / "valid.geojson"
 	valid_file.write_text('{"type":"FeatureCollection","features":[]}', encoding="utf-8")
 	res = bi.start_import("ISO-TEST-BND", str(valid_file))
-	assert res == {"queued": True}
+	assert res == {"queued": True, "job_id": "siraj-boundary-import:ISO-TEST-BND"}
 	assert fake.enqueue.call_count == 1
 	assert fake.enqueue.call_args.kwargs["file_path_str"] == str(valid_file.resolve())
+	assert fake.enqueue.call_args.kwargs["deduplicate"] is True
+	assert fake.enqueue.call_args.kwargs["job_id"] == "siraj-boundary-import:ISO-TEST-BND"
+	assert fake.enqueue.call_args.kwargs["enqueue_after_commit"] is True
+	fake.db.commit.assert_not_called()
+
+
+def test_start_import_refuses_an_active_dataset_job(boundary_env, monkeypatch):
+	bi, gi, fake, _state, site_private = boundary_env
+	upload_dir = site_private / gi.UPLOAD_SUBDIR
+	upload_dir.mkdir(parents=True, exist_ok=True)
+	valid_file = upload_dir / "valid.geojson"
+	valid_file.write_text("{}", encoding="utf-8")
+	monkeypatch.setattr(fake._background_jobs, "get_job_status", lambda job_id: "queued")
+
+	with pytest.raises(fake.ValidationError, match="already queued or running"):
+		bi.start_import("ISO-TEST-BND", str(valid_file))
+
+	fake.enqueue.assert_not_called()
+
+
+def test_enqueue_failure_marks_boundary_import_failed(boundary_env):
+	bi, gi, fake, _state, site_private = boundary_env
+	upload_dir = site_private / gi.UPLOAD_SUBDIR
+	upload_dir.mkdir(parents=True, exist_ok=True)
+	valid_file = upload_dir / "valid.geojson"
+	valid_file.write_text("{}", encoding="utf-8")
+	fake.enqueue.side_effect = RuntimeError("redis unavailable")
+
+	result = bi.start_import("ISO-TEST-BND", str(valid_file))
+
+	assert result == {"queued": False, "import_status": "Failed"}
+	statuses = [
+		call.args[1]
+		for call in fake.get_doc.return_value.db_set.call_args_list
+		if call.args and call.args[0] == "import_status"
+	]
+	assert statuses == ["Queued", "Failed"]
+	fake.db.commit.assert_not_called()
+
+
+@pytest.mark.parametrize(
+	("wire_value", "expected"),
+	[(False, False), (True, True), ("false", False), ("true", True), ("0", False), ("1", True)],
+)
+def test_start_import_parses_form_boolean_values(boundary_env, wire_value, expected):
+	"""Frappe's form parser turns JS booleans into strings, including 'false'."""
+	bi, gi, fake, state, site_private = boundary_env
+	state["is_admin"] = True
+	upload_dir = site_private / gi.UPLOAD_SUBDIR
+	upload_dir.mkdir(parents=True, exist_ok=True)
+	uploaded = upload_dir / "gazetteer.geojson"
+	uploaded.write_text('{"type":"FeatureCollection","features":[]}', encoding="utf-8")
+
+	bi.start_import("ISO-TEST-BND", str(uploaded), is_gazetteer=wire_value)
+
+	assert fake.enqueue.call_args.kwargs["is_gazetteer"] is expected
 
 
 def test_upload_file_enforces_size_cap(boundary_env, monkeypatch):

@@ -148,13 +148,18 @@ def check_stop(stage: str) -> None:
         raise BootstrapStopped("Stopped by administrator from Geo Settings")
 
 
-def _set_status(**values) -> None:
+def _set_status(*, commit: bool = True, **values) -> None:
     """Record bootstrap status without ever failing the run that reports it.
 
     Status is bookkeeping. If the connection died during a long download, a
     raise here would replace the real outcome with a connection error (and skip
     the ``finally`` that clears ``bootstrap_running``), so retry once on a fresh
     connection and otherwise only warn.
+
+    ``commit=False`` is for request-path callers (Invariant #3: no
+    ``frappe.db.commit()`` in request paths) — Frappe commits the request
+    transaction itself. Long-running workers keep the default so status
+    written mid-job becomes visible to the polling Desk UI.
     """
     if frappe is None:
         return
@@ -175,6 +180,8 @@ def _set_status(**values) -> None:
         except Exception as exc:
             print(f"[SIRAJ offline] warning: could not record {field}: {exc}",
                   file=sys.stderr)
+    if not commit:
+        return
     try:
         frappe.db.commit()
     except Exception as exc:
@@ -188,7 +195,7 @@ if frappe is not None:  # pragma: no cover - bench only
         """Set the cooperative stop flag from the Geo Settings button."""
         _require_admin()
         _set_status(bootstrap_stop_requested=1,
-                    bootstrap_last_status="stop requested")
+                    bootstrap_last_status="stop requested", commit=False)
         emit("stop", "Stop requested from Geo Settings")
         return {"stop_requested": True}
 
@@ -196,7 +203,7 @@ if frappe is not None:  # pragma: no cover - bench only
     def clear_stop():
         """Clear the stop flag before a new bootstrap run."""
         _require_admin()
-        _set_status(bootstrap_stop_requested=0)
+        _set_status(bootstrap_stop_requested=0, commit=False)
         return {"stop_requested": False}
 
 
@@ -637,7 +644,7 @@ if frappe is not None:  # pragma: no cover - bench only
             )
         if bool(cint(_settings_value("bootstrap_running"))):
             # Stale DB flag from an interrupted/crashed worker with no live RQ job: clear it.
-            _set_status(bootstrap_running=0)
+            _set_status(bootstrap_running=0, commit=False)
 
         allow_online = online_setup_allowed()
         if not allow_online:
@@ -647,6 +654,7 @@ if frappe is not None:  # pragma: no cover - bench only
             bootstrap_stop_requested=0,
             bootstrap_running=1,
             bootstrap_last_status="queued",
+            commit=False,
         )
         try:
             frappe.enqueue(
@@ -657,9 +665,11 @@ if frappe is not None:  # pragma: no cover - bench only
                 deduplicate=True,
                 dataset=resolved_dataset,
                 max_zoom=clamped_zoom,
+                enqueue_after_commit=True,
             )
         except Exception:
-            _set_status(bootstrap_running=0, bootstrap_last_status="enqueue failed")
+            _set_status(bootstrap_running=0, bootstrap_last_status="enqueue failed",
+                        commit=False)
             raise
         return {
             "queued": True,

@@ -14,6 +14,7 @@ from frappe.model.meta import get_meta
 
 from siraj_research.api.map_relations import _relatable_doctypes
 from siraj_research.profile_presentation import compute_quality_scores, organise_profile
+from siraj_research.report_access import readable_rows
 
 # Layout-only fieldtypes we never render as values. "Table" is deliberately
 # absent here: it is skipped by the scalar loop below but collected as a child
@@ -100,9 +101,16 @@ def get_entity_profile(doctype, name, **kwargs):
     (relationships, outbound_links, inbound_links), location, activity,
     network_summary, permissions.
     """
-    if not frappe.has_permission(doctype, "read", doc=name):
-        frappe.throw(_("Not permitted to read {0} {1}").format(doctype, name),
-                     frappe.PermissionError)
+    try:
+        can_read = frappe.has_permission(doctype, "read", doc=name, throw=False)
+    except Exception:
+        # Missing and unreadable names must follow the same response path.
+        can_read = False
+    if not can_read:
+        frappe.throw(
+            _("Not permitted to read {0} {1}").format(doctype, name),
+            frappe.PermissionError,
+        )
 
     try:
         doc = frappe.get_doc(doctype, name)
@@ -466,15 +474,18 @@ def _inbound_links(doctype, name):
         for f in linking_fields:
             or_filters.append([f["fieldname"], "=", name])
         capped = False
+        title_field = "name"
         try:
             cap = max(1, int(INBOUND_LINKS_CAP))
-            rows = (
-                frappe.get_list(
+            title_field = frappe.get_meta(target_dt).get_title_field() or "name"
+            rows = list(
+                readable_rows(
                     target_dt,
+                    [title_field],
                     filters={"docstatus": ("<", 2)},
+                    page_size=cap + 1,
                     or_filters=or_filters,
-                    fields=["name"],
-                    limit=cap + 1,
+                    max_rows=cap + 1,
                 )
                 if or_filters
                 else []
@@ -494,14 +505,10 @@ def _inbound_links(doctype, name):
             )
             count = 0
             sample = []
-        title_field = frappe.get_meta(target_dt).get_title_field() or "name"
-        sample_titles = []
-        for s in sample:
-            try:
-                t = frappe.db.get_value(target_dt, s["name"], title_field) or s["name"]
-                sample_titles.append({"name": s["name"], "title": t})
-            except Exception:
-                sample_titles.append({"name": s["name"], "title": s["name"]})
+        sample_titles = [
+            {"name": row["name"], "title": row.get(title_field) or row["name"]}
+            for row in sample
+        ]
         out.append({
             "doctype": target_dt,
             "count": count,
