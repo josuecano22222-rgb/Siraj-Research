@@ -61,7 +61,7 @@
    "write": 1
   }
  ],
- "sort_field": "is_default desc, modified desc",
+ "sort_field": "is_default",
  "sort_order": "DESC",
  "states": [],
  "custom": 0,

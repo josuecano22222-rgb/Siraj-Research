@@ -5,8 +5,8 @@ Research platform with a global administrative hierarchy
 bilingual fields, deterministic P-Codes, offline-first maps, and fully local
 operation after setup.
 
-**Current release: [`v2.12.4`](RELEASE_NOTES_V2.12.4.md)** — the contextual 11-entry SIRAJ Dock, section-specific Sidebars, and a
-focused Home dashboard; release details and validation gates in the release notes, full history in [`CHANGELOG.md`](CHANGELOG.md).
+**Current release: [`v2.12.5`](RELEASE_NOTES_V2.12.5.md)** — the fixed default Data Group (now list-sort safe on Frappe v16),
+the contextual 11-entry SIRAJ Dock, section-specific Sidebars, and a focused Home dashboard; release details and validation gates in the release notes, full history in [`CHANGELOG.md`](CHANGELOG.md).
 Shipped geo data covers **Israel and Palestine (IL/PS) only**; coordinates
 are stored exactly as entered, never rounded.
 

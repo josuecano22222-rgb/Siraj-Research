@@ -21,15 +21,49 @@ def _read(rel: str) -> str:
 def test_data_group_schema_carries_the_default_flag_and_sorts_it_first():
     """The flag exists and every Data Group list/search/filter puts it first.
 
-    ``search_link`` and list views order by the DocType's ``sort_field``, so
-    ``is_default desc, modified desc`` is what moves the default to the top
-    of an expanded link dropdown instead of the bottom.
+    ``sort_field`` must stay a SINGLE bare field: the Desk list's
+    ``SortSelector.get_sql_string()`` wraps the whole meta ``sort_field`` in
+    backticks, so a comma multi-sort like ``is_default desc, modified desc``
+    reaches the query engine as ```tabData Group`.`is_default desc, modified
+    desc` desc``, which the engine comma-splits into an unclosed term and
+    rejects with ``Order By has invalid backtick notation: `tabData
+    Group`.`is_default`` (live defect, 2026-12-15). Direction comes from the
+    DocType's ``sort_order`` (DESC) instead.
     """
     doc = json.loads((DOCTYPE_DIR / "data_group.json").read_text(encoding="utf-8"))
     field = next(f for f in doc["fields"] if f.get("fieldname") == "is_default")
     assert field["fieldtype"] == "Check"
     assert "is_default" in doc["field_order"]
-    assert doc["sort_field"] == "is_default desc, modified desc"
+    assert doc["sort_field"] == "is_default", (
+        "single bare field only: a comma/direction breaks the v16 list SortSelector"
+    )
+    assert doc["sort_order"] == "DESC", "flagged default must sort first"
+
+
+def test_no_doctype_declares_a_multi_or_directed_sort_field():
+    """Regression: no DocType sort_field may contain a comma, space, or direction.
+
+    ``base_list.js`` passes ``meta.sort_field`` verbatim as the list's
+    ``sort_by``; ``SortSelector.get_sql_string()`` backtick-wraps it whole, and
+    the query engine then fails on the comma-split unclosed term. Every sort
+    field in this app must be a single bare identifier (direction lives in the
+    DocType's ``sort_order``).
+    """
+    import re
+
+    doctype_dir = ROOT / "siraj_research" / "siraj_research" / "doctype"
+    offenders = []
+    for path in sorted(doctype_dir.glob("*/*.json")):
+        if path.name.endswith("_dashboard.json") or path.name.endswith("_number_card.json"):
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        sort_field = doc.get("sort_field")
+        if sort_field and not re.fullmatch(r"\w+", str(sort_field)):
+            offenders.append(f"{path.parent.name}: {sort_field!r}")
+    assert not offenders, (
+        "sort_field must be a single bare fieldname (v16 list SortSelector breaks on multi): "
+        + "; ".join(offenders)
+    )
 
 
 def test_data_group_controller_keeps_exactly_one_default():

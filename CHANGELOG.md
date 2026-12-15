@@ -5,6 +5,20 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.5] — 2026-12-15
+
+- Fix the live Data Group list defect: `Order By has invalid backtick
+  notation: \`tabData Group\`.\`is_default`. The A-30 multi-sort
+  `sort_field: is_default desc, modified desc` reaches Frappe v16's list
+  `SortSelector.get_sql_string()` unsplit and gets backtick-wrapped whole,
+  which the query engine then comma-splits into an unclosed term and
+  rejects. The DocType now uses the single bare `sort_field: is_default`
+  (direction from the existing `sort_order: DESC`), keeping the default at
+  the top of every list, search and link dropdown.
+- Regression pins: the Data Group sort_field contract plus an app-wide
+  sweep asserting no DocType declares a comma- or direction-bearing
+  `sort_field` (the v16 list-view failure class).
+
 ## [2.12.4] — 2026-12-15
 
 - Single fixed default Data Group (requester-directed): a new `is_default`

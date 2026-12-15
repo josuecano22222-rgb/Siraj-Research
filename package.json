@@ -1,7 +1,7 @@
 {
   "name": "siraj-research",
   "private": true,
-  "version": "2.12.4",
+  "version": "2.12.5",
   "description": "Siraj Research \u2014 Frappe-based research registry and explorer",
   "engines": {
     "node": ">=24"
