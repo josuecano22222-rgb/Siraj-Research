@@ -5,6 +5,20 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.2] — 2026-12-15
+
+- Explorer relationship dialog derives and submits `data_group` (fixes the
+  `Linked records must belong to the same Data Group.` 403 on every
+  "Add relationship" save) and its error toasts use a safe error-text
+  helper — no more `Could not save: [object Object]`.
+- `geo_package.current` answers 304 from `index_version` alone before
+  rebuilding polygons/places (fixes the `geo_package.current` 504 on a
+  cold worker).
+- The Leaflet loader re-binds the vendored markercluster factory to the
+  leased build and re-pins `window.L` on every `ensure()` (fixes
+  `L.MarkerClusterGroup is not a constructor` when another build
+  replaced the global).
+
 ## [2.12.1] — 2026-12-15
 
 Patch release. `__version__ = "2.12.1"`, build stamp `2026-12-15.v2.12.1`.

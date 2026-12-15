@@ -1,6 +1,14 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-11-24.phase4.graph.hd1.1';
+const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.2.phase4.graph';
+
+/** Error text that never stringifies raw objects ([object Object]). */
+function sirajErrText(e) {
+	if (e && typeof e.message === 'string' && e.message) return e.message;
+	if (typeof e === 'string' && e) return e;
+	if (e && e.status) return 'HTTP ' + e.status;
+	return '';
+}
 
 function formatNetworkTotal(ns) {
 	const relCount = Number((ns && ns.relationship_count) || 0);
@@ -194,6 +202,9 @@ class SirajExplorer {
 			{ fieldname:'start_date', label:__('Start date'), fieldtype:'Date' },
 			{ fieldname:'end_date', label:__('End date'), fieldtype:'Date' },
 			{ fieldname:'description', label:__('Note'), fieldtype:'Small Text' },
+			// Derived from the From record: relationships may never cross
+			// Data Groups (HD-4), so this is read-only, not a free choice.
+			{ fieldname:'data_group', label:__('Data Group'), fieldtype:'Link', options:'Data Group', reqd:1, read_only:1 },
 		];
 		const dlg = new frappe.ui.Dialog({
 			title: subj && obj
@@ -217,12 +228,17 @@ class SirajExplorer {
 					doc.is_current = vals.is_current ? 1 : 0;
 					doc.start_date = vals.start_date; doc.end_date = vals.end_date;
 					doc.description = vals.description;
+			// HD-4: the Relationship must carry its Data Group — the
+			// Explorer dialog used to omit it, so the server (correctly)
+			// rejected every insert with a blank-source validation error.
+			doc.data_group = vals.data_group || '';
 					await frappe.call({ method:'frappe.client.insert', args:{doc} });
 					frappe.show_alert({ message:__('Relationship created'), indicator:'green' });
 					dlg.hide();
 					if (typeof opts.onSaved === 'function') opts.onSaved(doc);
 				} catch(e) {
-					frappe.msgprint(__('Could not save: {0}', [e.message || String(e)]));
+					const em = sirajErrText(e);
+					if (em) frappe.msgprint(__('Could not save: {0}', [em]));
 				}
 			}
 		});
@@ -239,6 +255,22 @@ class SirajExplorer {
 		};
 		wireType('subject_type','subject');
 		wireType('object_type','object');
+		// The relationship joins the From record's group, so derive it
+		// from the subject (the server rejects any other value anyway).
+		const syncDataGroup = async () => {
+			const dt = dlg.get_value('subject_type');
+			const nm = dlg.get_value('subject');
+			if (!dt || !nm) return;
+			try {
+				const r = await frappe.db.get_value(dt, nm, 'data_group');
+				const g = r && r.message && r.message.data_group;
+				if (g) dlg.set_value('data_group', g);
+			} catch (err) { /* unreadable subject — the validator reports */ }
+		};
+		if (dlg.get_value('subject')) syncDataGroup();
+		if (dlg.fields_dict.subject && dlg.fields_dict.subject.$input) {
+			dlg.fields_dict.subject.$input.on('change', syncDataGroup);
+		}
 		dlg.show();
 		return dlg;
 	}
@@ -1140,7 +1172,7 @@ class SirajExplorer {
 			} catch(e) {
 				if (seq !== egoRequestSeq) return;
 				console.error('[SIRAJ] ego network failed:', e);
-				mapStatus(__('Could not load connections: {0}',[e.message || String(e)]), true);
+				mapStatus(__('Could not load connections: {0}',[sirajErrText(e)]), true);
 				frappe.log_error && frappe.log_error({message: e && e.stack});
 			} finally {
 				if (seq === egoRequestSeq) egoLoading = false;
@@ -1416,7 +1448,7 @@ class SirajExplorer {
 						if (seq !== profileReqSeq) return;
 						tabBody.empty();
 						const err = $('<div class="sx-panel-error"></div>').appendTo(tabBody);
-						$('<div></div>').text(__('Could not load details: {0}', [e.message || String(e)])).appendTo(err);
+						$('<div></div>').text(__('Could not load details: {0}', [sirajErrText(e)])).appendTo(err);
 						$('<button type="button" class="btn btn-xs btn-default"></button>')
 							.text(__('Retry'))
 							.on('click', () => { delete tabCache[id]; renderTab(id); })
@@ -2600,7 +2632,7 @@ class SirajExplorer {
 						if (seq !== edgeSeq) return;
 						tabBody.empty();
 						const err = $('<div class="sx-panel-error"></div>').appendTo(tabBody);
-						$('<div></div>').text(__('Could not load details: {0}', [e.message || String(e)])).appendTo(err);
+						$('<div></div>').text(__('Could not load details: {0}', [sirajErrText(e)])).appendTo(err);
 						$('<button type="button" class="btn btn-xs btn-default"></button>')
 							.text(__('Retry'))
 							.on('click', () => { delete edgeCache[edge.name]; renderTab(id); })

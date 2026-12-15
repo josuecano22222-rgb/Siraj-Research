@@ -129,7 +129,19 @@
 	}
 
 	function lease() {
-		if (pending) return pending;
+		if (pending) {
+			// Re-pin on every ensure(): Frappe's own Leaflet (or another
+			// page's build) may replace window.L after the first lease,
+			// and the vendored plugin resolves the *global* L at call
+			// time (live console: "L.MarkerClusterGroup is not a
+			// constructor").
+			return pending.then(function (result) {
+				if (result && result.leaflet && global.L !== result.leaflet) {
+					global.L = result.leaflet;
+				}
+				return result;
+			});
+		}
 		pending = (function () {
 			var L = repairGlobal();
 			// Wrong build in the global (desk's 1.2.0): vendor ours instead.
@@ -153,9 +165,20 @@
 				if (typeof L.markerClusterGroup === 'function') return L;
 				return loadScript(CLUSTER_JS).then(function () { return L; });
 			}).then(function (leaflet) {
+				// Keep the global pinned to this build even if something
+				// swapped window.L while the plugin was loading.
+				if (global.L !== leaflet) global.L = leaflet;
 				pinDefaultIconPaths(leaflet);
 				var cluster = typeof leaflet.markerClusterGroup === 'function';
-				if (!cluster) {
+				if (cluster) {
+					// The vendored factory does `new L.MarkerClusterGroup`
+					// against the *global* L at call time; rebind it over
+					// this leased build so a later window.L swap cannot
+					// make it throw.
+					leaflet.markerClusterGroup = function (options) {
+						return new leaflet.MarkerClusterGroup(options);
+					};
+				} else {
 					// Not fatal: the caller renders unclustered pins.
 					console.warn('[SIRAJ] marker clustering unavailable — '
 						+ 'leaflet.markercluster did not register L.markerClusterGroup');

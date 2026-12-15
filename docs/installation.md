@@ -690,6 +690,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.12.2` | Explorer relationship-save group fix, geo package 304 fast-path, markercluster global-L guard (2026-12-15) |
 | `v2.12.1` | locale-correct hierarchy/cascade/form labels, fully translated phone validation, and form-map stacking + wheel-zoom fixes (2026-12-15) |
 | `v2.12.0` | contextual 11-entry SIRAJ Dock, dedicated Sidebars with scoped shortcuts, grouped Sidebar navigation, and formal SIRAJ app branding (2026-12-13) |
 | `v2.11.0` | the v16.65 desk surface: an app-rooted **Dock**, a standard **Workspace** with four quick lists, a bilingual field-guide custom block, two operational number cards and two charts, card icons/descriptions and accurate `link_count`, sidebar `allowed_item_types`/`editor_roles`, optional advanced onboarding, and a contract suite for every block and filter (2026-12-13) |
