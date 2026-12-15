@@ -5,6 +5,15 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.3] — 2026-12-15
+
+- Explorer map overlays are fully translated: stats chips, the
+  multi-select bar, the command palette chrome and both command lists,
+  plus the donut/bar chart type labels (the A-21 locale class).
+- Geo Settings error dialogs and the Explorer geography catch no longer
+  stringify raw rejection objects (`[object Object]`); they surface
+  real message text only (A-28).
+
 ## [2.12.2] — 2026-12-15
 
 - Explorer relationship dialog derives and submits `data_group` (fixes the

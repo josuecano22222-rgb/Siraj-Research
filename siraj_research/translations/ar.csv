@@ -2306,3 +2306,19 @@ Could not queue provisioning. See the Message field.,تعذّر وضع مهمة 
 Provisioning complete.,اكتمل تجهيز الحزمة.
 Provisioning has been queued. This form will update when it completes.,أُضيفت مهمة تجهيز الحزمة إلى قائمة الانتظار. ستُحدَّث هذه الاستمارة عند اكتمالها.
 Provisioning is still running. Use Refresh status to check it later.,لا تزال عملية التجهيز قيد التنفيذ. استخدم «تحديث الحالة» للتحقق لاحقًا.
+Zoom to selection,تكبير على التحديد
+Zoom,تكبير
+Add all in view,إضافة كل ما يظهر
+All in view,كل ما يظهر
+Export selection,تصدير التحديد
+Type a command or search…,اكتب أمرًا أو ابحث…
+No matching commands,لا توجد أوامر مطابقة
+navigate,تنقل
+run,تنفيذ
+close,إغلاق
+Selected,المحدد
+Visible,المرئي
+Links,الروابط
+Toggle clusters,تبديل التجميع
+Open records panel,فتح لوحة السجلات
+Toggle basemaps,تبديل الخرائط الأساسية

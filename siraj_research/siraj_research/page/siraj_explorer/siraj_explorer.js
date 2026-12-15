@@ -1,6 +1,6 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.2.phase4.graph';
+const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.3.phase4.graph';
 
 /** Error text that never stringifies raw objects ([object Object]). */
 function sirajErrText(e) {
@@ -2129,11 +2129,11 @@ class SirajExplorer {
 					&& !(st.types && st.types.length && !st.types.includes(p.doctype)));
 				const byType = {}; visible.forEach(p => byType[p.doctype] = (byType[p.doctype]||0)+1);
 				const palette = ['#126a68','#c69a21','#6a4fa0','#b04b5a','#2d8659','#4a7fb8'];
-				const donutParts = Object.keys(byType).map((k,i)=>({label:k, v:byType[k], color: palette[i%palette.length]}));
+				const donutParts = Object.keys(byType).map((k,i)=>({label: __(k), v:byType[k], color: palette[i%palette.length]}));
 				$('<h6></h6>').text(__('Records by type')).appendTo(wrap);
 				$(window.SirajMapAdvanced.charts.donutChart(donutParts)).appendTo(wrap);
 				$('<h6 style="margin-top:10px"></h6>').text(__('Top 8 record types')).appendTo(wrap);
-				const barVals = Object.keys(byType).sort((a,b)=>byType[b]-byType[a]).slice(0,8).map(k=>({label:k.split(' ')[0], v:byType[k]}));
+				const barVals = Object.keys(byType).sort((a,b)=>byType[b]-byType[a]).slice(0,8).map(k=>({label: __(k).split(' ')[0], v:byType[k]}));
 				$(window.SirajMapAdvanced.charts.barChart(barVals)).appendTo(wrap);
 			}});
 		}
@@ -2177,16 +2177,16 @@ class SirajExplorer {
 		function openExplorerPalette(selfRef) {
 			if (!window.SirajMapAdvanced) return;
 			const cmds = [
-				{ label:'Zoom in', icon:'zoom_in', hotkey:'+', action:() => map.zoomIn() },
-				{ label:'Zoom out', icon:'zoom_out', hotkey:'-', action:() => map.zoomOut() },
-				{ label:'Reset view', icon:'home', hotkey:'H', action:() => map.setView([33.3152,44.3661],4) },
-				{ label:'Fit data', icon:'fit', hotkey:'F', action:() => { if(currentPoints.length) map.fitBounds(L.latLngBounds(currentPoints.map(p=>[Number(p.latitude),Number(p.longitude)])).pad(0.15),{maxZoom:12,padding:[60,60]}); } },
-			{ label:'Toggle clusters', icon:'cluster', hotkey:'K', action:() => { const b = getBtn('clusters'); b && b.click(); } },
-			{ label:'Relationship lines', icon:'lines', hotkey:'L', action:() => { const b = getBtn('rel_lines'); b && b.click(); } },
-				{ label:'Measure distance', icon:'ruler', hotkey:'D', action:() => measure.activate('distance') },
-				{ label:'Print map', icon:'print', hotkey:'Ctrl+P', action:() => window.print() },
-				{ label:'Open records panel', icon:'panel_left', action:() => { if(selfRef.records) selfRef.records.toggle(); } },
-				{ label:'Clear selection', icon:'eraser', hotkey:'Esc', action:clearSelection },
+				{ label:__('Zoom in'), icon:'zoom_in', hotkey:'+', action:() => map.zoomIn() },
+				{ label:__('Zoom out'), icon:'zoom_out', hotkey:'-', action:() => map.zoomOut() },
+				{ label:__('Reset view'), icon:'home', hotkey:'H', action:() => map.setView([33.3152,44.3661],4) },
+				{ label:__('Fit data'), icon:'fit', hotkey:'F', action:() => { if(currentPoints.length) map.fitBounds(L.latLngBounds(currentPoints.map(p=>[Number(p.latitude),Number(p.longitude)])).pad(0.15),{maxZoom:12,padding:[60,60]}); } },
+			{ label:__('Toggle clusters'), icon:'cluster', hotkey:'K', action:() => { const b = getBtn('clusters'); b && b.click(); } },
+			{ label:__('Relationship lines'), icon:'lines', hotkey:'L', action:() => { const b = getBtn('rel_lines'); b && b.click(); } },
+				{ label:__('Measure distance'), icon:'ruler', hotkey:'D', action:() => measure.activate('distance') },
+				{ label:__('Print map'), icon:'print', hotkey:'Ctrl+P', action:() => window.print() },
+				{ label:__('Open records panel'), icon:'panel_left', action:() => { if(selfRef.records) selfRef.records.toggle(); } },
+				{ label:__('Clear selection'), icon:'eraser', hotkey:'Esc', action:clearSelection },
 			];
 			window.SirajMapAdvanced.openCommandPalette(map, cmds);
 		}
@@ -2345,7 +2345,7 @@ class SirajExplorer {
 			console.error('[SIRAJ] geography render failed:', err);
 			try {
 				if (this.note) this.note.addClass('sx-warning').text(
-					__('Map failed to render: {0}', [(err && err.message) || String(err)])
+					__('Map failed to render: {0}', [sirajErrText(err)])
 				);
 			} catch (_) {}
 		}

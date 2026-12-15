@@ -75,3 +75,15 @@ if (failures) {
 	process.exit(1);
 }
 console.log("All live-console fix pins passed.");
+
+// --- 4) A-28: raw-object error text (geo_settings + explorer geography) ---
+// Re-read the two files; the assertions above cover the relationship save.
+const geoSettings = fs.readFileSync(
+	path.join(root, "siraj_research", "public", "js", "geo_settings.js"),
+	"utf8");
+check(!geoSettings.includes("String(err)"),
+	"geo_settings no longer stringifies raw error objects");
+check(geoSettings.includes("typeof err.message === 'string'"),
+	"geo_settings only surfaces real message strings");
+check(!explorer.includes("|| String(err)"),
+	"explorer geography catch uses the safe error-text helper");

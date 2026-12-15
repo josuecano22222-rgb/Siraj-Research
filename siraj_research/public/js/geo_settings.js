@@ -208,11 +208,19 @@
 							indicator: result && result.online_setup_enabled === false ? 'orange' : 'blue',
 						});
 						pollBootstrapStatus(frm);
-					}).catch(err => frappe.msgprint({
-						title: t('Online setup failed'),
-						message: err && err.message ? err.message : String(err),
-						indicator: 'red',
-					}));
+					}).catch(err => {
+						// Frappe's request layer already showed any server
+						// message; only surface failures it did not explain —
+						// never raw objects ([object Object]).
+						const localMsg = err && typeof err.message === 'string' && err.message
+							? err.message
+							: (typeof err === 'string' ? err : '');
+						if (localMsg) frappe.msgprint({
+							title: t('Online setup failed'),
+							message: localMsg,
+							indicator: 'red',
+						});
+					});
 				});
 			});
 		},
@@ -229,11 +237,16 @@
 							});
 							frm.reload_doc();
 						})
-						.catch(err => frappe.msgprint({
-							title: t('Could not stop bootstrap'),
-							message: err && err.message ? err.message : String(err),
-							indicator: 'red',
-						}));
+						.catch(err => {
+							const localMsg = err && typeof err.message === 'string' && err.message
+								? err.message
+								: (typeof err === 'string' ? err : '');
+							if (localMsg) frappe.msgprint({
+								title: t('Could not stop bootstrap'),
+								message: localMsg,
+								indicator: 'red',
+							});
+						});
 				}
 			);
 		},
