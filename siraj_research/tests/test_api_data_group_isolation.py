@@ -1623,7 +1623,10 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 
 		frappe.set_user(RESEARCHER_GD_USER)
 		self.assertTrue(frappe.has_permission("Natural Earth Vector Pack", "read"),
-		                 msg="researcher must retain read on Natural Earth Vector Pack")
+		                 msg=("researcher read denied"
+		                     f"; user={frappe.session.user}"
+		                     f"; roles={frappe.get_roles()}"
+		                     f"; doc_perms={frappe.get_meta('Natural Earth Vector Pack').permissions}"))
 		self.assertFalse(frappe.has_permission("Natural Earth Vector Pack", "write"))
 		for fn in (natural_earth_vector.status, natural_earth_vector.provision):
 			with self.assertRaises(frappe.PermissionError):
