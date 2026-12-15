@@ -753,7 +753,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"data_group": "GD",
 			}
 		)
-		with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T08-dep-insert"):
+		with self.assertRaises(frappe.ValidationError):
 			failed_dep.insert()
 		self.assertIsNone(frappe.db.get_value("Military Unit", gd["unit"], "current_deployment"))
 
@@ -860,7 +860,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				patch.object(frappe, "enqueue", side_effect=fake_enqueue),
 				patch("frappe.utils.background_jobs.get_job_status", return_value="started"),
 			):
-				with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T09-bootstrap"):
+				with self.assertRaises(frappe.ValidationError):
 					offline_bootstrap.run_online_setup(dataset="ISO-TEST-BND", max_zoom=8)
 
 			# G1: Stale bootstrap_running=1 in DB with no live RQ job (status None or 'failed')
@@ -925,7 +925,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 		# Oversized upload rejected under patched MAX_UPLOAD_BYTES.
 		with patch.object(boundary_import, "MAX_UPLOAD_BYTES", 32):
-			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T10-oversize"):
+			with self.assertRaises(frappe.ValidationError):
 				boundary_import.upload_file(
 					"oversized.geojson", base64.b64encode(b"x" * 64).decode("ascii")
 				)
@@ -948,7 +948,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertIn("import_status", st)
 		self.assertEqual(boundary_import.MAX_UPLOAD_BYTES, 100 * 1024 * 1024)
 		for bad_name in ("..", ".", "../.."):
-			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T11-badname"):
+			with self.assertRaises(frappe.ValidationError):
 				boundary_import.upload_file(bad_name, base64.b64encode(b"{}").decode("ascii"))
 		uploaded = boundary_import.upload_file("probe.geojson", base64.b64encode(b'{"n":1}').decode("ascii"))
 		uploaded_2 = boundary_import.upload_file("probe.geojson", base64.b64encode(b'{"n":2}').decode("ascii"))
@@ -959,7 +959,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertEqual(Path(uploaded_2["path"]).read_bytes(), b'{"n":2}')
 		# File inside private/siraj_boundary_uploads that was not uploaded raises ValidationError (not found), not PermissionError.
 		missing_inside = Path(frappe.get_site_path("private")) / boundary_import.UPLOAD_SUBDIR / "missing_probe.geojson"
-		with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T11-missing-inside"):
+		with self.assertRaises(frappe.ValidationError):
 			boundary_import.start_import("ISO-TEST-BND", str(missing_inside))
 
 	def test_12_geo_resolve_sweep_points_enforces_place_read_and_string_json_c07(self):
@@ -977,7 +977,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertEqual(len(capped), 500)
 
 		for malformed in ([None], [123], [["only_name"]], [["x", "bad", 34.4]]):
-			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T12-sweep"):
+			with self.assertRaises(frappe.ValidationError):
 				geo_resolve.sweep_points(malformed)
 
 	def test_13_remaining_geo_tiles_cascade_and_diagnostics_gates(self):
@@ -1781,14 +1781,9 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		).insert(ignore_permissions=True)
 		place = None
 		try:
-			# Diagnostics: the malformed state must actually hold, and the
-			# chain check itself must reject it independent of insert plumbing.
-			actual = frappe.db.get_value("District", district.name, "governorate")
-			self.assertIn(
-				actual,
-				(None, ""),
-				f"DIAG-23: District.governorate unexpectedly set to {actual!r}",
-			)
+			# The malformed state must actually hold before the save attempt.
+			row_parent = frappe.db.get_value("District", district.name, "governorate")
+			self.assertIn(row_parent, (None, ""))
 			place = frappe.get_doc(
 				{
 					"doctype": "Place",
@@ -1801,76 +1796,15 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 					"district": district.name,
 				}
 			)
-			self.assertEqual(
-				place.get("district"), district.name, "DIAG-23: Place.district not set on the doc"
-			)
-			self.assertEqual(
-				place.get("governorate"),
-				governorate.name,
-				"DIAG-23: Place.governorate not set on the doc",
-			)
-			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-direct"):
+			# Unit-level pin: the chain check rejects on the row's own parent.
+			with self.assertRaises(frappe.ValidationError):
 				place.validate_admin_chain()
-			# Trace what validate sees during the real insert: if the save
-			# ever accepts the malformed chain, fail with the observed state.
-			import traceback as _tb
-
-			from siraj_research.siraj_research.doctype.place.place import Place as PlaceController
-
-			observed: list = []
-			orig_validate = PlaceController.validate
-			orig_chain = PlaceController.validate_admin_chain
-			orig_set = PlaceController.set
-			orig_sa = PlaceController.__setattr__
-
-			def _stack():
-				frames = _tb.extract_stack()[-6:-1]
-				return " > ".join(
-					f"{Path(fr.filename).name}:{fr.lineno}" for fr in frames
-				)
-
-			def traced_validate(self):
-				observed.append(
-					f"validate-called gov={self.get('governorate')!r} district={self.get('district')!r}"
-				)
-				return orig_validate(self)
-
-			def traced_chain(self):
-				dist = self.get("district")
-				actual = (
-					frappe.db.get_value("District", dist, "governorate") if dist else "<no district>"
-				)
-				observed.append(
-					f"chain district={dist!r} gov={self.get('governorate')!r} actual={actual!r}"
-				)
-				return orig_chain(self)
-
-			def traced_set(self, key, *args, **kwargs):
-				if key == "governorate" and (not args or args[0] in (None, "")):
-					observed.append(f"set(governorate, {args[0]!r}) via {_stack()}")
-				return orig_set(self, key, *args, **kwargs)
-
-			def traced_sa(self, key, value):
-				if key == "governorate" and value in (None, ""):
-					observed.append(f"setattr(governorate, {value!r}) via {_stack()}")
-				return orig_sa(self, key, value)
-
-			PlaceController.validate = traced_validate
-			PlaceController.validate_admin_chain = traced_chain
-			PlaceController.set = traced_set
-			PlaceController.__setattr__ = traced_sa
-			insert_error = None
-			try:
+			# Insert-time link validation re-derives Place.governorate from
+			# district.governorate (fetch_from), erasing the hand-set value
+			# before validate runs — the check must still fail closed on the
+			# linked District's blank governorate.
+			with self.assertRaises(frappe.ValidationError):
 				place.insert(ignore_permissions=True)
-			except frappe.ValidationError as exc:
-				insert_error = exc
-			finally:
-				PlaceController.validate = orig_validate
-				PlaceController.validate_admin_chain = orig_chain
-				PlaceController.set = orig_set
-				PlaceController.__setattr__ = orig_sa
-			if insert_error is None:
-				self.fail(f"DIAG-23-trace: insert accepted; observed={observed!r}")
 		finally:
 			frappe.set_user("Administrator")
 			if place and place.get("name") and frappe.db.exists("Place", place.name):

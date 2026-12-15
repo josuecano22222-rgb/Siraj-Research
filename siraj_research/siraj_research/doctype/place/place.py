@@ -48,11 +48,13 @@ class Place(Document):
 				continue
 			declared = self.get(parent_field)
 			actual = frappe.db.get_value(doctype, value, parent_field)
-			if declared and not actual:
+			if not actual:
 				# The linked row exists (links were validated first) but carries
 				# no parent of its own, so the claim cannot be corroborated.
-				# Fail closed: an empty parent on a non-root level is malformed
-				# data, and the API/import surface must not accept the claim.
+				# Fail closed on the row's own parent: `declared` may already
+				# have been erased by fetch_from (Place.governorate <-
+				# district.governorate runs during insert's link validation),
+				# so the local field is not the authority here.
 				frappe.throw(
 					_("{0} {1} has no {2}, so its administrative chain cannot be verified.").format(
 						_(doctype), value, _(parent_field)
