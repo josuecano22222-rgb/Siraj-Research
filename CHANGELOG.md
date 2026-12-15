@@ -5,6 +5,16 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.1] — 2026-12-15
+
+Patch release. `__version__ = "2.12.1"`, build stamp `2026-12-15.v2.12.1`.
+
+- Hierarchy panel, cascade summary, coordinate-map status line and country
+  field labels follow `frappe.boot.lang` (A-21..A-23); offline rows carry
+  real Arabic level labels; the primary-phone error is fully translated.
+- Form coordinate map: contained stacking context (no more painting over
+  the sticky tabs/navbar) and mouse-wheel zoom like the other maps (A-24).
+
 ## [2.12.0] — 2026-12-13
 
 Minor release. `__version__ = "2.12.0"`, build stamp `2026-12-13.v2.12.0`.

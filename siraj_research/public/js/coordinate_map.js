@@ -1124,7 +1124,9 @@
 			if (map) return true;
 			if (!refreshSizeClass()) return false;
 			map = L.map(canvas[0], {
-				maxZoom: 22, scrollWheelZoom: false, zoomControl: false,
+				// Wheel zoom matches siraj-map.js (Explorer etc.): the dock's
+				// +/- buttons keep working, the wheel now zooms too.
+				maxZoom: 22, scrollWheelZoom: true, zoomControl: false,
 				zoomSnap: 0.25,
 				autoPanPadding: [60, 60],
 				autoPanPaddingTopLeft: null,
