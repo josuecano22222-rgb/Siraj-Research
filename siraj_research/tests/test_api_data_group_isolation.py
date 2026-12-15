@@ -1781,6 +1781,14 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		).insert(ignore_permissions=True)
 		place = None
 		try:
+			# Diagnostics: the malformed state must actually hold, and the
+			# chain check itself must reject it independent of insert plumbing.
+			actual = frappe.db.get_value("District", district.name, "governorate")
+			self.assertIn(
+				actual,
+				(None, ""),
+				f"DIAG-23: District.governorate unexpectedly set to {actual!r}",
+			)
 			place = frappe.get_doc(
 				{
 					"doctype": "Place",
@@ -1793,8 +1801,19 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 					"district": district.name,
 				}
 			)
+			self.assertEqual(
+				place.get("district"), district.name, "DIAG-23: Place.district not set on the doc"
+			)
+			self.assertEqual(
+				place.get("governorate"),
+				governorate.name,
+				"DIAG-23: Place.governorate not set on the doc",
+			)
+			with self.assertRaises(frappe.ValidationError):
+				place.validate_admin_chain()
 			with self.assertRaises(frappe.ValidationError):
 				place.insert(ignore_permissions=True)
+			self.fail("DIAG-23: place.insert() accepted a Place whose District has no governorate")
 		finally:
 			frappe.set_user("Administrator")
 			if place and place.get("name") and frappe.db.exists("Place", place.name):
