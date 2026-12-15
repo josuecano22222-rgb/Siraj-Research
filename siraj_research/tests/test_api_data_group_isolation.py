@@ -129,9 +129,13 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			else:
 				fn = getattr(mod, fn_qualname)
 			self.assertIn(fn, frappe.whitelisted, f"{mod_name}.{fn_qualname} missing from frappe.whitelisted")
-			expected_methods = ["POST"] if endpoint in post_only else ["GET"] if endpoint in get_only else ["GET", "POST"]
+			expected_methods = {"POST"} if endpoint in post_only else {"GET"} if endpoint in get_only else {"GET", "POST"}
+			# Frappe v16 auto-appends QUERY to any GET-bearing whitelist declaration
+			# and stores methods as a tuple; normalize both away so this asserts the
+			# app's own HTTP method policy (no unexpected PUT/DELETE/POST exposure).
+			actual_methods = set(method_map.get(fn) or ()) - {"QUERY"}
 			self.assertEqual(
-				method_map.get(fn), expected_methods,
+				actual_methods, expected_methods,
 				f"Unexpected HTTP methods for {mod_name}.{fn_qualname}",
 			)
 
