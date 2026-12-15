@@ -113,7 +113,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 58)
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 59)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)

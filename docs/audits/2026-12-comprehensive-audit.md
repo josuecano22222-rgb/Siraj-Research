@@ -1,8 +1,8 @@
 # Comprehensive application audit — 2026-12
 
-**Branch:** `arena/8dea26a1-siraj-research`  
-**Scope:** Independent audit of this repository's Frappe application, integrations, security/permissions, data integrity, APIs/jobs/hooks, performance, error handling, frontend, CI/deployment, documentation, and dependencies. Remediation is authorized by the requester.  
-**Status:** In progress; do not treat this file as a completion report.
+- **Branch:** `arena/8dea26a1-siraj-research`
+- **Scope:** Independent audit of this repository's Frappe application, integrations, security/permissions, data integrity, APIs/jobs/hooks, performance, error handling, frontend, CI/deployment, documentation, and dependencies. Remediation is authorized by the requester.
+- **Status:** In progress; do not treat this file as a completion report.
 
 ## Audit protocol
 
