@@ -1726,10 +1726,12 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			self.assertTrue(frappe.has_permission("Governorate", "read", doc=doc),
 			                 msg="researcher must retain read on own-group Governorate")
 			self.assertFalse(frappe.has_permission("Governorate", "write", doc=doc))
-			before = {
-				field: doc.get(field)
-				for field in ("latitude", "longitude", "pcode", "bbox", "source_dataset", "boundary")
-			}
+			spatial_fields = (
+				"latitude", "longitude", "pcode", "bbox", "source_dataset", "boundary",
+			)
+			# Compare raw DB values: a reloaded document coerces NULL floats to
+			# 0.0, which would fake a backfill that never happened.
+			before = frappe.db.get_value("Governorate", doc.name, spatial_fields)
 			result = geo_hierarchy.upsert_level(
 				{"doctype": "Governorate", "code": doc.name, "pcode": f"PC-{code}"},
 				None,
@@ -1738,9 +1740,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			)
 			self.assertEqual(result["status"], "existing")
 			self.assertEqual(result["reason"], "no_write_permission")
-			doc.reload()
 			self.assertEqual(
-				{field: doc.get(field) for field in before},
+				frappe.db.get_value("Governorate", doc.name, spatial_fields),
 				before,
 				"a read/create-only caller must not backfill an existing hierarchy row",
 			)
