@@ -1813,14 +1813,26 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				place.validate_admin_chain()
 			# Trace what validate sees during the real insert: if the save
 			# ever accepts the malformed chain, fail with the observed state.
+			import traceback as _tb
+
 			from siraj_research.siraj_research.doctype.place.place import Place as PlaceController
 
 			observed: list = []
 			orig_validate = PlaceController.validate
 			orig_chain = PlaceController.validate_admin_chain
+			orig_set = PlaceController.set
+			orig_sa = PlaceController.__setattr__
+
+			def _stack():
+				frames = _tb.extract_stack()[-6:-1]
+				return " > ".join(
+					f"{Path(fr.filename).name}:{fr.lineno}" for fr in frames
+				)
 
 			def traced_validate(self):
-				observed.append("validate-called")
+				observed.append(
+					f"validate-called gov={self.get('governorate')!r} district={self.get('district')!r}"
+				)
 				return orig_validate(self)
 
 			def traced_chain(self):
@@ -1829,12 +1841,24 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 					frappe.db.get_value("District", dist, "governorate") if dist else "<no district>"
 				)
 				observed.append(
-					f"district={dist!r} gov={self.get('governorate')!r} actual={actual!r}"
+					f"chain district={dist!r} gov={self.get('governorate')!r} actual={actual!r}"
 				)
 				return orig_chain(self)
 
+			def traced_set(self, key, *args, **kwargs):
+				if key == "governorate" and (not args or args[0] in (None, "")):
+					observed.append(f"set(governorate, {args[0]!r}) via {_stack()}")
+				return orig_set(self, key, *args, **kwargs)
+
+			def traced_sa(self, key, value):
+				if key == "governorate" and value in (None, ""):
+					observed.append(f"setattr(governorate, {value!r}) via {_stack()}")
+				return orig_sa(self, key, value)
+
 			PlaceController.validate = traced_validate
 			PlaceController.validate_admin_chain = traced_chain
+			PlaceController.set = traced_set
+			PlaceController.__setattr__ = traced_sa
 			insert_error = None
 			try:
 				place.insert(ignore_permissions=True)
@@ -1843,10 +1867,10 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			finally:
 				PlaceController.validate = orig_validate
 				PlaceController.validate_admin_chain = orig_chain
+				PlaceController.set = orig_set
+				PlaceController.__setattr__ = orig_sa
 			if insert_error is None:
-				self.fail(
-					f"DIAG-23-trace: insert accepted; observed={observed!r}"
-				)
+				self.fail(f"DIAG-23-trace: insert accepted; observed={observed!r}")
 		finally:
 			frappe.set_user("Administrator")
 			if place and place.get("name") and frappe.db.exists("Place", place.name):
