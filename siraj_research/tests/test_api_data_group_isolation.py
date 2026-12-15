@@ -1568,10 +1568,6 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			frappe.set_user("Administrator")
 			frappe.delete_doc("Relationship", same_group.name, force=True, ignore_permissions=True)
 
-
-class TestZIsolationFixtureCleanup(FrappeTestCase):
-	"""End-of-module verification (J2): zero isolation fixture rows or users remain after tearDownClass."""
-
 	def test_20_natural_earth_vector_endpoints_registered_and_gated(self):
 		"""Natural Earth Vector: public read endpoints + admin-gated provisioning."""
 		frappe.set_user("Administrator")
@@ -1751,6 +1747,14 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		finally:
 			frappe.set_user("Administrator")
 			frappe.delete_doc("Governorate", doc.name, force=True, ignore_permissions=True)
+
+
+
+
+class TestZIsolationFixtureCleanup(FrappeTestCase):
+	"""End-of-module verification (J2): zero isolation fixture rows or users remain after tearDownClass."""
+
+
 
 	def test_z_no_isolation_fixture_rows_or_users_remain(self):
 		frappe.set_user("Administrator")
