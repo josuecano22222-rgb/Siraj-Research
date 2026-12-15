@@ -1024,10 +1024,17 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		missing_extent = geo_extent.admin_extent(doctype="Place", name="PLC-NOT-FOUND")
 		self.assertEqual(restricted_extent["reason"], "document_not_found")
 		self.assertEqual(missing_extent["reason"], "document_not_found")
-		with self.assertRaises(frappe.PermissionError):
-			location_cascade.resolve_location_chain(
-				place_doctype="Place", place_name=gc_place, create_missing=0
-			)
+		# The cascade resolver answers unreadable and missing Places with the
+		# same fail-closed payload (no existence oracle) instead of throwing;
+		# the endpoint-level Place gate is what raises PermissionError.
+		restricted_chain = location_cascade.resolve_location_chain(
+			place_doctype="Place", place_name=gc_place, create_missing=0
+		)
+		missing_chain = location_cascade.resolve_location_chain(
+			place_doctype="Place", place_name="PLC-NOT-FOUND", create_missing=0
+		)
+		self.assertEqual(restricted_chain.get("error"), "Place not found")
+		self.assertEqual(restricted_chain, missing_chain)
 
 		extent = geo_extent.admin_extent("PS")
 		self.assertTrue(extent["found"])
