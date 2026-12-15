@@ -1835,13 +1835,18 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 			PlaceController.validate = traced_validate
 			PlaceController.validate_admin_chain = traced_chain
+			insert_error = None
 			try:
-				with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-insert"):
-					place.insert(ignore_permissions=True)
+				place.insert(ignore_permissions=True)
+			except frappe.ValidationError as exc:
+				insert_error = exc
 			finally:
 				PlaceController.validate = orig_validate
 				PlaceController.validate_admin_chain = orig_chain
-			self.fail(f"DIAG-23-trace: {observed}")
+			if insert_error is None:
+				self.fail(
+					f"DIAG-23-trace: insert accepted; observed={observed!r}"
+				)
 		finally:
 			frappe.set_user("Administrator")
 			if place and place.get("name") and frappe.db.exists("Place", place.name):
