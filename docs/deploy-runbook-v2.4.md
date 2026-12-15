@@ -140,7 +140,7 @@ REMOTE=$(git remote | head -1)
 git status --short          # must be empty; if not: git stash push -m before-update
 git tag "rescue/$(date +%F)-$(git rev-parse --short HEAD)"   # keeps the old tip
 git fetch "$REMOTE"
-git reset --hard "$REMOTE/arena/528970d5-siraj-research"
+git reset --hard "$REMOTE/main"   # or the release branch this site was built from
 
 git log --oneline -1                                   # the release commit
 grep -n '__version__' siraj_research/__init__.py       # "2.9.4"
@@ -176,8 +176,8 @@ bench --site site1.local set-config allow_siraj_downgrade 1
 cd ~/frappe-bench/apps/siraj_research
 REMOTE=$(git remote | head -1)
 git fetch "$REMOTE"
-git checkout arena/528970d5-siraj-research
-git pull --ff-only "$REMOTE" arena/528970d5-siraj-research
+git checkout main
+git pull --ff-only "$REMOTE" main
 git log --oneline -3
 ```
 
@@ -202,7 +202,7 @@ tag currently point at the same commit, so nothing changes in the code):
 
 ```bash
 cd ~/frappe-bench/apps/siraj_research
-git switch arena/528970d5-siraj-research      # or: git switch -c <any-branch> "$TAG"
+git switch main                                 # or: git switch -c <any-branch> "$TAG"
 git log --oneline -1                          # must still be the release commit
 git diff --stat "$TAG" HEAD                   # must be empty
 ```

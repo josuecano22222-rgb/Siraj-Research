@@ -29,7 +29,6 @@ class Place(Document):
 
 	def validate(self):
 		self.validate_admin_chain()
-		self.validate_admin_chain()
 		self.promote_parent_group()
 
 	def promote_parent_group(self):
@@ -49,6 +48,17 @@ class Place(Document):
 				continue
 			declared = self.get(parent_field)
 			actual = frappe.db.get_value(doctype, value, parent_field)
+			if declared and not actual:
+				# The linked row exists (links were validated first) but carries
+				# no parent of its own, so the claim cannot be corroborated.
+				# Fail closed: an empty parent on a non-root level is malformed
+				# data, and the API/import surface must not accept the claim.
+				frappe.throw(
+					_("{0} {1} has no {2}, so its administrative chain cannot be verified.").format(
+						_(doctype), value, _(parent_field)
+					),
+					title=_("Administrative chain broken"),
+				)
 			if declared and actual and actual != declared:
 				frappe.throw(
 					_("{0} {1} belongs to {2} {3}, not {4}.").format(

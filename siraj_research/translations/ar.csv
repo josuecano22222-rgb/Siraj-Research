@@ -1663,6 +1663,7 @@ Zoom in,تكبير
 Zoom out,تصغير
 {0} already has a current deployment ({1}). Clear it first.,لدى {0} انتشار جاري ({1}). أخلِه أولاً.
 {0} is already {1} of {2} from {3} to {4}.,{0} هو بالفعل {1} في {2} من {3} إلى {4}.
+"{0} {1} has no {2}, so its administrative chain cannot be verified.",{0} {1} ليس لديه {2}، لذا لا يمكن التحقق من السلسلة الإدارية له.
 {0} is not a person of the Military category.,{0} ليس شخصاً من الفئة العسكرية.
 {0} levels not covered by the dataset.,{0} مستويات غير مغطاة بمجموعة البيانات.
 {0} more records,{0} سجلات إضافية

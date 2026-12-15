@@ -373,7 +373,7 @@ class Person(Document):
 				frappe.throw(
 					_("Row {0}: {1}.").format(
 						row.idx,
-						" ".join(MARRIAGE_PROBLEMS[token] for token in problems),
+						" ".join(_(MARRIAGE_PROBLEMS[token]) for token in problems),
 					),
 					title=_("Marriage record"),
 				)

@@ -129,7 +129,7 @@ def before_migrate() -> None:
         "  REMOTE=$(git remote | head -1)\n"
         "  git fetch \"$REMOTE\"\n"
         "  git status --short            # must be empty\n"
-        "  git reset --hard \"$REMOTE/arena/528970d5-siraj-research\"\n"
+        "  git reset --hard \"$REMOTE/main\"   # or the release branch this site was built from\n"
         "  grep -n '__version__' siraj_research/__init__.py\n\n"
         "If you really mean to migrate backwards, record that decision first:\n\n"
         "  bench --site <site> set-config allow_siraj_downgrade 1",

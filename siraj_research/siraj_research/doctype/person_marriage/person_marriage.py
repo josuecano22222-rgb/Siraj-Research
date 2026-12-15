@@ -9,13 +9,13 @@ from siraj_research.utils.marriage import is_current_union, union_problems
 #: Row problems → the sentence the form shows. Kept beside the row so a lone
 #: `Person Marriage` record (edited outside a Person) still refuses bad data.
 PROBLEM_MESSAGES = {
-	"self_marriage": _("A person cannot be married to themselves."),
-	"spouse_missing": _("Name the spouse, or link their Person record."),
-	"unknown_status": _("The marriage status is not one this record understands."),
-	"end_before_start": _("The end date cannot precede the marriage date."),
-	"ongoing_with_end": _("A marriage marked Married cannot also have an end date."),
-	"future_marriage": _("A marriage date cannot be in the future."),
-	"future_end": _("An end date cannot be in the future."),
+	"self_marriage": "A person cannot be married to themselves.",
+	"spouse_missing": "Name the spouse, or link their Person record.",
+	"unknown_status": "The marriage status is not one this record understands.",
+	"end_before_start": "The end date cannot precede the marriage date.",
+	"ongoing_with_end": "A marriage marked Married cannot also have an end date.",
+	"future_marriage": "A marriage date cannot be in the future.",
+	"future_end": "An end date cannot be in the future.",
 }
 
 
@@ -32,6 +32,6 @@ class PersonMarriage(Document):
 		)
 		if problems:
 			frappe.throw(
-				" ".join(PROBLEM_MESSAGES[token] for token in problems),
+				" ".join(_(PROBLEM_MESSAGES[token]) for token in problems),
 				title=_("Marriage record"),
 			)

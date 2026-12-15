@@ -1749,6 +1749,59 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			frappe.set_user("Administrator")
 			frappe.delete_doc("Governorate", doc.name, force=True, ignore_permissions=True)
 
+	def test_23_place_admin_chain_rejects_unverifiable_parent(self):
+		"""A-16: a Place may not claim a hierarchy row whose own parent is blank.
+
+		District/Municipality/Village/Community parent Link fields are not
+		``reqd``, so a malformed hierarchy row can exist with an empty parent.
+		The server-side chain check must fail closed instead of trusting the
+		Place's claim (API/import/patch records have no form filters to save
+		them).
+		"""
+		frappe.set_user("Administrator")
+		country = frappe.db.get_value("Country", {"code": "PS"}, "name") or frappe.db.get_value("Country", {}, "name")
+		self.assertTrue(country, "the test requires at least one Country row")
+		governorate = frappe.get_doc(
+			{
+				"doctype": "Governorate",
+				"code": f"CHAIN-G-{uuid.uuid4().hex[:8].upper()}",
+				"label_en": "Chain Probe Governorate",
+				"label_ar": "محافظة اختبار السلسلة",
+				"country": country,
+			}
+		).insert(ignore_permissions=True)
+		district = frappe.get_doc(
+			{
+				"doctype": "District",
+				"code": f"CHAIN-D-{uuid.uuid4().hex[:8].upper()}",
+				"label_en": "Chain Probe District",
+				"label_ar": "قضاء اختبار السلسلة",
+				# governorate intentionally left blank: the field is not reqd.
+			}
+		).insert(ignore_permissions=True)
+		place = None
+		try:
+			place = frappe.get_doc(
+				{
+					"doctype": "Place",
+					"name_ar": "موقع اختبار السلسلة",
+					"name_en": "Chain Probe Place",
+					"place_type": self.world["vocab"]["place_type"],
+					"data_group": "GD",
+					"country": country,
+					"governorate": governorate.name,
+					"district": district.name,
+				}
+			)
+			with self.assertRaises(frappe.ValidationError):
+				place.insert(ignore_permissions=True)
+		finally:
+			frappe.set_user("Administrator")
+			if place and place.get("name") and frappe.db.exists("Place", place.name):
+				frappe.delete_doc("Place", place.name, force=True, ignore_permissions=True)
+			frappe.delete_doc("District", district.name, force=True, ignore_permissions=True)
+			frappe.delete_doc("Governorate", governorate.name, force=True, ignore_permissions=True)
+
 
 
 
