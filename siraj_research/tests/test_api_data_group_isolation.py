@@ -753,7 +753,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"data_group": "GD",
 			}
 		)
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T08-dep-insert"):
 			failed_dep.insert()
 		self.assertIsNone(frappe.db.get_value("Military Unit", gd["unit"], "current_deployment"))
 
@@ -860,7 +860,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				patch.object(frappe, "enqueue", side_effect=fake_enqueue),
 				patch("frappe.utils.background_jobs.get_job_status", return_value="started"),
 			):
-				with self.assertRaises(frappe.ValidationError):
+				with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T09-bootstrap"):
 					offline_bootstrap.run_online_setup(dataset="ISO-TEST-BND", max_zoom=8)
 
 			# G1: Stale bootstrap_running=1 in DB with no live RQ job (status None or 'failed')
@@ -925,7 +925,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 		# Oversized upload rejected under patched MAX_UPLOAD_BYTES.
 		with patch.object(boundary_import, "MAX_UPLOAD_BYTES", 32):
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T10-oversize"):
 				boundary_import.upload_file(
 					"oversized.geojson", base64.b64encode(b"x" * 64).decode("ascii")
 				)
@@ -948,7 +948,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertIn("import_status", st)
 		self.assertEqual(boundary_import.MAX_UPLOAD_BYTES, 100 * 1024 * 1024)
 		for bad_name in ("..", ".", "../.."):
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T11-badname"):
 				boundary_import.upload_file(bad_name, base64.b64encode(b"{}").decode("ascii"))
 		uploaded = boundary_import.upload_file("probe.geojson", base64.b64encode(b'{"n":1}').decode("ascii"))
 		uploaded_2 = boundary_import.upload_file("probe.geojson", base64.b64encode(b'{"n":2}').decode("ascii"))
@@ -959,7 +959,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertEqual(Path(uploaded_2["path"]).read_bytes(), b'{"n":2}')
 		# File inside private/siraj_boundary_uploads that was not uploaded raises ValidationError (not found), not PermissionError.
 		missing_inside = Path(frappe.get_site_path("private")) / boundary_import.UPLOAD_SUBDIR / "missing_probe.geojson"
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T11-missing-inside"):
 			boundary_import.start_import("ISO-TEST-BND", str(missing_inside))
 
 	def test_12_geo_resolve_sweep_points_enforces_place_read_and_string_json_c07(self):
@@ -977,7 +977,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertEqual(len(capped), 500)
 
 		for malformed in ([None], [123], [["only_name"]], [["x", "bad", 34.4]]):
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T12-sweep"):
 				geo_resolve.sweep_points(malformed)
 
 	def test_13_remaining_geo_tiles_cascade_and_diagnostics_gates(self):
@@ -1809,9 +1809,9 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				governorate.name,
 				"DIAG-23: Place.governorate not set on the doc",
 			)
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-direct"):
 				place.validate_admin_chain()
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaises(frappe.ValidationError, msg="DIAG-SITE-T23-insert"):
 				place.insert(ignore_permissions=True)
 			self.fail("DIAG-23: place.insert() accepted a Place whose District has no governorate")
 		finally:
