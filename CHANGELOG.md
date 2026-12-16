@@ -5,6 +5,14 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+- A-32: sites with **no Data Group rows** heal on migrate. The new
+  `ensure_default_data_group` patch creates the flagged `Default` group
+  when none exists (flagging the oldest when rows exist unflagged), then
+  adopts every blank scoped `data_group` into it. This restores the A-30
+  chain end-to-end — boot default, relationship dialog's read-only field,
+  and HD-4 link validation (blank link targets were rejected) — without
+  relaxing HD-4 itself.
+
 ## [2.12.5] — 2026-12-15
 
 - Fix the live Data Group list defect: `Order By has invalid backtick

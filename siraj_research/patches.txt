@@ -9,3 +9,4 @@ siraj_research.patches.v1_2.add_admin_geography_indexes
 siraj_research.patches.v2_1.delete_research_event
 siraj_research.patches.v2_2.drop_research_event_table
 siraj_research.patches.v2_3.set_default_data_group
+siraj_research.patches.v2_3.ensure_default_data_group

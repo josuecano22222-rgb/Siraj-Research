@@ -129,3 +129,32 @@ def test_no_new_whitelisted_endpoint_was_added():
     """The default ships through boot; no registry/server.yml churn."""
     src = _read("siraj_research/permissions.py")
     assert "whitelist" not in src, "get_default_data_group must stay internal"
+
+
+def test_ensure_default_patch_creates_and_adopts_on_groupless_sites():
+    """A-32: a site with zero Data Groups still gets a working default.
+
+    The relationship dialog's read-only field fills from the boot default
+    (or the subject's group), and HD-4 rejects blank link targets, so the
+    patch must create the default when none exists and adopt every blank
+    scoped row — without touching HD-4 itself.
+    """
+    src = _read("siraj_research/patches/v2_3/ensure_default_data_group.py")
+    assert "def execute" in src
+    assert '"group_name": "Default"' in src, "zero-row sites get a created default"
+    assert '"is_default": 1' in src, "the created group is the flagged default"
+    assert "SCOPED_DOCTYPES" in src, "backfill iterates the registry, not a copy"
+    assert "has_column" in src, "skip DocTypes without the column"
+    assert "IFNULL(data_group, '')=''" in src, "adopt blank rows only"
+    assert "validate_same_data_group_links" not in src, "HD-4 must not be weakened"
+
+    patches = _read("siraj_research/patches.txt")
+    lines = [
+        ln.strip()
+        for ln in patches.splitlines()
+        if ln.strip() and not ln.startswith("[")
+    ]
+    ensure = "siraj_research.patches.v2_3.ensure_default_data_group"
+    flag = "siraj_research.patches.v2_3.set_default_data_group"
+    assert ensure in patches, "the A-32 patch must be registered"
+    assert lines.index(flag) < lines.index(ensure), "runs after the flagging patch"
