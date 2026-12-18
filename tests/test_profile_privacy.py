@@ -252,7 +252,8 @@ class ProfilePrivacyTest(unittest.TestCase):
 				return []
 			if doctype == "Military Unit":
 				# Only GD unit is returned by permission-scoped get_list (UNIT-GC is filtered out!)
-				return [{"name": "UNIT-GD"}]
+				row = {"name": "UNIT-GD", "unit_name": "GD 10th Brigade"}
+				return [{field: row.get(field) for field in fields or row}]
 			if doctype == "File":
 				return [
 					{
@@ -314,6 +315,9 @@ class ProfilePrivacyTest(unittest.TestCase):
 			"frappe.modules": modules_mod,
 			"siraj_research.api.audit": audit_mod,
 		}
+		injected["siraj_research.report_access"] = self._load(
+			"siraj_research/report_access.py", "report_access_profile_test", injected
+		)
 		return injected
 
 	def _load(self, rel_path, mod_name, injected):
@@ -390,7 +394,10 @@ class ProfilePrivacyTest(unittest.TestCase):
 			rel_fields["primary_source"]["value"],
 			{"type": "link", "doctype": "Source", "name": None, "title": "Restricted", "restricted": True},
 		)
-		# _resolve_endpoint remains untouched per standing C-02 constraint:
+		# Owner decision (2026-12-14): Relationship readers retain endpoint
+		# metadata even when they cannot read the linked record itself.
+		self.assertEqual(rel_profile["endpoints"]["object"]["doctype"], "Institution")
+		self.assertEqual(rel_profile["endpoints"]["object"]["name"], "INST-GC")
 		self.assertEqual(rel_profile["endpoints"]["object"]["readable"], False)
 		self.assertEqual(rel_profile["endpoints"]["object"]["title"], "INST-GC")
 
@@ -447,8 +454,8 @@ class ProfilePrivacyTest(unittest.TestCase):
 		with patch.dict(sys.modules, env):
 			profile = ep.get_entity_profile("Person", "PER-GD")
 
-		# Zero per-row doc= has_permission / get_doc calls on inbound Military Unit rows!
-		self.assertEqual(doc_checks, [])
+		# Each candidate row is checked for custom document-level read permission.
+		self.assertEqual(len(doc_checks), 201)
 		inbound_mu = next(
 			i for i in profile["connections"]["inbound_links"] if i["doctype"] == "Military Unit"
 		)

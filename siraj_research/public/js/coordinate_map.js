@@ -566,8 +566,17 @@
 						if (!h || controller.signal.aborted) return;
 						const state = [...states.values()].find(st => st.frm === frm && st.cfg === cfg);
 						if (!state) return;
-						const deepest = h.deepest_level >= 0
-							? ((h.levels[h.deepest_level] || {}).label_en || '') : '';
+						// The status line names the deepest resolved level: pick the
+						// record name in the active locale instead of always English.
+						const deepestRow = h.deepest_level >= 0 ? (h.levels[h.deepest_level] || {}) : null;
+						const lang = (window.SirajHierarchy && window.SirajHierarchy.uiLang)
+							? window.SirajHierarchy.uiLang()
+							: ((typeof frappe !== 'undefined' && frappe && frappe.boot && frappe.boot.lang) || 'en');
+						const deepest = deepestRow
+							? ((lang === 'ar'
+								? (deepestRow.label_ar_value || deepestRow.label_en)
+								: (deepestRow.label_en || deepestRow.label_ar_value)) || '')
+							: '';
 						const missing = (h.gaps || []).length;
 						if (deepest) state.status.text(
 							t('Resolved to {0}.', [deepest]) +
@@ -1115,7 +1124,9 @@
 			if (map) return true;
 			if (!refreshSizeClass()) return false;
 			map = L.map(canvas[0], {
-				maxZoom: 22, scrollWheelZoom: false, zoomControl: false,
+				// Wheel zoom matches siraj-map.js (Explorer etc.): the dock's
+				// +/- buttons keep working, the wheel now zooms too.
+				maxZoom: 22, scrollWheelZoom: true, zoomControl: false,
 				zoomSnap: 0.25,
 				autoPanPadding: [60, 60],
 				autoPanPaddingTopLeft: null,

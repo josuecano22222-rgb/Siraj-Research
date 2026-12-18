@@ -109,6 +109,9 @@ def test_an_older_checkout_is_stopped_before_any_schema_sync(monkeypatch, tmp_pa
     assert "source_feature_id" in message
     assert "allow_siraj_downgrade" in message
     assert "git reset --hard" in message
+    # A-18: the recovery command must not name a stale session branch —
+    # following it could leave the checkout older than the database again.
+    assert "arena/" not in message
 
 
 def test_a_column_a_site_added_itself_is_not_a_downgrade(monkeypatch, tmp_path):

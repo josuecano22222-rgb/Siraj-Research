@@ -17,7 +17,6 @@ from siraj_research.utils.tree_group import promote_parent_group
 class MilitaryUnit(Document):
 	def validate(self):
 		self.validate_parent()
-		self.validate_parent()
 		self.promote_parent_group()
 		self.validate_commander()
 		self.validate_personnel()

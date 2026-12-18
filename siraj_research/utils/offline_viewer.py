@@ -16,6 +16,16 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 from siraj_research.utils.offline_tiles import TilePackError, _metadata, _open_readonly, export_area
 
 ASSETS = Path(__file__).resolve().parents[1] / "public"
+NATURAL_EARTH_FILES = (
+    "ne_110m_ocean.geojson",
+    "ne_110m_land.geojson",
+    "ne_110m_lakes.geojson",
+    "ne_110m_admin_0_countries.geojson",
+    "ne_110m_admin_0_boundary_lines_land.geojson",
+    "ne_110m_admin_1_states_provinces_lines.geojson",
+    "ne_110m_rivers_lake_centerlines.geojson",
+    "ne_110m_populated_places_simple.geojson",
+)
 
 
 def create_package(source, destination, bounds, minzoom, maxzoom, *, redistribution_allowed=False):
@@ -64,6 +74,18 @@ def create_package(source, destination, bounds, minzoom, maxzoom, *, redistribut
 				for image in (ASSETS / "vendor" / "leaflet" / "images").iterdir():
 					if image.is_file():
 						archive.write(image, "leaflet/images/" + image.name, compress_type=ZIP_STORED)
+				vector_root = ASSETS / "natural_earth" / "110m"
+				vector_data = {
+					name: json.loads((vector_root / name).read_text(encoding="utf-8"))
+					for name in NATURAL_EARTH_FILES
+				}
+				archive.writestr(
+					"natural_earth.js",
+					"window.SIRAJ_NATURAL_EARTH = "
+					+ json.dumps(vector_data, ensure_ascii=True, separators=(",", ":"))
+					+ ";\n",
+					compress_type=ZIP_DEFLATED,
+				)
 				for z, x, row, data in db.execute(
 					"SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles"
 				):

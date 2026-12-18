@@ -1,5 +1,5 @@
 // Coordinate map unit tests — run with:
-//   NODE_PATH=/tmp/siraj-map-test/node_modules node tests/test_coordinate_map.js
+//   node tests/test_coordinate_map.js   (also part of `npm run test:js`)
 //
 // These exercise the mock DOM / mock Leaflet surface, not a real browser
 // (TESTED (mock)). They assert the Slice-A UI: declarative per-Doctype
@@ -21,6 +21,25 @@ w.ResizeObserver = class { observe(){} disconnect(){} };
 w.crypto = { subtle: {}, getRandomValues: a => a };
 w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
 w.requestIdleCallback = fn => setTimeout(fn, 0);
+// jsdom has no layout engine: every element reports 0×0, which trips
+// coordinate_map's map-init gate (refreshSizeClass refuses L.map() until
+// the canvas is >20×20) and leaves `maps` empty for the whole run.
+// Stub element sizes so the map constructs exactly as in a real browser.
+const ELEMENT_SIZE = { width: 480, height: 360 };
+for (const prop of ['clientWidth', 'clientHeight', 'offsetWidth', 'offsetHeight']) {
+  Object.defineProperty(w.HTMLElement.prototype, prop, {
+    configurable: true,
+    get() { return ELEMENT_SIZE[prop.endsWith('Width') ? 'width' : 'height']; },
+  });
+}
+w.HTMLElement.prototype.getBoundingClientRect = function () {
+  return {
+    width: ELEMENT_SIZE.width, height: ELEMENT_SIZE.height,
+    top: 0, left: 0, right: ELEMENT_SIZE.width, bottom: ELEMENT_SIZE.height,
+    x: 0, y: 0, toJSON() {},
+  };
+};
+w.Element.prototype.getClientRects = function () { return [this.getBoundingClientRect()]; };
 global.window = w; global.document = w.document; global.navigator = w.navigator;
 
 const $ = require('jquery');
@@ -141,6 +160,10 @@ w.eval(fs.readFileSync('siraj_research/public/js/siraj-map-toolbar.js','utf8'));
 // After the real toolbar registered L.Control.SirajToolbar, replace the
 // factory with our mock control so tests don't build real DOM.
 w.L.control.sirajToolbar = () => new LControl();
+// coordinate_map's mount calls window.SirajBasemap.attach() between the
+// map-click wiring and the input wiring; without this file the mount dies
+// silently (jsdom swallows the timer error) and no inputs ever bind.
+w.eval(fs.readFileSync('siraj_research/public/js/siraj-basemap.js','utf8'));
 w.eval(fs.readFileSync('siraj_research/public/js/siraj-list-icons.js','utf8'));
 w.eval(fs.readFileSync('siraj_research/public/js/siraj-compat.js','utf8'));
 w.eval(fs.readFileSync('siraj_research/public/js/coordinate_map.js','utf8'));
@@ -216,9 +239,12 @@ const wait = (ms=60) => new Promise(r => setTimeout(r, ms));
   check('person.geocoding_method_set', p.frm.calls.some(c => c.geocoding_method === 'map_pick'), 'calls='+JSON.stringify(p.frm.calls));
   check('person.geometry_source_set', p.frm.calls.some(c => c.geometry_source === 'map_pick'));
 
-  // ---- 4. Null-island (0,0) warning ----
+  // ---- 4. Null-island (0,0) warning: treated as unset until confirmed ----
   personMap.events.click({ latlng: { lat: 0, lng: 0 } }); await wait();
-  check('person.zero_warning', p.container.text().indexOf('Zero pair') !== -1 || p.container.text().indexOf('legacy') !== -1);
+  check('person.zero_warning',
+    p.container.text().indexOf('exactly (0,0)') !== -1 &&
+    p.container.find('.siraj-coord-confirm-zero').length === 1,
+    'status='+p.container.find('.siraj-coord-status').text());
 
   // ---- 5. Swapped lat/lon (lat > 90 is definitive swap signal) ----
   p.lat.$input.val('100.5').trigger('input');
@@ -333,8 +359,11 @@ const wait = (ms=60) => new Promise(r => setTimeout(r, ms));
   if (fails.length) {
     console.error('\n' + fails.length + ' FAILURES:');
     fails.forEach(f => console.error(' -', f));
-    process.exitCode = 1;
+    // exit() — not exitCode: eval'd product code leaves timers alive and
+    // the process would otherwise hang forever after a mid-run failure.
+    process.exit(1);
   } else {
     console.log('\nCoordinate map: all assertions passed (mount, permissions, validation, uncertainty, teardrop anchor, 5 DocType linked chips + OD no-chip, ghost marker + use action, data-siraj-build attr, dirty set_value with geocoding_method/geometry_source, swapped-lat detection, zero-pair warning)');
+    process.exit(0);
   }
-})().catch(err => { console.error(err); process.exitCode = 1; });
+})().catch(err => { console.error(err); process.exit(1); });

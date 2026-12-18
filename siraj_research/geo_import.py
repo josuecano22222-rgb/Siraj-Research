@@ -321,6 +321,31 @@ def _pick_field(columns: dict, aliases: Iterable[str], *, level: int = 0) -> str
 # Feature iteration (abstracts over pyogrio vs fiona)
 # ---------------------------------------------------------------------------
 
+def _estimate_feature_count(file_path: Path, encoding: str = "utf-8") -> int:
+    """Best-effort feature-count estimate for truthful import progress."""
+    if _IO_BACKEND == "pyogrio" and pyogrio is not None:
+        try:
+            info = pyogrio.read_info(str(file_path), encoding=encoding)
+            return max(0, int(info.get("features") or 0))
+        except Exception:
+            return 0
+    if _IO_BACKEND == "fiona":
+        try:
+            import fiona as _fiona
+            with _fiona.open(str(file_path), encoding=encoding) as source:
+                return max(0, len(source))
+        except Exception:
+            return 0
+    return 0
+
+
+def _progress_percent(processed: int, total_estimate: int) -> int:
+    """Progress stays below 100 until the job has committed its final state."""
+    if total_estimate <= 0:
+        return 0
+    return min(99, max(0, int(processed / total_estimate * 100)))
+
+
 def _iter_features(file_path: Path, encoding: str = "utf-8", batch_size: int = 500) -> Iterable[dict]:
     """Yield dicts with keys: properties (dict), geometry (shapely geom).
 
@@ -568,11 +593,12 @@ def _upsert_admin_boundary(dataset: str, level: int, record: dict, store_geojson
     return True
 
 
-def _upsert_gazetteer(dataset: str, record: dict) -> None:
+def _upsert_gazetteer(dataset: str, record: dict) -> bool:
+    """Insert or update one coordinate-bearing gazetteer feature."""
     lat = record.get("latitude")
     lon = record.get("longitude")
     if lat is None or lon is None:
-        return
+        return False
     key = {"dataset": dataset, "latitude": lat, "longitude": lon, "name_en": record.get("name_en")}
     existing = frappe.db.exists("Gazetteer Place", key)
     doc = frappe.get_doc("Gazetteer Place", existing) if existing else frappe.new_doc("Gazetteer Place")
@@ -585,6 +611,7 @@ def _upsert_gazetteer(dataset: str, record: dict) -> None:
             setattr(doc, k, record[k])
     doc.flags.ignore_permissions = True
     doc.save(ignore_permissions=True)
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -636,9 +663,24 @@ def import_boundary_job(dataset_name: str, file_path_str: str, is_gazetteer: boo
         store_geojson = bool(getattr(doc, "store_geojson", 1))
         by_code, by_name = _country_lookup()
         dataset_countries = _country_candidates_from_dataset(dataset_name, by_code)
-        total_estimate = 0
+        total_estimate = _estimate_feature_count(data_file, encoding)
         count = 0
+        processed = 0
+
+        def commit_batch_progress():
+            if processed % batch_size == 0:
+                _set_status(
+                    doc,
+                    import_progress=_progress_percent(processed, total_estimate),
+                    feature_count=count,
+                    last_processed_offset=processed,
+                )
+                # Free the savepoint cache periodically so long imports never
+                # accumulate one giant transaction.
+                frappe.db.commit()
+
         for feat in _iter_features(data_file, encoding, batch_size):
+            processed += 1
             props = {k.lower(): v for k, v in (feat["properties"] or {}).items()}
             geom = feat["geometry"]
             if is_gazetteer:
@@ -652,19 +694,24 @@ def import_boundary_job(dataset_name: str, file_path_str: str, is_gazetteer: boo
                         record["latitude"] = float(record["latitude"])
                         record["longitude"] = float(record["longitude"])
                     except Exception:
+                        commit_batch_progress()
                         continue
-                _upsert_gazetteer(dataset_name, record)
+                if _upsert_gazetteer(dataset_name, record):
+                    count += 1
             else:
                 if not shapely:
                     raise RuntimeError("shapely required for polygon import")
                 if geom is None:
+                    commit_batch_progress()
                     continue
                 if not geom.is_valid:
                     geom = make_valid(geom)
                 if geom.is_empty:
+                    commit_batch_progress()
                     continue
                 # Only keep Polygon / MultiPolygon
                 if geom.geom_type not in ("Polygon", "MultiPolygon"):
+                    commit_batch_progress()
                     continue
                 record = {}
                 for canon, aliases in POLYGON_FIELDS.items():
@@ -716,12 +763,7 @@ def import_boundary_job(dataset_name: str, file_path_str: str, is_gazetteer: boo
                 feature_level = feature_hierarchy_level(record, level)
                 if _upsert_admin_boundary(dataset_name, feature_level, record, store_geojson):
                     count += 1
-            if count % batch_size == 0:
-                _set_status(doc, import_progress=min(99, int(count / max(total_estimate or 1, 1) * 100)),
-                            feature_count=count, last_processed_offset=count)
-                # Free the savepoint cache periodically so long imports never
-                # accumulate one giant transaction.
-                frappe.db.commit()
+            commit_batch_progress()
         # Done: bump index_version so STRtree caches invalidate.
         doc.reload()
         doc.db_set("import_status", "Complete", update_modified=False)
@@ -730,7 +772,7 @@ def import_boundary_job(dataset_name: str, file_path_str: str, is_gazetteer: boo
         doc.db_set("imported_at", frappe.utils.now(), update_modified=False)
         doc.db_set("index_version", (doc.index_version or 0) + 1, update_modified=False)
         doc.db_set("import_log", f"Imported {count} features from {data_file.name}", update_modified=False)
-        doc.db_set("last_processed_offset", count, update_modified=False)
+        doc.db_set("last_processed_offset", processed, update_modified=False)
         frappe.db.commit()
     except Exception as e:
         frappe.db.rollback()

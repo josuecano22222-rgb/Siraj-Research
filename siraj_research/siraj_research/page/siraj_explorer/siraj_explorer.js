@@ -1,6 +1,14 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-11-24.phase4.graph.hd1.1';
+const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.6.phase4.graph';
+
+/** Error text that never stringifies raw objects ([object Object]). */
+function sirajErrText(e) {
+	if (e && typeof e.message === 'string' && e.message) return e.message;
+	if (typeof e === 'string' && e) return e;
+	if (e && e.status) return 'HTTP ' + e.status;
+	return '';
+}
 
 function formatNetworkTotal(ns) {
 	const relCount = Number((ns && ns.relationship_count) || 0);
@@ -194,6 +202,9 @@ class SirajExplorer {
 			{ fieldname:'start_date', label:__('Start date'), fieldtype:'Date' },
 			{ fieldname:'end_date', label:__('End date'), fieldtype:'Date' },
 			{ fieldname:'description', label:__('Note'), fieldtype:'Small Text' },
+			// Derived from the From record: relationships may never cross
+			// Data Groups (HD-4), so this is read-only, not a free choice.
+			{ fieldname:'data_group', label:__('Data Group'), fieldtype:'Link', options:'Data Group', reqd:1, read_only:1 },
 		];
 		const dlg = new frappe.ui.Dialog({
 			title: subj && obj
@@ -217,12 +228,17 @@ class SirajExplorer {
 					doc.is_current = vals.is_current ? 1 : 0;
 					doc.start_date = vals.start_date; doc.end_date = vals.end_date;
 					doc.description = vals.description;
+			// HD-4: the Relationship must carry its Data Group — the
+			// Explorer dialog used to omit it, so the server (correctly)
+			// rejected every insert with a blank-source validation error.
+			doc.data_group = vals.data_group || '';
 					await frappe.call({ method:'frappe.client.insert', args:{doc} });
 					frappe.show_alert({ message:__('Relationship created'), indicator:'green' });
 					dlg.hide();
 					if (typeof opts.onSaved === 'function') opts.onSaved(doc);
 				} catch(e) {
-					frappe.msgprint(__('Could not save: {0}', [e.message || String(e)]));
+					const em = sirajErrText(e);
+					if (em) frappe.msgprint(__('Could not save: {0}', [em]));
 				}
 			}
 		});
@@ -239,6 +255,28 @@ class SirajExplorer {
 		};
 		wireType('subject_type','subject');
 		wireType('object_type','object');
+		// The relationship joins the From record's group, so derive it
+		// from the subject (the server rejects any other value anyway).
+		// HD-4: the relationship must sit in the From record's group. When
+		// the subject has no group yet, fall back to the single fixed
+		// default (A-30) so the required read-only field is never blank.
+		const syncDataGroup = async () => {
+			let g = '';
+			const dt = dlg.get_value('subject_type');
+			const nm = dlg.get_value('subject');
+			if (dt && nm) {
+				try {
+					const r = await frappe.db.get_value(dt, nm, 'data_group');
+					g = (r && r.message && r.message.data_group) || '';
+				} catch (err) { /* unreadable subject — fall through to the default */ }
+			}
+			if (!g) g = (frappe.boot && frappe.boot.siraj_default_data_group) || '';
+			if (g) dlg.set_value('data_group', g);
+		};
+		if (dlg.get_value('subject')) syncDataGroup();
+		if (dlg.fields_dict.subject && dlg.fields_dict.subject.$input) {
+			dlg.fields_dict.subject.$input.on('change', syncDataGroup);
+		}
 		dlg.show();
 		return dlg;
 	}
@@ -1140,7 +1178,7 @@ class SirajExplorer {
 			} catch(e) {
 				if (seq !== egoRequestSeq) return;
 				console.error('[SIRAJ] ego network failed:', e);
-				mapStatus(__('Could not load connections: {0}',[e.message || String(e)]), true);
+				mapStatus(__('Could not load connections: {0}',[sirajErrText(e)]), true);
 				frappe.log_error && frappe.log_error({message: e && e.stack});
 			} finally {
 				if (seq === egoRequestSeq) egoLoading = false;
@@ -1416,7 +1454,7 @@ class SirajExplorer {
 						if (seq !== profileReqSeq) return;
 						tabBody.empty();
 						const err = $('<div class="sx-panel-error"></div>').appendTo(tabBody);
-						$('<div></div>').text(__('Could not load details: {0}', [e.message || String(e)])).appendTo(err);
+						$('<div></div>').text(__('Could not load details: {0}', [sirajErrText(e)])).appendTo(err);
 						$('<button type="button" class="btn btn-xs btn-default"></button>')
 							.text(__('Retry'))
 							.on('click', () => { delete tabCache[id]; renderTab(id); })
@@ -2047,7 +2085,9 @@ class SirajExplorer {
 			.add({ icon:'cluster', label:__('Marker clusters'), key:'clusters', tooltip:__('Cluster markers'), hotkey:'K', mode:'toggle', active:true, action: function() {
 				clustered=!clustered; this.toolbar.setActive('clusters',clustered);
 				map.removeLayer(markers);
-				markers = clustered
+				// lease.cluster is false when the plugin could not attach to the
+				// leased build: toggling must not call a missing constructor.
+				markers = (clustered && lease.cluster)
 					? L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false,spiderfyOnMaxZoom:true,iconCreateFunction:clusterIcon})
 					: L.featureGroup();
 				markers.addTo(map); draw();
@@ -2095,11 +2135,11 @@ class SirajExplorer {
 					&& !(st.types && st.types.length && !st.types.includes(p.doctype)));
 				const byType = {}; visible.forEach(p => byType[p.doctype] = (byType[p.doctype]||0)+1);
 				const palette = ['#126a68','#c69a21','#6a4fa0','#b04b5a','#2d8659','#4a7fb8'];
-				const donutParts = Object.keys(byType).map((k,i)=>({label:k, v:byType[k], color: palette[i%palette.length]}));
+				const donutParts = Object.keys(byType).map((k,i)=>({label: __(k), v:byType[k], color: palette[i%palette.length]}));
 				$('<h6></h6>').text(__('Records by type')).appendTo(wrap);
 				$(window.SirajMapAdvanced.charts.donutChart(donutParts)).appendTo(wrap);
 				$('<h6 style="margin-top:10px"></h6>').text(__('Top 8 record types')).appendTo(wrap);
-				const barVals = Object.keys(byType).sort((a,b)=>byType[b]-byType[a]).slice(0,8).map(k=>({label:k.split(' ')[0], v:byType[k]}));
+				const barVals = Object.keys(byType).sort((a,b)=>byType[b]-byType[a]).slice(0,8).map(k=>({label: __(k).split(' ')[0], v:byType[k]}));
 				$(window.SirajMapAdvanced.charts.barChart(barVals)).appendTo(wrap);
 			}});
 		}
@@ -2143,16 +2183,16 @@ class SirajExplorer {
 		function openExplorerPalette(selfRef) {
 			if (!window.SirajMapAdvanced) return;
 			const cmds = [
-				{ label:'Zoom in', icon:'zoom_in', hotkey:'+', action:() => map.zoomIn() },
-				{ label:'Zoom out', icon:'zoom_out', hotkey:'-', action:() => map.zoomOut() },
-				{ label:'Reset view', icon:'home', hotkey:'H', action:() => map.setView([33.3152,44.3661],4) },
-				{ label:'Fit data', icon:'fit', hotkey:'F', action:() => { if(currentPoints.length) map.fitBounds(L.latLngBounds(currentPoints.map(p=>[Number(p.latitude),Number(p.longitude)])).pad(0.15),{maxZoom:12,padding:[60,60]}); } },
-			{ label:'Toggle clusters', icon:'cluster', hotkey:'K', action:() => { const b = getBtn('clusters'); b && b.click(); } },
-			{ label:'Relationship lines', icon:'lines', hotkey:'L', action:() => { const b = getBtn('rel_lines'); b && b.click(); } },
-				{ label:'Measure distance', icon:'ruler', hotkey:'D', action:() => measure.activate('distance') },
-				{ label:'Print map', icon:'print', hotkey:'Ctrl+P', action:() => window.print() },
-				{ label:'Open records panel', icon:'panel_left', action:() => { if(selfRef.records) selfRef.records.toggle(); } },
-				{ label:'Clear selection', icon:'eraser', hotkey:'Esc', action:clearSelection },
+				{ label:__('Zoom in'), icon:'zoom_in', hotkey:'+', action:() => map.zoomIn() },
+				{ label:__('Zoom out'), icon:'zoom_out', hotkey:'-', action:() => map.zoomOut() },
+				{ label:__('Reset view'), icon:'home', hotkey:'H', action:() => map.setView([33.3152,44.3661],4) },
+				{ label:__('Fit data'), icon:'fit', hotkey:'F', action:() => { if(currentPoints.length) map.fitBounds(L.latLngBounds(currentPoints.map(p=>[Number(p.latitude),Number(p.longitude)])).pad(0.15),{maxZoom:12,padding:[60,60]}); } },
+			{ label:__('Toggle clusters'), icon:'cluster', hotkey:'K', action:() => { const b = getBtn('clusters'); b && b.click(); } },
+			{ label:__('Relationship lines'), icon:'lines', hotkey:'L', action:() => { const b = getBtn('rel_lines'); b && b.click(); } },
+				{ label:__('Measure distance'), icon:'ruler', hotkey:'D', action:() => measure.activate('distance') },
+				{ label:__('Print map'), icon:'print', hotkey:'Ctrl+P', action:() => window.print() },
+				{ label:__('Open records panel'), icon:'panel_left', action:() => { if(selfRef.records) selfRef.records.toggle(); } },
+				{ label:__('Clear selection'), icon:'eraser', hotkey:'Esc', action:clearSelection },
 			];
 			window.SirajMapAdvanced.openCommandPalette(map, cmds);
 		}
@@ -2311,7 +2351,7 @@ class SirajExplorer {
 			console.error('[SIRAJ] geography render failed:', err);
 			try {
 				if (this.note) this.note.addClass('sx-warning').text(
-					__('Map failed to render: {0}', [(err && err.message) || String(err)])
+					__('Map failed to render: {0}', [sirajErrText(err)])
 				);
 			} catch (_) {}
 		}
@@ -2598,7 +2638,7 @@ class SirajExplorer {
 						if (seq !== edgeSeq) return;
 						tabBody.empty();
 						const err = $('<div class="sx-panel-error"></div>').appendTo(tabBody);
-						$('<div></div>').text(__('Could not load details: {0}', [e.message || String(e)])).appendTo(err);
+						$('<div></div>').text(__('Could not load details: {0}', [sirajErrText(e)])).appendTo(err);
 						$('<button type="button" class="btn btn-xs btn-default"></button>')
 							.text(__('Retry'))
 							.on('click', () => { delete edgeCache[edge.name]; renderTab(id); })

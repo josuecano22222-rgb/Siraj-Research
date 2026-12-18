@@ -19,6 +19,32 @@ def geo_import(monkeypatch):
     return mod
 
 
+def test_import_progress_uses_a_real_estimate_and_never_claims_early_completion(geo_import):
+    geo_import._IO_BACKEND = "pyogrio"
+    geo_import.pyogrio = types.SimpleNamespace(
+        read_info=lambda path, encoding="utf-8": {"features": 200}
+    )
+    assert geo_import._estimate_feature_count("sample.gpkg") == 200
+    assert geo_import._progress_percent(0, 200) == 0
+    assert geo_import._progress_percent(50, 200) == 25
+    assert geo_import._progress_percent(200, 200) == 99
+    assert geo_import._progress_percent(500, 200) == 99
+    assert geo_import._progress_percent(50, 0) == 0
+
+
+def test_import_progress_estimate_fails_closed_when_metadata_is_unavailable(geo_import):
+    geo_import._IO_BACKEND = "pyogrio"
+    geo_import.pyogrio = types.SimpleNamespace(
+        read_info=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("metadata unavailable"))
+    )
+    assert geo_import._estimate_feature_count("sample.gpkg") == 0
+    assert geo_import._progress_percent(50, 0) == 0
+
+
+def test_gazetteer_upsert_reports_skipped_features(geo_import):
+    assert geo_import._upsert_gazetteer("dataset", {"name_en": "No coordinates"}) is False
+
+
 def test_osm_level_to_siraj_mapping(geo_import):
     assert geo_import.osm_level_to_siraj("2") == 0
     assert geo_import.osm_level_to_siraj(4) == 1

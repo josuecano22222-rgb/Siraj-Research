@@ -45,6 +45,9 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
       - name: Run pure-Node suites (no browser required)
         run: |
           set -e
@@ -62,7 +65,12 @@ jobs:
             tests/test_siraj_geopoint_core.js \
             tests/test_geo_settings_polling.js \
             tests/test_data_group_scope.js \
-            tests/test_country_visibility.js
+            tests/test_country_visibility.js \
+            tests/test_hierarchy_i18n.js \
+            tests/test_coordinate_map_options.js \
+            tests/test_coordinate_map.js \
+            tests/test_live_console_fixes.js \
+            tests/test_map_advanced_i18n.js
           do
             echo "::group::node $f"
             node "$f"

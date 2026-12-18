@@ -5,6 +5,80 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.6] — 2026-12-15
+
+- Coordinate-map test suite repaired and wired (audit open item 8):
+  the harness now stubs element sizes (jsdom's 0×0 tripped the map-init
+  gate), loads `siraj-basemap.js` (mount died silently without it), and
+  exits deterministically; one stale zero-pair wording pin updated to
+  the confirm-flow contract. 40/40 assertions pass; the suite is in
+  `npm run test:js` and the CI Node list (with an `npm install` step).
+- A-32: sites with **no Data Group rows** heal on migrate. The new
+  `ensure_default_data_group` patch creates the flagged `Default` group
+  when none exists (flagging the oldest when rows exist unflagged), then
+  adopts every blank scoped `data_group` into it. This restores the A-30
+  chain end-to-end — boot default, relationship dialog's read-only field,
+  and HD-4 link validation (blank link targets were rejected) — without
+  relaxing HD-4 itself.
+
+## [2.12.5] — 2026-12-15
+
+- Fix the live Data Group list defect: `Order By has invalid backtick
+  notation: \`tabData Group\`.\`is_default`. The A-30 multi-sort
+  `sort_field: is_default desc, modified desc` reaches Frappe v16's list
+  `SortSelector.get_sql_string()` unsplit and gets backtick-wrapped whole,
+  which the query engine then comma-splits into an unclosed term and
+  rejects. The DocType now uses the single bare `sort_field: is_default`
+  (direction from the existing `sort_order: DESC`), keeping the default at
+  the top of every list, search and link dropdown.
+- Regression pins: the Data Group sort_field contract plus an app-wide
+  sweep asserting no DocType declares a comma- or direction-bearing
+  `sort_field` (the v16 list-view failure class).
+
+## [2.12.4] — 2026-12-15
+
+- Single fixed default Data Group (requester-directed): a new `is_default`
+  flag (one group only, auto-set for the first group, patched in on
+  migrate) is applied universally — the stamp fills blank groups, forms
+  never offer a picker, and the Explorer dialog falls back to it, so the
+  required field can never be left blank.
+- The default now sorts to the **top** of every Data Group list, search
+  and link dropdown (`sort_field: is_default desc, modified desc`) instead
+  of the bottom (`modified desc`).
+
+## [2.12.3] — 2026-12-15
+
+- Explorer map overlays are fully translated: stats chips, the
+  multi-select bar, the command palette chrome and both command lists,
+  plus the donut/bar chart type labels (the A-21 locale class).
+- Geo Settings error dialogs and the Explorer geography catch no longer
+  stringify raw rejection objects (`[object Object]`); they surface
+  real message text only (A-28).
+
+## [2.12.2] — 2026-12-15
+
+- Explorer relationship dialog derives and submits `data_group` (fixes the
+  `Linked records must belong to the same Data Group.` 403 on every
+  "Add relationship" save) and its error toasts use a safe error-text
+  helper — no more `Could not save: [object Object]`.
+- `geo_package.current` answers 304 from `index_version` alone before
+  rebuilding polygons/places (fixes the `geo_package.current` 504 on a
+  cold worker).
+- The Leaflet loader re-binds the vendored markercluster factory to the
+  leased build and re-pins `window.L` on every `ensure()` (fixes
+  `L.MarkerClusterGroup is not a constructor` when another build
+  replaced the global).
+
+## [2.12.1] — 2026-12-15
+
+Patch release. `__version__ = "2.12.1"`, build stamp `2026-12-15.v2.12.1`.
+
+- Hierarchy panel, cascade summary, coordinate-map status line and country
+  field labels follow `frappe.boot.lang` (A-21..A-23); offline rows carry
+  real Arabic level labels; the primary-phone error is fully translated.
+- Form coordinate map: contained stacking context (no more painting over
+  the sticky tabs/navbar) and mouse-wheel zoom like the other maps (A-24).
+
 ## [2.12.0] — 2026-12-13
 
 Minor release. `__version__ = "2.12.0"`, build stamp `2026-12-13.v2.12.0`.

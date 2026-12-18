@@ -118,6 +118,14 @@ Verified directly against `frappe 15.128.0` (`version-15` @ `fd94443`):
 
 ---
 
+## Audit Follow-up Decision — Relationship Endpoint Metadata (2026-12-14)
+
+**DECIDED: Retain the current `_resolve_endpoint` payload.** A caller who can read a `Relationship` may receive the endpoint `doctype`, raw `name`, and fallback `title` even when the caller cannot read the target record; `readable: false` continues to disclose that permission state. This is an explicit accepted product behavior, not a request to redact or deny the profile. The regression asserts the retained contract.
+
+This follow-up resolves the separately scheduled `_resolve_endpoint` policy question without changing F3's existing redaction rules for profile `Link` and `Dynamic Link` values.
+
+---
+
 ## Local Verification Limits (Without Local MariaDB / Redis)
 
 Because the local sandbox lacks `mariadbd` and `redis-server` (outbound egress is restricted to `github.com`, `pypi.org`, and `registry.npmjs.org`), the following behaviors **cannot** be marked `verified: live bench` from local mock/static runs alone and require either GitHub Actions `server.yml` or an operator bench (`frappe.com`):

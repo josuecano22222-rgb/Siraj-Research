@@ -101,13 +101,16 @@ def find_duplicate_normalized(rows):
 def validate_single_primary(rows):
     """Enforce at most one ``is_primary`` row.
 
-    Returns ``(ok, message)``. A single row with no primary is allowed — the
-    controller must not guess a primary. Only more than one primary is rejected.
+    Returns ``(ok, count)``. A single row with no primary is allowed — the
+    controller must not guess a primary. Only more than one primary is
+    rejected, and then ``count`` is how many rows claim to be primary.
+
+    The count, not a sentence: the module is pure (no Frappe, no
+    translator), so the controller formats the message in the user's
+    language. Baking English here produced mixed-language errors on an
+    Arabic Desk.
     """
     primaries = [r for r in (rows or []) if r.get("is_primary")]
     if len(primaries) > 1:
-        return False, (
-            "Only one phone number can be marked primary; "
-            f"{len(primaries)} rows are marked primary."
-        )
+        return False, len(primaries)
     return True, None

@@ -27,6 +27,17 @@ class TestMapSearchApi(FrappeTestCase):
 
 		self.assertIn(map_search.search, frappe.whitelisted)
 
+	def test_coordinate_search_requires_place_read(self):
+		"""The internal resolver uses raw spatial queries and must be gated."""
+		previous_user = frappe.session.user
+		try:
+			frappe.set_user("Guest")
+			self.assertFalse(frappe.has_permission("Place", "read"))
+			with self.assertRaises(frappe.PermissionError):
+				map_search.search("31.5, 34.47")
+		finally:
+			frappe.set_user(previous_user)
+
 	def test_empty_query_returns_empty_shape(self):
 		result = map_search.search("")
 		self.assertEqual(set(result), {

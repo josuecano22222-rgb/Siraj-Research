@@ -37,6 +37,26 @@ def get_user_data_group(user: str | None = None) -> str | None:
 	)
 
 
+def get_default_data_group() -> str | None:
+	"""The single fixed default Data Group for every user and new record.
+
+	The group flagged ``is_default`` — the Data Group form keeps at most one
+	flagged (its ``validate`` moves the flag). Until a flag exists (fresh or
+	pre-patch sites) fall back to the oldest group so the answer stays
+	deterministic; ``None`` means the site has no Data Groups at all.
+	"""
+	try:
+		flagged = frappe.db.get_value(DATA_GROUP_DOCTYPE, {"is_default": 1}, "name")
+	except Exception:  # column absent before `bench migrate`
+		flagged = None
+	if flagged:
+		return flagged
+	rows = frappe.get_all(
+		DATA_GROUP_DOCTYPE, pluck="name", order_by="creation asc", limit=1
+	)
+	return rows[0] if rows else None
+
+
 def get_permission_query_conditions(
 	user: str | None = None, doctype: str | None = None
 ) -> str:
@@ -113,8 +133,15 @@ def stamp_and_lock_data_group(doc, method: str | None = None) -> None:
 
 	if doc.is_new():
 		if frappe.session.user == "Administrator" or is_official():
+			# Officials and Administrator rely on the UI to show the group;
+			# when nothing was set, fill the single fixed default (A-30) so
+			# the row can never validate with a blank source.
+			if not doc.get(DATA_GROUP_FIELD):
+				default = get_default_data_group()
+				if default:
+					doc.set(DATA_GROUP_FIELD, default)
 			return
-		data_group = get_user_data_group()
+		data_group = get_user_data_group() or get_default_data_group()
 		if not data_group:
 			frappe.throw(_("A Data Group membership is required."), frappe.PermissionError)
 		doc.set(DATA_GROUP_FIELD, data_group)

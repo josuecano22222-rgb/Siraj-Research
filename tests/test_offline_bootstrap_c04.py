@@ -50,13 +50,15 @@ def _install_frappe_stub():
 		"bootstrap_stop_requested": 0,
 		"bootstrap_last_status": "",
 	}
-	frappe.db = SimpleNamespace(
+	db_ns = SimpleNamespace(
 		get_value=lambda dt, dn, field: state.get(field),
 		set_value=lambda dt, dn, field, value=None, **kw: (
 			state.update(field) if isinstance(field, dict) else state.__setitem__(field, value)
 		),
-		commit=lambda: None,
+		commit_count=0,
 	)
+	db_ns.commit = lambda: setattr(db_ns, "commit_count", db_ns.commit_count + 1)
+	frappe.db = db_ns
 	frappe.get_single = lambda dt: SimpleNamespace(**state)
 	frappe.enqueue = lambda *a, **kw: None
 
@@ -99,6 +101,7 @@ def test_c04_offline_bootstrap_admin_gate_zoom_clamp_and_concurrency_refusal():
 		assert enqueued[0][1]["queue"] == "long"
 		assert enqueued[0][1]["job_id"] == ob.BOOTSTRAP_JOB_ID
 		assert enqueued[0][1]["max_zoom"] == 14
+		assert enqueued[0][1]["enqueue_after_commit"] is True
 		assert state["bootstrap_running"] == 1
 
 	# Second run while RQ job status is 'queued' or 'started' is refused.
@@ -139,3 +142,35 @@ def test_c04_offline_bootstrap_admin_gate_zoom_clamp_and_concurrency_refusal():
 			ob.prepare_offline_site(dataset="ISO-TEST-BND", max_zoom=2)
 	assert state["bootstrap_running"] == 0
 	assert state["bootstrap_last_status"] == "failed"
+
+
+def test_c04_request_paths_commit_nothing_while_the_worker_does():
+	"""Invariant #3: no frappe.db.commit() in request paths.
+
+	The three whitelisted Geo Settings endpoints persist status writes
+	without committing; Frappe's sync_database() commits the POST request
+	transaction. The background worker keeps its mid-job commits so the
+	polling Desk UI can see status while the job runs.
+	"""
+	frappe, state, _bg_mod = _install_frappe_stub()
+	import siraj_research.offline_bootstrap as ob
+
+	importlib.reload(ob)
+
+	frappe.session.user = "admin@example.com"
+	frappe.get_roles = lambda user=None: ["Group Member", "SIRAJ Administrator"]
+
+	with patch.object(frappe, "enqueue", side_effect=lambda m, **kw: None):
+		ob.run_online_setup(dataset="ISO-TEST-BND", max_zoom=5)
+	ob.request_stop()
+	ob.clear_stop()
+
+	assert frappe.db.commit_count == 0, "request paths must not commit"
+	assert state["bootstrap_running"] == 1
+	assert state["bootstrap_stop_requested"] == 0
+
+	# The worker's status writes still commit so polling sees them mid-job.
+	with patch.object(ob, "_step", side_effect=KeyError("stage crash")):
+		with pytest.raises(KeyError, match="stage crash"):
+			ob.prepare_offline_site(dataset="ISO-TEST-BND", max_zoom=2)
+	assert frappe.db.commit_count > 0, "worker status writes must commit"

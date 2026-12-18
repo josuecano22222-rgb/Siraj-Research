@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.12.0            # the release you are deploying — keep this current
+TAG=v2.12.6            # the release you are deploying — keep this current
 ```
 
 ---
@@ -98,7 +98,7 @@ test -f siraj_research/civil_catalogue.py    && echo "catalogue   OK"
 test -d siraj_research/offline_data/civil_catalogue_v1 && echo "civil pack  OK"
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.12.0"` — the world
+Every line must print `OK`, and `__version__` must read `"2.12.6"` — the world
 pack and the civil catalogue ship inside the app, so a missing
 `civil_catalogue.py` means the checkout is stale and every later command would
 run old code. If they do not, **stop here**: do not migrate, do not build. The
@@ -140,7 +140,7 @@ REMOTE=$(git remote | head -1)
 git status --short          # must be empty; if not: git stash push -m before-update
 git tag "rescue/$(date +%F)-$(git rev-parse --short HEAD)"   # keeps the old tip
 git fetch "$REMOTE"
-git reset --hard "$REMOTE/arena/528970d5-siraj-research"
+git reset --hard "$REMOTE/main"   # or the release branch this site was built from
 
 git log --oneline -1                                   # the release commit
 grep -n '__version__' siraj_research/__init__.py       # "2.9.4"
@@ -176,8 +176,8 @@ bench --site site1.local set-config allow_siraj_downgrade 1
 cd ~/frappe-bench/apps/siraj_research
 REMOTE=$(git remote | head -1)
 git fetch "$REMOTE"
-git checkout arena/528970d5-siraj-research
-git pull --ff-only "$REMOTE" arena/528970d5-siraj-research
+git checkout main
+git pull --ff-only "$REMOTE" main
 git log --oneline -3
 ```
 
@@ -202,7 +202,7 @@ tag currently point at the same commit, so nothing changes in the code):
 
 ```bash
 cd ~/frappe-bench/apps/siraj_research
-git switch arena/528970d5-siraj-research      # or: git switch -c <any-branch> "$TAG"
+git switch main                                 # or: git switch -c <any-branch> "$TAG"
 git log --oneline -1                          # must still be the release commit
 git diff --stat "$TAG" HEAD                   # must be empty
 ```
@@ -410,7 +410,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-13.v2.12.0"` (and `"version": "2.12.0"`) |
+| 4.1 | `"build": "2026-12-15.v2.12.6"` (and `"version": "2.12.6"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |

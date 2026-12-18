@@ -69,6 +69,32 @@ def map_search(monkeypatch):
     return mod
 
 
+def test_governorate_centroid_uses_permission_filtered_gazetteer_rows(map_search, monkeypatch):
+    calls = []
+
+    def get_list(doctype, **kwargs):
+        calls.append((doctype, kwargs))
+        return [{"name": "visible-place", "latitude": 31.5, "longitude": 34.5}]
+
+    monkeypatch.setattr(map_search.frappe, "get_list", get_list, raising=False)
+    monkeypatch.setattr(
+        map_search, "_settings", lambda: {"gazetteer": "active-gazetteer"}
+    )
+
+    assert map_search._governorate_centroid({"pcode": "PS-GZA"}) == ["31.5", "34.5"]
+    assert len(calls) == 1
+    doctype, query = calls[0]
+    assert doctype == "Gazetteer Place"
+    assert query["filters"] == {
+        "admin1_pcode": "PS-GZA",
+        "latitude": ["!=", 0],
+        "longitude": ["!=", 0],
+        "dataset": "active-gazetteer",
+    }
+    assert query["order_by"] == "population desc, name asc"
+    assert query["limit_page_length"] == 1
+
+
 class TestIsoPrefix:
     def test_two_letter_prefix(self, geo_resolve):
         assert geo_resolve._iso_prefix("PS-GZA") == "PS"
@@ -212,21 +238,41 @@ class TestCentroidStr:
 
 
 class TestGovernorateCentroid:
-    def test_derives_from_gazetteer(self, map_search):
-        map_search.frappe.db.sql = lambda *a, **k: [
-            {"latitude": 31.5021, "longitude": 34.4737}]
+    def test_derives_from_gazetteer(self, map_search, monkeypatch):
+        monkeypatch.setattr(
+            map_search.frappe,
+            "get_list",
+            lambda *a, **k: [{"latitude": 31.5021, "longitude": 34.4737}],
+            raising=False,
+        )
         centroid = map_search._governorate_centroid({"pcode": "PS-GZA"})
         assert centroid == ["31.5021", "34.4737"]
+
+    def test_requires_gazetteer_read_permission(self, map_search, monkeypatch):
+        queried = []
+        map_search.frappe.has_permission = lambda doctype, ptype="read": doctype != "Gazetteer Place"
+        monkeypatch.setattr(
+            map_search.frappe,
+            "get_list",
+            lambda *a, **k: queried.append(a) or [],
+            raising=False,
+        )
+        assert map_search._governorate_centroid({"pcode": "PS-GZA"}) is None
+        assert queried == []
 
     def test_none_when_no_pcode(self, map_search):
         assert map_search._governorate_centroid({"pcode": None}) is None
 
-    def test_none_when_no_gazetteer_row(self, map_search):
-        map_search.frappe.db.sql = lambda *a, **k: []
+    def test_none_when_no_gazetteer_row(self, map_search, monkeypatch):
+        monkeypatch.setattr(map_search.frappe, "get_list", lambda *a, **k: [], raising=False)
         assert map_search._governorate_centroid({"pcode": "PS-GZA"}) is None
 
-    def test_none_when_gazetteer_is_zero(self, map_search):
+    def test_none_when_gazetteer_is_zero(self, map_search, monkeypatch):
         # A gazetteer row with the 0/0 unset pair must not become a centroid.
-        map_search.frappe.db.sql = lambda *a, **k: [
-            {"latitude": 0.0, "longitude": 0.0}]
+        monkeypatch.setattr(
+            map_search.frappe,
+            "get_list",
+            lambda *a, **k: [{"latitude": 0.0, "longitude": 0.0}],
+            raising=False,
+        )
         assert map_search._governorate_centroid({"pcode": "PS-GZA"}) is None

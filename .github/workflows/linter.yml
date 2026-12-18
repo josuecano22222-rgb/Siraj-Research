@@ -22,10 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No `cache: pip` here: this job never installs packages, and the
+      # cache post-step fails when ~/.cache/pip does not exist on disk.
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-          cache: pip
 
       - name: Validate DocType JSON
         run: |

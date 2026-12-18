@@ -38,7 +38,7 @@ def _query_fields_for(doctype: str) -> tuple[list[str], str]:
 
 @frappe.whitelist(methods=["GET", "POST"])
 def quality_report(doctype: str | None = None) -> dict:
-	"""Return counts and a paginated sample of suspect coordinates.
+	"""Return counts and a bounded sample of suspect coordinates.
 
 	Categories:
 	* missing          -- record has no lat or no lon
@@ -51,6 +51,9 @@ def quality_report(doctype: str | None = None) -> dict:
 
 	Returned dicts are plain lists of {name, label, latitude, longitude, reasons};
 	respects DocType and per-document Data Group read permissions via ``readable_rows``.
+	A maximum of 5,000 readable rows is analyzed per DocType. ``analyzed`` reports
+	that scan size, ``truncated`` reports whether another readable row exists, and
+	``total`` is ``None`` when truncated rather than presenting a partial count as exact.
 	"""
 	if doctype:
 		if doctype not in LOCATED_DOCTYPES:
@@ -72,7 +75,11 @@ def quality_report(doctype: str | None = None) -> dict:
 			continue
 
 		fields, title_field = _query_fields_for(dt)
-		visible_records = list(itertools.islice(readable_rows(dt, fields), MAX_QUALITY_ROWS))
+		# Read one extra permission-filtered row so an exact 5,000-row result can
+		# be distinguished from a truncated scan without an unbounded query.
+		probe = list(itertools.islice(readable_rows(dt, fields), MAX_QUALITY_ROWS + 1))
+		truncated = len(probe) > MAX_QUALITY_ROWS
+		visible_records = probe[:MAX_QUALITY_ROWS]
 		total = len(visible_records)
 		cats = {k: 0 for k in ("missing", "null_island", "out_of_range", "swapped", "no_precision")}
 		bad: list[dict] = []
@@ -121,7 +128,12 @@ def quality_report(doctype: str | None = None) -> dict:
 						"reasons": sorted(set(reasons)),
 					})
 
-		totals[dt] = {"total": total, **cats}
+		totals[dt] = {
+			"total": None if truncated else total,
+			"analyzed": total,
+			"truncated": truncated,
+			**cats,
+		}
 		samples[dt] = bad
 
 	return {"totals": totals, "samples": samples}

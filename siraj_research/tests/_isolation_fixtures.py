@@ -173,6 +173,7 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.siraj_research.doctype.person.person", "Person.decompose_name_components"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "get_catalog_layers"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "refresh_status"),
+	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "get_provision_status"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "run_provision"),
 	("siraj_research.tile_cache", "active_layer"),
 	("siraj_research.tile_cache", "cache_stats"),

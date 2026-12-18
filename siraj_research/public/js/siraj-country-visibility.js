@@ -90,7 +90,9 @@
 		}
 		const labels = window.sirajCountryAdmin.getLevelLabels(countryCode) || {};
 		const label = labels[levelId];
-		return (label && label.en) || defaultLabel;
+		if (!label) return defaultLabel;
+		const lang = (typeof frappe !== 'undefined' && frappe && frappe.boot && frappe.boot.lang) || 'en';
+		return (lang === 'ar' ? (label.ar || label.en) : (label.en || label.ar)) || defaultLabel;
 	}
 
 	/**

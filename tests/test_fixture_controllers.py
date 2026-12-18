@@ -66,21 +66,32 @@ class ControllerFixtureTest(unittest.TestCase):
 		)
 		f.utils = utils
 
-		def get_value(doctype, name, field):
+		def get_value(doctype, name, field, as_dict=False, **kwargs):
 			if isinstance(name, dict):
 				raise AssertionError("unexpected filter query: " + repr((doctype, name)))
+
+			def resolve(fld):
+				if isinstance(row, FakeDoc):
+					value = row.values.get(fld)
+					if value is None:
+						definition = next(
+							(f for f in SCHEMAS[doctype]["fields"] if f.get("fieldname") == fld), {}
+						)
+						value = definition.get("default")
+						if definition.get("fieldtype") in ("Check", "Int") and value is not None:
+							value = int(value)
+					return value
+				return row.get(fld) if isinstance(row, dict) else None
+
 			row = f.records.get(doctype, {}).get(name)
-			if isinstance(row, FakeDoc):
-				value = row.values.get(field)
-				if value is None:
-					definition = next(
-						(f for f in SCHEMAS[doctype]["fields"] if f.get("fieldname") == field), {}
-					)
-					value = definition.get("default")
-					if definition.get("fieldtype") in ("Check", "Int") and value is not None:
-						value = int(value)
-				return value
-			return row.get(field) if isinstance(row, dict) else None
+			# A-20: Relationship.validate fetches both flags in one call
+			# (list field + as_dict=True) and reads them as attributes.
+			if as_dict or isinstance(field, list):
+				if row is None:
+					return None
+				fields = field if isinstance(field, list) else [field]
+				return types.SimpleNamespace(**{fld: resolve(fld) for fld in fields})
+			return resolve(field)
 
 		def set_value(doctype, name, field, value, **kwargs):
 			f.records[doctype][name].values[field] = value

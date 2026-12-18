@@ -242,6 +242,18 @@ def build_package(dataset: str | None, gazetteer: str | None = None) -> dict:
     }
 
 
+def _cheap_etag(dataset: str | None) -> str:
+    """The etag build_package would return, computed without packing.
+
+    Matches build_package's formula ({dataset}:{index_version}.{format})
+    so repeat polls can answer 304 before any geometry is read.
+    """
+    if not dataset:
+        return "none:0"
+    version = int(frappe.db.get_value("Boundary Dataset", dataset, "index_version") or 0)
+    return f"{dataset}:{version}.{PACKAGE_FORMAT}"
+
+
 @frappe.whitelist(methods=["GET"])
 def current():
     """Return the active spatial package as a normal JSON response.
@@ -255,11 +267,19 @@ def current():
     if not frappe.has_permission("Place", "read"):
         frappe.throw("Not permitted.", frappe.PermissionError)
     cfg = _settings()
-    payload = build_package(cfg["active_boundary"], cfg["active_gazetteer"])
     inm = ""
     if frappe.request:
         inm = frappe.request.headers.get("If-None-Match", "") or ""
     inm = inm or str((getattr(frappe, "form_dict", None) or {}).get("version") or "")
+    # Answer unchanged packages from index_version alone: rebuilding the
+    # polygons/places before this comparison made every poll pay the full
+    # pack cost (a cold worker then exceeded the proxy timeout - 504).
+    if inm:
+        cheap = _cheap_etag(cfg["active_boundary"])
+        if cheap and cheap in inm:
+            frappe.response["http_status_code"] = 304
+            return ""
+    payload = build_package(cfg["active_boundary"], cfg["active_gazetteer"])
     if payload.get("etag") and payload["etag"] in inm:
         frappe.response["http_status_code"] = 304
         return ""

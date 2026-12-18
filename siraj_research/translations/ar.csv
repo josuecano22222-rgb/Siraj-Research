@@ -1170,6 +1170,7 @@ Relationship lines,خطوط العلاقات
 Relationship map,خريطة العلاقات
 Relationship matrix,مصفوفة العلاقات
 Relationship name is required,اسم العلاقة مطلوب
+Relationship not found or not readable.,العلاقة غير موجودة أو غير متاحة للقراءة.
 Relationship Type,نوع العلاقة
 Relationship type,نوع العلاقة
 Relationship {0} not found,العلاقة {0} غير موجودة
@@ -1662,6 +1663,7 @@ Zoom in,تكبير
 Zoom out,تصغير
 {0} already has a current deployment ({1}). Clear it first.,لدى {0} انتشار جاري ({1}). أخلِه أولاً.
 {0} is already {1} of {2} from {3} to {4}.,{0} هو بالفعل {1} في {2} من {3} إلى {4}.
+"{0} {1} has no {2}, so its administrative chain cannot be verified.",{0} {1} ليس لديه {2}، لذا لا يمكن التحقق من السلسلة الإدارية له.
 {0} is not a person of the Military category.,{0} ليس شخصاً من الفئة العسكرية.
 {0} levels not covered by the dataset.,{0} مستويات غير مغطاة بمجموعة البيانات.
 {0} more records,{0} سجلات إضافية
@@ -2300,3 +2302,25 @@ Administrative Hierarchy,التدرج الإداري
 Governance & Sharing,الحوكمة والمشاركة
 Application Settings,إعدادات التطبيق
 Reports,التقارير
+Could not queue provisioning. See the Message field.,تعذّر وضع مهمة التجهيز في قائمة الانتظار. راجع حقل الرسالة.
+Provisioning complete.,اكتمل تجهيز الحزمة.
+Provisioning has been queued. This form will update when it completes.,أُضيفت مهمة تجهيز الحزمة إلى قائمة الانتظار. ستُحدَّث هذه الاستمارة عند اكتمالها.
+Provisioning is still running. Use Refresh status to check it later.,لا تزال عملية التجهيز قيد التنفيذ. استخدم «تحديث الحالة» للتحقق لاحقًا.
+Zoom to selection,تكبير على التحديد
+Zoom,تكبير
+Add all in view,إضافة كل ما يظهر
+All in view,كل ما يظهر
+Export selection,تصدير التحديد
+Type a command or search…,اكتب أمرًا أو ابحث…
+No matching commands,لا توجد أوامر مطابقة
+navigate,تنقل
+run,تنفيذ
+close,إغلاق
+Selected,المحدد
+Visible,المرئي
+Links,الروابط
+Toggle clusters,تبديل التجميع
+Open records panel,فتح لوحة السجلات
+Toggle basemaps,تبديل الخرائط الأساسية
+Default Data Group,مجموعة البيانات الافتراضية
+Fixed default applied to every new record when no group is set.,الافتراضية الثابتة التي تُطبَّق على كل سجل جديد عند عدم تعيين مجموعة.

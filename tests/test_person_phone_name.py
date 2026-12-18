@@ -202,11 +202,14 @@ class TestSinglePrimary:
         assert ok is True
 
     def test_multiple_primary_rejected(self):
-        ok, msg = validate_single_primary(
+        ok, count = validate_single_primary(
             [{"is_primary": 1}, {"is_primary": 1}]
         )
         assert ok is False
-        assert msg
+        # A count, never a pre-baked English sentence: the controller owns
+        # the wording so the error lands in the user's language.
+        assert count == 2
+        assert isinstance(count, int)
 
     def test_single_row_no_primary_not_guessed(self):
         # Exactly one row, none primary -> leave as-is, do not guess.

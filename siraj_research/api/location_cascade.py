@@ -79,11 +79,32 @@ def resolve_for_place(place_doctype: str, place_name: str, *,
     if not place_doctype or not place_name:
         return {"error": "Missing place_doctype or place_name", "levels": [],
                 "by_field": {}, "gaps": [], "warnings": ["missing_place"]}
+    not_found = {"error": "Place not found", "levels": [], "by_field": {},
+                 "gaps": [], "warnings": ["place_not_found"]}
+    # Check by name before loading the document. Returning the same payload for
+    # unreadable and missing records avoids an existence oracle, while the
+    # Place-level gate in the endpoint continues to authorize coordinate search.
+    try:
+        can_read = frappe.has_permission(
+            place_doctype, "read", doc=place_name, throw=False
+        )
+    except Exception:
+        can_read = False
+    if not can_read:
+        return not_found
     try:
         place = frappe.get_doc(place_doctype, place_name)
     except frappe.exceptions.DoesNotExistError:
-        return {"error": "Place not found", "levels": [], "by_field": {},
-                "gaps": [], "warnings": ["place_not_found"]}
+        return not_found
+    # Retain an exact-object check as defense in depth after loading.
+    try:
+        can_read = frappe.has_permission(
+            place_doctype, "read", doc=place, throw=False
+        )
+    except Exception:
+        can_read = False
+    if not can_read:
+        return not_found
     lat = place.get("latitude")
     lon = place.get("longitude")
     if lat in (None, "") or lon in (None, ""):

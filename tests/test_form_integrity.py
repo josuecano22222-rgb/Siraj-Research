@@ -52,7 +52,14 @@ class FormIntegrityTest(unittest.TestCase):
 		document_module = types.ModuleType("frappe.model.document")
 		document_module.Document = type("Document", (), {})
 		frappe = types.ModuleType("frappe")
-		frappe.db = types.SimpleNamespace(get_value=lambda *args: 1)
+		def _get_type_row(*args, **kwargs):
+			# A-20: one fetch of both flags (list field + as_dict=True).
+			if kwargs.get("as_dict") or isinstance(args[2] if len(args) > 2 else None, list):
+				is_symmetric = args[2] if len(args) > 2 and not isinstance(args[2], list) else 1
+				return types.SimpleNamespace(is_symmetric=is_symmetric, is_hierarchical=0)
+			return args[2] if len(args) > 2 else 1
+
+		frappe.db = types.SimpleNamespace(get_value=_get_type_row)
 		frappe.get_all = lambda *args, **kwargs: []  # no allowed_pairs rows yet
 		path = ROOT / "siraj_research/siraj_research/doctype/relationship/relationship.py"
 		spec = importlib.util.spec_from_file_location("relationship_controller_test", path)
@@ -75,7 +82,13 @@ class FormIntegrityTest(unittest.TestCase):
 		record.object = "p2"
 		record.validate()
 		self.assertEqual(record.direction, "Symmetric")
-		frappe.db.get_value = lambda *args: 0
+
+		def _get_type_row_zero(*args, **kwargs):
+			if kwargs.get("as_dict") or isinstance(args[2] if len(args) > 2 else None, list):
+				return types.SimpleNamespace(is_symmetric=0, is_hierarchical=0)
+			return 0
+
+		frappe.db.get_value = _get_type_row_zero
 		record.validate()
 		self.assertEqual(record.direction, "Directed")
 

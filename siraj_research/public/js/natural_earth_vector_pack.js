@@ -1,16 +1,59 @@
 /* Natural Earth Vector Pack form controller — provisioning admin UI.
  *
- * Adds provisioning controls to the Natural Earth Vector Pack form:
- *   - Refresh status: re-reads the pack manifest and shows statistics.
- *   - Provision pack: runs provisioning (git clone from the canonical
- *     mirror, or copy from a local mirror directory) and compiles the
- *     offline ZIP archive.
- *   - Fill layer list: populates the optional explicit layer JSON with the
- *     full catalog for the selected scales (left empty = full catalog).
- *
- * All network calls go through frappe.call to the DocType controller and the
- * /api/method/siraj_research.api.natural_earth_vector.* endpoints.
+ * Provisioning is queued on Frappe's long worker queue so large packs do not
+ * occupy a web request. The form polls the persisted status after enqueue.
  */
+const escapeHTML = value => frappe.utils.escape_html(String(value ?? ''));
+
+const PACK_METHODS = {
+	refresh: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.refresh_status',
+	provision: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.run_provision',
+	status: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.get_provision_status',
+	catalog: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.get_catalog_layers',
+};
+const STATUS_POLL_MS = 60 * 1000;
+// One check per minute, including a final check at the six-hour worker limit.
+const MAX_STATUS_POLLS = 6 * 60 + 1;
+
+function notifyProvisioningStillRunning() {
+	frappe.msgprint(
+		__('Provisioning is still running. Use Refresh status to check it later.'),
+		__('Natural Earth Vector Pack'),
+	);
+}
+
+function pollProvisionStatus(frm, docname, attempt = 0) {
+	if (attempt >= MAX_STATUS_POLLS) {
+		notifyProvisioningStillRunning();
+		return;
+	}
+	frappe.call({
+		method: PACK_METHODS.status,
+		args: { docname },
+		callback(r) {
+			const status = (r.message || {}).status;
+			if (status === 'Provisioning') {
+				if (attempt + 1 >= MAX_STATUS_POLLS) {
+					notifyProvisioningStillRunning();
+					return;
+				}
+				window.setTimeout(() => pollProvisionStatus(frm, docname, attempt + 1), STATUS_POLL_MS);
+				return;
+			}
+			frm.reload_doc();
+			if (status === 'Ready') {
+				frappe.msgprint(__('Provisioning complete.'), __('Natural Earth Vector Pack'));
+			} else if (status === 'Failed') {
+				frappe.msgprint(
+					__('Provisioning failed. See the Message field.'),
+					__('Natural Earth Vector Pack'),
+					true,
+				);
+			}
+		},
+	});
+}
+
 frappe.ui.form.on('Natural Earth Vector Pack', {
 	refresh(frm) {
 		if (frm.is_new()) return;
@@ -20,15 +63,18 @@ frappe.ui.form.on('Natural Earth Vector Pack', {
 
 		frm.add_custom_button(__('Refresh status'), () => {
 			frappe.call({
-				method: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.refresh_status',
+				method: PACK_METHODS.refresh,
 				args: { docname: frm.doc.name },
 				callback(r) {
 					const d = r.message || {};
+					const scales = Array.isArray(d.available_scales)
+						? d.available_scales.map(escapeHTML).join(', ')
+						: '—';
 					frm.reload_doc();
 					frappe.msgprint(
-						`<p>${__('Status')}: <b>${d.status}</b></p>` +
-						`<p>${__('Packed files')}: <b>${d.file_count || 0}</b></p>` +
-						`<p>${__('Available scales')}: <b>${(d.available_scales || []).join(', ') || '—'}</b></p>` +
+						`<p>${__('Status')}: <b>${escapeHTML(d.status)}</b></p>` +
+						`<p>${__('Packed files')}: <b>${escapeHTML(d.file_count ?? 0)}</b></p>` +
+						`<p>${__('Available scales')}: <b>${scales || '—'}</b></p>` +
 						`<p>${__('Offline ZIP')}: <b>${d.zip_ready ? __('ready') : __('not built')}</b></p>`,
 						__('Natural Earth Vector Pack'),
 					);
@@ -47,27 +93,29 @@ frappe.ui.form.on('Natural Earth Vector Pack', {
 			}
 			const big = frm.doc.scale_10m && !frm.doc.scale_110m && !frm.doc.scale_50m;
 			const msg = `${__('Provision the Natural Earth Vector pack')}?\n` +
-				`${__('Source')}: ${frm.doc.source}\n${__('Scales')}: ${scales.join(', ')}` +
+				`${__('Source')}: ${escapeHTML(frm.doc.source)}\n${__('Scales')}: ${scales.map(escapeHTML).join(', ')}` +
 				(big ? `\n\n${__('The 1:10m tier is ~1.1 GB and will take several minutes.')}` : '');
 			frappe.confirm(msg, () => {
 				frappe.call({
-					method: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.run_provision',
+					method: PACK_METHODS.provision,
 					args: { docname: frm.doc.name },
 					callback(r) {
 						const d = r.message || {};
-						if (!d || !d.ok) {
-							frappe.msgprint(__('Provisioning failed. See the Message field.'),
-								__('Natural Earth Vector Pack'), true);
+						if (!d.queued) {
+							frappe.msgprint(
+								__('Could not queue provisioning. See the Message field.'),
+								__('Natural Earth Vector Pack'),
+								true,
+							);
 							frm.reload_doc();
 							return;
 						}
 						frappe.msgprint(
-							`<p>${__('Status')}: <b>${d.status}</b></p>` +
-							`<p>${__('Packed files')}: <b>${d.file_count}</b></p>` +
-							`<p>${__('Offline ZIP')}: <b>${d.zip ? __('built') : __('not built')}</b></p>`,
-							__('Provisioning complete'),
+							__('Provisioning has been queued. This form will update when it completes.'),
+							__('Natural Earth Vector Pack'),
 						);
 						frm.reload_doc();
+						pollProvisionStatus(frm, frm.doc.name);
 					},
 				});
 			}, __('Provision Natural Earth Vector pack'));
@@ -75,7 +123,7 @@ frappe.ui.form.on('Natural Earth Vector Pack', {
 
 		frm.add_custom_button(__('Fill full layer list'), () => {
 			frappe.call({
-				method: 'siraj_research.natural_earth_vector_pack.natural_earth_vector_pack.get_catalog_layers',
+				method: PACK_METHODS.catalog,
 				callback(r) {
 					const layers = (r.message || []).map(l => l.name);
 					frm.set_value('layers_json', JSON.stringify(layers, null, 2));

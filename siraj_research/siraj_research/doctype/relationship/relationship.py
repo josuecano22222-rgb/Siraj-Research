@@ -18,9 +18,17 @@ class Relationship(Document):
 		symmetric = False
 		hierarchical = False
 		if self.relationship_type:
-			symmetric = bool(frappe.db.get_value("Relationship Type", self.relationship_type, "is_symmetric"))
-			hierarchical = bool(frappe.db.get_value("Relationship Type", self.relationship_type, "is_hierarchical"))
-			if frappe.db.get_value("Relationship Type", self.relationship_type, "is_symmetric") is not None:
+			# One fetch for both flags: three identical get_value calls per save
+			# were pure overhead (A-20).
+			rel_type = frappe.db.get_value(
+				"Relationship Type",
+				self.relationship_type,
+				["is_symmetric", "is_hierarchical"],
+				as_dict=True,
+			)
+			if rel_type is not None:
+				symmetric = bool(rel_type.is_symmetric)
+				hierarchical = bool(rel_type.is_hierarchical)
 				self.direction = "Symmetric" if symmetric else "Directed"
 
 		self.validate_allowed_pair(symmetric, hierarchical)

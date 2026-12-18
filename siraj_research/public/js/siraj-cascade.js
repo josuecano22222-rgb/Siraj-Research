@@ -175,9 +175,15 @@
 		if (!$box.length) return;
 		$box.empty().attr('data-source', result.source || '');
 		const chain = result.chain || {};
+		const lang = (core.uiLang ? core.uiLang()
+			: ((typeof frappe !== 'undefined' && frappe && frappe.boot && frappe.boot.lang) || 'en'));
 		const labels = FIELDS.map(f => {
 			const row = chain[f];
-			return row && row.value ? (row.label_ar || row.label_en || row.value) : null;
+			if (!row || !row.value) return null;
+			return core.pickChainLabel
+				? core.pickChainLabel(row, lang)
+				: (lang === 'ar' ? (row.label_ar || row.label_en || row.value)
+					: (row.label_en || row.label_ar || row.value));
 		}).filter(Boolean);
 		if (labels.length) {
 			$('<div class="siraj-cascade-chain"></div>')

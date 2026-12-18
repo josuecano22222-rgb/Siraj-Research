@@ -690,6 +690,12 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.12.6` | Group-less-site heal (ensure+adopt Data Group patch) + repaired/wired coordinate-map tests (2026-12-15) |
+| `v2.12.5` | Data Group list-sort fix: single bare `sort_field` for the v16 SortSelector (2026-12-15) |
+| `v2.12.4` | Single fixed default Data Group: not selectable, auto-applied, first in every list (2026-12-15) |
+| `v2.12.3` | Map overlay i18n (stats/palette/charts) + safe error text in Geo Settings (2026-12-15) |
+| `v2.12.2` | Explorer relationship-save group fix, geo package 304 fast-path, markercluster global-L guard (2026-12-15) |
+| `v2.12.1` | locale-correct hierarchy/cascade/form labels, fully translated phone validation, and form-map stacking + wheel-zoom fixes (2026-12-15) |
 | `v2.12.0` | contextual 11-entry SIRAJ Dock, dedicated Sidebars with scoped shortcuts, grouped Sidebar navigation, and formal SIRAJ app branding (2026-12-13) |
 | `v2.11.0` | the v16.65 desk surface: an app-rooted **Dock**, a standard **Workspace** with four quick lists, a bilingual field-guide custom block, two operational number cards and two charts, card icons/descriptions and accurate `link_count`, sidebar `allowed_item_types`/`editor_roles`, optional advanced onboarding, and a contract suite for every block and filter (2026-12-13) |
 | `v2.10.3` | CI green: the whitelisted-endpoint census catches up with the six endpoints v2.9.0 added (56 → 58), a bench test compares marriage dates as text instead of `str`/`date`, and `ar.csv` is LF again (2026-12-03) |

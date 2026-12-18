@@ -173,10 +173,10 @@ class Person(Document):
 				title=_("Duplicate phone number"),
 			)
 
-		ok, message = validate_single_primary(rows)
+		ok, primary_count = validate_single_primary(rows)
 		if not ok:
 			frappe.throw(
-				_("At most one primary phone number is allowed: {0}.").format(message),
+				_("At most one primary phone number is allowed: {0}.").format(primary_count),
 				title=_("Primary phone number"),
 			)
 
@@ -373,7 +373,7 @@ class Person(Document):
 				frappe.throw(
 					_("Row {0}: {1}.").format(
 						row.idx,
-						" ".join(MARRIAGE_PROBLEMS[token] for token in problems),
+						" ".join(_(MARRIAGE_PROBLEMS[token]) for token in problems),
 					),
 					title=_("Marriage record"),
 				)

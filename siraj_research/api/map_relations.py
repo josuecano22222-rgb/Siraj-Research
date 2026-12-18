@@ -2,12 +2,14 @@
 
 Returns the graph of relationships reachable from a given entity within N
 hops, with coordinates for each endpoint (direct or inferred) so the map
-overlay can draw edges without a second round-trip. All access goes
-through frappe.get_list / frappe.get_doc so DocType permissions apply;
-no raw SQL; capped responses; never returns coordinates for records the
-user cannot read.
+overlay can draw edges without a second round-trip. Relationship traversal
+uses permission-filtered lists, and every endpoint is checked before cached
+record fields are read. No raw SQL; responses are capped; unreadable endpoint
+identifiers are replaced with response-local opaque references.
 """
 from __future__ import annotations
+
+from uuid import uuid4
 
 import frappe
 from frappe import _
@@ -71,10 +73,10 @@ def get_entity_network(doctype: str, name: str, depth: int = 1, types: str | Non
 	"""Return {nodes, edges, unmapped, truncated, total} for the ego network.
 
 	Permission model: uses frappe.get_list for Relationship traversal, which
-	respects DocType read permissions. For each reached endpoint we call
-	frappe.has_permission and frappe.get_cached_value; if the user cannot read
-	the target DocType, the endpoint is returned as ``restricted: true`` with
-	no name or label (so edges exist without leaking).
+	respects DocType read permissions. Each reached endpoint is checked with
+	frappe.has_permission before its record is fetched. Unreadable endpoints
+	are represented by response-local opaque IDs and a restricted label; their
+	real names are never copied into the node or edge payload.
 	"""
 	# HTTP query args arrive as strings; coerce numerics defensively so defaults
 	# and arithmetic always see ints (not str+int TypeErrors).
@@ -123,10 +125,29 @@ def get_entity_network(doctype: str, name: str, depth: int = 1, types: str | Non
 	unmapped: list[dict] = []
 	frontier = {start_id: 0}
 	truncated = False
-	restricted_names: set[tuple[str, str]] = set()
+	restricted_ids: dict[tuple[str, str], str] = {}
+
+	def _add_restricted_node(endpoint_dt: str, endpoint_nm: str, hops: int) -> str:
+		"""Add a placeholder that cannot be used to recover the real record ID."""
+		nonlocal truncated
+		key = (endpoint_dt, endpoint_nm)
+		opaque_id = restricted_ids.setdefault(key, "restricted:" + uuid4().hex)
+		if key not in visited_nodes:
+			if len(visited_nodes) >= limit_nodes:
+				truncated = True
+			else:
+				visited_nodes[key] = {
+					"id": opaque_id,
+					"doctype": endpoint_dt,
+					"label": _("Restricted"),
+					"restricted": True,
+					"location_source": None,
+					"hops": hops,
+				}
+		return opaque_id
 
 	# Seed the center.
-	seed = _node_record(doctype, name, restricted_names, unmapped, hops=0)
+	seed = _node_record(doctype, name, unmapped, hops=0)
 	if seed is None:
 		frappe.throw(_("Record not found or not readable: {0} {1}").format(doctype, name))
 	visited_nodes[start_id] = seed
@@ -197,7 +218,7 @@ def get_entity_network(doctype: str, name: str, depth: int = 1, types: str | Non
 			visited_edges[e_key] = {
 				"name": e_key,
 				"source": [edge["subject_type"], edge["subject"]],
-				"target": [edge["object_type"],  edge["object"]],
+				"target": [edge["object_type"], edge["object"]],
 				"type": edge["relationship_type"],
 				"direction": edge["direction"],
 				"start_date": edge["start_date"],
@@ -205,31 +226,56 @@ def get_entity_network(doctype: str, name: str, depth: int = 1, types: str | Non
 				"description": edge["description"],
 				"display_name": edge["display_name"],
 			}
-			# Add both endpoints if permitted and within node cap.
-			for endpoint_dt, endpoint_nm, _role in (
+			# Check endpoint permission before applying the node cap: an edge to
+			# an unreadable endpoint must never carry that endpoint's real ID.
+			redacted_endpoint = False
+			for endpoint_dt, endpoint_nm, role in (
 				(edge["subject_type"], edge["subject"], "source"),
-				(edge["object_type"],  edge["object"],  "target"),
+				(edge["object_type"], edge["object"], "target"),
 			):
 				key = (endpoint_dt, endpoint_nm)
-				if key in visited_nodes or key in restricted_names:
+				if key in restricted_ids:
+					visited_edges[e_key][role] = [endpoint_dt, restricted_ids[key]]
+					redacted_endpoint = True
+					continue
+				if key in visited_nodes:
+					if visited_nodes[key].get("restricted"):
+						redacted_endpoint = True
+					continue
+				if endpoint_dt not in RELATABLE_DOCTYPES:
+					_add_restricted_node(endpoint_dt, endpoint_nm, d + 1)
+					visited_edges[e_key][role] = [endpoint_dt, restricted_ids[key]]
+					redacted_endpoint = True
+					continue
+				try:
+					can_read = frappe.has_permission(
+						endpoint_dt, "read", doc=endpoint_nm, throw=False
+					)
+				except Exception:
+					can_read = False
+				if not can_read:
+					_add_restricted_node(endpoint_dt, endpoint_nm, d + 1)
+					visited_edges[e_key][role] = [endpoint_dt, restricted_ids[key]]
+					redacted_endpoint = True
 					continue
 				if len(visited_nodes) >= limit_nodes:
 					truncated = True
 					continue
-				if endpoint_dt not in RELATABLE_DOCTYPES:
+				rec = _node_record(endpoint_dt, endpoint_nm, unmapped, hops=d + 1)
+				if rec is None:
+					_add_restricted_node(endpoint_dt, endpoint_nm, d + 1)
+					visited_edges[e_key][role] = [endpoint_dt, restricted_ids[key]]
+					redacted_endpoint = True
 					continue
-				if not frappe.has_permission(endpoint_dt, "read", endpoint_nm):
-					restricted_names.add(key)
-					visited_nodes[key] = {
-						"doctype": endpoint_dt, "name": endpoint_nm, "label": _("Restricted"),
-						"restricted": True, "location_source": None, "hops": d + 1,
-					}
-					continue
-				rec = _node_record(endpoint_dt, endpoint_nm, restricted_names, unmapped, hops=d + 1)
-				if rec is not None:
-					visited_nodes[key] = rec
-					if d + 1 < depth:
-						next_frontier[key] = d + 1
+				visited_nodes[key] = rec
+				if d + 1 < depth:
+					next_frontier[key] = d + 1
+			if redacted_endpoint:
+				# Relationship titles and descriptions can repeat endpoint
+				# identifiers or names; omit free text when either endpoint is
+				# hidden, just as the source/target references are made opaque.
+				visited_edges[e_key].pop("display_name", None)
+				visited_edges[e_key].pop("description", None)
 		frontier = next_frontier
 
 	# Collect type metadata for the legend.
@@ -257,7 +303,7 @@ def get_entity_network(doctype: str, name: str, depth: int = 1, types: str | Non
 	}
 
 
-def _node_record(doctype: str, name: str, restricted: set, unmapped: list, hops: int) -> dict | None:
+def _node_record(doctype: str, name: str, unmapped: list, hops: int) -> dict | None:
 	"""Return a node dict with coordinates when possible, or add to unmapped."""
 	# Build a field list that only includes columns this DocType actually has,
 	# so get_cached_value doesn't raise on fields missing from the DocType.

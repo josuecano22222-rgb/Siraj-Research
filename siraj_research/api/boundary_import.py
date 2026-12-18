@@ -22,6 +22,13 @@ from siraj_research.geo_import import (
 BOUNDARY_IMPORT_ADMIN_ROLES = ("System Manager", "SIRAJ Administrator")
 
 
+def _as_bool(value) -> bool:
+	"""Parse browser/form values without treating the string ``"false"`` as true."""
+	if isinstance(value, bool):
+		return value
+	return str(value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _assert_admin():
 	user = getattr(getattr(frappe, "session", None), "user", None) or "Guest"
 	if user == "Administrator":
@@ -39,6 +46,19 @@ def _confine_upload_path(file_path: str) -> Path:
 	if not candidate.is_relative_to(upload_root) or candidate == upload_root:
 		frappe.throw("Uploaded file path must stay within boundary uploads.", frappe.PermissionError)
 	return candidate
+
+
+def _import_job_id(dataset: str) -> str:
+	return f"siraj-boundary-import:{dataset}"
+
+
+def _import_job_is_active(dataset: str) -> bool:
+	"""Prevent duplicate imports for a dataset while its RQ job is live."""
+	from frappe.utils.background_jobs import get_job_status
+
+	status = get_job_status(_import_job_id(dataset))
+	status = str(getattr(status, "value", status)).lower()
+	return status in ("queued", "started")
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -84,24 +104,41 @@ def start_import(dataset: str, file_path: str, is_gazetteer: bool = False) -> di
 	_assert_admin()
 	confined_path = _confine_upload_path(file_path)
 	doc = frappe.get_doc("Boundary Dataset", dataset)
-	if doc.import_status == "Running":
-		frappe.throw("An import is already running for this dataset.")
+	if _import_job_is_active(dataset):
+		frappe.throw("An import is already queued or running for this dataset.", frappe.ValidationError)
 	if not confined_path.is_file():
-		frappe.throw("Uploaded file not found. Upload it again.")
+		frappe.throw("Uploaded file not found. Upload it again.", frappe.ValidationError)
 	doc.db_set("import_status", "Queued", update_modified=False)
 	doc.db_set("import_progress", 0, update_modified=False)
 	doc.db_set("import_log", "Queued — waiting for worker.", update_modified=False)
-	frappe.db.commit()
-	frappe.enqueue(
-		import_boundary_job,
-		queue="long",
-		timeout=60 * 60,   # one hour ceiling for large datasets
-		dataset_name=dataset,
-		file_path_str=str(confined_path),
-		is_gazetteer=bool(is_gazetteer),
-		job_id=f"siraj-boundary-import:{dataset}",
-	)
-	return {"queued": True}
+	job_id = _import_job_id(dataset)
+	# Let Frappe commit the request transaction, then enqueue. This makes the
+	# queued state visible before the worker starts without a request-level
+	# frappe.db.commit().
+	try:
+		frappe.enqueue(
+			import_boundary_job,
+			queue="long",
+			timeout=60 * 60,   # one hour ceiling for large datasets
+			dataset_name=dataset,
+			file_path_str=str(confined_path),
+			is_gazetteer=_as_bool(is_gazetteer),
+			job_id=job_id,
+			deduplicate=True,
+			enqueue_after_commit=True,
+		)
+	except Exception:
+		doc.db_set("import_status", "Failed", update_modified=False)
+		doc.db_set("import_log", "Could not queue the import. See the Error Log.", update_modified=False)
+		try:
+			frappe.log_error(
+				title=f"Boundary import enqueue failed: {dataset}",
+				message=frappe.get_traceback(),
+			)
+		except Exception:
+			pass
+		return {"queued": False, "import_status": "Failed"}
+	return {"queued": True, "job_id": job_id}
 
 
 @frappe.whitelist(methods=["GET", "POST"])

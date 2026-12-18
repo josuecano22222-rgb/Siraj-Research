@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import json
+import uuid
 from pathlib import Path
 from typing import ClassVar
 
@@ -112,7 +113,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 58)
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 59)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
@@ -128,9 +129,13 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			else:
 				fn = getattr(mod, fn_qualname)
 			self.assertIn(fn, frappe.whitelisted, f"{mod_name}.{fn_qualname} missing from frappe.whitelisted")
-			expected_methods = ["POST"] if endpoint in post_only else ["GET"] if endpoint in get_only else ["GET", "POST"]
+			expected_methods = {"POST"} if endpoint in post_only else {"GET"} if endpoint in get_only else {"GET", "POST"}
+			# Frappe v16 auto-appends QUERY to any GET-bearing whitelist declaration
+			# and stores methods as a tuple; normalize both away so this asserts the
+			# app's own HTTP method policy (no unexpected PUT/DELETE/POST exposure).
+			actual_methods = set(method_map.get(fn) or ()) - {"QUERY"}
 			self.assertEqual(
-				method_map.get(fn), expected_methods,
+				actual_methods, expected_methods,
 				f"Unexpected HTTP methods for {mod_name}.{fn_qualname}",
 			)
 
@@ -182,6 +187,10 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			):
 				unreadable_resp = map_relations.get_entity_network(dt, foreign_id)
 				nonexistent_resp = map_relations.get_entity_network(dt, missing_id)
+				with self.assertRaises(frappe.PermissionError):
+					audit.document_history(dt, missing_id)
+				with self.assertRaises(frappe.PermissionError):
+					entity_profile.get_entity_profile(dt, missing_id)
 				self.assertEqual(unreadable_resp["center"], [dt, foreign_id])
 				self.assertEqual(nonexistent_resp["center"], [dt, missing_id])
 				self.assertEqual(
@@ -203,6 +212,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 			with self.assertRaises(frappe.PermissionError):
 				relationship_profile.get_relationship_profile(gc["rel"])
+			with self.assertRaises(frappe.PermissionError):
+				relationship_profile.get_relationship_profile("REL-99999999")
 
 		# Positive control: SIRAJ Official and GC1 can read GC predictable IDs; GD1 can read GD IDs.
 		for allowed in (GC_ADMIN_USER, OFFICIAL_USER):
@@ -410,6 +421,23 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			self.assertIsNone(rel_conn["counterpart_name"])
 			self.assertTrue(rel_conn["counterpart_restricted"])
 
+			# The map network must also redact the Dynamic Link target in both
+			# its restricted node and the edge's source/target references.
+			network = map_relations.get_entity_network("Person", gd["person"], depth=1)
+			network_json = json.dumps(network, default=str)
+			self.assertNotIn(gc["inst"], network_json)
+			if network["edges"]:
+				self.assertTrue(any(node.get("restricted") for node in network["nodes"]))
+				self.assertTrue(any(
+					edge["target"][1].startswith("restricted:")
+					for edge in network["edges"]
+				))
+			for node in network["nodes"]:
+				if node.get("restricted"):
+					self.assertNotIn("name", node)
+					self.assertTrue(node.get("id", "").startswith("restricted:"))
+					self.assertEqual(node["label"], "Restricted")
+
 			# Outbound Link block on Person (fixing f.get(f.fieldname) -> doc.get(f.fieldname)) populates birthplace;
 			# also verify an unreadable outbound Link returns name=None (F3).
 			outbound_fields = {o["field"] for o in prof["connections"]["outbound_links"]}
@@ -442,6 +470,28 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			)
 			self.assertEqual(inbound_mu["count"], 1)
 			self.assertNotIn("GC 99th Special Brigade", json.dumps(inbound_mu, default=str))
+
+			# get_list's query conditions can omit custom document hooks. The
+			# inbound sample must still apply has_permission to each returned row.
+			from unittest.mock import patch
+
+			def deny_document_reads(doctype, ptype="read", doc=None, **kwargs):
+				return doc is None and ptype == "read"
+
+			def unfiltered_rows(doctype, **kwargs):
+				if doctype == "Person":
+					return [{"name": "PERSON-CUSTOM-HOOK-SECRET", "display_name": "Hook Secret"}]
+				return []
+
+			with patch.object(frappe, "has_permission", side_effect=deny_document_reads), \
+			     patch.object(frappe, "get_list", side_effect=unfiltered_rows):
+				custom_hook_inbound = entity_profile._inbound_links("Place", gd["place"])
+			person_inbound = next(
+				row for row in custom_hook_inbound if row["doctype"] == "Person"
+			)
+			self.assertEqual(person_inbound["count"], 0)
+			self.assertEqual(person_inbound["sample"], [])
+			self.assertNotIn("PERSON-CUSTOM-HOOK-SECRET", json.dumps(custom_hook_inbound))
 
 			# Relationship profile: test Dynamic Link redaction for VIEWER_GD_USER (who has Link User Perm on GD)
 			# by clearing the direct Link primary_source first, and test Link primary_source redaction for GD_ADMIN_USER
@@ -959,8 +1009,35 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		# Viewer has Place read (allowed on read-only resolvers/tiles) but NO write on Geo Settings / Boundary Dataset.
 		frappe.set_user(VIEWER_GD_USER)
 		self.assertIn("etag", geo_package.current())
+
+		# A Place doctype-level read grant must not authorize coordinates or an
+		# existence signal for a caller-selected record in another Data Group.
+		gd_place = self.world["gd"]["place"]
+		gc_place = self.world["gc"]["place"]
+		self.assertTrue(frappe.has_permission("Place", "read", doc=gd_place))
+		self.assertFalse(frappe.has_permission("Place", "read", doc=gc_place))
+		self.assertEqual(
+			geo_extent.admin_extent(doctype="Place", name=gd_place)["reason"],
+			"no_code",
+		)
+		restricted_extent = geo_extent.admin_extent(doctype="Place", name=gc_place)
+		missing_extent = geo_extent.admin_extent(doctype="Place", name="PLC-NOT-FOUND")
+		self.assertEqual(restricted_extent["reason"], "document_not_found")
+		self.assertEqual(missing_extent["reason"], "document_not_found")
+		# The cascade resolver answers unreadable and missing Places with the
+		# same fail-closed payload (no existence oracle) instead of throwing;
+		# the endpoint-level Place gate is what raises PermissionError.
+		restricted_chain = location_cascade.resolve_location_chain(
+			place_doctype="Place", place_name=gc_place, create_missing=0
+		)
+		missing_chain = location_cascade.resolve_location_chain(
+			place_doctype="Place", place_name="PLC-NOT-FOUND", create_missing=0
+		)
+		self.assertEqual(restricted_chain.get("error"), "Place not found")
+		self.assertEqual(restricted_chain, missing_chain)
+
 		extent = geo_extent.admin_extent("PS")
-		self.assertTrue(extent["found"])
+		self.assertTrue(extent["found"], msg=f"admin_extent(PS) returned: {extent}")
 		self.assertEqual(len(extent["bbox"]), 4)
 		# On-demand outline: the same read permission, and a real GeoJSON body
 		# rather than a bare 200 — the whole point is what it returns.
@@ -1491,10 +1568,6 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			frappe.set_user("Administrator")
 			frappe.delete_doc("Relationship", same_group.name, force=True, ignore_permissions=True)
 
-
-class TestZIsolationFixtureCleanup(FrappeTestCase):
-	"""End-of-module verification (J2): zero isolation fixture rows or users remain after tearDownClass."""
-
 	def test_20_natural_earth_vector_endpoints_registered_and_gated(self):
 		"""Natural Earth Vector: public read endpoints + admin-gated provisioning."""
 		frappe.set_user("Administrator")
@@ -1536,11 +1609,37 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		self.assertIn("country_enrichment", chain)
 		self.assertIn("levels", chain)
 
-		# Admin-gated endpoints reject Guest.
+		# Admin-gated endpoints reject Guest and the read-only Researcher,
+		# whose DocType grant is read but not write. Direct calls must not start
+		# provisioning or expose the administrative status payload.
 		frappe.set_user("Guest")
 		for fn in (natural_earth_vector.status, natural_earth_vector.provision):
 			with self.assertRaises(frappe.PermissionError):
 				fn()
+
+		frappe.set_user(RESEARCHER_GD_USER)
+		self.assertTrue(frappe.has_permission("Natural Earth Vector Pack", "read"),
+		                 msg=("researcher read denied"
+		                     f"; user={frappe.session.user}"
+		                     f"; roles={frappe.get_roles()}"
+		                     f"; has_role_rows={frappe.get_all('Has Role', filters={'parenttype': 'User', 'parent': frappe.session.user}, pluck='role')}"
+		                     f"; cached_roles={frappe.cache.hget('roles', frappe.session.user)}"
+		                     f"; user_exists={frappe.db.exists('User', frappe.session.user)}"
+		                     f"; all_users={frappe.get_all('User', pluck='name', limit_page_length=0)}"
+		                     f"; researcher_up={frappe.get_all('User Permission', filters={'user': frappe.session.user}, pluck='for_value')}"
+		                     f"; gd_place={frappe.db.exists('Place', self.world['gd']['place'])}"
+		                     f"; gd_person={frappe.db.exists('Person', self.world['gd']['person'])}"))
+		self.assertFalse(frappe.has_permission("Natural Earth Vector Pack", "write"))
+		for fn in (natural_earth_vector.status, natural_earth_vector.provision):
+			with self.assertRaises(frappe.PermissionError):
+				fn()
+		for fn in (natural_earth_vector_pack.refresh_status,
+		           natural_earth_vector_pack.run_provision,
+		           natural_earth_vector_pack.get_provision_status):
+			with self.assertRaises(frappe.PermissionError):
+				fn("missing-pack")
+		with self.assertRaises(frappe.PermissionError):
+			natural_earth_vector_pack.get_provision_status("missing-pack")
 
 		# DocType controller: catalog read is public, mutations are admin-gated.
 		frappe.set_user("Administrator")
@@ -1562,7 +1661,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		self.assertEqual(coverage["totals"]["countries"], 194)
 		self.assertGreater(coverage["totals"]["published"], 400000)
 		self.assertEqual(coverage["licence"], "CC BY 4.0")
-		self.assertTrue(coverage["verify"]["ok"])
+		self.assertTrue(coverage["verify"]["ok"],
+		                 msg=f"coverage verify: {coverage.get('verify')}")
 
 		palestine = civil_catalogue.coverage(country="PS")
 		self.assertEqual(len(palestine["countries"]), 1)
@@ -1570,7 +1670,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 
 		levels = civil_catalogue.levels()
 		self.assertEqual(len(levels["levels"]), 5)
-		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]))
+		self.assertTrue(any(row["country"] == "JP" for row in levels["countries"]),
+		                 msg=f"countries: {[r.get('country') for r in levels.get('countries', [])][:12]}")
 
 		# A dry run computes rows and writes none. How many rows it *would*
 		# create depends on what the site already holds (`install-app` seeds
@@ -1579,7 +1680,8 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		# same thing.
 		governorates_before = frappe.db.count("Governorate")
 		preview = civil_catalogue.preview(country="PS")
-		self.assertTrue(preview["dry_run"])
+		self.assertTrue(preview["dry_run"],
+		                 msg=f"dry_run={preview.get('dry_run')} keys={sorted(preview)[:12]}")
 		self.assertEqual(frappe.db.count("Governorate"), governorates_before,
 		                 "a dry run writes nothing")
 		self.assertEqual(civil_catalogue.preview(country="PS")["created"],
@@ -1602,6 +1704,121 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			civil_catalogue.run(country="PS")
 		frappe.set_user("Administrator")
+
+	def test_22_hierarchy_backfill_respects_existing_row_write_permission(self):
+		"""A Researcher may create hierarchy rows but cannot backfill an existing row without write."""
+		frappe.set_user("Administrator")
+		country = frappe.db.get_value("Country", {"code": "PS"}, "name")
+		if not country:
+			country = frappe.db.get_value("Country", {}, "name")
+		self.assertTrue(country, "the test requires at least one Country row")
+
+		code = f"AUTHZ-{uuid.uuid4().hex[:8].upper()}"
+		doc = frappe.get_doc({
+			"doctype": "Governorate",
+			"code": code,
+			"label_en": "Permission Boundary Probe",
+			"label_ar": "اختبار الصلاحية",
+			"country": country,
+		}).insert(ignore_permissions=True)
+		try:
+			frappe.set_user(RESEARCHER_GD_USER)
+			self.assertTrue(frappe.has_permission("Governorate", "read", doc=doc),
+			                 msg="researcher must retain read on own-group Governorate")
+			self.assertFalse(frappe.has_permission("Governorate", "write", doc=doc))
+			spatial_fields = (
+				"latitude", "longitude", "pcode", "bbox", "source_dataset", "boundary",
+			)
+			# Compare raw DB values: a reloaded document coerces NULL floats to
+			# 0.0, which would fake a backfill that never happened.
+			before = frappe.db.get_value("Governorate", doc.name, spatial_fields)
+			result = geo_hierarchy.upsert_level(
+				{"doctype": "Governorate", "code": doc.name, "pcode": f"PC-{code}"},
+				None,
+				lat=31.5,
+				lon=34.4,
+			)
+			self.assertEqual(result["status"], "existing")
+			self.assertEqual(result["reason"], "no_write_permission")
+			self.assertEqual(
+				frappe.db.get_value("Governorate", doc.name, spatial_fields),
+				before,
+				"a read/create-only caller must not backfill an existing hierarchy row",
+			)
+		finally:
+			frappe.set_user("Administrator")
+			frappe.delete_doc("Governorate", doc.name, force=True, ignore_permissions=True)
+
+	def test_23_place_admin_chain_rejects_unverifiable_parent(self):
+		"""A-16: a Place may not claim a hierarchy row whose own parent is blank.
+
+		District/Municipality/Village/Community parent Link fields are not
+		``reqd``, so a malformed hierarchy row can exist with an empty parent.
+		The server-side chain check must fail closed instead of trusting the
+		Place's claim (API/import/patch records have no form filters to save
+		them).
+		"""
+		frappe.set_user("Administrator")
+		country = frappe.db.get_value("Country", {"code": "PS"}, "name") or frappe.db.get_value("Country", {}, "name")
+		self.assertTrue(country, "the test requires at least one Country row")
+		governorate = frappe.get_doc(
+			{
+				"doctype": "Governorate",
+				"code": f"CHAIN-G-{uuid.uuid4().hex[:8].upper()}",
+				"label_en": "Chain Probe Governorate",
+				"label_ar": "محافظة اختبار السلسلة",
+				"country": country,
+			}
+		).insert(ignore_permissions=True)
+		district = frappe.get_doc(
+			{
+				"doctype": "District",
+				"code": f"CHAIN-D-{uuid.uuid4().hex[:8].upper()}",
+				"label_en": "Chain Probe District",
+				"label_ar": "قضاء اختبار السلسلة",
+				# governorate intentionally left blank: the field is not reqd.
+			}
+		).insert(ignore_permissions=True)
+		place = None
+		try:
+			# The malformed state must actually hold before the save attempt.
+			row_parent = frappe.db.get_value("District", district.name, "governorate")
+			self.assertIn(row_parent, (None, ""))
+			place = frappe.get_doc(
+				{
+					"doctype": "Place",
+					"name_ar": "موقع اختبار السلسلة",
+					"name_en": "Chain Probe Place",
+					"place_type": self.world["vocab"]["place_type"],
+					"data_group": "GD",
+					"country": country,
+					"governorate": governorate.name,
+					"district": district.name,
+				}
+			)
+			# Unit-level pin: the chain check rejects on the row's own parent.
+			with self.assertRaises(frappe.ValidationError):
+				place.validate_admin_chain()
+			# Insert-time link validation re-derives Place.governorate from
+			# district.governorate (fetch_from), erasing the hand-set value
+			# before validate runs — the check must still fail closed on the
+			# linked District's blank governorate.
+			with self.assertRaises(frappe.ValidationError):
+				place.insert(ignore_permissions=True)
+		finally:
+			frappe.set_user("Administrator")
+			if place and place.get("name") and frappe.db.exists("Place", place.name):
+				frappe.delete_doc("Place", place.name, force=True, ignore_permissions=True)
+			frappe.delete_doc("District", district.name, force=True, ignore_permissions=True)
+			frappe.delete_doc("Governorate", governorate.name, force=True, ignore_permissions=True)
+
+
+
+
+class TestZIsolationFixtureCleanup(FrappeTestCase):
+	"""End-of-module verification (J2): zero isolation fixture rows or users remain after tearDownClass."""
+
+
 
 	def test_z_no_isolation_fixture_rows_or_users_remain(self):
 		frappe.set_user("Administrator")

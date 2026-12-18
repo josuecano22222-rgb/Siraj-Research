@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from unittest import mock
@@ -177,6 +178,44 @@ class TestLocalMirrorProvisioning(FrappeTestCase):
             assert src.is_file(), f"bundled source missing: {name}"
             shutil.copy(src, self.mirror / "geojson" / name)
 
+    def test_git_provision_checks_out_geojson_and_is_repeatable(self):
+        upstream = self.site / "upstream"
+        upstream.mkdir()
+        (upstream / "geojson").mkdir()
+        (upstream / "other" / "nested").mkdir(parents=True)
+        (upstream / "geojson" / "ne_110m_land.geojson").write_text(
+            '{"type":"FeatureCollection","features":[]}', encoding="utf-8"
+        )
+        (upstream / "other" / "nested" / "unneeded.json").write_text("{}", encoding="utf-8")
+        subprocess.run(["git", "init", str(upstream)], check=True, capture_output=True, text=True)
+        subprocess.run(
+            ["git", "-C", str(upstream), "config", "user.email", "audit@example.invalid"],
+            check=True, capture_output=True, text=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(upstream), "config", "user.name", "Audit Test"],
+            check=True, capture_output=True, text=True,
+        )
+        subprocess.run(["git", "-C", str(upstream), "add", "--all"], check=True, capture_output=True, text=True)
+        subprocess.run(
+            ["git", "-C", str(upstream), "commit", "-m", "fixture"],
+            check=True, capture_output=True, text=True,
+        )
+
+        clone = self.site / "clone-checkout"
+        checked_out = nev._clone_repo(clone, str(upstream))
+        self.assertTrue((checked_out / "geojson" / "ne_110m_land.geojson").is_file())
+        self.assertFalse((checked_out / "other" / "nested" / "unneeded.json").exists())
+
+        real_clone = nev._clone_repo
+        with mock.patch.object(nev, "_clone_repo", side_effect=lambda dest: real_clone(dest, str(upstream))):
+            for _ in range(2):
+                manifest = nev.provision_pack(
+                    ["110m"], layers=["ne_110m_land.geojson"], source="git_clone"
+                )
+                self.assertEqual(manifest["stats"]["file_count"], 1)
+        self.assertEqual(list(self.pack.glob("_clone-*")), [])
+
     def test_provision_local_mirror(self):
         self._copy_bundled("ne_110m_land.geojson", "ne_110m_lakes.geojson")
         manifest = nev.provision_pack(
@@ -222,6 +261,20 @@ class TestLocalMirrorProvisioning(FrappeTestCase):
             raise AssertionError("mirror outside the site must be rejected")
         except nev.NaturalEarthPackError:
             pass
+
+    def test_provision_rejects_layer_symlink_outside_mirror(self):
+        outside = self.tmp / "outside.geojson"
+        outside.write_text('{"private":"must not be copied"}', encoding="utf-8")
+        layer_link = self.mirror / "geojson" / "ne_110m_land.geojson"
+        layer_link.symlink_to(outside)
+
+        with self.assertRaises(nev.NaturalEarthPackError):
+            nev.provision_pack(
+                ["110m"],
+                layers=["ne_110m_land.geojson"],
+                source="local_mirror",
+                mirror_path=str(self.mirror),
+            )
 
     def test_provision_empty_result_raises(self):
         try:
@@ -282,6 +335,105 @@ class TestApiEndpoints(FrappeTestCase):
 
 
 class TestDocTypeController(FrappeTestCase):
+    def test_pack_status_and_provision_require_exact_document_write(self):
+        from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
+            natural_earth_vector_pack,
+        )
+
+        pack_doc = mock.MagicMock(doctype="Natural Earth Vector Pack")
+        checks = []
+
+        def has_permission(doctype, ptype="read", doc=None, **kwargs):
+            checks.append((doctype, ptype, doc))
+            if doc is None:
+                return ptype == "write"
+            return ptype == "read"
+
+        with mock.patch.object(frappe, "has_permission", side_effect=has_permission), \
+             mock.patch.object(frappe, "get_doc", return_value=pack_doc), \
+             mock.patch.object(nev, "pack_stats") as pack_stats, \
+             mock.patch.object(nev, "provision_pack") as provision_pack:
+            for method in (
+                natural_earth_vector_pack.refresh_status,
+                natural_earth_vector_pack.run_provision,
+            ):
+                with self.assertRaises(frappe.PermissionError):
+                    method("PACK-ROW")
+
+        self.assertIn(("Natural Earth Vector Pack", "read", pack_doc), checks)
+        self.assertIn(("Natural Earth Vector Pack", "write", pack_doc), checks)
+        pack_stats.assert_not_called()
+        provision_pack.assert_not_called()
+
+    def test_legacy_provision_endpoint_cannot_run_synchronously(self):
+        from siraj_research.api import natural_earth_vector
+
+        previous_user = frappe.session.user
+        try:
+            frappe.set_user("Administrator")
+            with (
+                mock.patch.object(frappe, "has_permission", return_value=True),
+                mock.patch.object(nev, "provision_pack") as provision_pack,
+            ):
+                with self.assertRaises(frappe.ValidationError):
+                    natural_earth_vector.provision()
+            provision_pack.assert_not_called()
+        finally:
+            frappe.set_user(previous_user)
+
+    def test_run_provision_enqueues_long_worker(self):
+        from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
+            natural_earth_vector_pack,
+        )
+
+        pack_doc = mock.MagicMock(doctype="Natural Earth Vector Pack")
+        pack_doc.name = "PACK-QUEUE"
+        pack_doc.status = "Empty"
+        pack_doc.scale_110m = 1
+        pack_doc.scale_50m = 0
+        pack_doc.scale_10m = 0
+        pack_doc.layers_json = ""
+        pack_doc.source = "git_clone"
+        pack_doc.mirror_path = ""
+
+        with (
+            mock.patch.object(frappe, "has_permission", return_value=True),
+            mock.patch.object(frappe, "get_doc", return_value=pack_doc),
+            mock.patch.object(frappe, "enqueue") as enqueue,
+        ):
+            result = natural_earth_vector_pack.run_provision("PACK-QUEUE")
+
+        self.assertTrue(result["queued"])
+        self.assertEqual(result["status"], "Provisioning")
+        self.assertEqual(result["job_id"], "siraj-natural-earth-vector-pack:PACK-QUEUE")
+        self.assertEqual(pack_doc.status, "Provisioning")
+        enqueue.assert_called_once()
+        method = enqueue.call_args.args[0]
+        args = enqueue.call_args.kwargs
+        self.assertIs(method, natural_earth_vector_pack._run_provision_job)
+        self.assertEqual(args["queue"], "long")
+        self.assertEqual(args["timeout"], 6 * 60 * 60)
+        self.assertTrue(args["deduplicate"])
+        self.assertTrue(args["enqueue_after_commit"])
+        self.assertEqual(args["scales"], ["110m"])
+        self.assertIsNone(args["layers"])
+        pack_doc.save.assert_called_once_with(ignore_permissions=True)
+
+    def test_get_provision_status_requires_writable_pack(self):
+        from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
+            natural_earth_vector_pack,
+        )
+
+        pack_doc = mock.MagicMock(doctype="Natural Earth Vector Pack")
+        pack_doc.status = "Failed"
+        pack_doc.message = "Provisioning failed"
+        with (
+            mock.patch.object(frappe, "has_permission", return_value=True),
+            mock.patch.object(frappe, "get_doc", return_value=pack_doc),
+        ):
+            result = natural_earth_vector_pack.get_provision_status("PACK-QUEUE")
+        self.assertEqual(result, {"status": "Failed", "message": "Provisioning failed"})
+
     def test_get_catalog_layers(self):
         from siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack import (
             get_catalog_layers,

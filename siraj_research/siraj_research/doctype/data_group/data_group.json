@@ -5,7 +5,8 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "group_name"
+  "group_name",
+  "is_default"
  ],
  "fields": [
   {
@@ -15,11 +16,19 @@
    "label": "Group Name",
    "reqd": 1,
    "unique": 1
+  },
+  {
+   "default": 0,
+   "description": "Fixed default applied to every new record when no group is set.",
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Default Data Group",
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Data Group",
@@ -52,7 +61,7 @@
    "write": 1
   }
  ],
- "sort_field": "modified",
+ "sort_field": "is_default",
  "sort_order": "DESC",
  "states": [],
  "custom": 0,

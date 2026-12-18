@@ -541,14 +541,15 @@ def test_preview_writes_nothing(monkeypatch):
     report = api.preview(country="PS")
     assert report["dry_run"] is True and report["created"] == 16
     assert db.tables == {}
+    assert db.commits == 0, "a preview is a read: no request-path commit"
 
 
-def test_run_stores_a_small_country_and_commits(monkeypatch):
+def test_run_stores_a_small_country_without_request_commit(monkeypatch):
     db = _install(monkeypatch)
     report = api.run(country="ps")
     assert report["created"] == 16
     assert len(db.tables["Governorate"]) == 16
-    assert db.commits >= 1, "the endpoint commits its own work"
+    assert db.commits == 0, "the request path leaves the commit to Frappe"
     assert api.run(country="PS")["created"] == 0  # idempotent
 
 

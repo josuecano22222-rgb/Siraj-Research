@@ -396,9 +396,13 @@ def _reference_country_name(code: str) -> str | None:
 	return None
 
 
-def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None, dataset: str | None) -> bool:
-	"""Fill only blank spatial metadata. Return True when the doc was saved."""
-	changed = False
+def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None, dataset: str | None) -> bool | None:
+	"""Fill blank spatial fields only after an exact-row write check.
+
+	Return True when a save occurred, False when nothing needed filling, and
+	None when the caller lacks write permission. The regular ``save()`` check is
+	also retained as defense in depth after this preflight.
+	"""
 	values = {
 		"latitude": lat,
 		"longitude": lon,
@@ -407,13 +411,20 @@ def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None
 		"source_dataset": dataset,
 		"boundary": entry.get("boundary"),
 	}
-	for field, value in values.items():
-		if value in (None, ""):
-			continue
-		if hasattr(doc, field) and doc.get(field) in (None, "", 0):
-			doc.set(field, value)
-			changed = True
-	return changed
+	updates = {
+		field: value for field, value in values.items()
+		if value not in (None, "")
+		and hasattr(doc, field)
+		and doc.get(field) in (None, "", 0)
+	}
+	if not updates:
+		return False
+	if not frappe.has_permission(doc.doctype, "write", doc=doc):
+		return None
+	for field, value in updates.items():
+		doc.set(field, value)
+	doc.save()
+	return True
 
 
 def _link_boundary(boundary_name: str | None, doctype: str, docname: str) -> None:
@@ -426,9 +437,11 @@ def _link_boundary(boundary_name: str | None, doctype: str, docname: str) -> Non
 	if getattr(boundary, "linked_hierarchy", None):
 		return
 	if hasattr(boundary, "linked_hierarchy_doctype"):
+		if not frappe.has_permission("Admin Boundary", "write", doc=boundary):
+			return
 		boundary.linked_hierarchy_doctype = doctype
 		boundary.linked_hierarchy = docname
-		boundary.save(ignore_permissions=True)
+		boundary.save()
 
 
 def _is_duplicate_error(exc: Exception) -> bool:
@@ -524,8 +537,10 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	"""Create or reuse one administrative DocType row.
 
 	Existing rows are treated as researcher-owned: only empty spatial fields
-	are back-filled. If creation is not permitted, the row is reported as
-	``missing`` instead of raising so a Viewer can still see the hierarchy.
+	are back-filled after checking write access to that exact document. If the
+	caller lacks write permission, no update is made. If creation is not
+	permitted, the row is reported as ``missing`` instead of raising so a
+	Viewer can still see the hierarchy.
 	"""
 	doctype = entry["doctype"]
 	code = entry.get("code") or make_code(entry.get("pcode"), entry.get("label_en"),
@@ -550,8 +565,12 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	existing = _find_existing_level(entry, resolved_parent, doctype, code)
 	if existing:
 		doc = frappe.get_doc(doctype, existing)
-		if _write_spatial_fields(doc, entry, lat, lon, dataset):
-			doc.save(ignore_permissions=True)
+		spatial_write = _write_spatial_fields(doc, entry, lat, lon, dataset)
+		if spatial_write is None:
+			return {
+				"code": code, "name": existing, "status": "existing",
+				"reason": "no_write_permission",
+			}
 		_link_boundary(entry.get("boundary"), doctype, existing)
 		return {"code": code, "name": existing, "status": "existing"}
 

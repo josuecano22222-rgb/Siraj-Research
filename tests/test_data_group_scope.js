@@ -1,4 +1,6 @@
-/* Node test for C-06: data_group_scope.js binds per scoped DocType without touching cur_frm at load time. */
+/* Node test for C-06: data_group_scope.js binds per scoped DocType without touching cur_frm at load time.
+ * Updated for A-30: the Data Group is never selectable (single fixed default)
+ * and brand-new records pre-fill it from frappe.boot. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -77,8 +79,38 @@ function runRefresh(doctype, roles, isNew) {
 
 assert.equal(runRefresh('Person', ['SIRAJ Researcher'], true), true);
 assert.equal(runRefresh('Person', ['SIRAJ Researcher'], false), true);
-assert.equal(runRefresh('Person', ['SIRAJ Official'], true), false);
+// A-30: the single fixed default applies to every role — Officials no
+// longer get a picker on brand-new records either.
+assert.equal(runRefresh('Person', ['SIRAJ Official'], true), true);
 assert.equal(runRefresh('Person', ['SIRAJ Official'], false), true);
-assert.equal(runRefresh('Shared Record', ['SIRAJ Official'], true), false);
+assert.equal(runRefresh('Shared Record', ['SIRAJ Official'], true), true);
+
+// A-30: a brand-new record with no group picks up the boot default so the
+// required field is never blank.
+context.frappe.boot = { siraj_default_data_group: 'GRP-DEFAULT' };
+const prefillCalls = [];
+const newDoc = { data_group: '' };
+registered.get('Person')[0].refresh({
+	doctype: 'Person',
+	is_new: () => true,
+	doc: newDoc,
+	set_df_property(...args) { prefillCalls.push(args); },
+	refresh_field(fieldname) { prefillCalls.push(['refresh_field', fieldname]); },
+});
+assert.equal(newDoc.data_group, 'GRP-DEFAULT', 'new records must pre-fill the fixed default');
+assert.ok(
+	prefillCalls.some((c) => c[0] === 'refresh_field' && c[1] === 'data_group'),
+	'the data_group field must refresh after the pre-fill',
+);
+// Saved records keep their group (no overwriting).
+const savedDoc = { data_group: 'GRP-EXISTING' };
+registered.get('Person')[0].refresh({
+	doctype: 'Person',
+	is_new: () => false,
+	doc: savedDoc,
+	set_df_property() {},
+	refresh_field() { throw new Error('saved records must not be touched'); },
+});
+assert.equal(savedDoc.data_group, 'GRP-EXISTING');
 
 console.log('data_group_scope.js: bound per scoped DocType without cur_frm at load time.');

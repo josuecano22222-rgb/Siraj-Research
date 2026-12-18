@@ -8,6 +8,10 @@
 (() => {
 	'use strict';
 
+	// Local translator: the Desk exposes __ globally; pure node tests may not.
+	const __ = (typeof window !== 'undefined' && typeof window.__ === 'function')
+		? window.__ : (s => s);
+
 	// ---------- small SVG helpers ----------
 	function svg(icon) {
 		const paths = {
@@ -60,12 +64,12 @@
 				['Operational Deployment', counts['Operational Deployment']||0, 'deploys'],
 			].filter(([,n])=>n>0);
 			const chips = [
-				stat('Records', fmt(d.total || 0), 'records'),
-				stat('Selected', fmt(d.selected || 0), 'selected', d.selected ? 'is-good' : ''),
-				stat('Visible', fmt(d.visible || 0), 'area', d.truncated ? 'is-warn' : ''),
-				stat('Links', fmt(d.edges||0), 'edges'),
+				stat(__('Records'), fmt(d.total || 0), 'records'),
+				stat(__('Selected'), fmt(d.selected || 0), 'selected', d.selected ? 'is-good' : ''),
+				stat(__('Visible'), fmt(d.visible || 0), 'area', d.truncated ? 'is-warn' : ''),
+				stat(__('Links'), fmt(d.edges||0), 'edges'),
 			];
-			typeList.slice(0,4).forEach(([lbl,n,ic]) => chips.push(stat(lbl.split(' ')[0], fmt(n), ic)));
+			typeList.slice(0,4).forEach(([lbl,n,ic]) => chips.push(stat(__(lbl).split(' ')[0], fmt(n), ic)));
 			el.innerHTML = chips.join('');
 		}
 		return { el, render };
@@ -211,11 +215,11 @@
 		const el = document.createElement('div');
 		el.className = 'sx-multi-bar'; el.hidden = true;
 		el.innerHTML =
-			'<span class="sx-multi-count">0 selected</span>' +
-			'<button type="button" data-act="zoom" title="Zoom to selection">⊡ Zoom</button>' +
-			'<button type="button" data-act="select-all" title="Add all in view">+ All in view</button>' +
-			'<button type="button" data-act="export" title="Export selection">↧ Export</button>' +
-			'<button type="button" data-act="clear" title="Clear">✕</button>';
+			'<span class="sx-multi-count">' + __('{0} selected', [0]) + '</span>' +
+			'<button type="button" data-act="zoom" title="' + __('Zoom to selection') + '">⊡ ' + __('Zoom') + '</button>' +
+			'<button type="button" data-act="select-all" title="' + __('Add all in view') + '">+ ' + __('All in view') + '</button>' +
+			'<button type="button" data-act="export" title="' + __('Export selection') + '">↧ ' + __('Export') + '</button>' +
+			'<button type="button" data-act="clear" title="' + __('Clear') + '">✕</button>';
 		map.getContainer().appendChild(el);
 		const api = {
 			set: new Set(),
@@ -223,7 +227,7 @@
 				if (typeof n === 'number') { this.set.clear(); }
 				this.set.forEach && (this.set = new Set(this.set));
 				const c = (n && n.set) ? n.set.size : this.set.size;
-				el.querySelector('.sx-multi-count').textContent = c + ' selected';
+				el.querySelector('.sx-multi-count').textContent = __('{0} selected', [c]);
 				el.hidden = c === 0;
 			},
 			on() {},
@@ -242,12 +246,13 @@
 		const root = document.createElement('div');
 		root.className = 'sx-cmdpal';
 		root.innerHTML =
-			'<div class="sx-cmdpal-box" role="dialog" aria-label="Command palette">' +
+			'<div class="sx-cmdpal-box" role="dialog" aria-label="' + __('Command palette') + '">' +
 			'  <div class="sx-cmdpal-head">' + svg('cmd') +
-			'    <input class="sx-cmdpal-input" type="text" placeholder="Type a command or search…" autofocus>' +
+			'    <input class="sx-cmdpal-input" type="text" placeholder="' + __('Type a command or search…') + '" autofocus>' +
 			'  </div>' +
 			'  <ul class="sx-cmdpal-list"></ul>' +
-			'  <div class="sx-cmdpal-foot"><kbd>↑/↓</kbd> navigate · <kbd>Enter</kbd> run · <kbd>Esc</kbd> close · <kbd>Ctrl/Cmd-K</kbd></div>' +
+			'  <div class="sx-cmdpal-foot"><kbd>↑/↓</kbd> ' + __('navigate') + ' · <kbd>Enter</kbd> ' + __('run') +
+			' · <kbd>Esc</kbd> ' + __('close') + ' · <kbd>Ctrl/Cmd-K</kbd></div>' +
 			'</div>';
 		document.body.appendChild(root);
 		const input = root.querySelector('.sx-cmdpal-input');
@@ -264,7 +269,7 @@
 						`<span>${c.label}${c.desc?' <small>'+c.desc+'</small>':''}</span>` +
 						(c.hotkey ? `<span class="sx-cmd-kbd">${c.hotkey}</span>` : '') +
 					`</li>`).join('')
-				: `<li class="sx-cmdpal-empty">No matching commands</li>`;
+				: `<li class="sx-cmdpal-empty">` + __('No matching commands') + `</li>`;
 		}
 		function run() {
 			const c = filtered[activeIdx]; if (!c) return;
@@ -372,14 +377,14 @@
 		// Collect commands from the currently-focused map (or the first one).
 		const maps = Array.from(document.querySelectorAll('.leaflet-container'));
 		const cmds = [
-			{ label:'Zoom in',  icon:'zoom_in',  hotkey:'+', action:() => maps.forEach(m => m._leaflet_map && m._leaflet_map.zoomIn()) },
-			{ label:'Zoom out', icon:'zoom_out', hotkey:'-', action:() => maps.forEach(m => m._leaflet_map && m._leaflet_map.zoomOut()) },
-			{ label:'Fit data', icon:'fit',      hotkey:'F', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'f',ctrlKey:false})); } },
-			{ label:'Go to coordinates', icon:'locate', hotkey:'G', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'g'})); } },
-			{ label:'Toggle basemaps', icon:'layers', hotkey:'B', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'b'})); } },
-			{ label:'Measure distance', icon:'ruler', hotkey:'D', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'d'})); } },
-			{ label:'Clear selection', icon:'eraser', hotkey:'Esc', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); } },
-			{ label:'Print map', icon:'print', hotkey:'Ctrl+P', action:() => window.print() },
+			{ label:__('Zoom in'),  icon:'zoom_in',  hotkey:'+', action:() => maps.forEach(m => m._leaflet_map && m._leaflet_map.zoomIn()) },
+			{ label:__('Zoom out'), icon:'zoom_out', hotkey:'-', action:() => maps.forEach(m => m._leaflet_map && m._leaflet_map.zoomOut()) },
+			{ label:__('Fit data'), icon:'fit',      hotkey:'F', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'f',ctrlKey:false})); } },
+			{ label:__('Go to coordinates'), icon:'locate', hotkey:'G', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'g'})); } },
+			{ label:__('Toggle basemaps'), icon:'layers', hotkey:'B', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'b'})); } },
+			{ label:__('Measure distance'), icon:'ruler', hotkey:'D', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'d'})); } },
+			{ label:__('Clear selection'), icon:'eraser', hotkey:'Esc', action:() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); } },
+			{ label:__('Print map'), icon:'print', hotkey:'Ctrl+P', action:() => window.print() },
 		];
 		return cmds;
 	});

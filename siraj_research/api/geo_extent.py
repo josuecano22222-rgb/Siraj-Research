@@ -490,11 +490,13 @@ def resolve_extent(pcode: str | None = None, *, doctype: str | None = None,
     code = pcode
     if not code and doctype and name:
         if frappe.db.exists(doctype, name):
-            row = frappe.db.get_value(
-                doctype, name,
-                ["code", "pcode", "bbox", "label_en", "label_ar", "name_en", "name_ar",
-                 "country", "latitude", "longitude"],
-                as_dict=True) or {}
+            # Not every selectable DocType carries every catalog column (Place
+            # has no code/pcode/bbox, the hierarchy units have no name_en/
+            # name_ar), and a hard-coded field list would make MariaDB reject
+            # the whole query with an unknown-column error — surfacing as
+            # server_error instead of the designed found:false answer. Read the
+            # row as it exists and pick the columns that are actually there.
+            row = frappe.db.get_value(doctype, name, "*", as_dict=True) or {}
             code = row.get("pcode") or row.get("code")
             parsed = parse_bbox(row.get("bbox"))
             if parsed:
@@ -818,6 +820,18 @@ if frappe is not None:  # pragma: no cover - bench only
             width, height = DEFAULT_WIDTH, DEFAULT_HEIGHT
         if doctype and doctype not in ADMIN_DOCTYPES:
             return not_found("unsupported_doctype", doctype=doctype, name=name)
+        if doctype and name:
+            # The Place read gate above authorizes the map resolver, not an
+            # arbitrary record selected by the caller. Check exact document
+            # access before resolve_extent performs direct db.exists/get_value
+            # reads. Use the same response for missing and unreadable names so
+            # this endpoint does not become a row-existence oracle.
+            try:
+                can_read = frappe.has_permission(doctype, "read", doc=name)
+            except frappe.exceptions.DoesNotExistError:
+                can_read = False
+            if not can_read:
+                return not_found("document_not_found", doctype=doctype, name=name)
         try:
             return resolve_extent(pcode or None, doctype=doctype or None,
                                   name=name or None, width=width, height=height)
