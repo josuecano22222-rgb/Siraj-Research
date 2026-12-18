@@ -5,6 +5,21 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.7] — 2026-12-18
+
+- A-33: the Explorer "Add relationship" dialog now opens with **Data
+  Group** already filled (live report: blank required field → "Missing
+  Values Required" on save, despite a valid boot default). `FieldGroup`
+  applies `df.default` in a microtask after the Dialog constructor
+  returns, and the prefilled subject is read-only so its `change` event
+  never fired — the sync routine was skipped deterministically and never
+  ran. The field now seeds from `frappe.boot.siraj_default_data_group`
+  through the proven `df.default` path and re-runs after the async
+  defaults settle, so the subject's own group still wins over the boot
+  default (HD-4). New jsdom regression
+  `tests/test_explorer_relationship_dialog.js` (4 cases; fails on the
+  pre-fix code), wired into `npm run test:js` and the CI Node list.
+
 ## [2.12.6] — 2026-12-15
 
 - Coordinate-map test suite repaired and wired (audit open item 8):
