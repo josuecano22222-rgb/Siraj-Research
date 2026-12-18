@@ -690,6 +690,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.12.6` | Group-less-site heal (ensure+adopt Data Group patch) + repaired/wired coordinate-map tests (2026-12-15) |
 | `v2.12.5` | Data Group list-sort fix: single bare `sort_field` for the v16 SortSelector (2026-12-15) |
 | `v2.12.4` | Single fixed default Data Group: not selectable, auto-applied, first in every list (2026-12-15) |
 | `v2.12.3` | Map overlay i18n (stats/palette/charts) + safe error text in Geo Settings (2026-12-15) |

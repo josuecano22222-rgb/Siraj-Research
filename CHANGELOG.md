@@ -5,6 +5,14 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+## [2.12.6] — 2026-12-15
+
+- Coordinate-map test suite repaired and wired (audit open item 8):
+  the harness now stubs element sizes (jsdom's 0×0 tripped the map-init
+  gate), loads `siraj-basemap.js` (mount died silently without it), and
+  exits deterministically; one stale zero-pair wording pin updated to
+  the confirm-flow contract. 40/40 assertions pass; the suite is in
+  `npm run test:js` and the CI Node list (with an `npm install` step).
 - A-32: sites with **no Data Group rows** heal on migrate. The new
   `ensure_default_data_group` patch creates the flagged `Default` group
   when none exists (flagging the oldest when rows exist unflagged), then

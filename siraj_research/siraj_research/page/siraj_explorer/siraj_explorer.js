@@ -1,6 +1,6 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.5.phase4.graph';
+const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.6.phase4.graph';
 
 /** Error text that never stringifies raw objects ([object Object]). */
 function sirajErrText(e) {
