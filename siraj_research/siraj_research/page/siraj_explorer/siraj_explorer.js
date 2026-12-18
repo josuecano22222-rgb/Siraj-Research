@@ -1,6 +1,6 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-12-15.v2.12.6.phase4.graph';
+const SIRAJ_EXPLORER_BUILD = '2026-12-18.v2.12.7.phase4.graph';
 
 /** Error text that never stringifies raw objects ([object Object]). */
 function sirajErrText(e) {
@@ -204,7 +204,14 @@ class SirajExplorer {
 			{ fieldname:'description', label:__('Note'), fieldtype:'Small Text' },
 			// Derived from the From record: relationships may never cross
 			// Data Groups (HD-4), so this is read-only, not a free choice.
-			{ fieldname:'data_group', label:__('Data Group'), fieldtype:'Link', options:'Data Group', reqd:1, read_only:1 },
+			// A-33: FieldGroup applies df.default asynchronously after the
+			// constructor returns, and the prefilled subject is read-only so
+			// its 'change' event never fires — without a df default the dialog
+			// opened with a blank required Data Group (live report). Boot
+			// always carries the fixed default (A-30/A-32); seed it through
+			// the same path as the other field defaults.
+			{ fieldname:'data_group', label:__('Data Group'), fieldtype:'Link', options:'Data Group', reqd:1, read_only:1,
+				default: (frappe.boot && frappe.boot.siraj_default_data_group) || '' },
 		];
 		const dlg = new frappe.ui.Dialog({
 			title: subj && obj
@@ -273,7 +280,14 @@ class SirajExplorer {
 			if (!g) g = (frappe.boot && frappe.boot.siraj_default_data_group) || '';
 			if (g) dlg.set_value('data_group', g);
 		};
-		if (dlg.get_value('subject')) syncDataGroup();
+		// A-33: the old synchronous subject check always saw '' (df.default
+		// lands in a microtask after construction) and the read-only subject
+		// never fires 'change', so this routine never ran at all. Run it
+		// unconditionally — the boot fallback fills the field immediately —
+		// and re-run after the async defaults settle so the subject's own
+		// group wins over the boot default (HD-4).
+		syncDataGroup();
+		setTimeout(syncDataGroup, 0);
 		if (dlg.fields_dict.subject && dlg.fields_dict.subject.$input) {
 			dlg.fields_dict.subject.$input.on('change', syncDataGroup);
 		}
