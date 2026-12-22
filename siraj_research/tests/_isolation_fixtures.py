@@ -137,6 +137,9 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.boundary_import", "start_import"),
 	("siraj_research.api.boundary_import", "status"),
 	("siraj_research.api.diagnostics", "build_info"),
+	# Read-only panel data. Left on the default GET+POST contract on purpose: the
+	# form calls it with frappe.call, which sends POST.
+	("siraj_research.api.entity_relationships", "get_entity_relationships"),
 	("siraj_research.api.diagnostics", "asset_hashes"),
 	("siraj_research.api.entity_profile", "get_entity_profile"),
 	("siraj_research.api.geo_package", "current"),

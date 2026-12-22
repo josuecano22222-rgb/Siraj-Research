@@ -204,9 +204,17 @@ class ControllerFixtureTest(unittest.TestCase):
 						fn()
 			return doc
 
+		# The TEST Relationship Type gets every endpoint pair on a real site (test_data seeds it);
+		# this fake has no child rows, so grant the same pairs at the controller's lookup.
+		endpoints = import_file("relationship_pairs_fixture", "siraj_research/relationship_pairs.py")
+		all_pairs = [(a, b) for a in endpoints.ENDPOINT_DOCTYPES for b in endpoints.ENDPOINT_DOCTYPES]
+		# Writing pair child rows needs a child-table model this fake does not have; the grant
+		# below stands in for the rows the real seed writes (covered on real sites).
 		with (
 			patch.object(FakeChild, "__getattr__", child_attribute, create=True),
 			patch.object(FakeDoc, "insert", insert_with_controllers),
+			patch.object(controllers["Relationship"], "_allowed_pairs", lambda self: all_pairs),
+			patch.object(fixture, "_allow_all_test_pairs", lambda *names: None),
 		):
 			fixture._assert_event_safe = lambda: None  # simulation only
 			result = fixture.seed_test_data()

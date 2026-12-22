@@ -93,6 +93,9 @@ def load(frappe):
 class MasterDataTest(unittest.TestCase):
 	def setUp(self):
 		self.frappe = FakeFrappe()
+		# The endpoint-policy step needs real Relationship Type rows; this hand-written fake has
+		# none. The step is covered on real sites by tests/test_relationship_pairs.py, so here it
+		# is a no-op and the rest of the seed flow runs unchanged.
 		for row in json.loads((DATA / "countries.json").read_text(encoding="utf8")):
 			self.frappe.add(
 				{
@@ -102,6 +105,9 @@ class MasterDataTest(unittest.TestCase):
 				}
 			)
 		self.seed = load(self.frappe)
+		policy = patch.object(self.seed, "_seed_relationship_policy", lambda report: None)
+		policy.start()
+		self.addCleanup(policy.stop)
 		lookup = patch("siraj_research.countries.frappe", self.frappe)
 		lookup.start()
 		self.addCleanup(lookup.stop)

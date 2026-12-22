@@ -40,6 +40,7 @@ from siraj_research.api import (
 	civil_catalogue,
 	diagnostics,
 	entity_profile,
+    entity_relationships,
 	geo_extent,
 	geo_package,
 	geo_resolve,
@@ -120,7 +121,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 66)
+		# 67 = 66 + get_entity_relationships (form panel); update deliberately when endpoints change.
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 67)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
@@ -1277,6 +1279,19 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		finally:
 			frappe.set_user("Administrator")
 			frappe.delete_doc("Relationship", gc_to_gd_rel.name, force=True, ignore_permissions=True)
+
+	def test_entity_relationships_panel_is_data_group_scoped(self):
+		"""The form panel lists only the caller's group; another group is refused outright."""
+		gc = self.world["gc"]
+		gd = self.world["gd"]
+		frappe.set_user(VIEWER_GD_USER)
+		try:
+			rows = entity_relationships.get_entity_relationships("Person", gd["person"])["relationships"]
+			self.assertIn(gd["rel"], [r["name"] for r in rows])
+			with self.assertRaises(frappe.PermissionError):
+				entity_relationships.get_entity_relationships("Person", gc["person"])
+		finally:
+			frappe.set_user("Administrator")
 
 	def test_20_person_entity_profile_outbound_links_excludes_system_and_workflow_fields(self):
 		"""F2: outbound_links uses relatable entity allowlist (Place/Person/Institution appear; vocabulary/system do not)."""

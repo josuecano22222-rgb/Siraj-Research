@@ -111,6 +111,15 @@ class TestEntityRelationships(FrappeTestCase):
 			rows = get_entity_relationships("Person", self.person.name)["relationships"]
 		self.assertEqual(rows, [])
 
+	def test_endpoint_is_reached_by_its_dotted_path_as_the_client_calls_it(self):
+		self._relate("employed_by", "Person", self.person.name, "Institution", self.institution.name)
+		result = frappe.call(
+			"siraj_research.api.entity_relationships.get_entity_relationships",
+			doctype="Person",
+			name=self.person.name,
+		)
+		self.assertEqual(len(result["relationships"]), 1)
+
 	def test_only_entity_doctypes_are_served(self):
 		with self.assertRaises(frappe.PermissionError):
 			get_entity_relationships("Relationship", self.person.name)
