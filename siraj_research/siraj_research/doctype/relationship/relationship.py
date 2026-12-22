@@ -35,7 +35,19 @@ class Relationship(Document):
 				hierarchical = bool(rel_type.is_hierarchical)
 				self.direction = "Symmetric" if symmetric else "Directed"
 
-		if allowed := self._allowed_pairs():
+		# Fail closed: a type without allowed pairs must not accept any endpoints.
+		# Seeding and the v2_13 patch fill every registered type (see
+		# siraj_research/relationship_pairs.py).
+		if self.relationship_type:
+			allowed = self._allowed_pairs()
+			if not allowed:
+				frappe.throw(
+					frappe._("Relationship type '{0}' has no allowed endpoint pairs. Configure them before linking records.").format(
+						self.relationship_type
+					),
+					frappe.ValidationError,
+					title=frappe._("Pairs not configured"),
+				)
 			self.validate_allowed_pair(allowed, symmetric)
 		# These two rules need no pairs. They judge an edge when it is made or
 		# changed, so an older row that breaks them can still be edited.
@@ -51,9 +63,8 @@ class Relationship(Document):
 	def _allowed_pairs(self) -> list[tuple[str, str]]:
 		"""Return the (subject_doctype, object_doctype) rows for this type.
 
-		Empty when the type has no `allowed_pairs` child rows yet — during the
-		consolidation migration (step 3 seeds them) such a type accepts any
-		pair, so existing edges keep saving.
+		Empty when the type has no `allowed_pairs` rows; the caller refuses the
+		edge in that case (fail closed).
 		"""
 		if not self.relationship_type:
 			return []

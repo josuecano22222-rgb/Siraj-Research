@@ -24,3 +24,4 @@ siraj_research.patches.v2_13.correct_toner_layer_name
 siraj_research.patches.v2_13.complete_hierarchy_ancestors
 siraj_research.patches.v2_13.retire_legacy_pair_doctypes
 siraj_research.patches.v2_13.drop_legacy_pair_tables
+siraj_research.patches.v2_13.seed_relationship_allowed_pairs

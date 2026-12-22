@@ -65,7 +65,18 @@ class FormIntegrityTest(unittest.TestCase):
 
 		frappe.db = types.SimpleNamespace(get_value=_get_type_row)
 		frappe.qb = MagicMock()
-		frappe.get_all = lambda *args, **kwargs: []  # no allowed_pairs rows yet
+		allowed = [types.SimpleNamespace(subject_doctype="Person", object_doctype="Person")]
+		frappe.get_all = lambda *args, **kwargs: allowed  # the type's endpoint policy
+		frappe._ = lambda text: text
+
+		class _ValidationError(Exception):
+			pass
+
+		def _throw(message, exc=_ValidationError, title=None):
+			raise exc(message)
+
+		frappe.ValidationError = _ValidationError
+		frappe.throw = _throw
 		path = ROOT / "siraj_research/siraj_research/doctype/relationship/relationship.py"
 		spec = importlib.util.spec_from_file_location("relationship_controller_test", path)
 		module = importlib.util.module_from_spec(spec)
@@ -98,6 +109,11 @@ class FormIntegrityTest(unittest.TestCase):
 		frappe.db.get_value = _get_type_row_zero
 		record.validate()
 		self.assertEqual(record.direction, "Directed")
+
+		# Fail closed: a type with no endpoint policy refuses the link.
+		frappe.get_all = lambda *args, **kwargs: []
+		with self.assertRaises(_ValidationError):
+			record.validate()
 
 
 class AdminFieldMappingTest(unittest.TestCase):

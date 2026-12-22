@@ -43,22 +43,26 @@ class TestSirajEvent(FrappeTestCase):
 		)
 
 	def _rel_type(self) -> str:
-		existing = frappe.db.get_value("Relationship Type", {}, "name")
-		if existing:
-			return existing
-		return (
-			frappe.get_doc(
-				{
-					"doctype": "Relationship Type",
-					"code": "siraj_evt_test_rel",
-					"label_en": "Test Rel Type",
-					"label_ar": "نوع علاقة اختباري",
-					"direction": "Directed",
-				}
-			)
-			.insert(ignore_permissions=True)
-			.name
+		# A dedicated test type with an explicit test-only endpoint policy (the
+		# Relationship controller refuses types without pairs). Deterministic by code.
+		name = frappe.db.get_value("Relationship Type", {"code": "siraj_evt_test_rel"}, "name")
+		if name:
+			return name
+		from siraj_research.relationship_pairs import ENDPOINT_DOCTYPES
+
+		doc = frappe.get_doc(
+			{
+				"doctype": "Relationship Type",
+				"code": "siraj_evt_test_rel",
+				"label_en": "Test Rel Type",
+				"label_ar": "نوع علاقة اختباري",
+				"direction": "Directed",
+			}
 		)
+		for subject in ENDPOINT_DOCTYPES:
+			for obj in ENDPOINT_DOCTYPES:
+				doc.append("allowed_pairs", {"subject_doctype": subject, "object_doctype": obj})
+		return doc.insert(ignore_permissions=True).name
 
 	def _ensure_role_user(self, email: str, role: str) -> str:
 		if not frappe.db.exists("Role", role):

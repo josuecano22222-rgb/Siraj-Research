@@ -485,6 +485,16 @@ def build_isolation_world(state: dict | None = None) -> dict:
 	event_type = _ensure_vocab("Event Type", "ISO_INCIDENT")
 	source_type = _ensure_vocab("Source Type", "ISO_REPORT")
 	rel_type = _ensure_vocab("Relationship Type", "ISO_AFFILIATED", {"is_symmetric": 1})
+	# Test-only policy: every endpoint pair, so the isolation graph can link any
+	# record kinds. Reset on every run so a leftover site cannot keep stale rows.
+	from siraj_research.relationship_pairs import ENDPOINT_DOCTYPES
+
+	_rt_doc = frappe.get_doc("Relationship Type", rel_type)
+	_rt_doc.set("allowed_pairs", [])
+	for _s in ENDPOINT_DOCTYPES:
+		for _o in ENDPOINT_DOCTYPES:
+			_rt_doc.append("allowed_pairs", {"subject_doctype": _s, "object_doctype": _o})
+	_rt_doc.save(ignore_permissions=True)
 	unit_class = _ensure_unit_classification()
 	dep_type = "Operational"
 

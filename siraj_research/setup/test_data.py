@@ -141,6 +141,20 @@ def _guard():
 		)
 
 
+def _allow_all_test_pairs(*names):
+	"""Give test-only Relationship Types every endpoint pair (never production)."""
+	from siraj_research.relationship_pairs import ENDPOINT_DOCTYPES
+
+	for name in names:
+		doc = frappe.get_doc("Relationship Type", name)
+		if doc.get("allowed_pairs"):
+			continue
+		for subject in ENDPOINT_DOCTYPES:
+			for obj in ENDPOINT_DOCTYPES:
+				doc.append("allowed_pairs", {"subject_doctype": subject, "object_doctype": obj})
+		doc.save(ignore_permissions=True)
+
+
 def seed_test_data():
 	"""Insert one connected, fictional dataset; return counts, never commit here.
 
@@ -204,6 +218,9 @@ def seed_test_data():
 			is_hierarchical=1,
 			is_system=0,
 		)
+		# Test-only vocabulary: these TEST types accept every endpoint pair so the
+		# fixture graph stays valid. Production types use the reviewed registry.
+		_allow_all_test_pairs(symmetric_type, hierarchical_type, lookup["Relationship Type"])
 		scheme = add("External ID Scheme", code="TEST_SCHEME", label_ar="اختبار معرف", label_en="TEST Scheme")
 		platform = add(
 			"Social Platform", code="TEST_PLATFORM", label_ar="اختبار منصة", label_en="TEST Platform"

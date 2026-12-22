@@ -143,6 +143,12 @@ class TestLegacyPairRemoval(FrappeTestCase):
 
 	def test_relationship_still_works(self):
 		rel_type = _ensure_vocab("Relationship Type", "ISO_LEGACY_REMOVAL_PROBE", {"is_symmetric": 1})
+		# The probe type needs an explicit endpoint policy (fail-closed registry).
+		_probe_type = frappe.get_doc("Relationship Type", rel_type)
+		if not _probe_type.get("allowed_pairs"):
+			for _s, _o in (("Person", "Institution"), ("Institution", "Person")):
+				_probe_type.append("allowed_pairs", {"subject_doctype": _s, "object_doctype": _o})
+			_probe_type.save(ignore_permissions=True)
 		group = frappe.get_doc({"doctype": "Data Group", "group_name": f"GRP-{frappe.generate_hash(length=8)}"})
 		group.insert(ignore_permissions=True)
 		person = frappe.get_doc({

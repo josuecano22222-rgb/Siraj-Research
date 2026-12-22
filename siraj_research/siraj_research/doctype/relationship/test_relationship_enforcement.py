@@ -422,46 +422,25 @@ class TestRelationshipEnforcement(FrappeTestCase):
     # Migration-window tolerance: a type with NO pairs skips enforcement
     # ------------------------------------------------------------------
 
-    def test_no_pairs_type_accepts_any_pair_but_no_duplicate(self):
-        """A type with no allowed-pair rows accepts any pair (§3.2 migration
-        window). Until step 3 seeds pairs, that is every type of a new site,
-        so the rules that need no pairs — no self-link (§3.2), no duplicate
-        (§8) — must hold there too. A row that predates them stays editable.
+    def test_type_without_pairs_refuses_every_link(self):
+        """A type with no allowed-pair rows is not unrestricted: it refuses links.
+
+        Fail-closed policy (see siraj_research/relationship_pairs.py). Before the
+        registry was applied, such types accepted any endpoints.
         """
         rt = self._make_type("PR_ENF_NOPAIRS", pairs=None)
         person = self._make_endpoint("Person", "PR Enf NoPairs Person")
         institution = self._make_endpoint("Institution", "PR Enf NoPairs Inst")
         try:
-            first = self._make_relationship(
-                rt.name, "Person", person.name, "Institution", institution.name
-            ).insert(ignore_permissions=True)
-            # Pair (Person, Institution) is NOT seeded, yet it saves (no pairs => skipped).
-            self.assertEqual(first.subject, person.name)
-            second = self._make_relationship(
-                rt.name, "Person", person.name, "Institution", institution.name
-            )
-            with self.assertRaises(frappe.ValidationError):
-                second.insert(ignore_permissions=True)
             with self.assertRaises(frappe.ValidationError):
                 self._make_relationship(
-                    rt.name, "Person", person.name, "Person", person.name
+                    rt.name, "Person", person.name, "Institution", institution.name
                 ).insert(ignore_permissions=True)
-
-            other = self._make_relationship(
-                rt.name, "Institution", institution.name, "Person", person.name
-            ).insert(ignore_permissions=True)
-            frappe.db.set_value(
-                "Relationship",
-                other.name,
-                {
-                    "subject_type": "Person",
-                    "subject": person.name,
-                    "object_type": "Institution",
-                    "object": institution.name,
-                },
+            self.assertFalse(
+                frappe.db.exists(
+                    "Relationship",
+                    {"relationship_type": rt.name, "subject": person.name},
+                )
             )
-            other.reload()
-            other.description = "an older duplicate, still editable"
-            other.save(ignore_permissions=True)
         finally:
             self._cleanup(person, institution)

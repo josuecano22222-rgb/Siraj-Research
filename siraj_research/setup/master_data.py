@@ -123,6 +123,14 @@ def _seed_lookups(data, report):
 				elif inverse:
 					report.skip(doctype, code, "inverse type could not be resolved")
 
+	# Endpoint policy for every type that now exists (fail-closed registry).
+	from siraj_research.relationship_pairs import apply_registry
+
+	pair_result = apply_registry()
+	report.created["Relationship Type (endpoint policy)"] += len(pair_result["filled"])
+	for name in pair_result["unregistered"]:
+		report.skip("Relationship Type", name, "no allowed-pair registry entry; type refuses links")
+
 
 def _seed_workflow_states(report):
 	for name in STATES:
