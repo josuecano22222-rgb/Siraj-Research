@@ -257,6 +257,10 @@ has_permission = {dt: "siraj_research.permissions.has_permission" for dt in SCOP
 permission_query_conditions["Tag Link"] = "siraj_research.permissions.tag_link_conditions"
 has_permission["Tag Link"] = "siraj_research.permissions.has_tag_link_permission"
 doctype_js.update({dt: "public/js/data_group_scope.js" for dt in SCOPED_DOCTYPES})
+# Entity forms also show the Relationships panel (api/entity_relationships.py).
+# Connections cannot list Relationship rows: their endpoints are Dynamic Links.
+for _entity in ("Person", "Institution", "Place", "Military Unit", "Siraj Event"):
+	doctype_js[_entity] = ["public/js/data_group_scope.js", "public/js/entity_relationships.js"]
 
 # DocType Class
 # ---------------
