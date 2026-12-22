@@ -670,7 +670,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
-| `v2.13.0` | Offline-first, MariaDB and PostgreSQL, security and data fixes (2026-12-21) |
+| `v2.13.0` | Offline-first, MariaDB and PostgreSQL, relationships consolidated (14 legacy pair DocTypes removed; `migrate` stops while they hold rows), security and data fixes (2026-12-21) |
 | `v2.12.7` | Relationship-dialog Data Group prefill race fix (A-33) (2026-12-18) |
 | `v2.12.6` | Group-less-site heal (ensure+adopt Data Group patch) + repaired/wired coordinate-map tests (2026-12-15) |
 | `v2.12.5` | Data Group list-sort fix: single bare `sort_field` for the v16 SortSelector (2026-12-15) |

@@ -1,5 +1,7 @@
 # Decision: Consolidate the 15 association DocTypes into `Relationship`
 
+> **Superseded by v2.13.0.** This proposal led to the implemented decision. The 14 pair DocTypes it lists are removed without data copy (`docs/decisions/legacy-pair-removal.md`), and `Relationship` is governed by the Allowed Pair registry (`docs/decisions/relationship-pairs.md`). Keep this file as design history only.
+
 **Status: PROPOSAL — read-only design. No code has been changed. The user
 decides before anything is built.**
 

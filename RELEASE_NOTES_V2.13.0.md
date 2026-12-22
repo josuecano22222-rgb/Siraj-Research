@@ -3,7 +3,7 @@
 **Tag:** `v2.13.0` · **Date:** 2026-12-21 · **Predecessor:** [`v2.12.7`](RELEASE_NOTES_V2.12.7.md)
 
 This release closes leaks between the two sections, lets SIRAJ do its whole work without
-the internet, and runs on MariaDB and on PostgreSQL. No DocType is removed. The full
+the internet, and runs on MariaDB and on PostgreSQL. The 14 relationship pair DocTypes are removed (rows are not copied; see below). The full
 list of findings with evidence is in
 [docs/audits/2026-12-production-readiness.md](docs/audits/2026-12-production-readiness.md) and
 [docs/audits/2026-12-database-compatibility.md](docs/audits/2026-12-database-compatibility.md).
@@ -21,6 +21,11 @@ list of findings with evidence is in
    enable disabled accounts whenever it was run. If you ran it, check the accounts.
 5. **A period that ends before it starts is refused.** Records that already hold one keep
    it, but cannot be saved until it is corrected.
+6. **Legacy relationship rows stop the update.** If any of the 14 pair DocTypes holds rows,
+   `migrate` stops before it changes anything and lists the counts. Nothing is copied into
+   `Relationship`. Export and review those rows, decide with the data owner whether they are
+   needed, and record that decision. Only then remove them. The procedure is in
+   [docs/decisions/legacy-pair-removal.md](docs/decisions/legacy-pair-removal.md).
 
 Then:
 
@@ -76,6 +81,21 @@ countries merged.
 
 **Frappe itself calls its PostgreSQL support experimental.** [docs/databases.md](docs/databases.md)
 says what that means, what differs, and how to install, update, back up and restore.
+
+## Relationships
+
+* `Relationship` is the only relation DocType. The 14 pair DocTypes (for example
+  `Person Institution`, `Siraj Event Person`) are removed. Their rows are **not** moved.
+* The Allowed Pair registry defines which types may link which DocTypes. A type with no
+  allowed pair refuses every link. Inverse, symmetric, self-link and existence rules are
+  checked on save. A new site and an updated site get the same registry.
+* Entity forms (Person, Institution, Place, Military Unit, Siraj Event) show a
+  *Relationships* panel that lists the relations of that record in both directions, with the
+  inverse label on the incoming side (for example *Employed by* → *Employs*). It shows only
+  what the viewer's section can read.
+* The Connections links that pointed at the removed pair DocTypes are gone. The remaining
+  Connections are ordinary Link fields and still work.
+* Sections (Data Groups) stay as they are: a membership is a native User Permission.
 
 ## Corrected
 
