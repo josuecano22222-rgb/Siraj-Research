@@ -37,21 +37,14 @@ from typing import Any
 
 from siraj_research.admin_level_names import level_label
 from siraj_research.country_admin_config import (
-    COUNTRY_ADMIN_CONFIG,
+    CATALOGUE_FILES,
+    REFERENCE_DIR,
+    UNIT_LEVELS,
+    catalogued,
+    configured_country_codes,
     get_country_config,
     is_country_configured,
 )
-
-REFERENCE_DIR = Path(__file__).with_name("setup") / "reference_data"
-
-#: Reference files → the level they populate.
-CATALOGUE_FILES: tuple[tuple[str, int], ...] = (
-    ("governorates.json", 1),
-    ("districts.json", 2),
-    ("admin_units.json", None),  # carries its own "level" key
-)
-
-UNIT_LEVELS = {"municipality": 3, "village": 4, "community": 5}
 
 #: Level → the DocType that stores it (the app's generic containers).
 LEVEL_DOCTYPE = {
@@ -74,32 +67,6 @@ LEVEL_PARENT_FIELD = {
 
 def _country_of(code: Any) -> str:
     return str(code or "").strip().upper()[:2]
-
-
-@lru_cache(maxsize=1)
-def catalogued() -> dict[str, dict[int, int]]:
-    """``{country: {level: count}}`` from the reference data that ships here."""
-    counts: dict[str, dict[int, int]] = {}
-    for filename, fixed_level in CATALOGUE_FILES:
-        path = REFERENCE_DIR / filename
-        try:
-            rows = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for row in rows:
-            if fixed_level is None:
-                level = UNIT_LEVELS.get(str(row.get("level") or "").lower())
-            else:
-                level = fixed_level
-            if not level:
-                continue
-            code = row.get("country") or row.get("code") or ""
-            country = str(code).strip().upper()[:2]
-            if not country:
-                continue
-            counts.setdefault(country, {})
-            counts[country][level] = counts[country].get(level, 0) + 1
-    return counts
 
 
 def declared_levels(country_code: Any) -> list[dict[str, Any]]:
@@ -173,7 +140,7 @@ def matrix(countries: Iterable[str] | None = None,
     """The full table: configured countries first, then any others asked for."""
     geometry = geometry or {}
     reached = reached or {}
-    codes = list(countries) if countries else list(COUNTRY_ADMIN_CONFIG)
+    codes = list(countries) if countries else configured_country_codes()
     rows = [depth_row(code, geometry.get(_country_of(code)),
                       reached.get(_country_of(code))) for code in codes]
     rows.sort(key=lambda r: (not r["configured"], r["country"]))

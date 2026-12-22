@@ -96,7 +96,9 @@ class TestOfflineUse(FrappeTestCase):
 		self.assertEqual(answer["by_field"]["country"]["name"], "Jordan")
 		self.assertTrue(answer["by_field"]["governorate"]["label_en"])
 		self.assertEqual(answer["source"], "local")
-		self.assertIsNone(answer["online"], "the local answer has every level that Jordan can have")
+		# Jordan declares districts and villages too, so the local answer is not
+		# complete: the geocoder is offered, and it is still not asked.
+		self.assertEqual(answer["online"], {"state": "possible", "provider": NOMINATIM})
 		self.assertEqual(self.internet.paths, [])
 
 	def test_the_geocoder_is_offered_and_asked_only_on_request(self):

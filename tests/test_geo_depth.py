@@ -83,7 +83,9 @@ def test_the_matrix_puts_configured_countries_first():
     assert table["totals"]["max_catalogued_level"] == 5
     assert table["totals"]["max_geometry_level"] == 1
     configured = [r["country"] for r in table["rows"] if r["configured"]]
-    assert configured == ["EG", "IL", "IQ", "LB", "NL", "PS"]
+    # The six explicit entries, plus every country the reference data declares.
+    assert {"EG", "IL", "IQ", "LB", "NL", "PS", "JO"} <= set(configured)
+    assert len(configured) == 200
     codes = [r["country"] for r in table["rows"]]
     assert codes == configured + sorted(c for c in codes if c not in configured)
 

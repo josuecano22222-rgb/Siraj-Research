@@ -69,7 +69,12 @@ def reference_label(country_code: Any, level: int) -> str | None:
 
 
 def _registered_label(country_code: Any, level: int) -> str | None:
-    for cfg_level in get_country_config(country_code).get("levels") or []:
+    cfg = get_country_config(country_code)
+    if cfg.get("source") == "reference-data":
+        # A default derived from the reference vocabulary is not a registered
+        # label; it is the vocabulary itself, and must report as such.
+        return None
+    for cfg_level in cfg.get("levels") or []:
         if cfg_level.get("boundary_level") == level and cfg_level.get("label_en"):
             return cfg_level["label_en"]
     return None

@@ -179,11 +179,10 @@ NL Governorate level is labelled "Province" (`label_en: "Province"`).
 
 ### Unknown Countries
 
-When a country code is not in `COUNTRY_ADMIN_CONFIG`, the system returns a
-**country-only fallback** — only the `country` level is processed. The system
-never silently applies the full existing hierarchy to an unconfigured country.
-This prevents fabricating administrative divisions that don't exist in the
-country's real structure.
+A country with no explicit `COUNTRY_ADMIN_CONFIG` entry gets the levels its
+bundled reference data populates (see `docs/hierarchy-cascade.md`). Only a
+country with no bundled records at all falls back to the **country-only**
+level, and the system never applies a hierarchy the data does not show.
 
 ### Extending the Config
 

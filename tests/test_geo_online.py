@@ -205,9 +205,10 @@ def test_old_answers_are_deleted(geocoder):
     ({"country": {"name_en": "Iraq", "pcode": "IQ"}}, True, False),
     ({"country": {"name_en": "Netherlands", "pcode": "NL"}, "governorate": {"name_en": "Flevoland"},
       "municipality": {"name_en": "Dronten"}}, False, False),
-    # Jordan has no configuration: its region is all that the app can expect.
+    # Jordan declares districts and villages from its reference data, so a
+    # governorate alone leaves levels that the app can expect to fill.
     ({"country": {"name_en": "Jordan", "pcode": "JO"}}, True, False),
-    ({"country": {"name_en": "Jordan", "pcode": "JO"}, "governorate": {"name_en": "Amman"}}, False, False),
+    ({"country": {"name_en": "Jordan", "pcode": "JO"}, "governorate": {"name_en": "Amman"}}, True, False),
 ])
 def test_when_the_geocoder_can_add_something(chain, missing_any, missing_country):
     answer = {"admin_chain": chain}

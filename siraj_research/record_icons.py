@@ -394,7 +394,7 @@ def boot_session(bootinfo):
 	format can rely on ``frappe.boot.siraj_record_meta`` existing.
 	"""
 	from siraj_research.country_admin_config import (
-		COUNTRY_ADMIN_CONFIG,
+		configured_country_codes,
 		country_index,
 		get_country_config,
 	)
@@ -406,7 +406,9 @@ def boot_session(bootinfo):
 		"coordinate_docs": COORDINATE_DOCS,
 		"build": SIRAJ_BUILD,
 		"country_admin_config": {
-			"countries": COUNTRY_ADMIN_CONFIG,
+			# Every country whose levels are declared: the explicit entries plus the
+			# hierarchy derived from the reference data.
+			"countries": {code: get_country_config(code) for code in configured_country_codes()},
 			# Full name/alias/code → ISO alpha-2 index (bundled ISO dataset +
 			# aliases + this site's Country table).  The client normalises
 			# with the same table the server uses, so a country can never be

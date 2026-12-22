@@ -22,8 +22,9 @@ Design principles
   content DocTypes (Person, Institution, Place, etc.). A country that lacks
   a governorate-equivalent simply does not configure that level, and the
   corresponding field is hidden on content forms.
-* **Honest fallback.** Countries without a configuration entry show only the
-  Country level. No fabricated default hierarchy is applied.
+* **Honest fallback.** A country without an explicit entry gets the levels its
+  bundled reference data populates. A country with no bundled records shows
+  only the Country level. No hierarchy is invented for either.
 
 Each level entry has:
 
@@ -45,11 +46,66 @@ The ``field`` values on content DocTypes are the chain keys consumed by
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
+
+# ---------------------------------------------------------------------------
+# Reference-data catalogue (the evidence a default hierarchy is derived from)
+# ---------------------------------------------------------------------------
+
+REFERENCE_DIR = Path(__file__).with_name("setup") / "reference_data"
+
+#: Reference files → the level they populate.
+CATALOGUE_FILES: tuple[tuple[str, int | None], ...] = (
+    ("governorates.json", 1),
+    ("districts.json", 2),
+    ("admin_units.json", None),  # carries its own "level" key
+)
+
+UNIT_LEVELS = {"municipality": 3, "village": 4, "community": 5}
+
+
+@lru_cache(maxsize=1)
+def catalogued() -> dict[str, dict[int, int]]:
+    """``{country: {level: count}}`` from the reference data that ships here."""
+    counts: dict[str, dict[int, int]] = {}
+    for filename, fixed_level in CATALOGUE_FILES:
+        path = REFERENCE_DIR / filename
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for row in rows:
+            if fixed_level is None:
+                level = UNIT_LEVELS.get(str(row.get("level") or "").lower())
+            else:
+                level = fixed_level
+            if not level:
+                continue
+            code = row.get("country") or row.get("code") or ""
+            country = str(code).strip().upper()[:2]
+            if not country:
+                continue
+            counts.setdefault(country, {})
+            counts[country][level] = counts[country].get(level, 0) + 1
+    return counts
+
+
+#: Boundary level → (id, DocType, Link field, English label, Arabic label)
+#: for a level derived from the catalogue. Labels are the defaults the
+#: explicit entries use.
+_CATALOGUE_LEVELS: dict[int, tuple[str, str, str, str, str]] = {
+    1: ("governorate", "Governorate", "governorate", "Governorate", "المحافظة"),
+    2: ("district", "District", "district", "District", "المنطقة"),
+    3: ("municipality", "Municipality", "municipality", "Municipality", "البلدية"),
+    4: ("village", "Village", "village", "Village", "القرية"),
+    5: ("community", "Community", "community", "Community", "المجتمع"),
+}
 
 # ---------------------------------------------------------------------------
 # Canonical country administrative configurations
@@ -461,17 +517,80 @@ def _country_name_map() -> dict[str, str]:
     return COUNTRY_NAME_TO_CODE
 
 
+@lru_cache(maxsize=512)
+def _catalogue_config(code: str) -> dict[str, Any] | None:
+    """Default hierarchy for a country with no explicit entry, from the catalogue.
+
+    The levels are the ones the reference data populates for this country,
+    in chain order, each parented on the nearest shallower level present.
+    A level the data does not populate is not declared: it stays hidden.
+    The catalogue is evidence of structure, so a country whose records carry
+    districts gets a district level, and one whose records stop at the
+    governorate gets only that level.
+    """
+    present = set(catalogued().get(code) or {})
+    # The civil pack carries the records of a country's levels too (Dominican
+    # Republic has no catalogued district, yet its Province level holds 32
+    # records). Any level with records in either source is part of the
+    # structure, otherwise the civil import would drop it.
+    from siraj_research.civil_catalogue import countries as civil_countries
+
+    civil = civil_countries().get(code) or {}
+    present |= {int(k) for k, v in (civil.get("counts") or {}).items() if int(v or 0) > 0}
+    if not present:
+        return None
+    # The country's own name for each level (Japan: Prefecture) is the label,
+    # because the civil importer matches source level names against declared
+    # labels. Only where the vocabulary says nothing does the SIRAJ default
+    # ("Governorate", "District", …) apply. The Arabic default is used only
+    # with the English default, so no Arabic institution name is invented.
+    names = {int(k): v for k, v in (civil.get("levels") or {}).items()}
+    levels: list[dict[str, Any]] = [{
+        "id": "country", "label_en": "Country", "label_ar": "الدولة",
+        "doctype": "Country", "field": "country", "parent": None,
+        "resolvable": True, "boundary_level": 0,
+    }]
+    for number in sorted(present):
+        spec = _CATALOGUE_LEVELS.get(number)
+        if spec is None:
+            continue
+        level_id, doctype, field, default_en, default_ar = spec
+        label_en = names.get(number) or default_en
+        label_ar = default_ar if label_en == default_en else label_en
+        levels.append({
+            "id": level_id, "label_en": label_en, "label_ar": label_ar,
+            "doctype": doctype, "field": field, "parent": levels[-1]["id"],
+            # Coordinate resolution needs polygons; communities have none in
+            # the bundled data (same convention as the explicit entries).
+            "resolvable": level_id != "community", "boundary_level": number,
+        })
+    labels = country_index()["by_code"].get(code) or {}
+    return {
+        "code": code,
+        "name_en": labels.get("en") or code,
+        "name_ar": labels.get("ar") or code,
+        "configured": True,
+        "source": "reference-data",
+        "levels": levels,
+    }
+
+
 def get_country_config(country_code: Any) -> dict[str, Any]:
     """Return the administrative configuration for a country.
 
-    Returns a minimal fallback config (country only) for countries that
-    have no entry in ``COUNTRY_ADMIN_CONFIG``. This ensures unknown
-    countries never get a fabricated default hierarchy.
+    Resolution order: an explicit ``COUNTRY_ADMIN_CONFIG`` entry; otherwise
+    the hierarchy the bundled reference data populates for the country;
+    otherwise a country-only fallback. The fallback is reached only by
+    countries that have no reference records at all, so an unknown country
+    never gets a fabricated hierarchy.
     """
     code = _normalize_code(country_code)
     cfg = COUNTRY_ADMIN_CONFIG.get(code)
     if cfg is not None:
         return cfg
+    derived = _catalogue_config(code) if code else None
+    if derived is not None:
+        return copy.deepcopy(derived)
     # Fallback: country only, no sub-levels.  ``configured`` is False so every
     # consumer can tell "no hierarchy declared" from "hierarchy with one level"
     # — the form layer relies on it to never hide anything for such countries.
@@ -560,18 +679,31 @@ def get_boundary_levels(country_code: Any) -> list[int]:
             if level.get("boundary_level") is not None]
 
 
+def _declared(cfg: dict[str, Any]) -> bool:
+    """Explicit entries declare their levels; the fallback is marked unconfigured."""
+    return bool(cfg.get("configured", True))
+
+
+def configured_country_codes() -> list[str]:
+    """Every ISO code whose levels are declared, explicit or catalogued."""
+    codes = set(COUNTRY_ADMIN_CONFIG) | set(catalogued())
+    return sorted(code for code in codes if _declared(get_country_config(code)))
+
+
 def configured_country_code(country: Any) -> str | None:
     """ISO code of a country (name or code) whose levels are declared, else None.
 
-    ``None`` means "do not filter": a country without a configuration keeps
-    every administrative level.
+    ``None`` means "do not filter": a country with no declared levels (no
+    explicit entry and no reference records) keeps every administrative level.
     """
     code = normalize_country_code(country)
-    return code if code in COUNTRY_ADMIN_CONFIG else None
+    if not code:
+        return None
+    return code if _declared(get_country_config(code)) else None
 
 
 def is_country_configured(country_code: Any) -> bool:
-    """Return True if the country has a dedicated configuration entry."""
+    """Return True if the country declares its administrative levels."""
     return configured_country_code(country_code) is not None
 
 
@@ -592,7 +724,10 @@ def validate_config() -> list[str]:
     """
     errors: list[str] = []
     seen_codes: set[str] = set()
-    for code, cfg in COUNTRY_ADMIN_CONFIG.items():
+    entries: dict[str, dict[str, Any]] = dict(COUNTRY_ADMIN_CONFIG)
+    for code in configured_country_codes():
+        entries.setdefault(code, get_country_config(code))
+    for code, cfg in entries.items():
         norm = _normalize_code(code)
         if norm in seen_codes:
             errors.append(f"Duplicate country code: {norm}")

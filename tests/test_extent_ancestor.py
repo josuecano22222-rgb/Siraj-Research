@@ -130,6 +130,9 @@ def test_an_unknown_code_stays_unknown(monkeypatch):
 
 def test_the_fallback_reports_the_depth_frontier(monkeypatch):
     """The note that turns 'empty field' into 'explained field'."""
+    from siraj_research import geo_depth
+
+    geo_depth.clear_cache()  # geometry levels are cached per process
     _install(monkeypatch,
              boundaries={"PS-RBH": 1},
              records={("District", "PS-RBH-X"): _district(),
