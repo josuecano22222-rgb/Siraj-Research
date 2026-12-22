@@ -3,6 +3,11 @@
 **Status: PROPOSAL — read-only design. No code has been changed. The user
 decides before anything is built.**
 
+**Update 2026-12-21:** the removal path is implemented as described in
+[legacy-pair-removal.md](legacy-pair-removal.md). That path copies no rows. Rows are not
+moved into `Relationship`, so the row-copy gap noted below does not apply.
+The rest of this proposal is not implemented.
+
 **Proposal.** Reduce the SIRAJ association DocTypes to the existing generic
 `Relationship` DocType, with `Siraj Event` as the single event DocType (event
 type carried by `Siraj Event.event_type`). The association DocTypes were

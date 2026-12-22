@@ -5,6 +5,10 @@ release-notes table in [`docs/installation.md`](docs/installation.md).
 
 ## [Unreleased]
 
+- Removed the 14 legacy relationship pair DocTypes. `Relationship` is the only relation DocType.
+  Their rows are not copied or migrated. A site that still holds such rows stops at `migrate` with the
+  exact counts. See [docs/decisions/legacy-pair-removal.md](docs/decisions/legacy-pair-removal.md).
+
 ## [2.13.0] — 2026-12-21
 
 - MariaDB and PostgreSQL: fourteen differences between the engines corrected (DB-01 to

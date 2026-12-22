@@ -1,5 +1,9 @@
 # SIRAJ Data Model Decisions
 
+## 2026-12-21: Superseded: the 14 relation pair DocTypes are removed
+
+The `Relationship` DocType is the single relation DocType (`subject_type`/`subject`, `object_type`/`object`). The pair DocTypes listed in the 2026-11-17 decision below were removed by `patches/v2_13/retire_legacy_pair_doctypes.py` and `drop_legacy_pair_tables.py`. Their rows were not copied, migrated or merged into `Relationship`. Sites with legacy rows stop at the migration. See `docs/decisions/legacy-pair-removal.md`. The sections below are kept as history.
+
 ## 2026-11-17: Relation DocTypes are STANDARD DocTypes (istable=0), not child tables
 
 ### Decision

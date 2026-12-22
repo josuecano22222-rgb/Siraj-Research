@@ -26,8 +26,8 @@ open `/app/siraj-event`.
 | Description / Significance | — | What happened; why it matters | Significance containing unsourced claims (use Evidence) |
 | **Primary source**, Documentation/Authentication level | — | Provenance (step 3) | — |
 | Evidence table | — | supports/contradicts rows with page/timestamp | One Evidence row for five claims — split them |
-| Participants | — | Via relationship/person-event links (step 8) | Listing participants only in free text |
-| Units/institutions | — | Unit↔event / institution↔event rows | — |
+| Participants | — | Via `Relationship` rows (subject/object, step 8) | Listing participants only in free text |
+| Units/institutions | — | `Relationship` rows linking the unit or institution to the event | — |
 
 **Date-precision rule of thumb:** you know the day → `day`; only the
 month → `month`; only the year → `year`; a season or “circa” → `app`;
