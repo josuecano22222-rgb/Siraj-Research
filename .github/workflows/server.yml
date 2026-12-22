@@ -208,7 +208,14 @@ jobs:
           set -Eeuo pipefail
           APP=apps/siraj_research
           NEW="$(git -C "$APP" rev-parse HEAD)"
-          LAST="$(git -C "$GITHUB_WORKSPACE" tag --list 'v*' --merged HEAD --sort=-v:refname | head -1)"
+          # The newest release tag that is not this commit: once the release is tagged
+          # on HEAD, "newest merged tag" would upgrade the release from itself.
+          LAST=""
+          for T in $(git -C "$GITHUB_WORKSPACE" tag --list 'v*' --merged HEAD --sort=-v:refname); do
+            if [ "$(git -C "$GITHUB_WORKSPACE" rev-list -n 1 "$T")" != "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" ]; then
+              LAST="$T"; break
+            fi
+          done
           test -n "$LAST"
           # From V2.0.0, an update runs every patch and changes the most columns.
           for RELEASE in "$LAST" V2.0.0; do
