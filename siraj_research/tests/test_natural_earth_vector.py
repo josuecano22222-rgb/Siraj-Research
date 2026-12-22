@@ -344,6 +344,31 @@ class TestDocTypeController(FrappeTestCase):
         finally:
             frappe.set_user(previous_user)
 
+    def test_run_provision_refuses_git_download_when_downloads_are_off(self):
+        from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
+            natural_earth_vector_pack,
+        )
+
+        pack_doc = mock.MagicMock(doctype="Natural Earth Vector Pack")
+        pack_doc.name = "PACK-OFFLINE"
+        pack_doc.status = "Empty"
+        pack_doc.scale_110m = 1
+        pack_doc.scale_50m = 0
+        pack_doc.scale_10m = 0
+        pack_doc.layers_json = ""
+        pack_doc.source = "git_clone"
+        pack_doc.mirror_path = ""
+
+        with (
+            mock.patch.object(frappe, "has_permission", return_value=True),
+            mock.patch.object(frappe, "get_doc", return_value=pack_doc),
+            mock.patch.object(natural_earth_vector_pack, "online_setup_allowed", return_value=False),
+            mock.patch.object(frappe, "enqueue") as enqueue,
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                natural_earth_vector_pack.run_provision("PACK-OFFLINE")
+        enqueue.assert_not_called()
+
     def test_run_provision_enqueues_long_worker(self):
         from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
             natural_earth_vector_pack,
@@ -359,9 +384,12 @@ class TestDocTypeController(FrappeTestCase):
         pack_doc.source = "git_clone"
         pack_doc.mirror_path = ""
 
+        # The test is about queueing. Downloads are allowed here on purpose: a site with
+        # siraj_work_offline (as in CI) refuses the git source, and that refusal has its own test.
         with (
             mock.patch.object(frappe, "has_permission", return_value=True),
             mock.patch.object(frappe, "get_doc", return_value=pack_doc),
+            mock.patch.object(natural_earth_vector_pack, "online_setup_allowed", return_value=True),
             mock.patch.object(frappe, "enqueue") as enqueue,
         ):
             result = natural_earth_vector_pack.run_provision("PACK-QUEUE")
