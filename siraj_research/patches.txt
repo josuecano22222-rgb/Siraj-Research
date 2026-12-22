@@ -22,3 +22,5 @@ siraj_research.patches.v2_13.remove_public_map_package
 siraj_research.patches.v2_13.store_palestinian_towns_as_municipalities
 siraj_research.patches.v2_13.correct_toner_layer_name
 siraj_research.patches.v2_13.complete_hierarchy_ancestors
+siraj_research.patches.v2_13.retire_legacy_pair_doctypes
+siraj_research.patches.v2_13.drop_legacy_pair_tables

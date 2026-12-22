@@ -1,0 +1,164 @@
+# Copyright (c) 2026, SIRAJ and contributors
+# For license information, please see license.txt
+"""Removal of the 14 legacy relationship pair DocTypes.
+
+Covers: the DocTypes and tables are gone, the API cannot reach them, no code
+requires them, no patch copies rows into Relationship, the guard refuses while
+legacy rows exist, and Relationship still works. Fresh-install and upgrade are
+verified by migrating real sites (see the removal report), not by these tests.
+"""
+
+import ast
+import re
+from pathlib import Path
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from siraj_research.patches.v2_13 import drop_legacy_pair_tables, retire_legacy_pair_doctypes
+from siraj_research.patches.v2_13.legacy_pair_guard import (
+	LEGACY_PAIR_DOCTYPES,
+	assert_no_legacy_rows,
+	legacy_row_report,
+)
+from siraj_research.tests._isolation_fixtures import _ensure_vocab
+
+APP = Path(__file__).resolve().parents[1]
+PATCH_DIR = APP / "patches" / "v2_13"
+RETIRE_MODULE = "retire_legacy_pair_doctypes"
+DROP_MODULE = "drop_legacy_pair_tables"
+GUARD_MODULE = "legacy_pair_guard"
+ALLOWED_LEGACY_REFERENCES = {
+	APP / "patches" / "v1_0" / "fix_doctype_cleanup.py",
+	PATCH_DIR / f"{GUARD_MODULE}.py",
+	PATCH_DIR / f"{RETIRE_MODULE}.py",
+	PATCH_DIR / f"{DROP_MODULE}.py",
+	Path(__file__).resolve(),
+}
+
+
+def _literals(path: Path) -> set[str]:
+	tree = ast.parse(path.read_text(encoding="utf-8"))
+	return {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+
+
+class TestLegacyPairRemoval(FrappeTestCase):
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_legacy_doctypes_are_absent(self):
+		for doctype in LEGACY_PAIR_DOCTYPES:
+			self.assertFalse(frappe.db.exists("DocType", doctype), doctype)
+			self.assertFalse(frappe.db.exists("Custom Field", {"dt": doctype}), doctype)
+			self.assertFalse(frappe.db.exists("Property Setter", {"doc_type": doctype}), doctype)
+
+	def test_legacy_tables_are_absent(self):
+		for doctype in LEGACY_PAIR_DOCTYPES:
+			self.assertFalse(frappe.db.table_exists(doctype, cached=False), doctype)
+
+	def test_legacy_api_is_unreachable(self):
+		# Same path as the REST API (frappe.client.*), so DocType resolution is the gate.
+		for doctype in LEGACY_PAIR_DOCTYPES:
+			with self.assertRaises(Exception):
+				frappe.call("frappe.client.get_list", doctype=doctype, fields=["name"])
+			with self.assertRaises(Exception):
+				frappe.get_meta(doctype)
+
+	def test_no_code_requires_a_removed_table_or_doctype(self):
+		offenders = []
+		for path in APP.rglob("*.py"):
+			if path in ALLOWED_LEGACY_REFERENCES or "__pycache__" in path.parts:
+				continue
+			hits = _literals(path) & set(LEGACY_PAIR_DOCTYPES)
+			hits |= {f"tab{d}" for d in LEGACY_PAIR_DOCTYPES} & _literals(path)
+			if hits:
+				offenders.append((str(path.relative_to(APP)), sorted(hits)))
+		self.assertEqual(offenders, [])
+
+	def test_no_doctype_metadata_references_a_removed_doctype(self):
+		offenders = []
+		for path in (APP / "siraj_research").rglob("*.json"):
+			text = path.read_text(encoding="utf-8")
+			for doctype in LEGACY_PAIR_DOCTYPES:
+				if f'"{doctype}"' in text:
+					offenders.append((str(path.relative_to(APP)), doctype))
+		self.assertEqual(offenders, [])
+
+	def test_patches_never_copy_or_insert_rows(self):
+		for module in (RETIRE_MODULE, DROP_MODULE, GUARD_MODULE):
+			path = PATCH_DIR / f"{module}.py"
+			literals = _literals(path)
+			for text in literals:
+				self.assertNotRegex(text.upper(), r"\bINSERT\b|\bREPLACE\b|\bUPDATE\b", module)
+			self.assertNotIn("Relationship", literals, f"{module} must not write Relationship")
+			self.assertFalse(any(text == "Relationship" for text in literals))
+		source = (PATCH_DIR / f"{RETIRE_MODULE}.py").read_text(encoding="utf-8")
+		self.assertNotIn("insert(", source)
+		self.assertNotIn("frappe.new_doc", source)
+
+	def test_patch_order_is_guard_before_metadata_before_drop(self):
+		lines = [ln.strip() for ln in (APP / "patches.txt").read_text(encoding="utf-8").splitlines()]
+		retire = lines.index(f"siraj_research.patches.v2_13.{RETIRE_MODULE}")
+		drop = lines.index(f"siraj_research.patches.v2_13.{DROP_MODULE}")
+		self.assertLess(retire, drop)
+		self.assertLess(lines.index("siraj_research.patches.v2_13.complete_hierarchy_ancestors"), retire)
+
+	def test_guard_reports_clean_on_removed_schema(self):
+		self.assertEqual(legacy_row_report(), {})
+		assert_no_legacy_rows("test")
+
+	def test_guard_refuses_and_changes_nothing_when_legacy_rows_exist(self):
+		table = "tabPerson Event"
+		frappe.db.sql_ddl(f"CREATE TABLE IF NOT EXISTS `{table}` (`name` VARCHAR(140) PRIMARY KEY, `parenttype` VARCHAR(140))")
+		try:
+			frappe.db.sql(f"INSERT INTO `{table}` (`name`) VALUES ('LEGACY-PROBE-1')")
+			relationships_before = frappe.db.count("Relationship")
+			with self.assertRaises(RuntimeError) as ctx:
+				retire_legacy_pair_doctypes.execute()
+			self.assertIn("Person Event=1", str(ctx.exception))
+			with self.assertRaises(RuntimeError):
+				drop_legacy_pair_tables.execute()
+			self.assertEqual(frappe.db.count("Relationship"), relationships_before)
+			still_there = frappe.db.sql(f"SELECT COUNT(*) FROM `{table}`")[0][0]
+			self.assertEqual(still_there, 1)
+		finally:
+			# sql_ddl commits first, so the probe table is committed. On PostgreSQL DROP is
+			# transactional: commit it explicitly, or tearDown's rollback would restore the table.
+			frappe.db.sql_ddl(f"DROP TABLE IF EXISTS `{table}`")
+			frappe.db.commit()
+
+	def test_child_rows_block_the_guard_too(self):
+		# Child rows (Evidence / External Identifier) carry parenttype and must block as well.
+		if not frappe.db.table_exists("Evidence", cached=False):
+			self.skipTest("Evidence table absent")
+		probe = frappe.generate_hash(length=10)
+		frappe.db.sql(
+			"INSERT INTO `tabEvidence` (`name`, `parent`, `parenttype`, `parentfield`) "
+			"VALUES (%s, %s, %s, %s)",
+			(f"LEGACY-EV-{probe}", "LEGACY-PARENT", "Person Event", "evidence"),
+		)
+		self.assertEqual(legacy_row_report().get("Evidence:Person Event"), 1)
+		with self.assertRaises(RuntimeError):
+			assert_no_legacy_rows("test")
+
+	def test_relationship_still_works(self):
+		rel_type = _ensure_vocab("Relationship Type", "ISO_LEGACY_REMOVAL_PROBE", {"is_symmetric": 1})
+		group = frappe.get_doc({"doctype": "Data Group", "group_name": f"GRP-{frappe.generate_hash(length=8)}"})
+		group.insert(ignore_permissions=True)
+		person = frappe.get_doc({
+			"doctype": "Person", "name_en": f"Removal Probe {frappe.generate_hash(length=6)}",
+			"name_ar": "اختبار", "data_group": group.name,
+		}).insert(ignore_permissions=True)
+		inst = frappe.get_doc({
+			"doctype": "Institution", "name_en": f"Removal Probe Inst {frappe.generate_hash(length=6)}",
+			"name_ar": "اختبار مؤسسة", "data_group": group.name,
+			"institution_type": _ensure_vocab("Institution Type", "ISO_ORG"),
+		}).insert(ignore_permissions=True)
+		rel = frappe.get_doc({
+			"doctype": "Relationship", "relationship_type": rel_type,
+			"subject_type": "Person", "subject": person.name,
+			"object_type": "Institution", "object": inst.name, "data_group": group.name,
+		}).insert(ignore_permissions=True)
+		self.assertTrue(frappe.db.exists("Relationship", rel.name))
+		frappe.delete_doc("Relationship", rel.name, force=True, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists("Relationship", rel.name))
