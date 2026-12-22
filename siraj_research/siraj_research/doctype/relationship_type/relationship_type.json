@@ -25,8 +25,6 @@
   "inverse_type",
   "is_symmetric",
   "cb_semantics",
-  "applies_to_subject",
-  "applies_to_object",
   "is_hierarchical",
   "sb_allowed_pairs",
   "allowed_pairs"
@@ -134,19 +132,6 @@
   {
    "fieldname": "cb_semantics",
    "fieldtype": "Column Break"
-  },
-  {
-   "description": "Optional constraint on the subject end (e.g. Person), enforced in the Relationship controller.",
-   "fieldname": "applies_to_subject",
-   "fieldtype": "Link",
-   "label": "Valid subject type",
-   "options": "DocType"
-  },
-  {
-   "fieldname": "applies_to_object",
-   "fieldtype": "Link",
-   "label": "Valid object type",
-   "options": "DocType"
   },
   {
    "default": "0",
