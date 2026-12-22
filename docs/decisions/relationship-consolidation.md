@@ -213,6 +213,10 @@ On `Relationship.validate()` (extending the existing
 
 ### 3.3 Seed / migration of `Relationship Type` rows
 
+> **Superseded.** The seeding described here was never implemented, and the
+> "no pairs accepts anything" rule it relied on is removed. See
+> [relationship-pairs.md](relationship-pairs.md).
+
 The 15 association DocTypes imply a set of allowed pairs. Seed the new
 `Relationship Type Allowed Pair` child table on each `Relationship Type`
 (or extend existing types) with `(subject_doctype, object_doctype)` rows so
