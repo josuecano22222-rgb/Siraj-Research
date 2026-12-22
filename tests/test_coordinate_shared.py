@@ -6,7 +6,7 @@ from decimal import Decimal, localcontext
 import test_visualization
 
 from siraj_research.setup.coordinate_transition import audit
-from siraj_research.utils.coordinates import bounded_coordinate, map_number, parse_coordinate
+from siraj_research.utils.coordinates import bounded_coordinate, map_number, map_point, parse_coordinate
 
 
 class SharedCoordinateTests(unittest.TestCase):
@@ -31,6 +31,19 @@ class SharedCoordinateTests(unittest.TestCase):
 			ctx.prec = 5
 			self.assertIsNone(map_number("90." + "0" * 50 + "1", 90))
 			self.assertEqual(map_number("90." + "0" * 50, 90), 90)
+
+	def test_unset_pair_is_not_a_place_but_a_single_zero_is(self):
+		for pair, expected in [
+			((0.0, 0.0), None),  # what the database returns for "no location"
+			((None, None), None),
+			(("", "20"), None),
+			((91, 0), None),
+			((51.48, 0.0), (51.48, 0.0)),  # Greenwich
+			((0.0, 32.5), (0.0, 32.5)),  # the equator
+		]:
+			with self.subTest(pair=pair):
+				self.assertEqual(map_point(*pair), expected)
+		self.assertEqual(map_point(0, 0, origin_confirmed=True), (0.0, 0.0))
 
 	def test_explorer_uses_shared_parser_and_excludes_ambiguous_zero(self):
 		viz = test_visualization.load_visualization(test_visualization.FakeFrappe())

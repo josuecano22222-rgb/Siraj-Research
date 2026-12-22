@@ -5,6 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
+from siraj_research.database import all_or_nothing
 from siraj_research.siraj_research.doctype.person_marriage.person_marriage import (
 	PROBLEM_MESSAGES as MARRIAGE_PROBLEMS,
 )
@@ -141,8 +142,8 @@ class Person(Document):
 		self.validate_military()
 		self.validate_service_status()
 		self.validate_leadership_assessments()
-		self.validate_family()
 		self.validate_marriages()
+		self.validate_family()  # its summary names the marital status and the spouse
 		self.validate_additional_fields()
 
 	def validate_phone_table(self):
@@ -343,7 +344,7 @@ class Person(Document):
 				"siblings_count": len(self.get("siblings") or []),
 				"marriages_count": len(marriages),
 				"current_spouse_name": (
-					(current.get("person") or current.get("spouse_name")) if current else None
+					(current.get("spouse_name") or current.get("person")) if current else None
 				),
 			},
 			translate=_,
@@ -419,57 +420,58 @@ class Person(Document):
 
 	def _mirror_union(self, row):
 		"""Write (or update) this same union on the spouse's own record."""
-		allowed = getattr(frappe, "has_permission", None)
-		if allowed and not allowed("Person", "write", doc=row.person):
-			frappe.msgprint(
-				_("The marriage could not be recorded on {0}: you may not change that record.").format(
-					row.person
-				),
-				indicator="orange",
-				alert=True,
-			)
-			return
-		try:
-			spouse = frappe.get_doc("Person", row.person)
-			label = self.display_name or self.full_name_en or self.name
-			payload = reciprocal_payload(row, self.name, label)
+
+		def write(spouse):
+			payload = reciprocal_payload(row, self.name, self.display_name or self.full_name_en or self.name)
 			rows = spouse.get("marriages") or []
 			index = reciprocal_index(rows, self.name, row.marriage_date)
 			if index is None:
 				spouse.append("marriages", payload)
-			else:
-				target = rows[index]
-				if all(
-					(target.get(key) or None) == (value or None) for key, value in payload.items()
-				):
-					return
-				for key, value in payload.items():
-					target.set(key, value)
-			spouse.flags.siraj_marriage_sync = True
-			spouse.save()
-		except Exception as exc:  # a mirror must never lose the row that was just saved
-			frappe.msgprint(
-				_("The marriage could not be recorded on {0}: {1}").format(row.person, exc),
-				indicator="orange",
-				alert=True,
-			)
+				return True
+			changed = {
+				key: value for key, value in payload.items() if (rows[index].get(key) or None) != (value or None)
+			}
+			for key, value in changed.items():
+				rows[index].set(key, value)
+			return bool(changed)
+
+		self._change_spouse(row.person, write, _("The marriage could not be recorded on {0}: {1}"))
 
 	def _forget_union(self, row):
 		"""A row removed here removes its mirror there — otherwise a ghost remains."""
-		allowed = getattr(frappe, "has_permission", None)
-		if allowed and not allowed("Person", "write", doc=row.person):
-			return
-		try:
-			spouse = frappe.get_doc("Person", row.person)
+
+		def remove(spouse):
 			rows = spouse.get("marriages") or []
 			index = reciprocal_index(rows, self.name, row.marriage_date)
-			if index is None:
-				return
-			rows.pop(index)
-			spouse.flags.siraj_marriage_sync = True
-			spouse.save()
-		except Exception:
+			if index is not None:
+				rows.pop(index)
+			return index is not None
+
+		self._change_spouse(row.person, remove, _("The marriage could not be removed from {0}: {1}"))
+
+	def _change_spouse(self, name, change, failed):
+		"""Apply ``change`` to the spouse's record, completely or not at all.
+
+		This record is already written, so a problem with the other one is only
+		reported.
+		"""
+		if not frappe.has_permission("Person", "write", doc=name):
+			self._report_spouse(failed.format(name, _("you may not change that record.")))
 			return
+		messages = len(frappe.message_log)
+		try:
+			with all_or_nothing():
+				spouse = frappe.get_doc("Person", name)
+				if change(spouse):
+					spouse.flags.siraj_marriage_sync = True
+					spouse.save()
+		except Exception as exc:
+			del frappe.message_log[messages:]  # its error is not an error of this record
+			self._report_spouse(failed.format(name, exc))
+
+	@staticmethod
+	def _report_spouse(message):
+		frappe.msgprint(message, indicator="orange", alert=True)
 
 	@staticmethod
 	def _union_still_listed(row, current) -> bool:

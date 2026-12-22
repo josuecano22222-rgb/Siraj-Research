@@ -12,6 +12,8 @@ from pathlib import Path
 
 import frappe
 
+from siraj_research.countries import country_by_code, stored_code
+
 DATA = Path(__file__).parent / "reference_data"
 DOMAIN_TYPES = {
 	"authentication_level": "Authentication Level",
@@ -140,15 +142,14 @@ def _seed_countries(report):
         label = row.get("label_en") or code
         if not code:
             continue
-        if frappe.db.exists("Country", {"code": code}):
+        if country_by_code(code):
             report.existing["Country"] += 1
             continue
         if frappe.db.exists("Country", label):
             # Keep a site-created country that happens to share the label.
             report.skip("Country", code, "label belongs to an existing Country")
             continue
-        values = {"doctype": "Country", "country_name": label, "code": code}
-        _insert("Country", values, report)
+        _insert("Country", {"country_name": label, "code": stored_code(code)}, report)
 
 
 def _ensure_reference_dataset():
@@ -252,7 +253,12 @@ def _seed_geography(data, report):
 	municipalities = [row for row in admin if row["level"] == "municipality"]
 	villages = [row for row in admin if row["level"] == "village"]
 	communities = [row for row in admin if row["level"] == "community"]
-	muni_map = _seed_geo_level("Municipality", "district", municipalities, dist_map, report)
+	# A municipality lies in a district or, where a country has none, directly in
+	# its governorate.
+	in_district = [row for row in municipalities if row["parent"] not in gov_map]
+	in_governorate = [row for row in municipalities if row["parent"] in gov_map]
+	muni_map = _seed_geo_level("Municipality", "district", in_district, dist_map, report)
+	muni_map |= _seed_geo_level("Municipality", "governorate", in_governorate, gov_map, report)
 	village_map = _seed_geo_level("Village", "municipality", villages, muni_map, report)
 	_seed_geo_level("Community", "village", communities, village_map, report)
 
@@ -282,7 +288,6 @@ def _seed_telecom_providers(report):
             report.skip("Telecom Provider", code, "name belongs to an existing provider")
             continue
         _insert("Telecom Provider", {
-            "name": name,
             "label_en": name,
             "label_ar": label_ar,
             "code": code,
@@ -292,6 +297,13 @@ def _seed_telecom_providers(report):
             "disabled": 0,
             "is_system": 1,
         }, report)
+
+
+def seed_geography():
+	"""Add missing countries and their divisions; existing records stay as they are."""
+	report = SeedReport()
+	_seed_geography(_load("lookups.json"), report)
+	return report.result()
 
 
 def seed_master_data():

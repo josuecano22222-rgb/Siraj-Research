@@ -56,3 +56,17 @@ def map_number(value, limit):
 		return float(number)
 	except (ValueError, OverflowError):
 		return None
+
+
+def map_point(latitude, longitude, *, origin_confirmed=False):
+	"""Return a usable ``(lat, lon)`` float pair, or None when unset or invalid.
+
+	Frappe stores Float columns as NOT NULL with default 0, so a record without
+	a location reads back as ``0, 0``, never as None. The pair is a real place
+	only when the record says so through its "origin confirmed" box. A single
+	zero (the equator, the Greenwich meridian) is always a real coordinate.
+	"""
+	lat, lon = map_number(latitude, 90), map_number(longitude, 180)
+	if lat is None or lon is None or (lat == 0 and lon == 0 and not origin_confirmed):
+		return None
+	return lat, lon

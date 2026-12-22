@@ -155,7 +155,7 @@ class TestAntimeridian(unittest.TestCase):
 
     def test_crossing_bbox_well_formed_in_continuous_frame(self):
         geom = _antimeridian_polygon()
-        w, s, e, n = compute_bbox(geom)
+        w, _s, e, _n = compute_bbox(geom)
         # Continuous-frame bbox is well-formed (W <= E) and its east bound
         # exceeds 180, reflecting that the polygon crosses the antimeridian.
         self.assertLessEqual(w, e)
@@ -240,6 +240,15 @@ class TestCodeMatching(unittest.TestCase):
         match = match_natural_earth("US-MN", "US", ne)
         self.assertIsNotNone(match)
         self.assertEqual(match["iso_3166_2"], "US-MN")
+
+    def test_country_name_matches_the_country_code_of_the_source(self):
+        """A Governorate stores the Country's name; Natural Earth has a code."""
+        ne = [{"iso_3166_2": "US-MN", "iso_a2": "US"}]
+        self.assertIsNotNone(match_natural_earth("US-MN", "United States", ne))
+        self.assertIsNone(match_natural_earth("US-MN", "Jordan", ne))
+        # "-1" is how Natural Earth marks a territory without an ISO code.
+        unknown = [{"iso_3166_2": "XK-01", "iso_a2": "-1"}]
+        self.assertIsNotNone(match_natural_earth("XK-01", "Kosovo", unknown))
 
     def test_match_natural_earth_missing_iso_attribute(self):
         ne = [{"name_en": "Nowhere", "iso_a2": "US"}]  # no iso_3166_2

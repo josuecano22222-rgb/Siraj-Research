@@ -21,16 +21,16 @@ def test_the_catalogue_is_the_data_that_ships_here():
     cat = gd.catalogued()
     assert len(cat) == 200, "governorates.json covers 200 countries"
     assert cat["PS"][1] == 16  # sixteen governorates
-    assert cat["PS"][2] == 61  # districts.json
+    assert cat["PS"][3] == 61 and 2 not in cat["PS"]  # municipalities, no districts
     assert cat["EG"][1] == 27 and cat["EG"][2] == 219
     assert cat["JP"][1] == 47  # prefectures
     # Level 3+ exists only where admin_units.json says so.
-    assert cat["PS"][3] >= 1 and cat["JP"].get(3, 0) == 0
+    assert cat["JP"].get(3, 0) == 0
 
 
 def test_declared_levels_come_from_the_country_configuration():
     palestine = gd.declared_levels("PS")
-    assert [lv["level"] for lv in palestine] == [0, 1, 2, 3]
+    assert [lv["level"] for lv in palestine] == [0, 1, 3, 4]  # it has no districts
     assert [lv["label"] for lv in palestine] == ["Country", "Governorate",
                                                  "Municipality", "Village"]
     netherlands = gd.declared_levels("NL")
@@ -43,12 +43,12 @@ def test_proof_and_catalogue_are_kept_apart():
     row = gd.depth_row("PS", geometry_levels=[0, 1])
     assert row["proof_depth"] == 1
     assert row["geometry_levels"] == [0, 1]
-    assert row["declared"] == [0, 1, 2, 3]
+    assert row["declared"] == [0, 1, 3, 4]
     assert row["frontier"] == {
-        "level": 2, "label": "Municipality", "catalogued": 61,
+        "level": 3, "label": "Municipality", "catalogued": 61,
         "declared": True, "geometry": False, "reason": "no_geometry",
     }
-    assert row["beyond_frontier_total"] == 71  # 61 + 1 + 7 + 2
+    assert row["beyond_frontier_total"] == 70  # 61 + 7 + 2
 
 
 def test_a_country_with_nothing_below_level_one_says_so():

@@ -9,7 +9,8 @@ the local bench, which is what "offline" means for Desk forms.
 Two flows are supported:
 
 * **Downward** — a Country is chosen, so the Governorate dropdown (and every
-  deeper dropdown) is restricted to children of that Country.
+  deeper dropdown) is restricted to children of that Country, and the form
+  offers the units of the next level that the country has.
 * **Upward** — a Community/Village/Municipality is chosen, so Country,
   Governorate, District and Municipality/Village are read from that record's
   own Link fields and returned for auto-population.
@@ -26,9 +27,12 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure-Python tests
     frappe = None  # type: ignore[assignment]
 
+from siraj_research.country_admin_config import configured_country_code, get_country_levels
 from siraj_research.geo_hierarchy import LEVELS, field_to_level, level_spec
 
 FIELDS = tuple(str(spec["field"]) for spec in LEVELS)
+#: Options in one answer. A form shows a few of them; its Link fields search all.
+MAX_OPTIONS = 50
 
 
 def option_from_row(field: str, row: dict[str, Any]) -> dict[str, Any]:
@@ -120,59 +124,60 @@ def visible_chain(chain: dict[str, dict]) -> list[dict]:
     return rows
 
 
-def _fetch_options(field: str, filters: dict[str, Any]) -> list[dict]:
-    if frappe is None:  # pragma: no cover - pure tests never call this
-        return []
-    spec = level_spec(field_to_level(field))
-    doctype = str(spec["doctype"])
-    fields = ["name", "code", "pcode", "label_en", "label_ar", "country_name"]
-    fields = [name for name in fields if frappe.get_meta(doctype).has_field(name)]
-    try:
-        rows = frappe.get_all(doctype, filters=filters or None, fields=fields,
-                              order_by=f"`tab{doctype}`.`name` asc",
-                              limit_page_length=0)
-    except Exception:
-        # An unsaved/new parent has no valid children yet; report an empty
-        # list rather than breaking the form.
-        return []
-    return [option_from_row(field, row) for row in rows]
+def next_field(chain: dict[str, dict]) -> str | None:
+    """The level below the deepest chosen one, among those that the country has."""
+    chosen = [field for field in FIELDS if (chain.get(field) or {}).get("value")]
+    if not chosen:
+        return FIELDS[0]
+    code = configured_country_code((chain.get("country") or {}).get("value"))
+    levels = {level["id"] for level in get_country_levels(code)} if code else set(FIELDS)
+    return next((field for field in FIELDS[FIELDS.index(chosen[-1]) + 1:] if field in levels), None)
+
+
+def _fetch_options(field: str, filters: dict[str, Any]) -> tuple[list[dict], int]:
+    """The first ``MAX_OPTIONS`` units below the chosen ones, and how many there are."""
+    doctype = str(level_spec(field_to_level(field))["doctype"])
+    meta = frappe.get_meta(doctype)
+    names = ("code", "pcode", "label_en", "label_ar", "country_name")
+    rows = frappe.get_list(doctype, filters=filters, limit=MAX_OPTIONS,
+                           fields=["name", *(name for name in names if meta.has_field(name))],
+                           order_by="country_name asc" if field == "country" else "label_en asc")
+    return [option_from_row(field, row) for row in rows], frappe.db.count(doctype, filters)
 
 
 def cascade(field: str, value: Any = None, **values: Any) -> dict:
-    """Return ancestor chain plus child options for one selected Link field.
+    """Return the ancestor chain of a selection, and the units that can follow it.
 
     ``value`` is the value of ``field`` itself. ``values`` may carry any of
-    the other five levels (e.g. ``country="IL"``). The returned ``filters``
-    are suitable for ``frm.set_query`` and the ``options`` are *valid Link
-    targets* from the local bench.
+    the other five levels (e.g. ``country="IL"``). ``options`` are Link targets
+    for ``next_field``; ``total`` counts them all, also those beyond the limit.
     """
     if frappe is not None and not frappe.has_permission("Place", "read"):
         frappe.throw("Not permitted to read hierarchy data.", frappe.PermissionError)
     field = str(field or "")
     if field not in FIELDS:
         return {"error": f"Unknown hierarchy field: {field}", "chain": {}, "options": []}
-    values = {key: val for key, val in values.items() if key in FIELDS}
-    chain = chain_from_filters(values)
+    chain = chain_from_filters({key: val for key, val in values.items() if key in FIELDS})
     if value not in (None, "", False):
-        spec = level_spec(field_to_level(field))
-        doctype = str(spec["doctype"])
-        if frappe is not None:
-            try:
-                doc = frappe.get_doc(doctype, value)
-                record = doc.as_dict() if hasattr(doc, "as_dict") else dict(doc)
-            except Exception:
-                record = {"name": value}
-        else:  # pragma: no cover - pure tests use chain_from_record directly
-            record = {"name": value}
+        record: dict[str, Any] = {"name": value}
+        doctype = str(level_spec(field_to_level(field))["doctype"])
+        if frappe is not None and frappe.db.exists(doctype, value):
+            record = frappe.get_doc(doctype, value).as_dict()
         chain = merge_chain(chain, chain_from_record(field, value, record))
-    filters = ancestor_filters(field, {key: row.get("value") for key, row in chain.items()})
+    chosen = {key: row.get("value") for key, row in chain.items()}
+    following = next_field(chain)
+    options, total = [], 0
+    if following and frappe is not None:
+        options, total = _fetch_options(following, ancestor_filters(following, chosen))
     return {
         "field": field,
         "value": value or "",
         "chain": chain,
         "chain_list": visible_chain(chain),
-        "filters": filters,
-        "options": _fetch_options(field, filters),
+        "filters": ancestor_filters(field, chosen),
+        "next_field": following,
+        "options": options,
+        "total": total,
         "source": "local-bench",
     }
 

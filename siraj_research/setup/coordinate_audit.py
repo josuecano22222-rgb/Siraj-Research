@@ -9,6 +9,7 @@ from collections import Counter
 
 import frappe
 
+from siraj_research.database import this_schema
 from siraj_research.utils.coordinates import bounded_coordinate
 
 # Fixed committed legacy names. The unreleased Event split needs separate review.
@@ -53,17 +54,12 @@ def summarize(rows):
 
 def _column_descriptions(doctype):
 	"""Use bound parameters and a fixed table name for the active database/schema."""
-	dialect = frappe.db.db_type
-	if dialect == "mariadb":
-		schema = "table_schema = DATABASE()"
-	elif dialect == "postgres":
-		schema = "table_schema = current_schema()"
-	else:
+	if not (schema := this_schema()):
 		return None
 	rows = frappe.db.sql(
 		"SELECT column_name, data_type, numeric_precision, numeric_scale, "
 		"character_maximum_length, is_nullable, column_default FROM information_schema.columns "
-		f"WHERE {schema} AND table_name = %s AND column_name IN (%s, %s)",
+		f"WHERE table_schema = {schema} AND table_name = %s AND column_name IN (%s, %s)",
 		("tab" + doctype, "latitude", "longitude"),
 		as_dict=True,
 	)

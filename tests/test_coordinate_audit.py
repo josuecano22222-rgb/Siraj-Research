@@ -8,10 +8,13 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+from siraj_research import database
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load(frappe):
+def load(case, frappe):
+	case.enterContext(patch.object(database, "frappe", frappe))
 	spec = importlib.util.spec_from_file_location(
 		"coordinate_audit_test", ROOT / "siraj_research/setup/coordinate_audit.py"
 	)
@@ -23,7 +26,7 @@ def load(frappe):
 
 class CoordinateAuditTest(unittest.TestCase):
 	def test_categories_preserve_partial_invalid_and_ambiguous(self):
-		audit = load(types.SimpleNamespace())
+		audit = load(self, types.SimpleNamespace())
 		rows = [
 			{"latitude": None, "longitude": ""},
 			{"latitude": 0.0, "longitude": 0},
@@ -82,7 +85,7 @@ class CoordinateAuditTest(unittest.TestCase):
 		fake = types.SimpleNamespace(
 			db=DB(), get_meta=lambda dt: types.SimpleNamespace(get_field=lambda n: field), get_all=get_all
 		)
-		report = load(fake).inspect_coordinate_migration()
+		report = load(self, fake).inspect_coordinate_migration()
 		p = report["doctypes"]["Person"]
 		self.assertEqual(p["counts"]["rows"], 250)
 		self.assertEqual(p["counts"]["invalid_latitude"], 159)
@@ -101,7 +104,7 @@ class CoordinateAuditTest(unittest.TestCase):
 			),
 			get_all=lambda *a, **kw: self.fail("must not scan"),
 		)
-		report = load(fake).inspect_coordinate_migration()
+		report = load(self, fake).inspect_coordinate_migration()
 		self.assertTrue(
 			all(
 				entry["status"] == "missing_fields_or_unrecognized_database"

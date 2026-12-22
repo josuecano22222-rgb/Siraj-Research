@@ -1,6 +1,4 @@
-# Required PR gate for siraj_research.
-# Runs the available pure suites and syntax/JSON validation on Frappe v16's
-# supported Python/Node baselines. Required Bench integration runs in server.yml.
+# Tests and checks that need no bench. server.yml runs the ones that do.
 name: CI
 
 on:
@@ -8,6 +6,9 @@ on:
     branches:
       - main
   pull_request:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -26,11 +27,12 @@ jobs:
         with:
           python-version: '3.14'
           cache: pip
+          cache-dependency-path: siraj_research/requirements-offline.txt
 
       - name: Install deps
-        # shapely is the geometry runtime for geo modules (geo_resolve,
-        # governorate_geo); the pure-Python gate exercises shapely calculations.
-        run: pip install pytest cryptography shapely
+        # Frappe brings requests, redis and Pillow; the geometry libraries are optional
+        # in the app. Without them here, the tests that need them would be skipped.
+        run: pip install pytest cryptography werkzeug requests redis pillow -r siraj_research/requirements-offline.txt
 
       - name: Run pure-Python tests (no bench required)
         run: python -m pytest tests/ -q
@@ -44,39 +46,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
 
       - name: Install Node dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
-      - name: Run pure-Node suites (no browser required)
+      - name: Run every Node suite
+        run: npm run test:js
+
+      - name: Run the tests that need a real browser
         run: |
-          set -e
-          for f in \
-            tests/test_boundary_review.js \
-            tests/test_geography_action_i18n.js \
-            tests/test_ui_lifecycle_guards.js \
-            tests/test_explorer_assets.js \
-            tests/test_explorer_relationship_dialog.js \
-            tests/test_load_probe.js \
-            tests/test_map_search_ui.js \
-            tests/test_offline_records.js \
-            tests/test_signed_snapshot_adversarial.js \
-            tests/test_signed_snapshot_crypto.js \
-            tests/test_siraj_cascade_core.js \
-            tests/test_siraj_geopoint_core.js \
-            tests/test_geo_settings_polling.js \
-            tests/test_data_group_scope.js \
-            tests/test_country_visibility.js \
-            tests/test_hierarchy_i18n.js \
-            tests/test_coordinate_map_options.js \
-            tests/test_coordinate_map.js \
-            tests/test_live_console_fixes.js \
-            tests/test_map_advanced_i18n.js
-          do
-            echo "::group::node $f"
-            node "$f"
-            echo "::endgroup::"
-          done
+          npm install --no-save --no-audit --no-fund puppeteer-core@24.2.0
+          CHROME_PATH="$(command -v google-chrome)" npm run test:browser
 
   static-validation:
     name: Static Validation (Python 3.14)
@@ -104,19 +85,16 @@ jobs:
           sys.exit(errors)
           "
 
-      - name: Validate Python syntax
+      - name: Lint
+        # The same version as in .pre-commit-config.yaml.
         run: |
-          python -c "
-          import ast, glob, sys
-          errors = 0
-          for p in glob.glob('siraj_research/**/*.py', recursive=True) + glob.glob('tests/**/*.py', recursive=True):
-              try:
-                  ast.parse(open(p, encoding='utf-8').read())
-              except SyntaxError as e:
-                  print(f'SYNTAX {p}:{e.lineno}: {e.msg}')
-                  errors += 1
-          sys.exit(errors)
-          "
+          pip install ruff==0.17.6
+          ruff check .
+          # Undefined-name guard for the pure API/utils layer: the project
+          # config ignores F821 (bench-runtime names), which once hid a
+          # missing import that only exploded on a real site. These two
+          # dirs import frappe explicitly, so F821 there is always a bug.
+          ruff check --isolated --select F821 siraj_research/api siraj_research/utils
 
       - name: Fail on whitespace errors in the diff
         # patches/ holds historical transfer artifacts whose embedded content
@@ -126,39 +104,4 @@ jobs:
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             BASE="$(git rev-parse HEAD~1)"
           fi
-          git diff --check "$BASE"...HEAD -- . ':(exclude)patches'
-
-  ruff-changed-files:
-    name: Ruff (changed files only)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-
-      - name: Install ruff
-        run: pip install ruff==0.17.6
-
-      - name: Lint only files touched by this PR/commit
-        run: |
-          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            BASE="$(git rev-parse HEAD~1)"
-          fi
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE"...HEAD -- '*.py')
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "No Python files changed; skipping ruff."
-            exit 0
-          fi
-          echo "Linting ${#files[@]} file(s):"
-          printf '  %s\n' "${files[@]}"
-          ruff check "${files[@]}"
-          # Undefined-name guard for the pure API/utils layer: the project
-          # config ignores F821 (bench-runtime names), which once hid a
-          # missing import that only exploded on a real site. These two
-          # dirs import frappe explicitly, so F821 there is always a bug.
-          ruff check --isolated --select F821 siraj_research/api siraj_research/utils
+          git diff --check "$BASE"...HEAD -- . ':(exclude)patches' ':(exclude)siraj_research/public/vendor'

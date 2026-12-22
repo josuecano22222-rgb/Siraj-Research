@@ -221,25 +221,51 @@ def test_doc_event_hook_ignores_unconfirmed_zero_pair(monkeypatch):
     assert doc.flags.siraj_hierarchy_resolved is False
 
 
-def test_all_map_layers_use_shared_server_tile_cache():
-    root = Path(__file__).resolve().parents[1]
-    sources = {
-        name: (root / path).read_text()
-        for name, path in {
-            "basemap": "siraj_research/public/js/siraj-basemap.js",
-            "maplibre": "siraj_research/public/js/siraj-map/siraj-map.js",
-        }.items()
-    }
-    for name, source in sources.items():
-        assert "tile_cache.tile?layer=standard" in source or name == "basemap", name
-        assert "tile_cache.tile?layer=aerial" in source, name
-        assert "tile_cache.tile?layer=hybrid" in source, name
-        assert "tile_cache.tile?layer=hybrid_labels" in source, name
-        assert "server.arcgisonline.com" not in source, name
-        assert "tile.openstreetmap.org" not in source, name
+def test_linked_place_supplies_the_point_when_the_record_has_none(monkeypatch):
+    """The unset pair reads back as 0, 0, so the cascade must not wait for None."""
+    from siraj_research import geo_doc_events
 
-    tile_cache_source = (root / "siraj_research/tile_cache.py").read_text()
-    assert "def enable_shared_basemaps()" in tile_cache_source
+    calls = []
+    monkeypatch.setattr("siraj_research.geo_hierarchy_ui.apply_to_doc",
+                        lambda doc, **kwargs: calls.append(kwargs) or {"updated": ["district"]})
+    monkeypatch.setattr(geo_doc_events, "_coords_from_linked_place", lambda doc, cfg: (30.5, 36.5))
+
+    def person(latitude, longitude):
+        return SimpleNamespace(doctype="Person", latitude=latitude, longitude=longitude,
+                               birthplace="PLC-0001", country="Jordan", district="",
+                               flags=SimpleNamespace(siraj_hierarchy_resolved=False))
+
+    geo_doc_events.auto_fill_hierarchy(person(0.0, 0.0))
+    geo_doc_events.auto_fill_hierarchy(person(None, None))
+    geo_doc_events.auto_fill_hierarchy(person(33.3, 44.4))
+    assert [call["point"] for call in calls] == [(30.5, 36.5), (30.5, 36.5), (33.3, 44.4)]
+
+
+def test_apply_to_doc_resolves_the_given_point_without_storing_it(monkeypatch):
+    from siraj_research import geo_hierarchy_ui as ui
+
+    seen = []
+    monkeypatch.setattr(ui, "frappe", None)
+    monkeypatch.setattr(ui, "display_resolution", lambda lat, lon, **kwargs: seen.append((lat, lon)) or {
+        "by_field": {"district": {"name": "JO-ZZ-01", "status": "linked"}}})
+    doc = SimpleNamespace(doctype="Person", latitude=0.0, longitude=0.0, district="")
+    ui.apply_to_doc(doc, point=(30.5, 36.5))
+    assert seen == [(30.5, 36.5)]
+    assert (doc.latitude, doc.longitude, doc.district) == (0.0, 0.0, "JO-ZZ-01")
+    assert ui.apply_to_doc(SimpleNamespace(doctype="Person", latitude=0.0, longitude=0.0)) == {
+        "updated": [], "skipped": "no_coordinates"}
+
+
+def test_no_browser_code_names_a_map_provider():
+    """The browser asks only the bench. A provider would learn who looks where."""
+    root = Path(__file__).resolve().parents[1] / "siraj_research"
+    sources = [path for pattern in ("public/js/**/*.js", "siraj_research/page/**/*.js", "public/offline_map/*")
+               for path in root.glob(pattern)]
+    assert len(sources) > 30
+    for path in sources:
+        source = path.read_text(encoding="utf-8")
+        for host in ("arcgisonline.com", "tile.openstreetmap.org", "stadiamaps.com", "unpkg.com", "jsdelivr", "cdnjs"):
+            assert host not in source, f"{path.name}: {host}"
 
 
 def test_enhanced_map_mirrors_pick_into_geolocation_field():
@@ -250,7 +276,6 @@ def test_enhanced_map_mirrors_pick_into_geolocation_field():
     assert "$anchor.after(group);" in source
     assert "resolveFromInputs(frm2, cfg);" in source
     assert "if (lat === 0 && lon === 0 && !originConfirmed(frm, cfg)) return;" in source
-    assert "use_online: 1" in source
 
 
 def test_geopoint_bridge_does_not_construct_missing_leaflet_draw_plugin():
@@ -301,12 +326,8 @@ def test_field_values_never_writes_unlinked_pcodes_into_link_fields(monkeypatch)
 def test_form_autofill_uses_linked_server_rows_and_survives_missing_toolbar():
     root = Path(__file__).resolve().parents[1]
     source = (root / "siraj_research/public/js/coordinate_map.js").read_text()
-    hierarchy = (root / "siraj_research/public/js/siraj-hierarchy.js").read_text()
-    assert "window.SirajHierarchy.resolve(lat, lon, {" in source
-    assert "createMissing: true, useOnline: true," in source
     assert "value = (row.status === 'linked' && row.name) ? row.name : null;" in source
     assert "const fallbackToolbar = () => {" in source
-    assert "if (opts.force) { cache.delete(k); inflight.delete(k); }" in hierarchy
 
 
 def test_all_browser_tiles_route_through_server_cache():
@@ -338,27 +359,6 @@ def test_hierarchy_upsert_is_parent_safe_and_duplicate_tolerant():
     assert '"active_boundary_dataset", dataset' in bulk
 
 
-def test_geo_package_returns_json_dict_and_client_unwraps_message():
-    root = Path(__file__).resolve().parents[1]
-    server = (root / "siraj_research/api/geo_package.py").read_text()
-    client = (root / "siraj_research/public/js/siraj-geo.js").read_text()
-    assert 'frappe.response["data"]' not in server
-    assert '"etag": f"{dataset}:{int(version or 0)}.{PACKAGE_FORMAT}"' in server
-    assert '"format": PACKAGE_FORMAT' in server
-    assert 'ab.country' in server
-    assert '?version=' in client
-    assert "wrapped.message !== undefined" in client
-
-
-def test_tile_failures_are_fast_and_cheap():
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "siraj_research/tile_cache.py").read_text()
-    assert "_HTTP_TIMEOUT = 4" in source
-    assert "_EMPTY_PNG" in source
-    assert 'frappe.logger("siraj.tile_cache").warning' in source
-    assert 'frappe.log_error(f"Tile fetch failed' not in source
-
-
 def test_save_hook_skips_resolution_when_hierarchy_is_already_complete():
     root = Path(__file__).resolve().parents[1]
     source = (root / "siraj_research/geo_doc_events.py").read_text()
@@ -379,91 +379,19 @@ def test_offline_package_carries_real_linked_names():
     server = (root / "siraj_research/api/geo_package.py").read_text()
     worker = (root / "siraj_research/public/js/siraj-geo-worker.js").read_text()
     hierarchy = (root / "siraj_research/public/js/siraj-hierarchy.js").read_text()
-    coord = (root / "siraj_research/public/js/coordinate_map.js").read_text()
     assert "def _linked_name_maps(" in server
     assert "linked_name," in server
     assert "linked_name: row[6]||''" in worker
     assert "linked_name: cur.linked_name" in worker
     assert "const linkedName = node && node.linked_name" in hierarchy
     assert "name: linkedName" in hierarchy
-    assert "offlineOnly: true" in coord
 
 
-def test_zero_internet_bootstrap_assets_exist():
+def test_the_package_for_the_browsers_is_behind_the_login():
     root = Path(__file__).resolve().parents[1]
-    server = (root / "siraj_research/api/geo_package.py").read_text()
     client = (root / "siraj_research/public/js/siraj-geo.js").read_text()
-    docs = (root / "docs/offline-first.md").read_text()
-    assert "def export_offline_package(" in server
-    assert "/assets/siraj_research/data/geo-package.json" in client
-    assert "SIRAJ_OFFLINE_BOOTSTRAP" in client
-    assert "allow_tile_fetch" in docs
-    assert "Offline" in docs
-
-
-def test_offline_bootstrapTile_math_and_lock():
-    import math
-
-    from siraj_research.offline_bootstrap import DEFAULT_BBOX, _lat_to_y, _lon_to_x, tile_range
-
-    xs, ys = tile_range(DEFAULT_BBOX, 4)
-    assert xs.start <= xs.stop and ys.start <= ys.stop
-    for z in (0, 4, 11):
-        assert 0 <= _lon_to_x(0.0, z) < 2 ** z
-        assert 0 <= _lat_to_y(0.0, z) < 2 ** z
-    assert math.isfinite(DEFAULT_BBOX[0])
-
-
-def test_offline_bootstrap_source_contains_full_workflow():
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "siraj_research/offline_bootstrap.py").read_text()
-    docs = (root / "docs/offline-first.md").read_text()
-    assert "def prepare_offline_site(" in source
-    assert "def lock_offline_mode(" in source
-    assert "def prewarm_tiles(" in source
-    assert "def download_python_wheels(" in source
-    assert "from siraj_research.geo_bulk import sync_boundary_hierarchy" in source
-    assert "def _step(" in source
-    assert 'prepare_offline_site' in docs
-    assert '"create_missing":True' in docs
-
-
-def test_bootstrap_progress_is_immediate_and_tailable():
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "siraj_research/offline_bootstrap.py").read_text()
-    docs = (root / "docs/offline-first.md").read_text()
-    assert "def emit(" in source
-    assert "print(f\"[SIRAJ offline] {stage}: {message}\", flush=True)" in source
-    assert "bootstrap-progress.json" in source
-    assert "tail -f" in docs
-
-
-def test_bootstrap_step_failure_does_not_abort_remaining_stages(monkeypatch):
-    import siraj_research.offline_bootstrap as ob
-    from siraj_research.offline_bootstrap import _step
-
-    # Outside a site frappe.db is unbound; the stop-flag probe would raise
-    # 'object is not bound' before the stage function runs. The test is
-    # about failure isolation, so pin the flag to False.
-    monkeypatch.setattr(ob, "stop_requested", lambda: False)
-
-    def broken(**kwargs):
-        raise RuntimeError("demo failure")
-
-    result = _step("demo", broken)
-    assert "demo failure" in result["error"]
-
-
-def test_bootstrap_reports_real_failures_and_guards_lock():
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "siraj_research/offline_bootstrap.py").read_text()
-    docs = (root / "docs/offline-first.md").read_text()
-    assert '"failed": failed' in source
-    assert '"cached": cached' in source
-    assert '"skipped": "incomplete_downloads"' in source
-    assert "force_lock" in source
-    assert "written`, `cached` and `failed`" in docs
-
+    assert "/api/method/siraj_research.api.geo_package.current" in client
+    assert "/assets/siraj_research/data/" not in client, "anyone can download files under /assets"
 
 
 def test_cascade_is_wired_into_every_desk_form():
@@ -482,47 +410,6 @@ def test_cascade_is_wired_into_every_desk_form():
     assert "ancestor_filters" in server
 
 
-def test_offline_bootstrap_has_settings_stop_control():
-    import json
-
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "siraj_research/offline_bootstrap.py").read_text()
-    settings = json.loads((root / "siraj_research/siraj_research/doctype/geo_settings/geo_settings.json").read_text())
-    fields = {f.get("fieldname") for f in settings["fields"]}
-    hooks = (root / "siraj_research/hooks.py").read_text()
-    js = (root / "siraj_research/public/js/geo_settings.js").read_text()
-    docs = (root / "docs/offline-first.md").read_text()
-    assert "class BootstrapStopped" in source
-    assert "def request_stop" in source
-    assert "check_stop(\"tiles\")" in source
-    assert "bootstrap_stop_requested=0" in source
-    assert {"stop_bootstrap", "bootstrap_running", "bootstrap_stop_requested",
-            "bootstrap_last_status"} <= fields
-    assert '"Geo Settings": "public/js/geo_settings.js"' in hooks
-    assert "siraj_research.offline_bootstrap.request_stop" in js
-    assert "Stop Offline Bootstrap" in docs
-
-
-def test_online_setup_toggle_and_run_button():
-    import json
-
-    root = Path(__file__).resolve().parents[1]
-    settings = json.loads((root / "siraj_research/siraj_research/doctype/geo_settings/geo_settings.json").read_text())
-    fields = {f.get("fieldname") for f in settings["fields"]}
-    source = (root / "siraj_research/offline_bootstrap.py").read_text()
-    js = (root / "siraj_research/public/js/geo_settings.js").read_text()
-    docs = (root / "docs/offline-first.md").read_text()
-    assert {"online_setup_enabled", "run_online_setup", "sb_online_setup"} <= fields
-    assert "def online_setup_allowed" in source
-    assert "def run_online_setup" in source
-    assert "online_setup_disabled" in source or "skipped: online setup disabled" in source
-    assert "siraj_research.offline_bootstrap.run_online_setup" in js
-    assert "Allow online setup downloads" in docs
-    # Default is enabled so a fresh install can prepare online.
-    default_row = next(f for f in settings["fields"] if f.get("fieldname") == "online_setup_enabled")
-    assert str(default_row.get("default", "1")) == "1"
-
-
 def test_cascade_offline_options_are_global_until_parent_is_set():
     root = Path(__file__).resolve().parents[1]
     core = (root / "siraj_research/public/js/siraj-cascade-core.js").read_text()
@@ -530,8 +417,6 @@ def test_cascade_offline_options_are_global_until_parent_is_set():
     # No parent → every row at that level (global search).
     assert "rec.level === level" in core
     assert "No ancestor chosen yet" in core
-    # Status box labels the unscoped list.
-    assert "all countries" in cascade
     # Upward fill still uses the shared applyChain path.
     assert "applyChain" in cascade
     assert "clearDescendants" in cascade
@@ -549,16 +434,6 @@ def test_setup_region_helper_exists_for_multi_region_import():
     demo = (root / "siraj_research/setup/demo_data.py").read_text()
     assert "def _label_field" not in cascade
     assert "def _extid" not in demo
-
-
-def test_prewarm_enables_shared_basemaps_and_skips_disabled_layers():
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "siraj_research/offline_bootstrap.py").read_text()
-    assert "enable_shared_basemaps" in source
-    assert "skipped_layers" in source
-    assert "skipped (disabled in Geo Settings)" in source
-    # Disabled layers must not abort the whole pass (no bare throw path).
-    assert "_resolve_layer" in source
 
 
 def test_setup_region_does_not_export_while_import_is_queued():

@@ -61,6 +61,8 @@ except Exception:  # pragma: no cover - shapely is optional at import time
     _shapely_shape = None
     has_shapely = False
 
+from siraj_research.database import all_or_nothing
+
 PACK_ID = "siraj-offline-admin-1"
 PACK_DIRNAME = "admin_pack_v1"
 DATASET_CODE = "SIRAJ-OFFLINE-ADMIN"
@@ -412,59 +414,24 @@ def _resolve_country_names() -> dict[str, str]:
     return resolved
 
 
-def _capacity_from_column(data_type, precision, scale):
-    """Largest value a numeric column holds, from its declared type.
+def _capacity_from_column(column_type):
+    """Largest area that a column of this type holds.
 
-    Pure, so the arithmetic is testable without a database. MariaDB's
-    ``decimal(21,9)`` — Frappe's type for Float — stops at
-    ``999999999999.999999999``, i.e. one million km² in square metres, which
-    is why an Egyptian country polygon overflowed it. ``None`` means
-    "unbounded" (double/float).
+    ``Admin Boundary.area_m2`` is a ``bigint``. Until a site has migrated it can still
+    be Frappe's type for Float, ``decimal(21,9)``, which ends at one million km²; the
+    polygon of Egypt is larger. PostgreSQL calls that type ``numeric``.
     """
-    if not data_type:
-        return None
-    kind = str(data_type).lower()
-    if kind in ("decimal", "numeric"):
-        digits = int(precision or 0)
-        decimals = int(scale or 0)
-        if digits <= 0:
-            return None
-        return 10 ** (digits - decimals) - 10 ** (-decimals)
-    if kind == "bigint":
-        return float(2**63 - 1)
-    if kind in ("int", "integer", "mediumint"):
-        return 2147483647.0
-    if kind == "smallint":
-        return 32767.0
-    if kind == "tinyint":
-        return 127.0
-    return None
+    kind = str(column_type or "").lower()
+    if kind.startswith(("decimal", "numeric")):
+        return 10**12 - 10**-9
+    return float(2**63 - 1) if kind.startswith("bigint") else None
 
 
 def _area_capacity():
-    """Read the live ``Admin Boundary.area_m2`` column capacity.
-
-    The DocType now declares ``Long Int``; a bench that has not migrated yet
-    still has a decimal column. Reading the real type lets the import succeed
-    either way instead of dying on the widest polygon.
-    """
+    """How large an area ``Admin Boundary.area_m2`` of this site can hold."""
     if frappe is None:  # pragma: no cover - pure tests
         return None
-    try:
-        rows = frappe.db.sql(
-            "SELECT DATA_TYPE AS data_type, NUMERIC_PRECISION AS `precision`, "
-            "NUMERIC_SCALE AS `scale` FROM information_schema.COLUMNS "
-            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tabAdmin Boundary' "
-            "AND COLUMN_NAME = 'area_m2'", as_dict=True)
-    except Exception:  # pragma: no cover - defensive
-        return None
-    if not rows:
-        return None
-    row = rows[0]
-    return _capacity_from_column(
-        row.get("data_type") or row.get("DATA_TYPE"),
-        row.get("precision") or row.get("NUMERIC_PRECISION"),
-        row.get("scale") or row.get("NUMERIC_SCALE"))
+    return _capacity_from_column(frappe.db.get_column_type("Admin Boundary", "area_m2"))
 
 
 def _area_value(area, capacity):
@@ -503,7 +470,7 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
         Point ``Geo Settings.active_boundary_dataset`` at the pack. Existing
         activation is left alone when this is 0.
     export : bool
-        Rebuild the browser package (``public/data/geo-package.json``) after
+        Rebuild the package for the browsers (``api.geo_package``) after
         the import so map clicks resolve locally without a round-trip.
     force : bool
         Re-import even when the dataset already carries this pack's hash.
@@ -621,15 +588,16 @@ def import_pack(activate: int | bool = 1, export: int | bool = 1,
 def _activate(dataset: str) -> dict:
     """Make ``dataset`` the active boundary layer, if Geo Settings permits."""
     try:
-        settings = frappe.get_single("Geo Settings")
-        previous = settings.active_boundary_dataset
-        settings.active_boundary_dataset = dataset
-        settings.flags.ignore_permissions = True
-        settings.save(ignore_permissions=True)
-        frappe.db.commit()
-        return {"active": settings.active_boundary_dataset, "previous": previous}
+        with all_or_nothing():
+            settings = frappe.get_single("Geo Settings")
+            previous = settings.active_boundary_dataset
+            settings.active_boundary_dataset = dataset
+            settings.flags.ignore_permissions = True
+            settings.save(ignore_permissions=True)
     except Exception as exc:  # pragma: no cover - defensive
         return {"active": None, "error": str(exc)}
+    frappe.db.commit()
+    return {"active": settings.active_boundary_dataset, "previous": previous}
 
 
 def _export_package() -> dict:
@@ -639,6 +607,7 @@ def _export_package() -> dict:
 
         return export_offline_package()
     except Exception as exc:  # pragma: no cover - defensive
+        frappe.db.rollback()  # PostgreSQL refuses everything after a failed statement; the import is committed
         return {"written": False, "error": str(exc)}
 
 

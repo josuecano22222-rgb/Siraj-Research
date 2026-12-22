@@ -92,21 +92,13 @@ def _child_row_changes(table: Any, index: Any, sub: Any) -> list[dict]:
 	return out
 
 
-def _table_items(section: Any) -> list[tuple[str, int]]:
-	out: list[tuple[str, int]] = []
+def _rows_per_table(section: Any) -> dict[str, int]:
+	"""Count child rows by table. Frappe stores one ``[table, row]`` per row."""
+	counts: dict[str, int] = {}
 	for item in section or []:
-		if not isinstance(item, list | tuple) or not item:
-			continue
-		table = str(item[0])
-		if table in NOISE_FIELDS:
-			continue
-		second = item[1] if len(item) > 1 else None
-		try:
-			count = len(second) if isinstance(second, list | tuple) else int(second)
-		except (TypeError, ValueError):
-			count = 0
-		out.append((table, count))
-	return out
+		if isinstance(item, list | tuple) and item:
+			counts[str(item[0])] = counts.get(str(item[0]), 0) + 1
+	return counts
 
 
 def build_entries(rows: list[dict]) -> list[dict]:
@@ -134,9 +126,9 @@ def build_entries(rows: list[dict]) -> list[dict]:
 			if field in NOISE_FIELDS or _text(old) == _text(new):
 				continue
 			changes.append({"field": field, "old": _text(old), "new": _text(new)})
-		for table, count in _table_items(data.get("added")):
+		for table, count in _rows_per_table(data.get("added")).items():
 			changes.append({"field": table, "old": "", "new": _rows_label(count)})
-		for table, count in _table_items(data.get("removed")):
+		for table, count in _rows_per_table(data.get("removed")).items():
 			changes.append({"field": table, "old": _rows_label(count), "new": ""})
 		for item in data.get("row_changed") or []:
 			if not isinstance(item, list | tuple) or len(item) < 4:

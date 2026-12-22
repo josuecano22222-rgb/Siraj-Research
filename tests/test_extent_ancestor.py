@@ -53,6 +53,7 @@ def _install(monkeypatch, boundaries, records, active="SIRAJ-OFFLINE-ADMIN"):
     db = _Db(boundaries, records)
     frappe = types.ModuleType("frappe")
     frappe.db = db
+    frappe.local = SimpleNamespace(site="test.site")
     frappe.get_single = lambda doctype: SimpleNamespace(active_boundary_dataset=active)
     frappe.has_permission = lambda *a, **k: True
     frappe.whitelist = lambda *a, **k: (lambda fn: fn)
@@ -135,9 +136,9 @@ def test_the_fallback_reports_the_depth_frontier(monkeypatch):
                       ("Governorate", "PS-RBH"): _governorate()})
     depth = ge.resolve_extent("PS-RBH-X")["depth"]
     assert depth["proof_depth"] == 1
-    assert depth["frontier"]["level"] == 2
+    assert depth["frontier"]["level"] == 3
     assert depth["frontier"]["catalogued"] >= 0
-    assert depth["declared"] == [0, 1, 2, 3]
+    assert depth["declared"] == [0, 1, 3, 4]
     assert depth["configured"] is True
 
 

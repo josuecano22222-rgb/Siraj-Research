@@ -41,12 +41,27 @@ class DefaultWorkflowStateTest(unittest.TestCase):
 	def test_install_also_seeds_reference_data(self):
 		frappe = types.SimpleNamespace(db=MagicMock(), get_doc=MagicMock())
 		frappe.db.exists.return_value = True
+		frappe.get_all = MagicMock(return_value=[])
 		install = load_install(frappe)
+		install.index_like_mariadb = MagicMock(return_value=[])
+		install.sync_insight_widgets = install.sync_app_navigation = MagicMock()
 		master = types.ModuleType("siraj_research.setup.master_data")
 		master.seed_master_data = MagicMock(return_value={"created": {}})
-		with patch.dict(sys.modules, {"siraj_research.setup.master_data": master}), patch("builtins.print"):
+		permissions = types.ModuleType("siraj_research.permissions")
+		permissions.get_default_data_group = MagicMock(return_value=None)
+		modules = {
+			"siraj_research.setup.master_data": master,
+			"siraj_research.permissions": permissions,
+		}
+		with patch.dict(sys.modules, modules), patch("builtins.print"):
 			install.after_install()
 		master.seed_master_data.assert_called_once_with()
+		# install-app never runs patches, so the hook itself must provide these.
+		frappe.get_doc.assert_any_call(
+			{"doctype": "Data Group", "group_name": "Default", "is_default": 1}
+		)
+		indexed = {(call.args[0], tuple(call.args[1])) for call in frappe.db.add_index.call_args_list}
+		self.assertEqual(indexed, set(install.INDEXES))
 
 	def test_doctype_defaults_match_installed_state(self):
 		fields = []

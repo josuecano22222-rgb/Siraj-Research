@@ -142,7 +142,7 @@ The authoritative configuration lives in `siraj_research/country_admin_config.py
 | `field` | The Link field name on content DocTypes. |
 | `parent` | The `id` of the parent level (or `null` for country). |
 | `resolvable` | Whether this level has boundary polygon data for resolution. |
-| `boundary_level` | The integer level in the boundary dataset. |
+| `boundary_level` | The level of the DocType, and of its rows in `Admin Boundary` (a municipality is 3 in every country). |
 
 Existing DocTypes (Governorate, District, Municipality, Village, Community)
 serve as **generic containers** with country-specific labels. For example, the

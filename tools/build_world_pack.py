@@ -36,6 +36,7 @@ import io
 import json
 import re
 import sys
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -89,6 +90,62 @@ def _iso2(props: dict) -> str | None:
 CODE = re.compile(r"^[A-Z]{2}-[A-Z0-9]{1,3}$")
 
 
+#: Units the source files under a code that ISO 3166-2 gives to another unit.
+#: Records are linked to a ``Governorate`` by code, so a stale code puts a point
+#: in the wrong province. Keyed by the source's code and one of its names.
+RECODED = {
+    ("AF-PAR", "Panjshir"): "AF-PAN",
+    ("AF-PIA", "Paktika"): "AF-PKA",
+    ("AF-PKA", "Paktia"): "AF-PIA",
+    ("AF-URU", "Wilayat-e Daykundi"): "AF-DAY",
+    ("BA-SRP", "Posavina Canton"): "BA-BIH",
+    ("CO-CUN", "Bogota"): "CO-DC",
+    ("HR-12", "Požega-Slavonia"): "HR-11",
+    ("LA-VI", "Vientiane Prefecture"): "LA-VT",
+    ("MT-65", "Żebbuġ"): "MT-66",
+    ("MT-66", "Żebbuġ Gozo"): "MT-65",
+    ("MV-12", "Malé"): "MV-MLE",
+    ("MZ-L", "Cidade de Maputo"): "MZ-MPM",
+    ("PE-LIM", "Lima Province"): "PE-LMA",
+    ("SB-CH", "Western"): "SB-WE",
+    ("SD-DE", "Central Darfur"): "SD-DC",
+    ("SD-DS", "East Darfur"): "SD-DE",
+    # The seven regions of Republika Srpska carry placeholder codes.
+    **{(f"BA-X0{n}", name): "BA-SRP" for n, name in enumerate((
+        "Doboj", "Banja Luka", "Bijeljina", "Vlasenica", "Sarajevo-Romanija", "Foča", "Trebinje"), 1)},
+}
+
+#: ISO renumbered the provinces of Iran in 2020; the source has the old numbers.
+IRAN = ("Markazi", "Gilan", "Mazandaran", "East Azerbaijan", "West Azerbaijan", "Kermanshah", "Khuzestan",
+        "Fars", "Kerman", "Razavi Khorasan", "Isfahan", "Sistan and Baluchestan", "Kurdistan", "Hamadan",
+        "Chaharmahal and Bakhtiari", "Lorestan", "Ilam", "Kohgiluyeh and Boyer-Ahmad", "Bushehr", "Zanjan",
+        "Semnan", "Yazd", "Hormozgan", "Tehran", "Ardabil", "Qom", "Qazvin", "Golestan", "North Khorasan",
+        "South Khorasan", "Alborz")
+
+#: Countries whose polygons no longer match any unit of today. Without a
+#: first-level polygon a point resolves to its country, which is still true.
+OUTDATED = {"MA": "the source still draws the 16 regions that Morocco abolished in 2015"}
+
+#: Units whose English name in the source is that of a part, a neighbour or a
+#: wider region. They take the registry's name, like units merged from parts.
+MISNAMED = {"AF-DAY", "AF-PAN", "AR-C", "BG-22", "BY-HM", "DK-84", "ES-M", "ES-PM", "GY-ES", "KH-5", "LV-094",
+            "LV-102", "MD-GA", "ML-3", "PA-1", "PE-LMA", "PH-SUN", "RU-ALT", "RU-MOW", "SC-13", "SD-DW",
+            "TJ-SU", "UZ-TK", "VN-39", "VN-53", "VN-66"}
+
+REGISTRY = {row["code"]: row for row in json.loads(
+    (ROOT / "siraj_research" / "setup" / "reference_data" / "governorates.json").read_text(encoding="utf-8"))}
+
+
+def _current_code(code: str, props: dict) -> str:
+    """Today's ISO 3166-2 code of a source feature."""
+    if code.startswith("IR-"):
+        return f"IR-{IRAN.index(props['name_en']):02d}"
+    if code.startswith("PH-MNL"):
+        return "PH-00"  # Metro Manila
+    return next((RECODED[code, props[key]] for key in ("name", "name_en", "gn_name")
+                 if (code, props.get(key)) in RECODED), code)
+
+
 def _clean_code(value) -> str | None:
     text = re.sub(r"[^A-Z0-9-]", "", str(value or "").strip().upper())
     text = re.sub(r"-{2,}", "-", text).strip("-")
@@ -129,7 +186,11 @@ def _merge_by_code(features):
             continue
         dropped.append(code)
         geometry = unary_union([shape(f["geometry"]) for f in feats])
-        template = feats[0]
+        # Name the union after the part that is the province itself, not after
+        # a city that was cut out of it.
+        known = _registry_names(code)
+        named = [f for f in feats if _fold(f["properties"]["name_en"]) in known]
+        template = (named or [_with_registry_name(feats[0])])[0]
         keep = dict(template)
         keep["geometry"] = mapping(geometry) if geometry.geom_type != "GeometryCollection" \
             else template["geometry"]
@@ -144,6 +205,24 @@ def _merge_by_code(features):
             keep["properties"] = props
         merged.append(keep)
     return merged, dropped
+
+
+def _fold(name) -> str:
+    letters = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", letters.lower()).strip()
+
+
+def _registry_names(code) -> set[str]:
+    row = REGISTRY.get(code)
+    return {_fold(name) for name in (row["label_en"], *row["aliases"])} if row else set()
+
+
+def _with_registry_name(feature):
+    row = REGISTRY.get(feature["properties"]["pcode"])
+    if not row:
+        return feature
+    names = {"name_en": row["label_en"], "name_ar": _arabic(row["label_ar"])}
+    return {**feature, "properties": {**feature["properties"], **names}}
 
 
 def build_country_features(path, notes):
@@ -180,17 +259,20 @@ def build_admin1_features(path, country_codes, notes):
                          f"({props.get('iso_3166_2')!r})")
             continue
         parent = code.split("-")[0]
-        if country_codes is not None and parent not in country_codes:
+        if (country_codes is not None and parent not in country_codes) or parent in OUTDATED:
             continue
+        code = _current_code(code, props)
         coords = _builder._clean_geometry(feat.get("geometry"), simplify=SIMPLIFY_LEVEL1)
         if not coords:
             notes.append(f"{code}: unusable first-level geometry")
             continue
-        features.append(_builder._feature(
+        feature = _builder._feature(
             1, code, parent,
             str(props.get("name_en") or props.get("name") or code),
             _arabic(props.get("name_ar")),
-            "natural-earth:10m:admin1", props.get("ne_id") or code, coords))
+            "natural-earth:10m:admin1", props.get("ne_id") or code, coords)
+        features.append(_with_registry_name(feature) if code in MISNAMED else feature)
+    notes.extend(f"{code}: no first-level units, because {reason}" for code, reason in OUTDATED.items())
     merged, dropped = _merge_by_code(features)
     for code in dropped:
         notes.append(f"{code}: listed more than once in the admin-1 layer; "
@@ -268,7 +350,7 @@ def main(argv=None):
     countries = build_country_features(args.adm0, notes)
     codes = {f["properties"]["pcode"] for f in countries}
     units = build_admin1_features(args.adm1, codes, notes)
-    for code in sorted(codes - {f["properties"]["parent"] for f in units}):
+    for code in sorted(codes - {f["properties"]["parent"] for f in units} - set(OUTDATED)):
         notes.append(f"{code}: no first-level polygon in the Natural Earth admin-1 layer")
 
     manifest = write_pack(args.out, countries + units, notes, args.generated,

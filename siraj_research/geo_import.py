@@ -18,7 +18,9 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import stat
+import tempfile
 import uuid
 import zipfile
 from collections.abc import Iterable
@@ -26,6 +28,8 @@ from pathlib import Path
 from typing import Optional
 
 import frappe
+
+from siraj_research.country_admin_config import normalize_country_code
 
 # ---------------------------------------------------------------------------
 # Optional dependency handling
@@ -38,6 +42,7 @@ try:
     import shapely.wkt
     from shapely.geometry import mapping, shape
     from shapely.ops import transform as sh_transform
+    from shapely.ops import unary_union
     from shapely.validation import make_valid
 except Exception:  # pragma: no cover
     shapely = None
@@ -45,6 +50,11 @@ except Exception:  # pragma: no cover
 
 try:
     import pyproj
+    import pyproj.network
+
+    # PROJ can fetch correction grids from cdn.proj.org while it converts coordinates.
+    # The definitions that pyproj contains are enough for administrative boundaries.
+    pyproj.network.set_network_enabled(active=False)
 except Exception:  # pragma: no cover
     pyproj = None
     _MISSING.append("pyproj")
@@ -165,23 +175,100 @@ def _extract_if_zip(path: Path, workdir: Path) -> list[Path]:
     return [path]
 
 
+def _file_for_level(files: list[Path], level: int) -> Path:
+    """The file for ``level`` in an archive that has one per level (OCHA, GADM)."""
+    wanted = re.compile(rf"(?:adm|admin|_){level}(?!\d)", re.IGNORECASE)
+    return next((path for path in files if wanted.search(path.stem)), files[0])
+
+
 # ---------------------------------------------------------------------------
 # Field-name heuristics
 # ---------------------------------------------------------------------------
 
-# Each entry: a canonical internal name (used when writing to Admin Boundary
-# or Gazetteer Place), plus a list of lower-case aliases seen in common
-# datasets (geoBoundaries, OCHA COD-AB Iraq/Afghanistan, GeoNames, OSM).
+# For each field the columns that may hold it, best first and in lower case.
+# ``{n}`` is the level of the dataset and ``{up}`` the level above it. Covered:
+# SIRAJ and OpenStreetMap (name:en), OCHA COD-AB (adm1_en, or adm1_name since
+# 2025), geoBoundaries (shapename) and GADM 4 (name_1, gid_1).
 POLYGON_FIELDS = {
-    "pcode":      ["pcode", "adm{pcode}_pcode".format(pcode="{level}"), "shape_pcode", "ocd_id", "ref_pcode", "@id", "osm_id", "osm_relation_id", "ref"],
-	"name_en":    ["name_en", "name", "nam", "name:en", "engtype", "admin{pcode}_name".format(pcode="{level}"), "shape_en"],
-    "name_ar":    ["name_ar", "ar_name", "arname", "name:ar", "admin{pcode}_ar".format(pcode="{level}"), "shape_ar"],
-    "parent_pcode":["parent_pcode", "par_pcode", "adm{pcode}_pcode".format(pcode="{parent}"), "parent_adm", "par_id"],
-    "source_id":  ["@id", "id", "fid", "objectid", "shape_id", "ogc_fid"],
-    "country":    ["country", "country_code", "iso", "iso_a2", "cc",
-                   "iso3166-1:alpha2", "iso3166-1", "iso3166-2", "adm0_a3"],
+    "pcode": ["pcode", "adm{n}_pcode", "admin{n}pcode", "admin{n}_pcode", "shapeiso", "gid_{n}", "shape_pcode",
+              "shapeid", "ocd_id", "ref_pcode", "@id", "osm_id", "osm_relation_id", "ref"],
+    "name_en": ["name_en", "name:en", "adm{n}_en", "admin{n}name_en", "adm{n}_name", "admin{n}name", "admin{n}_name",
+                "shapename", "name_{n}", "shape_en", "nam", "name"],
+    "name_ar": ["name_ar", "name:ar", "adm{n}_ar", "admin{n}name_ar", "admin{n}_ar", "adm{n}_name1", "adm{n}_name2",
+                "nl_name_{n}", "ar_name", "arname", "shape_ar", "name"],
+    "parent_pcode": ["parent_pcode", "par_pcode", "adm{up}_pcode", "admin{up}pcode", "admin{up}_pcode", "gid_{up}",
+                     "parent_adm", "par_id"],
+    "source_id": ["@id", "gid_{n}", "shapeid", "id", "fid", "objectid", "shape_id", "ogc_fid"],
     "osm_admin_level": ["admin_level", "adminlevel"],
 }
+
+GAZETTEER_FIELDS = {
+    "name_en": ["name_en", "name:en", "name", "asciiname", "placename", "full_name", "poi_name"],
+    "name_ar": ["name_ar", "name:ar", "ar_name", "arabic_name"],
+    "asciiname": ["asciiname", "name_ascii", "ascii"],
+    "feature_code": ["feature_code", "feat_code", "fclass", "fcode"],
+    "pcode": ["pcode", "geonameid", "feature_id"],
+    "admin1_pcode": ["admin1_pcode", "adm1_pcode", "admin1pcode", "admin1_id"],
+    "admin2_pcode": ["admin2_pcode", "adm2_pcode", "admin2pcode", "admin2_id"],
+    "latitude": ["latitude", "lat", "y", "latitude_d"],
+    "longitude": ["longitude", "lon", "lng", "x", "longitude_d"],
+    "elevation_m": ["elevation", "dem", "elev", "gtopo30"],
+    "population": ["population", "pop", "population_ppl"],
+    "cc2": ["cc2", "adm0_a2"],
+    "timezone": ["timezone", "tz", "tzid"],
+    "modification_date": ["modification_date", "last_modified", "updated_at", "updated_date"],
+    "source_id": ["geonameid", "id", "fid", "objectid", "ogc_fid"],
+}
+
+COUNTRY_FIELDS = ("iso3166-1:alpha2", "iso3166-1", "iso_a2", "iso2", "country_code", "cc", "adm0_pcode",
+                  "admin0pcode", "iso3166-2", "country", "adm0_en", "adm0_name", "admin0name", "gid_0",
+                  "shapegroup", "iso3", "iso", "adm0_a3")
+
+_ARABIC = re.compile(r"[\u0600-\u06FF]")
+# How the sources write "no value". Not used for codes: NA is Namibia.
+_NO_NAME = {"", "na", "n/a", "none", "null"}
+
+
+def _text(value) -> str:
+    """A cell as text. Whole numbers may arrive as floats: 1234.0 is "1234"."""
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return str(value).strip()
+
+
+def _source_level(props: dict) -> int | None:
+    """The level that an OCHA, GADM or geoBoundaries file describes, or None.
+
+    It can differ from the level in SIRAJ: Dutch municipalities are ADM2 there.
+    """
+    found = [re.fullmatch(r"(?:adm|admin)(\d)_?pcode|gid_(\d)", column) for column in props]
+    found.append(re.fullmatch(r"adm(\d)", _text(props.get("shapetype")).lower()))
+    return max((int(match.group(match.lastindex)) for match in found if match), default=None)
+
+
+def _first_value(props: dict, columns: Iterable[str], level: int = 0, accept=bool) -> str | None:
+    """The first acceptable value among ``columns`` of one feature."""
+    values = (_text(props.get(column.format(n=level, up=level - 1))) for column in columns)
+    return next((value for value in values if accept(value)), None)
+
+
+def _read_fields(props: dict, fields: dict, level: int = 0) -> dict:
+    """Map the lower-cased properties of a feature to our own field names."""
+    accept = {
+        "name_en": lambda value: value.casefold() not in _NO_NAME,
+        "name_ar": lambda value: bool(_ARABIC.search(value)),
+    }
+    record = {field: _first_value(props, columns, level, accept.get(field, bool))
+              for field, columns in fields.items()}
+    return {field: value for field, value in record.items() if value is not None}
+
+
+def _source_country(props: dict, by_code: dict[str, str], by_name: dict[str, str]) -> str | None:
+    """The Country document that a feature names, by ISO code or by name."""
+    values = (_text(props.get(column)) for column in COUNTRY_FIELDS)
+    return next(filter(None, (_resolve_country_name(value, by_code, by_name) for value in values)), None)
 
 
 def _country_lookup() -> tuple[dict[str, str], dict[str, str]]:
@@ -217,17 +304,7 @@ def _resolve_country_name(value, by_code: dict[str, str], by_name: dict[str, str
     match = re.match(r"^([A-Z]{2})(?:[-:_.\s]|$)", upper)
     if match and match.group(1) in by_code:
         return by_code[match.group(1)]
-    return None
-
-
-def _source_country_value(props: dict) -> str | None:
-    """Read an ISO/country tag from already-lowercased source properties."""
-    for key in ("iso3166-1:alpha2", "iso3166-1", "iso3166-2",
-                "country", "country_code", "iso_a2", "cc"):
-        value = props.get(key)
-        if value not in (None, ""):
-            return value
-    return None
+    return by_code.get(normalize_country_code(text))  # alpha-3 codes and other names
 
 
 def _country_candidates_from_dataset(dataset: str, by_code: dict[str, str]) -> list[str]:
@@ -271,50 +348,6 @@ def feature_hierarchy_level(record: dict, dataset_level: int) -> int:
         return int(dataset_level)
     mapped = osm_level_to_siraj(record.get("osm_admin_level"))
     return mapped if mapped is not None else 0
-
-GAZETTEER_FIELDS = {
-    "name_en":     ["name", "name_en", "asciiname", "placename", "full_name", "poi_name"],
-    "name_ar":     ["name_ar", "ar_name", "arabic_name"],
-    "asciiname":   ["asciiname", "name_ascii", "ascii"],
-    "feature_code":["feature_code", "feat_code", "fclass", "fcode"],
-    "pcode":       ["pcode", "adm0_pcode", "adm1_pcode", "adm2_pcode", "geonameid", "feature_id"],
-    "admin1_pcode":["admin1_pcode", "adm1_pcode", "admin1_id", "cc1"],
-    "admin2_pcode":["admin2_pcode", "adm2_pcode", "admin2_id"],
-    "latitude":    ["latitude", "lat", "y", "latitude_d"],
-    "longitude":   ["longitude", "lon", "lng", "x", "longitude_d"],
-    "elevation_m": ["elevation", "dem", "elev", "gtopo30"],
-    "population":  ["population", "pop", "population_ppl"],
-    "country":     ["country", "iso", "iso_a2", "cc", "country_code"],
-    "cc2":         ["cc2", "adm0_a2"],
-    "timezone":    ["timezone", "tz", "tzid"],
-    "modification_date": ["modification_date", "last_modified", "updated_at", "updated_date"],
-    "source_id":   ["id", "geonameid", "fid", "objectid", "ogc_fid"],
-}
-
-
-def _pick_field(columns: dict, aliases: Iterable[str], *, level: int = 0) -> str | None:
-    """Return the first column whose name matches one of the aliases,
-    substituting {level} / {parent} into alias templates.
-    """
-    lower = {c.lower(): c for c in columns}
-    parent = level - 1
-    for alias in aliases:
-        for variant in (
-            alias,
-            alias.replace("{level}", str(level)),
-            alias.replace("{pcode}", str(level)),
-            alias.replace("{parent}", str(parent)),
-            "adm" + str(level) + "_pcode",
-            "admin" + str(level) + "pcode",
-            "adm" + str(level) + "_name",
-        ):
-            if variant in lower:
-                return lower[variant]
-    # Last-ditch: pick a column whose name ends with _pcode matching level.
-    for lc, orig in lower.items():
-        if level and (lc.endswith(f"adm{level}_pcode") or lc.endswith(f"admin{level}pcode")):
-            return orig
-    return None
 
 
 # ---------------------------------------------------------------------------
@@ -379,6 +412,32 @@ def _normalize_pyogrio_result(result) -> tuple[dict, tuple, object]:
     raise RuntimeError(f"Unexpected pyogrio raw.read result length: {len(values)}")
 
 
+def _to_wgs84(crs):
+    """A function that converts to longitude and latitude, or None if not needed.
+
+    Compare the systems, not their names: a projected system on the WGS 84 datum
+    also has "WGS 84" in its description, and its unit is the metre.
+    """
+    if not crs or not pyproj:
+        return None
+    try:
+        source, target = pyproj.CRS.from_user_input(crs), pyproj.CRS.from_epsg(4326)
+        if source.equals(target, ignore_axis_order=True):
+            return None
+        return pyproj.Transformer.from_crs(source, target, always_xy=True).transform
+    except Exception as exc:
+        raise ValueError(f"The coordinate system of this file is not supported: {str(crs)[:200]}") from exc
+
+
+def _check_degrees(bounds) -> None:
+    west, south, east, north = bounds
+    if south < -90.01 or north > 90.01 or west < -360 or east > 360:
+        raise ValueError(
+            f"The coordinates {west:.0f}, {south:.0f} are not degrees. The file does not say which "
+            "coordinate system it uses. For a shapefile, include its .prj file."
+        )
+
+
 def _iter_pyogrio(file_path: Path, encoding: str, batch_size: int = 500):
 	"""Stream raw pyogrio features in bounded batches (no geopandas).
 
@@ -421,16 +480,7 @@ def _iter_pyogrio(file_path: Path, encoding: str, batch_size: int = 500):
 				result = _pyogrio.raw.read(str(file_path))
 		meta, flds, geom_wkb = _normalize_pyogrio_result(result)
 		if transformer is None and not field_names:
-			crs_info = meta.get("crs") or ""
-			if pyproj and crs_info and "EPSG:4326" not in str(crs_info).upper() \
-					and "WGS 84" not in str(crs_info).upper():
-				try:
-					from_srs = pyproj.CRS.from_user_input(crs_info)
-					to_srs = pyproj.CRS.from_epsg(4326)
-					transformer = pyproj.Transformer.from_crs(
-						from_srs, to_srs, always_xy=True).transform
-				except Exception:
-					transformer = None
+			transformer = _to_wgs84(meta.get("crs"))
 			fields = meta.get("fields")
 			# pyogrio returns a numpy array here; `or []` would evaluate its
 			# truth value and raise "truth value of an array is ambiguous".
@@ -472,15 +522,7 @@ def _iter_pyogrio(file_path: Path, encoding: str, batch_size: int = 500):
 def _iter_fiona(file_path: Path, encoding: str):
     import fiona as _fiona
     with _fiona.open(str(file_path), encoding=encoding) as src:
-        src_crs = src.crs or {}
-        transformer = None
-        if src_crs and pyproj and str(src_crs.get("init", "epsg:4326")).lower() not in ("epsg:4326",):
-            try:
-                from_srs = pyproj.CRS.from_user_input(src_crs)
-                to_srs = pyproj.CRS.from_epsg(4326)
-                transformer = pyproj.Transformer.from_crs(from_srs, to_srs, always_xy=True).transform
-            except Exception:
-                transformer = None
+        transformer = _to_wgs84(getattr(src, "crs_wkt", None) or src.crs)
         for feat in src:
             geom_raw = feat.get("geometry")
             if not geom_raw:
@@ -599,14 +641,18 @@ def _upsert_gazetteer(dataset: str, record: dict) -> bool:
     lon = record.get("longitude")
     if lat is None or lon is None:
         return False
-    key = {"dataset": dataset, "latitude": lat, "longitude": lon, "name_en": record.get("name_en")}
+    if record.get("source_id"):
+        key = {"dataset": dataset, "source_id": record["source_id"]}
+    else:  # Float columns keep nine decimals
+        key = {"dataset": dataset, "latitude": round(lat, 9), "longitude": round(lon, 9),
+               "name_en": record.get("name_en")}
     existing = frappe.db.exists("Gazetteer Place", key)
     doc = frappe.get_doc("Gazetteer Place", existing) if existing else frappe.new_doc("Gazetteer Place")
     doc.dataset = dataset
     for k in ("feature_code", "pcode", "name_en", "name_ar", "asciiname",
               "admin1_pcode", "admin2_pcode", "latitude", "longitude",
               "elevation_m", "population", "cc2", "timezone",
-              "modification_date", "source_id"):
+              "modification_date", "source_id", "country"):
         if record.get(k) is not None:
             setattr(doc, k, record[k])
     doc.flags.ignore_permissions = True
@@ -648,131 +694,79 @@ def import_boundary_job(dataset_name: str, file_path_str: str, is_gazetteer: boo
         return
     file_path = Path(file_path_str)
     doc = frappe.get_doc("Boundary Dataset", dataset_name)
+    # A folder of its own: two imports may run at the same time.
+    workdir = Path(tempfile.mkdtemp(prefix="extract-", dir=file_path.parent))
     try:
         _set_status(doc, import_status="Running", import_progress=0, import_log="")
-        workdir = file_path.parent / "_extract"
-        workdir.mkdir(exist_ok=True)
-        data_files = _extract_if_zip(file_path, workdir)
-        if not data_files:
-            raise RuntimeError("No .shp / .geojson / .gpkg found inside the archive.")
-        data_file = data_files[0]
+        level = int(doc.level or 0)
+        data_file = _file_for_level(_extract_if_zip(file_path, workdir), level)
         encoding = doc.encoding or "utf-8"
-        level = int(doc.level or 1)
-        tolerance_m = float(doc.simplification_tolerance_m or 0)
         batch_size = max(50, int(doc.import_batch_size or 500))
         store_geojson = bool(getattr(doc, "store_geojson", 1))
         by_code, by_name = _country_lookup()
         dataset_countries = _country_candidates_from_dataset(dataset_name, by_code)
+        only_country = by_code[dataset_countries[0]] if len(dataset_countries) == 1 else None
         total_estimate = _estimate_feature_count(data_file, encoding)
-        count = 0
-        processed = 0
+        count = processed = unnamed = repeated = 0
+        codes = set()
+        source_level = None
 
-        def commit_batch_progress():
+        for feat in _iter_features(data_file, encoding, batch_size):
+            processed += 1
+            props = {k.lower(): v for k, v in (feat["properties"] or {}).items()}
+            country = _source_country(props, by_code, by_name) or only_country
+            if is_gazetteer:
+                record = _gazetteer_record(props, feat["geometry"])
+                saved = _upsert_gazetteer(dataset_name, {**record, "country": country}) if record else False
+            else:
+                source_level = _source_level(props)
+                record = _polygon_record(props, feat["geometry"], level if source_level is None else source_level,
+                                         float(doc.simplification_tolerance_m or 0))
+                if record:
+                    record["country"] = country
+                    feature_level = feature_hierarchy_level(record, level)
+                    if feature_level == 0:
+                        record.setdefault("name_en", country)
+                    if not record.get("pcode"):
+                        record["pcode"] = _derived_pcode(
+                            feature_level, record.get("name_en") or record.get("name_ar"), record["geom_full"].bounds)
+                    repeated += record["pcode"] in codes
+                    codes.add(record["pcode"])
+                saved = bool(record) and _upsert_admin_boundary(dataset_name, feature_level, record, store_geojson)
+            if saved:
+                count += 1
+                unnamed += not (record.get("name_en") or record.get("name_ar"))
             if processed % batch_size == 0:
+                _require_names(count, unnamed, props)
                 _set_status(
                     doc,
                     import_progress=_progress_percent(processed, total_estimate),
                     feature_count=count,
                     last_processed_offset=processed,
                 )
-                # Free the savepoint cache periodically so long imports never
-                # accumulate one giant transaction.
-                frappe.db.commit()
-
-        for feat in _iter_features(data_file, encoding, batch_size):
-            processed += 1
-            props = {k.lower(): v for k, v in (feat["properties"] or {}).items()}
-            geom = feat["geometry"]
-            if is_gazetteer:
-                record = {}
-                for canon, aliases in GAZETTEER_FIELDS.items():
-                    col = _pick_field({c: 1 for c in props.keys()}, aliases)
-                    if col:
-                        record[canon] = props[col]
-                if record.get("latitude") is not None:
-                    try:
-                        record["latitude"] = float(record["latitude"])
-                        record["longitude"] = float(record["longitude"])
-                    except Exception:
-                        commit_batch_progress()
-                        continue
-                if _upsert_gazetteer(dataset_name, record):
-                    count += 1
-            else:
-                if not shapely:
-                    raise RuntimeError("shapely required for polygon import")
-                if geom is None:
-                    commit_batch_progress()
-                    continue
-                if not geom.is_valid:
-                    geom = make_valid(geom)
-                if geom.is_empty:
-                    commit_batch_progress()
-                    continue
-                # Only keep Polygon / MultiPolygon
-                if geom.geom_type not in ("Polygon", "MultiPolygon"):
-                    commit_batch_progress()
-                    continue
-                record = {}
-                for canon, aliases in POLYGON_FIELDS.items():
-                    col = _pick_field({c: 1 for c in props.keys()}, aliases, level=level)
-                    if col is not None:
-                        val = props[col]
-                        if isinstance(val, bytes):
-                            val = val.decode(encoding, errors="replace")
-                        record[canon] = val
-                # Centroid & bbox in WGS 84
-                c = geom.representative_point()
-                record["centroid_lat"] = c.y
-                record["centroid_lon"] = c.x
-                b = geom.bounds
-                if not record.get("pcode"):
-                    derived_level = feature_hierarchy_level(record, level)
-                    record["pcode"] = _derived_pcode(
-                        derived_level, record.get("name_en") or record.get("name_ar"), b)
-                record["bbox"] = ",".join(f"{v:.6f}" for v in b) if b else None
-                if b:
-                    record.update({
-                        "bbox_min_lon": b[0], "bbox_min_lat": b[1],
-                        "bbox_max_lon": b[2], "bbox_max_lat": b[3],
-                    })
-                # Area in m² using a rough AEQD centered on centroid. Skip
-                # if pyproj not available.
-                if pyproj:
-                    try:
-                        aeqd = pyproj.Proj(proj="aeqd", lat_0=c.y, lon_0=c.x, datum="WGS84", units="m")
-                        projected = sh_transform(
-                            pyproj.Transformer.from_proj(pyproj.CRS.from_epsg(4326), aeqd, always_xy=True).transform,
-                            geom)
-                        record["area_m2"] = projected.area
-                    except Exception:
-                        record["area_m2"] = None
-                if not record.get("country"):
-                    source_country = _source_country_value(props)
-                    if source_country:
-                        record["country"] = source_country
-                if not record.get("country") and len(dataset_countries) == 1:
-                    record["country"] = dataset_countries[0]
-                if record.get("country"):
-                    resolved_country = _resolve_country_name(
-                        record["country"], by_code, by_name)
-                    record["country"] = resolved_country
-                record["geom_full"] = geom
-                if tolerance_m > 0:
-                    record["geom_simplified"] = geom.simplify(tolerance_m / 111320.0, preserve_topology=True)
-                feature_level = feature_hierarchy_level(record, level)
-                if _upsert_admin_boundary(dataset_name, feature_level, record, store_geojson):
-                    count += 1
-            commit_batch_progress()
+        if not count:
+            raise ValueError(f"No usable feature in {data_file.name} ({processed} read).")
+        _require_names(count, unnamed, props)
+        notes = [f"Imported {count} features from {data_file.name}"]
+        if processed > count:
+            notes.append(f"{processed - count} had no usable geometry or position")
+        if unnamed:
+            notes.append(f"{unnamed} have no name")
+        if repeated:
+            notes.append(f"{repeated} repeated the code of an earlier feature and replaced it")
+        if source_level not in (None, level):
+            notes.append(f"the file describes level {source_level} and was stored as level {level}")
         # Done: bump index_version so STRtree caches invalidate.
         doc.reload()
-        doc.db_set("import_status", "Complete", update_modified=False)
-        doc.db_set("feature_count", count, update_modified=False)
-        doc.db_set("import_progress", 100, update_modified=False)
-        doc.db_set("imported_at", frappe.utils.now(), update_modified=False)
-        doc.db_set("index_version", (doc.index_version or 0) + 1, update_modified=False)
-        doc.db_set("import_log", f"Imported {count} features from {data_file.name}", update_modified=False)
-        doc.db_set("last_processed_offset", processed, update_modified=False)
+        doc.db_set({
+            "import_status": "Complete",
+            "feature_count": count,
+            "import_progress": 100,
+            "imported_at": frappe.utils.now(),
+            "index_version": (doc.index_version or 0) + 1,
+            "import_log": "; ".join(notes),
+            "last_processed_offset": processed,
+        }, update_modified=False)
         frappe.db.commit()
     except Exception as e:
         frappe.db.rollback()
@@ -783,15 +777,75 @@ def import_boundary_job(dataset_name: str, file_path_str: str, is_gazetteer: boo
             pass
         raise
     finally:
-        # Best-effort cleanup of extracted temp files.
-        try:
-            if file_path.exists() and file_path.name.endswith((".zip", ".gpkg")):
-                # Keep the original file for audit (it lives under private
-                # already). Only remove the unzip workdir.
-                import shutil
-                shutil.rmtree(workdir, ignore_errors=True)
-        except Exception:
-            pass
+        # The upload itself stays for audit, under the site's private files.
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+def _require_names(count: int, unnamed: int, props: dict) -> None:
+    """Stop an import that reads no name at all instead of calling it complete."""
+    if count and unnamed == count:
+        raise ValueError(
+            "No column with names was recognised. Rename one to name_en or name_ar. "
+            f"Columns of this file: {', '.join(sorted(props)) or 'none'}"
+        )
+
+
+def _gazetteer_record(props: dict, geom) -> dict | None:
+    """One gazetteer row, or None without a position."""
+    record = _read_fields(props, GAZETTEER_FIELDS)
+    try:
+        record["latitude"], record["longitude"] = float(record["latitude"]), float(record["longitude"])
+    except (KeyError, ValueError):
+        if geom is None or geom.is_empty:
+            return None
+        point = geom.representative_point()
+        record["latitude"], record["longitude"] = point.y, point.x
+    _check_degrees((record["longitude"], record["latitude"]) * 2)
+    return record
+
+
+def _polygon_record(props: dict, geom, level: int, tolerance_m: float) -> dict | None:
+    """One Admin Boundary row, or None if the feature is not an area."""
+    if not shapely:
+        raise RuntimeError("shapely required for polygon import")
+    if geom is not None and not geom.is_valid:
+        geom = make_valid(geom)
+    if geom is not None and geom.geom_type == "GeometryCollection":  # areas and stray lines after a repair
+        geom = unary_union([part for part in geom.geoms if part.geom_type in ("Polygon", "MultiPolygon")])
+    if geom is None or geom.is_empty or geom.geom_type not in ("Polygon", "MultiPolygon"):
+        return None
+    bounds = geom.bounds
+    _check_degrees(bounds)
+    record = _read_fields(props, POLYGON_FIELDS, level)
+    if any(column in props for column in POLYGON_FIELDS["osm_admin_level"]):
+        record.setdefault("osm_admin_level", None)  # present but empty: the level is unknown
+    point = geom.representative_point()
+    record.update({
+        "centroid_lat": point.y,
+        "centroid_lon": point.x,
+        "bbox": ",".join(f"{value:.6f}" for value in bounds),
+        "bbox_min_lon": bounds[0],
+        "bbox_min_lat": bounds[1],
+        "bbox_max_lon": bounds[2],
+        "bbox_max_lat": bounds[3],
+        "area_m2": _area_m2(geom, point),
+        "geom_full": geom,
+    })
+    if tolerance_m > 0:
+        record["geom_simplified"] = geom.simplify(tolerance_m / 111320.0, preserve_topology=True)
+    return record
+
+
+def _area_m2(geom, centre) -> float | None:
+    """Area in square metres, in an equidistant projection around the feature."""
+    if not pyproj:
+        return None
+    try:
+        local = pyproj.Proj(proj="aeqd", lat_0=centre.y, lon_0=centre.x, datum="WGS84", units="m")
+        to_local = pyproj.Transformer.from_proj(pyproj.CRS.from_epsg(4326), local, always_xy=True).transform
+        return sh_transform(to_local, geom).area
+    except Exception:
+        return None
 
 
 def _map_country_label(name_en, name_ar, by_code: dict, by_name: dict):
@@ -1019,13 +1073,9 @@ def repair_dataset_countries(dataset: str) -> dict:
             frappe.db.set_value("Admin Boundary", row.name, "country", value,
                                 update_modified=False)
             updated += 1
-    try:
-        current = int(frappe.db.get_value("Boundary Dataset", dataset,
-                                          "index_version") or 0)
-        frappe.db.set_value("Boundary Dataset", dataset, "index_version",
-                            current + 1, update_modified=False)
-    except Exception:  # pragma: no cover - dataset row must exist, but never fail a repair
-        pass
+    current = int(frappe.db.get_value("Boundary Dataset", dataset, "index_version") or 0)
+    frappe.db.set_value("Boundary Dataset", dataset, "index_version",
+                        current + 1, update_modified=False)
     frappe.db.commit()
     # After this, re-export the offline package (export_offline_package):
     # the browser worker embeds the same country values and would keep
@@ -1167,13 +1217,9 @@ def repair_hierarchy_countries(dataset: str) -> dict:
         f"{node['key'][0]}:{node['key'][1]}" for node in nodes
         if node["scoped"] and (node["country"] or "") == "United States"
         and node["key"] not in derived)
-    try:
-        current = int(frappe.db.get_value("Boundary Dataset", dataset,
-                                          "index_version") or 0)
-        frappe.db.set_value("Boundary Dataset", dataset, "index_version",
-                            current + 1, update_modified=False)
-    except Exception:  # pragma: no cover - dataset row must exist, but never fail a repair
-        pass
+    current = int(frappe.db.get_value("Boundary Dataset", dataset, "index_version") or 0)
+    frappe.db.set_value("Boundary Dataset", dataset, "index_version",
+                        current + 1, update_modified=False)
     frappe.db.commit()
     scoped_count = sum(1 for n in nodes if n["scoped"])
     return {"dataset": dataset, "scoped_rows": scoped_count,

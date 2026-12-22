@@ -6,7 +6,7 @@ import json
 import subprocess
 import sys
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -38,7 +38,7 @@ class SignedSnapshotTests(unittest.TestCase):
 		self.pem = self.private.private_bytes(
 			serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
 		)
-		self.now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+		self.now = datetime(2026, 1, 1, tzinfo=UTC)
 
 	def test_current_session_issuer_and_browser_crypto_interoperate(self):
 		self.f.rows["Person"] = [{"name": "example"}]

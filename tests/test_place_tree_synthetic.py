@@ -11,6 +11,7 @@ def fixture(count):
 	case.setUp()
 	f = case.frappe
 	f.session = types.SimpleNamespace(user="researcher")
+	f.get_hooks = lambda name, default=None: {"*": ["another_app.check"]}
 	f.rows["Place"] = [{"name": "root", "display_name": "Root", "is_group": 1, "parent_place": None}]
 	f.rows["Place"] += [
 		{"name": f"c{i:04}", "display_name": f"Child {i}", "is_group": 0, "parent_place": "root"}
@@ -23,16 +24,11 @@ def instrument(case, list_hidden=(), doc_denied=(), doctype_denied=False):
 	f = case.frappe
 	original_list = f.get_list
 	original_permission = f.has_permission
-	original_exists = f.db.exists
-	calls = {"list_pages": 0, "parent_lookup": 0, "doctype_checks": 0, "document_checks": 0, "exists": 0}
+	calls = {"list_pages": 0, "parent_lookup": 0, "doctype_checks": 0, "document_checks": 0}
 
 	def permission(doctype=None, ptype="read", doc=None, **kw):
 		calls["document_checks" if doc is not None else "doctype_checks"] += 1
 		return not doctype_denied and doc not in doc_denied and original_permission(doctype, ptype, doc, **kw)
-
-	def exists(dt, name):
-		calls["exists"] += 1
-		return original_exists(dt, name)
 
 	def get_list(dt, **kw):
 		calls["parent_lookup" if "name" in kw["filters"] else "list_pages"] += 1
@@ -45,7 +41,6 @@ def instrument(case, list_hidden=(), doc_denied=(), doctype_denied=False):
 			f.rows[dt] = saved
 
 	f.has_permission = permission
-	f.db.exists = exists
 	f.get_list = get_list
 	return calls
 
@@ -60,7 +55,6 @@ class PlaceTreeSyntheticTests(unittest.TestCase):
 				self.assertEqual(len(result), count)
 				self.assertEqual(calls["list_pages"], count // 200 + 1)
 				self.assertEqual(calls["parent_lookup"], 1)
-				self.assertEqual(calls["exists"], 1)
 				self.assertEqual(calls["document_checks"], count + 1)
 		case = fixture(10)
 		calls = instrument(case)

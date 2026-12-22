@@ -12,7 +12,7 @@ Set the two variables once per shell, then copy the blocks in order:
 cd ~/frappe-bench
 SITE=site1.local
 APP=~/frappe-bench/apps/siraj_research
-TAG=v2.12.7            # the release you are deploying — keep this current
+TAG=v2.13.0            # the release you are deploying — keep this current
 ```
 
 ---
@@ -98,7 +98,7 @@ test -f siraj_research/civil_catalogue.py    && echo "catalogue   OK"
 test -d siraj_research/offline_data/civil_catalogue_v1 && echo "civil pack  OK"
 ```
 
-Every line must print `OK`, and `__version__` must read `"2.12.7"` — the world
+Every line must print `OK`, and `__version__` must read `"2.13.0"` — the world
 pack and the civil catalogue ship inside the app, so a missing
 `civil_catalogue.py` means the checkout is stale and every later command would
 run old code. If they do not, **stop here**: do not migrate, do not build. The
@@ -153,9 +153,9 @@ and the old tip is now a tag. It moves a branch, so HEAD stays attached and
 
 **Migrating with an older checkout is now refused.** `before_migrate` runs
 `guards.before_migrate()` in Frappe's `pre_schema_updates`, before a single
-DocType is synced: if the database has columns this checkout's DocType JSONs do
-not define (more than two, and holding rows, excluding custom fields), the
-migrate stops with the list of columns and the commands above. On 2026-12-03 the
+DocType is synced: if a newer version of the app migrated this site last (Frappe
+records that in Installed Applications), the migrate stops with both versions and
+the commands above. On 2026-12-03 the
 same mistake ran the 2.2.0 schema sync against a 2.9.1 site and died on:
 
 ```text
@@ -268,12 +268,12 @@ the browser package.
 ## 3b. The world layer (new in 2.6.0) — chunked, resumable
 
 The detail pack covers six countries. This second, coarser dataset answers
-clicks everywhere else on the planet (239 countries, 4 488 first-level units,
+clicks everywhere else on the planet (239 countries, 4 476 first-level units,
 Natural Earth 1:10m, public domain). It goes into the database only: it never
 becomes the active dataset and never rebuilds the browser package, so the map
 payload stays the small detail pack.
 
-The import touches 4 727 rows. Run it in chunks of 1 000 — each chunk commits,
+The import touches 4 715 rows. Run it in chunks of 1 000 — each chunk commits,
 and the next one resumes from what is already written (`pcode` is the key, so
 nothing is redone). Until the last chunk, the dataset reads `Running` and the
 resolver ignores it: a half-imported world layer can never answer a click.
@@ -298,7 +298,7 @@ Pass looks like:
 | Step | Pass looks like |
 | --- | --- |
 | Chunk output | `"written"` > 0 (except a rerun, where `"skipped"` > 0), `"status": "Running"`, `"remaining"` decreasing by ~1 000 |
-| Final status | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 4727`, `rows: 4727`, `countries: 239`, `active_is_world: false`, `active_dataset: "SIRAJ-OFFLINE-ADMIN"` |
+| Final status | `pack_ok: true`, `dataset.import_status: "Complete"`, `dataset.feature_count: 4715`, `rows: 4715`, `countries: 239`, `active_is_world: false`, `active_dataset: "SIRAJ-OFFLINE-ADMIN"` |
 
 Re-running `install-world-pack` with no `--limit` finishes whatever is left in
 one go; `--force` rewrites every polygon (only needed after a pack upgrade).
@@ -410,7 +410,7 @@ done
 
 | Step | Pass looks like |
 | --- | --- |
-| 4.1 | `"build": "2026-12-18.v2.12.7"` (and `"version": "2.12.7"`) |
+| 4.1 | `"build": "2026-12-21.v2.13.0"` (and `"version": "2.13.0"`) |
 | import | `"export": {"written": true, "polygons": 95, "etag": "SIRAJ-OFFLINE-ADMIN:2.2", …}` — a new pack sha forces a real re-import, and `index_version` 1 → 2 is what makes browsers re-fetch |
 | import | `feature_count: 97`, `version` `ba7861aea5d408b6` (not `b17b7642…`), `per_level {"0": 6, "1": 91}`, `unresolved: []`, `gaps` = 3 (IQ-KR, NL-BQ1, NL-BQ2) |
 | import | `feature_count: 97`, `per_level {"0": 6, "1": 91}`, `unresolved: []`, `area_overflow: []` after `migrate` (or `[{"pcode": "EG", …}]` if the column is still decimal) |
@@ -430,7 +430,7 @@ done
 | 4.19 | a `depth` object with `reached: 1`, `proof_depth: 1`, `frontier.label: "Municipality"`, `beyond_frontier_total: 61+` |
 | 4.16b | two boxes, and they differ: `bbox` ends below 145 °E, `bbox_all` above 150 °E. One box for both was the v2.7.0 defect — a client framing on it would zoom to the Pacific |
 | 4.16c | a Tokyo click prints `Prefecture`, not `Governorate`; a Ramallah click still prints `Governorate` (registered configuration wins) |
-| 4.16 | `total: 4727`, `with_country` + `missing_country` = 4727, `clean: true` — or a short `table` naming each exception and its recommended action; nothing is written either way |
+| 4.16 | `total: 4715`, `with_country` + `missing_country` = 4715, `clean: true` — or a short `table` naming each exception and its recommended action; nothing is written either way |
 | 4.14 | `found: true`, `source: "admin_boundary_other"`, `fit: "largest_part"`, `bbox: [138.923, 35.49, 139.886, 35.877]`, `zoom: 10`, and `bbox_all` holding the untrimmed box (Tokyo Metropolis reaches the Ogasawara group) |
 | 4.10 | `exists: True`, a size close to 190 000 bytes; the export payload also carries `"asset": {"readable": true, "url": "/assets/siraj_research/data/geo-package.json"}` |
 | 4.10 | `exists: True`, `polygons` ≥ 95, `levels` includes `0` and `1` |

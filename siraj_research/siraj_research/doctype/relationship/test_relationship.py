@@ -6,7 +6,7 @@ from typing import ClassVar
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from siraj_research.utils.relationship_rules import duplicate_key, pair_allowed
+from siraj_research.utils.relationship_rules import pair_allowed
 
 
 class TestRelationship(FrappeTestCase):
@@ -219,10 +219,6 @@ class TestRelationship(FrappeTestCase):
 				self._make_relationship(
 					rt.name, "Institution", institution.name, "Person", person.name
 				).insert(ignore_permissions=True)
-			# Confirm the helper agrees the two orientations share one key.
-			k1 = duplicate_key(rt.name, "Person", person.name, "Institution", institution.name, symmetric=True)
-			k2 = duplicate_key(rt.name, "Institution", institution.name, "Person", person.name, symmetric=True)
-			self.assertEqual(k1, k2)
 		finally:
 			self._delete_relationships_for(person, institution)
 			for doc in (person, institution):

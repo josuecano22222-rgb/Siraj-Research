@@ -27,7 +27,20 @@ def load_visualization(frappe):
 	return module
 
 
+def matches(actual, wanted):
+	if isinstance(wanted, list) and wanted[0] == "in":
+		return actual in wanted[1]
+	return actual == wanted
+
+
 class FakeFrappe(types.SimpleNamespace):
+	# A document can be refused that the list shows: another app's hook did it.
+	session = types.SimpleNamespace(user="researcher")
+
+	@staticmethod
+	def get_hooks(name, default=None):
+		return {"*": ["another_app.check"]}
+
 	def __init__(self, rows=None, denied=()):
 		super().__init__()
 		self.rows = rows or {}
@@ -56,10 +69,10 @@ class FakeFrappe(types.SimpleNamespace):
 
 	def get_list(self, doctype, fields, **kwargs):
 		start = kwargs.get("limit_start", 0)
-		size = kwargs.get("page_length", kwargs.get("limit_page_length", 20))
+		size = kwargs.get("page_length", kwargs.get("limit_page_length", 20)) or sys.maxsize
 		rows = sorted(self.rows.get(doctype, []), key=lambda row: row["name"])
 		filters = kwargs.get("filters") or {}
-		rows = [row for row in rows if all(row.get(key) == value for key, value in filters.items())]
+		rows = [row for row in rows if all(matches(row.get(key), value) for key, value in filters.items())]
 		return [
 			{field: row.get(field) for field in fields if field not in self.hidden_fields}
 			for row in rows[start : start + size]
@@ -160,35 +173,33 @@ class VisualizationTest(unittest.TestCase):
 			},
 			denied={("Relationship", "r3")},
 		)
-		f.session = types.SimpleNamespace(user="researcher")
-		seen = []
+		f.rows["Evidence"] = [
+			{"name": f"e{i}", "parent": parent, "parenttype": parenttype, "parentfield": "evidence"}
+			for i, (parent, parenttype) in enumerate(
+				(("r1", "Relationship"), ("r1", "Relationship"), ("r1", "Person"), ("r3", "Relationship"))
+			)
+		]
+		asked = []
 
-		class Doc:
-			def __init__(self, name):
-				self.name = name
-				self.meta = types.SimpleNamespace(
-					get_field=lambda name: types.SimpleNamespace(permlevel=1 if self.name == "r2" else 0)
-				)
+		class Blank:
+			readable = True
 
-			def check_permission(self, permission):
-				seen.append((self.name, permission))
+			def has_permlevel_access_to(self, field, permission_type):
+				asked.append((field, permission_type))
+				return self.readable
 
-			def has_permlevel_access_to(self, name, field, permission):
-				return self.name != "r2"
-
-			def apply_fieldlevel_read_permissions(self):
-				pass
-
-			def get(self, field):
-				return [1, 2]
-
-		f.get_doc = lambda doctype, name: Doc(name)
+		f.new_doc = lambda doctype: Blank()
 		v = load_visualization(f)
-		plain = v.relationship_data()
-		self.assertNotIn("evidence_count", plain["edges"][0])
-		result = v.relationship_data("1")
-		self.assertEqual([edge["evidence_count"] for edge in result["edges"]], [2, None])
-		self.assertEqual(seen, [("r1", "read"), ("r2", "read")])
+		self.assertNotIn("evidence_count", v.relationship_data()["edges"][0])
+		self.assertEqual(asked, [])
+
+		counts = {edge["name"]: edge["evidence_count"] for edge in v.relationship_data("1")["edges"]}
+		self.assertEqual(counts, {"r1": 2, "r2": 0})
+
+		Blank.readable = False
+		counts = {edge["name"]: edge["evidence_count"] for edge in v.relationship_data("1")["edges"]}
+		self.assertEqual(counts, {"r1": None, "r2": None})
+		self.assertEqual(asked, [("evidence", "read")] * 2)
 
 	def test_structure_counts_sum_at_every_level(self):
 		v = load_visualization(FakeFrappe())

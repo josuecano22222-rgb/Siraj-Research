@@ -4,6 +4,7 @@ import sys
 import types
 
 import pytest
+from _database import wire
 
 from siraj_research import geo_hierarchy as gh
 
@@ -38,6 +39,9 @@ class FakeDB:
             return "Iraq"
         return None
 
+    def get_value(self, *args, **kwargs):
+        return None
+
     def savepoint(self, name):
         self.savepoint_name = name
 
@@ -53,9 +57,12 @@ def test_upsert_level_supplies_arabic_fallback(monkeypatch):
     fake = types.ModuleType("frappe")
     fake.db = FakeDB()
     fake.has_permission = lambda *args, **kwargs: True
+    fake.get_all = lambda *args, **kwargs: []
     fake.get_doc = lambda values: created.append(FakeDoc(values)) or created[-1]
     monkeypatch.setitem(sys.modules, "frappe", fake)
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
+    wire(monkeypatch, fake)
 
     result = gh.upsert_level({
         "doctype": "Governorate",

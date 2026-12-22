@@ -3,6 +3,9 @@
 Only administrator-provisioned, trusted, indexed MBTiles are supported. Packs
 are shared with users who may read Place records and must be licensed for this
 use. No upload or remote-fetch endpoint is provided.
+
+``tile_cache.tile`` takes the tiles of the standard and the satellite map from a
+pack before it asks a provider, so a site with packs has detailed maps offline.
 """
 
 import json
@@ -102,6 +105,27 @@ def _inspect_cached(path, inode, size, mtime):
 			}
 	except sqlite3.Error as exc:
 		raise TilePackError("Invalid tile pack") from exc
+
+
+def pack(kind: str) -> dict | None:
+	"""Name, attribution and zooms of an installed pack. None without a usable one."""
+	try:
+		path = _path(kind)
+		return _inspect(path) if path else None
+	except (TilePackError, OSError):
+		return None
+
+
+def packed_tile(kind: str, z: int, x: int, y: int) -> bytes | None:
+	"""A tile of an installed pack. The caller checks the permission."""
+	try:
+		path = _path(kind)
+		if not path or not _inspect(path):
+			return None
+		found = read_tile(path, z, x, y)
+	except (TilePackError, OSError):
+		return None  # a damaged pack must not take the map away
+	return found[0] if found else None
 
 
 def _coord(value):

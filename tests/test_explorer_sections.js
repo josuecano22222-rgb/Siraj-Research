@@ -50,13 +50,14 @@ w.__ = (text, args) => {
 	return result;
 };
 
+const tooltips = [];
 class Layer {
 	constructor() { this.items = []; this.events = {}; this.options = {}; }
 	addTo() { return this; }
 	addLayer(x) { this.items.push(x); return this; }
 	clearLayers() { this.items = []; }
 	on(n, fn) { this.events[n] = fn; return this; }
-	bindTooltip() { return this; }
+	bindTooltip(html) { tooltips.push(html); return this; }
 	bringToBack() { return this; }
 	getChildCount() { return 1; }
 	eachLayer(fn) { this.items.forEach(fn); }
@@ -131,7 +132,9 @@ class RelLayer {
 	registerType() {}
 	redraw() {}
 }
+let lastMeasure;
 class MeasureTool {
+	constructor() { lastMeasure = this; }
 	activate() {}
 	deactivate() {}
 	clear() {}
@@ -147,6 +150,15 @@ const nodes = [
 	{doctype: 'Person', name: 'P1', label: 'Ada', latitude: 10, longitude: 20},
 	{doctype: 'Institution', name: 'I1', label: 'Institute', latitude: 11, longitude: 21},
 ];
+const markup = '<img src=x onerror=alert(1)>';
+const network = {
+	nodes: [nodes[0], {...nodes[1], label: markup}],
+	edges: [{name: 'R1', type: 'Member', direction: 'Directed', source: ['Person', 'P1'], target: ['Institution', 'I1']}],
+	unmapped: [{doctype: 'Person', name: 'P9', label: 'No location yet'}],
+	truncated: false,
+	types: {Member: {color: '#123456'}},
+};
+const calls = [];
 const edge = {
 	name: 'R1', type: 'Member', direction: 'Directed', is_current: 1,
 	source: ['Person', 'P1'], target: ['Institution', 'I1'], evidence_count: 1,
@@ -186,11 +198,14 @@ w.frappe = {
 	require: async () => {},
 	set_route() {},
 	show_alert() {},
+	utils: {escape_html: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')},
+	new_doc(doctype) { calls.push({method: 'new_doc', args: {doctype}}); },
 	call: async ({method, args = {}}) => {
+		calls.push({method, args});
 		if (method.endsWith('geographic_data')) return {message: {points: nodes, edges: [], truncated: []}};
 		if (method.endsWith('relationship_data')) return {message: {nodes, edges: [edge], truncated: []}};
 		if (method.endsWith('get_relationship_profile')) return {message: profile};
-		if (method.endsWith('get_entity_network')) return {message: {nodes: [], edges: [], unmapped: [], truncated: false, types: {}}};
+		if (method.endsWith('get_entity_network')) return {message: network};
 		if (method.endsWith('get_entity_profile')) return {message: {
 			presentation: {version: 2, language: 'en'},
 			header: {status: 'Verified', modified: '2026-01-01', owner: 'admin'},
@@ -313,6 +328,24 @@ const tab = (label) => $('.sx-panel-tabs button').filter((i, node) => $(node).te
 	assert.strictEqual($('.sx-panel-tabbar .sx-panel-close').length, 1, 'dismiss control stays available from any tab');
 	assert(connections.text().includes('عضو'), 'relationship type translated in connections');
 	assert(connections.text().includes('الجنسية'), 'outbound DocField label translated');
+
+	// Leaflet renders tooltips as HTML; a record label must never become markup.
+	const edgeTooltip = tooltips.find((html) => html.includes('→'));
+	assert(edgeTooltip, 'the ego network draws its edge with a tooltip');
+	assert(!edgeTooltip.includes('<img') && edgeTooltip.includes('&lt;img'), 'labels in an edge tooltip are escaped');
+
+	// "Place" locates the existing record; it must not open a new one.
+	connections.find('[data-sx-section="connections:unmapped"] button').trigger('click');
+	calls.length = 0;
+	lastMeasure.onPick({lat: 31.25, lng: 36.5});
+	await wait();
+	assert.deepEqual(calls[0], {method: 'frappe.client.set_value', args: {
+		doctype: 'Person', name: 'P9', fieldname: {latitude: '31.250000', longitude: '36.500000', geocoding_method: 'map_pick'},
+	}});
+	assert(!calls.some((call) => call.method === 'new_doc'), 'placing a record never creates another');
+	assert(calls.some((call) => call.method.endsWith('get_entity_network')), 'the network is reloaded with the new location');
+	assert.strictEqual(lastMeasure.onPick, null, 'a second click does not move the record again');
+
 	tab('الموقع').trigger('click');
 	await wait();
 	const location = $('[data-tab-pane="location"]');

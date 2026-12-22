@@ -1,103 +1,87 @@
-"use strict";
+// Natural Earth Vector Pack: names are text, and the form follows its job to the end.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const vm = require('vm');
 
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const vm = require("node:vm");
+const EVIL = '<img src=x onerror="alert(1)">';
+const escapeHTML = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 
-const handlers = {};
-const buttons = new Map();
-const messages = [];
-const calls = [];
-const confirms = [];
-const timers = [];
-const frappe = {
-	user_roles: ["SIRAJ Administrator"],
-	utils: {
-		escape_html(value) {
-			return String(value)
-				.replaceAll("&", "&amp;")
-				.replaceAll("<", "&lt;")
-				.replaceAll(">", "&gt;")
-				.replaceAll('"', "&quot;")
-				.replaceAll("'", "&#39;");
+function form(doc, states = []) {
+	const log = { buttons: {}, calls: [], messages: [], alerts: [], timers: [], intro: [], reloads: 0, confirmed: [] };
+	let handlers, route = ['Form', 'Natural Earth Vector Pack', 'PACK-1'];
+	const window = {
+		SirajServer: { ask: async () => {
+			log.calls.push('get_provision_status');
+			const state = states.length > 1 ? states.shift() : states[0];
+			if (state instanceof Error) throw state;
+			return state;
+		} },
+	};
+	const frm = {
+		doc: { name: 'PACK-1', source: EVIL, status: 'Empty', ...doc }, perm: [{ write: 1 }],
+		is_new: () => false, is_dirty: () => true, save: async () => { log.calls.push('save'); },
+		add_custom_button: (label, run) => { log.buttons[label] = run; },
+		reload_doc: async () => { log.reloads += 1; }, set_intro: text => log.intro.push(text), set_value() {},
+	};
+	vm.runInNewContext(fs.readFileSync('siraj_research/public/js/natural_earth_vector_pack.js', 'utf8'), {
+		window, __: (text, values) => (values || []).reduce((line, value, i) => line.replace(`{${i}}`, value), text),
+		setTimeout: run => log.timers.push(run), clearTimeout() {},
+		frappe: {
+			utils: { escape_html: escapeHTML }, ui: { form: { on: (_doctype, given) => { handlers = given; } } },
+			get_route: () => route, msgprint: text => log.messages.push(text), show_alert: alert => log.alerts.push(alert),
+			confirm: (text, yes) => { log.confirmed.push(text); yes(); },
+			xcall: async method => {
+				log.calls.push(method.split('.').pop());
+				return { status: 'Failed', file_count: EVIL, available_scales: [EVIL], zip_ready: 1 };
+			},
 		},
-	},
-	ui: { form: { on(_doctype, methods) { Object.assign(handlers, methods); } } },
-	call(options) {
-		calls.push(options);
-		if (options.method.endsWith("refresh_status")) {
-			options.callback({
-				message: {
-					status: '<img src=x onerror="alert(1)">',
-					file_count: '<script>alert(2)</script>',
-					available_scales: ['<svg onload="alert(3)">'],
-					zip_ready: true,
-				},
-			});
-		} else if (options.method.endsWith("run_provision")) {
-			options.callback({ message: { queued: true, status: "Provisioning" } });
-		} else if (options.method.endsWith("get_provision_status")) {
-			options.callback({ message: { status: "Provisioning" } });
-		}
-	},
-	msgprint(...args) { messages.push(args); },
-	confirm(message, callback) {
-		confirms.push(message);
-		callback();
-	},
-};
-
-const context = {
-	frappe,
-	__: value => value,
-	window: { setTimeout(callback, delay) { timers.push({ callback, delay }); } },
-};
-vm.runInNewContext(
-	fs.readFileSync("siraj_research/public/js/natural_earth_vector_pack.js", "utf8"),
-	context,
-);
-
-const frm = {
-	doc: { name: "PACK-1", source: '<img src=x onerror="alert(4)">', scale_110m: 1 },
-	is_new: () => false,
-	add_custom_button(label, callback) { buttons.set(label, callback); },
-	reload_doc() {},
-	set_value() {},
-};
-handlers.refresh(frm);
-
-buttons.get("Refresh status")();
-const statusHtml = messages.at(-1)[0];
-assert(!statusHtml.includes("<img"));
-assert(!statusHtml.includes("<script"));
-assert(!statusHtml.includes("<svg"));
-assert(statusHtml.includes("&lt;img"));
-assert(statusHtml.includes("&lt;script"));
-assert(statusHtml.includes("&lt;svg"));
-
-buttons.get("Provision pack")();
-assert.equal(confirms.length, 1);
-assert(!confirms[0].includes("<img"));
-assert(confirms[0].includes("&lt;img"));
-assert(calls.some(call => call.method.endsWith("run_provision")));
-assert(calls.some(call => call.method.endsWith("get_provision_status")));
-assert.equal(timers.length, 1);
-assert.equal(timers[0].delay, 60000);
-
-let scheduled = timers.splice(0);
-let scheduledPolls = 0;
-while (scheduled.length) {
-	const timer = scheduled.shift();
-	assert.equal(timer.delay, 60000);
-	timer.callback();
-	scheduledPolls += 1;
-	scheduled.push(...timers.splice(0));
+	});
+	const settle = () => new Promise(done => setImmediate(done));
+	handlers.refresh(frm);
+	return { frm, log, settle, leave: () => { route = ['List', 'Person']; } };
 }
-assert.equal(scheduledPolls, 360);
-assert.equal(
-	calls.filter(call => call.method.endsWith("get_provision_status")).length,
-	361,
-);
-assert.equal(messages.at(-1)[0], "Provisioning is still running. Use Refresh status to check it later.");
 
-console.log("Natural Earth Vector Pack form: escaped HTML and polls through the six-hour worker limit");
+test('values from the server are shown as text', async () => {
+	const { log, settle } = form({ scale_50m: 1 });
+	log.buttons['Refresh status']();
+	await settle();
+	assert.doesNotMatch(log.messages[0], /<img/);
+	log.buttons['Provision pack']();
+	await settle();
+	assert.doesNotMatch(log.confirmed[0], /<img/);
+	assert.deepEqual(log.calls, ['refresh_status', 'save', 'run_provision'], 'changed scales are saved before the run');
+});
+
+test('an opened form follows a running job and tells the result', async () => {
+	const { log, settle } = form({ status: 'Provisioning' }, [
+		{ status: 'Provisioning', active: true, message: '3 of 45 layers are ready.' },
+		new Error('502'),
+		{ status: 'Ready', active: false, message: '' },
+	]);
+	await settle();
+	assert.deepEqual(log.intro, ['3 of 45 layers are ready.']);
+	log.timers.pop()();
+	await settle();
+	assert.equal(log.timers.length, 1, 'an unreachable bench is asked again');
+	log.timers.pop()();
+	await settle();
+	assert.equal(log.alerts[0].indicator, 'green');
+	assert.equal(log.reloads, 1);
+	assert.equal(log.timers.length, 0);
+});
+
+test('a job whose worker was stopped ends as failed', async () => {
+	const { log, settle } = form({ status: 'Provisioning' }, [{ status: 'Provisioning', active: false, message: '' }]);
+	await settle(); await settle();
+	assert.deepEqual(log.calls, ['get_provision_status', 'refresh_status']);
+	assert.equal(log.alerts[0].indicator, 'red');
+});
+
+test('another page ends the polling', async () => {
+	const { log, settle, leave } = form({ status: 'Provisioning' }, [{ status: 'Provisioning', active: true }]);
+	leave();
+	await settle();
+	assert.equal(log.timers.length, 0);
+});

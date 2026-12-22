@@ -34,10 +34,10 @@ Each level entry has:
 * ``parent`` — the ``id`` of the parent level (``None`` for country).
 * ``resolvable`` — whether coordinate-based resolution can identify records
   for this level (depends on available boundary data).
-* ``boundary_level`` — the numeric level in the boundary dataset that
-  corresponds to this administrative level (0 = country, 1 = first
-  subdivision, etc.). ``None`` means the level is not represented in the
-  boundary dataset.
+* ``boundary_level`` — the level of the unit in SIRAJ, which is that of its
+  DocType (0 = Country … 5 = Community) and of its ``Admin Boundary`` rows. It
+  is not the position in the country: a Dutch municipality lies directly below
+  the province, and is level 3. ``None`` means that there are no polygons.
 
 The ``field`` values on content DocTypes are the chain keys consumed by
 ``COORDINATE_DOCS.admin_fields`` in ``record_icons.py``.
@@ -100,10 +100,10 @@ COUNTRY_ADMIN_CONFIG: dict[str, dict[str, Any]] = {
              "resolvable": True, "boundary_level": 1},
             {"id": "municipality", "label_en": "Municipality", "label_ar": "البلدية",
              "doctype": "Municipality", "field": "municipality", "parent": "governorate",
-             "resolvable": True, "boundary_level": 2},
+             "resolvable": True, "boundary_level": 3},
             {"id": "village", "label_en": "Village", "label_ar": "القرية",
              "doctype": "Village", "field": "village", "parent": "municipality",
-             "resolvable": True, "boundary_level": 3},
+             "resolvable": True, "boundary_level": 4},
         ],
     },
     # ----- Egypt ----------------------------------------------------------
@@ -190,7 +190,7 @@ COUNTRY_ADMIN_CONFIG: dict[str, dict[str, Any]] = {
              "resolvable": True, "boundary_level": 1},
             {"id": "municipality", "label_en": "Municipality", "label_ar": "البلدية",
              "doctype": "Municipality", "field": "municipality", "parent": "governorate",
-             "resolvable": True, "boundary_level": 2},
+             "resolvable": True, "boundary_level": 3},
         ],
     },
 }
@@ -560,15 +560,30 @@ def get_boundary_levels(country_code: Any) -> list[int]:
             if level.get("boundary_level") is not None]
 
 
+def configured_country_code(country: Any) -> str | None:
+    """ISO code of a country (name or code) whose levels are declared, else None.
+
+    ``None`` means "do not filter": a country without a configuration keeps
+    every administrative level.
+    """
+    code = normalize_country_code(country)
+    return code if code in COUNTRY_ADMIN_CONFIG else None
+
+
 def is_country_configured(country_code: Any) -> bool:
     """Return True if the country has a dedicated configuration entry."""
-    return _normalize_code(country_code) in COUNTRY_ADMIN_CONFIG
+    return configured_country_code(country_code) is not None
+
+
+#: Level of each container DocType, the same in every country.
+DOCTYPE_LEVELS = {"Country": 0, "Governorate": 1, "District": 2, "Municipality": 3, "Village": 4, "Community": 5}
 
 
 def validate_config() -> list[str]:
     """Validate the canonical configuration.
 
     Returns a list of error messages (empty list means valid). Checks for:
+    - A ``boundary_level`` that is not the level of the DocType.
     - Duplicate level ids within a country.
     - Missing required fields in level entries.
     - Invalid parent references.
@@ -598,6 +613,8 @@ def validate_config() -> list[str]:
                              "resolvable", "boundary_level"):
                 if required not in level:
                     errors.append(f"{norm}/{lid}: missing '{required}'")
+            if level.get("boundary_level") not in (None, DOCTYPE_LEVELS.get(level.get("doctype"))):
+                errors.append(f"{norm}/{lid}: boundary_level does not match {level.get('doctype')}")
             parent = level.get("parent")
             if parent is not None and parent == lid:
                 errors.append(f"{norm}/{lid}: self-referential parent")

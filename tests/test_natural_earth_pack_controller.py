@@ -48,12 +48,18 @@ class _Pack:
     def save(self, **kwargs):
         self.saves.append(kwargs)
 
+    def db_set(self, field, value=None, commit=False):
+        assert commit, "the form reads the state while the job runs"
+        for name, new in (field if isinstance(field, dict) else {field: value}).items():
+            setattr(self, name, new)
+
 
 @pytest.fixture
 def controller_env(monkeypatch):
     frappe = types.ModuleType("frappe")
     frappe.PermissionError = PermissionError
     frappe.ValidationError = ValidationError
+    frappe._ = lambda text: text
     frappe.whitelist = lambda *args, **kwargs: (lambda fn: fn)
     frappe.form_dict = SimpleNamespace(name=None)
     frappe.throw = lambda message, exc=ValidationError, **kwargs: (_ for _ in ()).throw(exc(message))
@@ -102,6 +108,7 @@ def controller_env(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, module_name, module)
     spec.loader.exec_module(module)
+    module.online_setup_allowed = lambda: True
     return SimpleNamespace(
         frappe=frappe,
         background_jobs=background_jobs,
@@ -209,8 +216,8 @@ def test_worker_persists_successful_provision_result(controller_env, monkeypatch
     assert env.pack.last_provisioned == "2026-12-14 00:00:00"
     assert "Done: 3 files, 9876 bytes" in env.pack.provision_log
     assert "Missing: 1 layers" in env.pack.provision_log
-    assert env.pack.saves == [{"ignore_permissions": True}]
-    assert cleared == [True]
+    assert env.pack.saves == [], "save() fails if somebody changed the record meanwhile"
+    assert cleared == [], "nothing about the pack is cached: a flush only slows all users down"
 
 
 def test_worker_persists_expected_failure(controller_env, monkeypatch):
@@ -226,7 +233,7 @@ def test_worker_persists_expected_failure(controller_env, monkeypatch):
     assert env.pack.status == "Failed"
     assert env.pack.message == "mirror contains no requested layers"
     assert "ERROR: NaturalEarthPackError: mirror contains no requested layers" in env.pack.provision_log
-    assert env.pack.saves == [{"ignore_permissions": True}]
+    assert env.pack.saves == [], "save() fails if somebody changed the record meanwhile"
 
 
 def test_worker_hides_and_logs_unexpected_failure(controller_env, monkeypatch):
@@ -251,4 +258,30 @@ def test_worker_hides_and_logs_unexpected_failure(controller_env, monkeypatch):
         "title": "Natural Earth Vector provisioning failed: PACK-TEST",
         "message": "stub traceback",
     }]
-    assert env.pack.saves == [{"ignore_permissions": True}]
+    assert env.pack.saves == [], "save() fails if somebody changed the record meanwhile"
+
+
+def test_no_download_is_queued_while_the_site_works_offline(controller_env, monkeypatch):
+    env = controller_env
+    monkeypatch.setattr(env.controller, "online_setup_allowed", lambda: False)
+    with pytest.raises(ValidationError, match="local_mirror"):
+        env.controller.run_provision("PACK-TEST")
+    assert env.enqueued == []
+
+    env.pack.source = "local_mirror"  # needs no connection
+    assert env.controller.run_provision("PACK-TEST")["queued"] is True
+
+
+def test_the_form_shows_how_far_a_download_is(controller_env, monkeypatch):
+    env = controller_env
+    messages = []
+
+    def provision(*_args, progress, **_kwargs):
+        progress(1, 129)
+        messages.append(env.pack.message)
+        raise env.nev.NaturalEarthPackError("Stopped after 1 of 129 layers")
+
+    monkeypatch.setattr(env.nev, "provision_pack", provision)
+    env.controller._run_provision_job("PACK-TEST", ["10m"], None, "git_clone", None)
+    assert messages == ["1 of 129 layers are ready."]
+    assert env.pack.message == "Stopped after 1 of 129 layers"

@@ -4,6 +4,7 @@ import zipfile
 from types import SimpleNamespace
 
 import pytest
+from _database import wire
 
 from siraj_research import geo_bulk as gb
 
@@ -237,15 +238,29 @@ def test_gazetteer_dataset_autoactivates_the_settings_field():
     assert "if is_gazetteer:" in src
 
 
-def test_gazetteer_bulk_insert_chunks_and_reports_failures():
-    """MySQL error 2013 (lost connection) on one giant multi-row INSERT
-    must not kill the import: small committed chunks + row fallback +
-    failed/sample reporting."""
-    from pathlib import Path
+def test_a_place_of_another_dataset_is_imported_too(monkeypatch):
+    """The key ignored the dataset, so MySQL dropped such rows as duplicates while they were counted."""
+    stored = {}
 
-    src = Path("siraj_research/geo_bulk.py").read_text()
-    assert "chunk_size = 100" in src
-    assert "failed_sample.append" in src
-    assert '"failed": failed, "failed_sample": failed_sample' in src
-    # Both batch paths unpack the resilient tuple.
-    assert src.count("added, bad, sample = _bulk_insert_gazetteer") == 2
+    def bulk_insert(doctype, columns, values):
+        for value in values:
+            assert value[0] not in stored, "a duplicate key"
+            stored[value[0]] = value[columns.index("dataset")]
+
+    def get_all(doctype, filters, pluck=None, **kwargs):
+        rows = [{"name": name, "dataset": stored[name]} for name in filters["name"][1] if name in stored]
+        return [row[pluck] for row in rows] if pluck else rows
+
+    frappe = SimpleNamespace(
+        utils=SimpleNamespace(now=lambda: "now"),
+        session=SimpleNamespace(user="Administrator"),
+        db=SimpleNamespace(bulk_insert=bulk_insert, commit=lambda: None),
+        get_meta=lambda doctype: SimpleNamespace(get_field=lambda fieldname: None),
+        get_all=get_all,
+    )
+    monkeypatch.setattr(gb, "frappe", frappe)
+    wire(monkeypatch, frappe)
+    places = [{"source_id": str(i), "name_en": f"Place {i}", "latitude": 33.0, "longitude": 44.0} for i in range(3)]
+    for dataset in ("WORLD", "IRAQ", "IRAQ"):  # the last one is a re-run
+        gb._bulk_insert_gazetteer(dataset, [{**place, "dataset": dataset} for place in places])
+    assert sorted(stored.values()) == ["IRAQ"] * 3 + ["WORLD"] * 3

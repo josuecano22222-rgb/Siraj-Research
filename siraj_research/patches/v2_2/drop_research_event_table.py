@@ -2,10 +2,11 @@
 
 This post-model-sync patch follows ``v2_1.delete_research_event``. Frappe's
 patch runner commits each patch before invoking the next one, so no metadata
-writes are pending when this MariaDB DDL runs. The framework's implicit-commit
-guard remains enabled; this patch never edits ``transaction_writes`` or calls
-``commit()``. Existing parent or Evidence child rows stop the migration without
-being deleted.
+writes are pending when this DDL runs: MariaDB commits by itself before it, while
+PostgreSQL takes it back with the rest if the migration fails. The framework's
+implicit-commit guard remains enabled; this patch never edits
+``transaction_writes`` or calls ``commit()``. Existing parent or Evidence child
+rows stop the migration without being deleted.
 """
 
 from __future__ import annotations
@@ -44,9 +45,9 @@ def execute():
 		)
 
 	database_type = getattr(frappe.db, "db_type", None)
-	if database_type != "mariadb":
+	if database_type not in ("mariadb", "postgres"):
 		raise RuntimeError(
-			"Dropping tabResearch Event is validated only for MariaDB; "
+			"Dropping tabResearch Event is validated only for MariaDB and PostgreSQL; "
 			f"refusing DDL for database type {database_type!r}."
 		)
 

@@ -7,11 +7,13 @@ user and document permissions
 
 from __future__ import annotations
 
+from collections import Counter
+
 import frappe
 from frappe import _
 
 from siraj_research.report_access import readable_rows
-from siraj_research.utils.coordinates import map_number
+from siraj_research.utils.coordinates import map_number, map_point
 
 # Labels use the actual title fields, not the series identifier, where available.
 ENTITIES = {
@@ -125,10 +127,8 @@ def _coordinate(value, limit):
 
 
 def _valid_point(lat, lon):
-	lat, lon = _coordinate(lat, 90), _coordinate(lon, 180)
-	# Historic Frappe Float fields can store unset coordinates as (0, 0).
-	# Keep excluding the ambiguous pair until existing records are reviewed.
-	return lat is not None and lon is not None and (lat != 0 or lon != 0)
+	# The ambiguous (0, 0) pair stays excluded until existing records are reviewed.
+	return map_point(lat, lon) is not None
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -165,8 +165,8 @@ def geographic_data():
 def relationship_data(include_evidence=0):
 	"""Only expose edges whose relationship and both endpoint records are visible.
 
-	Evidence is optional because checking the parent's child table requires an
-	additional document load. An inaccessible evidence field yields None.
+	Evidence is optional because counting it takes additional queries. An
+	inaccessible evidence field yields None.
 	"""
 	nodes, truncated = _entity_rows(GRAPH_TYPES, include_details=True)
 	visible = {(node["doctype"], node["name"]) for node in nodes}
@@ -190,7 +190,6 @@ def relationship_data(include_evidence=0):
 	if cut:
 		truncated.append("Relationship")
 	edges = []
-	with_evidence = str(include_evidence).lower() in ("1", "true")
 	for row in rows:
 		source = (row.get("subject_type"), row.get("subject"))
 		target = (row.get("object_type"), row.get("object"))
@@ -214,21 +213,36 @@ def relationship_data(include_evidence=0):
 					else "",
 				}
 			)
-			if with_evidence:
-				doc = frappe.get_doc("Relationship", row["name"])
-				doc.check_permission("read")
-				field = doc.meta.get_field("evidence")
-				can_read = bool(field) and (
-					not getattr(field, "permlevel", 0)
-					or frappe.session.user == "Administrator"
-					or doc.has_permlevel_access_to("evidence", field, "read")
-				)
-				if can_read:
-					doc.apply_fieldlevel_read_permissions()
-					edges[-1]["evidence_count"] = len(doc.get("evidence") or [])
-				else:
-					edges[-1]["evidence_count"] = None
+	if str(include_evidence).lower() in ("1", "true"):
+		counts = _evidence_counts([edge["name"] for edge in edges])
+		for edge in edges:
+			edge["evidence_count"] = None if counts is None else counts[edge["name"]]
 	return {"nodes": nodes, "edges": edges, "truncated": truncated}
+
+
+def _evidence_counts(relationships):
+	"""Evidence rows per relationship, or None if this user may not read that table.
+
+	The caller has already checked that the user may read these relationships.
+	"""
+	blank = frappe.new_doc("Relationship")
+	if not blank.has_permlevel_access_to("evidence", permission_type="read"):
+		return None
+	counts = Counter()
+	for start in range(0, len(relationships), 200):
+		rows = frappe.get_list(
+			"Evidence",
+			fields=["parent"],
+			filters={
+				"parenttype": "Relationship",
+				"parentfield": "evidence",
+				"parent": ["in", relationships[start : start + 200]],
+			},
+			parent_doctype="Relationship",
+			limit_page_length=0,
+		)
+		counts.update(row["parent"] for row in rows)
+	return counts
 
 
 @frappe.whitelist(methods=["GET", "POST"])

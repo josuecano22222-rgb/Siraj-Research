@@ -186,7 +186,7 @@ bench --site site1.local execute siraj_research.offline_admin.status
 4. Activates the dataset in `Geo Settings` (unless `--no-activate`) — unless
    a better local dataset is already active; the import never overrides an
    active dataset that is *not* the pack when `activate=0`.
-5. Rebuilds `public/data/geo-package.json` (unless `--no-export`), so the
+5. Rebuilds the package for the browsers (unless `--no-export`), so the
    browser worker index carries country **and** first-level polygons and a
    map click is answered locally in milliseconds.
 

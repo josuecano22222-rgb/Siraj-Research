@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """Jinja helpers for server-rendered surfaces (print formats, reports)."""
-from siraj_research.record_icons import record_meta, svg, COLOURS
+from siraj_research.record_icons import COLOURS, record_meta, svg
 
 
 def siraj_doctype_svg(doctype: str, size: int = 16) -> str:

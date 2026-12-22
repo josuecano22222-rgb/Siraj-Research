@@ -100,51 +100,31 @@
 		finally { setTimeout(() => { frm.flags.siraj_geo_sync = false; }, 0); }
 	}
 
-	async function showHierarchy(frm, cfg, lat, lon) {
-		// Filter admin_fields to only the country-configured levels before
-		// resolving, so fields that don't apply to the selected country
-		// are never populated.
-		const countryCfg = filteredConfig(frm, cfg);
-		// Old path still fills empty Link/Data fields with a diff-aware
-		// Keep/Replace dialog; the shared UI renders the complete chain and
-		// provenance below the fields.
-		try {
-			if (window.SirajCoordinateMap && window.SirajCoordinateMap.resolveAndApply) {
-				window.SirajCoordinateMap.resolveAndApply(frm, countryCfg, lat, lon);
-			}
-		} catch (_) { /* hierarchy is an enhancement, never a save blocker */ }
-		try {
-			if (window.SirajHierarchy && window.SirajHierarchy.refreshForm) {
-				await window.SirajHierarchy.refreshForm(frm, countryCfg, lat, lon, { force: true });
-			}
-		} catch (_) { /* display failure must not undo coordinates */ }
+	/** Fill the hierarchy fields and show the chain below them, for the levels of the country. */
+	function showHierarchy(frm, cfg, lat, lon) {
+		window.SirajCoordinateMap.resolveAndApply(frm, filteredConfig(frm, cfg), lat, lon);
 	}
 
-	/* Location-selection cascade: when a linked Place is picked, fetch its
-	 * coordinates and resolve the full hierarchy from them — so selecting a
-	 * location auto-populates country/province/city just like typing
-	 * coordinates. */
+	/* A record without a location of its own is placed by the Place it links to:
+	 * picking that Place fills country, province and city, as the server does on
+	 * save. The coordinates themselves are not copied. The map's "Use coordinates"
+	 * button does that on request, and records that they were inherited. */
 	async function resolveFromPlace(frm, cfg) {
 		const linkedField = cfg.linked_place_field;
 		if (!linkedField) return;
 		const placeName = frm.doc && frm.doc[linkedField];
-		if (!placeName) return;
+		const lat = core().latitude(frm.doc && frm.doc[cfg.lat_field]);
+		const lon = core().longitude(frm.doc && frm.doc[cfg.lon_field]);
+		const located = lat !== null && lon !== null && (!core().isZero(lat, lon) || originConfirmed(frm, cfg));
+		if (!placeName || located) return;
 		const df = field(frm, linkedField);
 		const placeDoctype = (df && df.df && df.df.options) || 'Place';
 		try {
-			const values = await frappe.db.get_value(
-				placeDoctype, placeName, ['latitude', 'longitude']
+			const { message } = await frappe.db.get_value(
+				placeDoctype, placeName, ['latitude', 'longitude', 'coordinate_origin_confirmed']
 			);
-			if (!values || values.latitude == null || values.longitude == null) return;
-			await guarded(frm, async () => {
-				try {
-					await frm.set_value({
-						[cfg.lat_field]: values.latitude,
-						[cfg.lon_field]: values.longitude,
-					});
-				} catch (_) { /* keep the selection even if coord copy fails */ }
-			});
-			await showHierarchy(frm, cfg, values.latitude, values.longitude);
+			const point = core().recordPoint(message);
+			if (point) showHierarchy(frm, cfg, point.lat, point.lon);
 		} catch (_) { /* never block the form on a place cascade */ }
 	}
 
@@ -178,7 +158,7 @@
 				status(field(frm, cfg.map_field), t('Could not update the coordinate fields.'), true);
 			}
 		});
-		await showHierarchy(frm, cfg, picked.lat, picked.lon);
+		showHierarchy(frm, cfg, picked.lat, picked.lon);
 	}
 
 	async function toMap(frm, cfg) {
@@ -200,7 +180,7 @@
 			try { await frm.set_value(cfg.map_field, encoded); }
 			catch (_) { /* keep typed coordinates even if map sync fails */ }
 		});
-		await showHierarchy(frm, cfg, lat, lon);
+		showHierarchy(frm, cfg, lat, lon);
 	}
 
 	// The enhanced SIRAJ map is mounted inside the Geolocation field, so the

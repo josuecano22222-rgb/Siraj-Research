@@ -18,6 +18,10 @@ basemap with zero provisioning. The 50m and 10m tiers are provisioned by the
 from the canonical GitHub mirror (git protocol, no API rate limits) or by
 copying from an admin-supplied local mirror directory (air-gapped sites).
 
+A download goes file by file. Each file is checked against the content id that
+the source names for it and then replaces the old one at once, so an interrupted
+run leaves a usable pack and the next run fetches only what is still missing.
+
 Everything is public-domain map data; serving is unauthenticated like the
 existing tile cache, and no privacy-sensitive data is involved.
 """
@@ -27,11 +31,14 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
-from typing import Optional
 
 import frappe
 
@@ -50,6 +57,12 @@ MANIFEST_NAME = "manifest.json"
 ZIP_NAME = "natural_earth_vector.zip"
 
 PROVISION_SOURCES = ("git_clone", "local_mirror")
+SOURCE_URL = f"https://github.com/{SOURCE_REPO}.git"
+
+#: git waits for ever by default, for a password as well as for a dead connection.
+_GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "GIT_HTTP_LOW_SPEED_LIMIT": "2000", "GIT_HTTP_LOW_SPEED_TIME": "30"}
+#: Seconds until the next try after a file did not arrive.
+_RETRY_AFTER = (5, 20, 60, 180)
 
 
 class NaturalEarthPackError(Exception):
@@ -189,47 +202,117 @@ def read_manifest() -> dict | None:
 
 def write_manifest(manifest: dict) -> None:
     manifest = validate_manifest(manifest)
-    root = pack_root()
-    root.mkdir(parents=True, exist_ok=True)
-    manifest_path().write_text(json.dumps(manifest, indent=2, sort_keys=True))
+    pack_root().mkdir(parents=True, exist_ok=True)
+    text = json.dumps(manifest, indent=2, sort_keys=True).encode()
+    _replace(manifest_path(), lambda handle: handle.write(text))
 
 
 # ---------------------------------------------------------------------------
 # Provisioning
 # ---------------------------------------------------------------------------
 
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def _replace(path: Path, write: Callable) -> None:
+    """Write a file beside ``path`` and move it there: readers never see half of it."""
+    with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as handle:
+        try:
+            write(handle)
+            handle.close()
+            os.replace(handle.name, path)
+        except BaseException:
+            handle.close()
+            Path(handle.name).unlink(missing_ok=True)
+            raise
 
 
-def _clone_repo(dest: Path, repo_url: str | None = None) -> Path:
-    """Clone the canonical Natural Earth mirror and check out its data folder.
+def _hash_file(path: Path, digest) -> str:
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
-    The git protocol is used deliberately: it has no API rate limits, so the
-    full 1:10m tier provisions reliably. ``--sparse`` initially checks out only
-    top-level paths; explicitly selecting ``geojson`` is required before the
-    pack builder can locate any layer files.
-    """
-    subprocess.run(
-        [
-            "git", "clone", "--depth", "1", "--filter=blob:none", "--sparse",
-            repo_url or f"https://github.com/{SOURCE_REPO}.git", str(dest),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    subprocess.run(
-        ["git", "-C", str(dest), "sparse-checkout", "set", "geojson"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return dest
+
+def _content_id(path: Path) -> str | None:
+    """The id that git gives the content of a file."""
+    if path.is_symlink() or not path.is_file():
+        return None
+    return _hash_file(path, hashlib.sha1(b"blob %d\0" % path.stat().st_size, usedforsecurity=False))
+
+
+def _git(*arguments, timeout: int, stdout=subprocess.PIPE) -> str:
+    try:
+        done = subprocess.run(["git", *map(str, arguments)], stdin=subprocess.DEVNULL, stdout=stdout,
+                              stderr=subprocess.PIPE, timeout=timeout, env={**os.environ, **_GIT_ENV})
+    except FileNotFoundError:
+        raise NaturalEarthPackError("git is not installed on this server") from None
+    except subprocess.TimeoutExpired:
+        raise NaturalEarthPackError("The download server does not answer") from None
+    if done.returncode:
+        lines = done.stderr.decode(errors="replace").strip().splitlines()
+        raise NaturalEarthPackError(lines[-1] if lines else "git failed")
+    return (done.stdout or b"").decode()
+
+
+class _Download:
+    """The files at the source. The clone holds only their names until one is asked for."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        _patiently(self._clone)
+        listing = _git("-C", folder, "ls-tree", "HEAD", "geojson/", timeout=60)
+        self.ids = {}
+        for line in listing.splitlines():
+            details, path = line.split("\t")
+            self.ids[Path(path).name] = details.split()[2]
+
+    def _clone(self) -> None:
+        shutil.rmtree(self.folder, ignore_errors=True)
+        _git("clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout", SOURCE_URL,
+             self.folder, timeout=300)
+
+    def store(self, name: str, target: Path) -> bool:
+        """Bring ``target`` up to date. False if the source has no such file."""
+        wanted = self.ids.get(name)
+        if not wanted:
+            return False
+        if _content_id(target) != wanted:
+            _patiently(lambda: _replace(target, lambda handle: self._write(wanted, handle)))
+        return True
+
+    def _write(self, wanted: str, handle) -> None:
+        _git("-C", self.folder, "cat-file", "blob", wanted, timeout=1800, stdout=handle)
+        if _content_id(Path(handle.name)) != wanted:
+            raise NaturalEarthPackError("A file arrived damaged")
+
+
+def _patiently(step: Callable) -> None:
+    """Repeat a step over a connection that comes and goes."""
+    for pause in (*_RETRY_AFTER, None):
+        try:
+            return step()
+        except NaturalEarthPackError:
+            if pause is None:
+                raise
+            time.sleep(pause)
+
+
+class _Mirror:
+    """The files of a directory that an administrator copied to the site."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+
+    def store(self, name: str, target: Path) -> bool:
+        source = _fetch_file(self.folder, name)
+        if source is None:
+            return False
+        with open(source, "rb") as handle:
+            start = handle.read(1)
+            handle.seek(-min(16, source.stat().st_size), os.SEEK_END)
+            if start != b"{" or not handle.read().rstrip().endswith(b"}"):
+                raise NaturalEarthPackError(f"{name} in the mirror directory is incomplete")
+            handle.seek(0)
+            _replace(target, lambda out: shutil.copyfileobj(handle, out))
+        return True
 
 
 def _fetch_file(mirror: Path, name: str) -> Path | None:
@@ -252,8 +335,8 @@ def _fetch_file(mirror: Path, name: str) -> Path | None:
 
 
 def provision_pack(scales, layers=None, source="git_clone", mirror_path=None,
-                   pack_name=None) -> dict:
-    """Download/copy the requested Natural Earth vector layers into the pack.
+                   progress: Callable[[int, int], None] | None = None) -> dict:
+    """Add Natural Earth layers to the pack, or bring them up to date.
 
     Parameters
     ----------
@@ -263,24 +346,25 @@ def provision_pack(scales, layers=None, source="git_clone", mirror_path=None,
     source: "git_clone" (default, fetch from the canonical GitHub mirror) or
         "local_mirror" (copy from an admin-supplied directory).
     mirror_path: directory used when ``source == "local_mirror"``.
+    progress: called with the number of finished and of requested layers.
 
-    Returns the written manifest. Raises ``NaturalEarthPackError`` on failure.
+    Returns the written manifest. Raises ``NaturalEarthPackError`` on failure;
+    the layers that were finished before stay in the pack.
     """
     scales = [s for s in scales if s in ("10m", "50m", "110m")]
     if not scales:
         raise NaturalEarthPackError("No valid scales requested")
-
     if layers:
         wanted = [_require_catalog_file(n) for n in layers]
     else:
-        wanted = []
-        for scale in scales:
-            wanted.extend(
-                layer["file"] for layer in layers_for_scale(scale) if layer
-            )
+        wanted = [layer["file"] for scale in scales for layer in layers_for_scale(scale)]
 
     root = pack_root()
     root.mkdir(parents=True, exist_ok=True)
+    needed = sum((get_layer(name) or {}).get("bytes", 0) for name in wanted if not (root / name).is_file())
+    if shutil.disk_usage(root).free < needed * 1.5:  # the ZIP archive needs room as well
+        raise NaturalEarthPackError(
+            f"Not enough free disk space: {needed * 1.5 / 1e6:,.0f} MB are needed")
 
     if source == "local_mirror":
         if not mirror_path:
@@ -290,57 +374,56 @@ def provision_pack(scales, layers=None, source="git_clone", mirror_path=None,
             raise NaturalEarthPackError("Mirror directory must live inside the site")
         if not path.is_dir():
             raise NaturalEarthPackError(f"Mirror directory not found: {mirror_path}")
-        return _provision_from_path(path, root, wanted, scales)
+        return _provision(_Mirror(path), root, wanted, scales, progress)
     if source == "git_clone":
-        # A unique temporary checkout avoids stale partial clones and makes
-        # repeated provisioning idempotent; it is removed after pack creation.
-        with tempfile.TemporaryDirectory(prefix="_clone-", dir=root) as clone_dir:
-            path = _clone_repo(Path(clone_dir))
-            return _provision_from_path(path, root, wanted, scales)
+        with tempfile.TemporaryDirectory(prefix="_clone-", dir=root) as folder:
+            return _provision(_Download(Path(folder) / "source"), root, wanted, scales, progress)
     raise NaturalEarthPackError(f"Unknown provision source: {source}")
 
 
-def _provision_from_path(path: Path, root: Path, wanted: list[str], scales: list[str]) -> dict:
-    """Copy catalogued layers from a checked-out mirror and compile the pack."""
-    manifest = empty_manifest(scales)
-    copied = 0
+def _provision(source: _Download | _Mirror, root: Path, wanted: list[str], scales: list[str],
+               progress: Callable[[int, int], None] | None) -> dict:
+    """Store the layers one by one, then announce the scales and build the archive."""
+    try:
+        manifest = read_manifest() or empty_manifest([])
+    except NaturalEarthPackError:  # damaged: the files themselves are checked below
+        manifest = empty_manifest([])
     missing = []
-    for name in wanted:
-        src = _fetch_file(path, name)
-        if src is None:
+    for number, name in enumerate(wanted):
+        try:
+            found = source.store(name, root / name)
+        except NaturalEarthPackError as problem:
+            write_manifest(manifest)
+            raise NaturalEarthPackError(
+                f"Stopped after {number} of {len(wanted)} layers: {problem}. "
+                "The finished layers are kept; run it again to continue.") from problem
+        if not found:
             missing.append(name)
             continue
-        dest = root / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        data = src.read_bytes()
-        # Defensive: never write through symlinks out of the pack root.
-        if dest.exists() and (dest.is_symlink() or not _is_within(dest, root)):
-            dest.unlink()
-        dest.write_bytes(data)
         meta = get_layer(name) or {}
         manifest["layers"][name] = {
-            "sha256": hashlib.sha256(data).hexdigest(),
-            "bytes": len(data),
-            "scale": meta.get("scale", name.split("_")[1] if name.startswith("ne_") else ""),
+            "sha256": _hash_file(root / name, hashlib.sha256()),
+            "bytes": (root / name).stat().st_size,
+            "scale": meta.get("scale", ""),
             "category": meta.get("category", "cultural"),
             "kind": meta.get("kind", "general"),
             "description": meta.get("description", ""),
             "source": "pack",
         }
-        copied += 1
-
-    if not copied:
+        manifest["stats"] = {
+            "file_count": len(manifest["layers"]),
+            "total_bytes": sum(m["bytes"] for m in manifest["layers"].values()),
+        }
+        if progress:
+            progress(number + 1, len(wanted))
+    if len(missing) == len(wanted):
         raise NaturalEarthPackError("No layers could be provisioned from the mirror")
 
-    manifest["stats"] = {
-        "file_count": copied,
-        "total_bytes": sum(m["bytes"] for m in manifest["layers"].values()),
-    }
-    if missing:
-        manifest["missing"] = missing
+    # Maps choose a scale from this list, so it names only scales that are complete.
+    manifest["scales"] = sorted({*manifest["scales"], *scales})
+    manifest["missing"] = missing
+    manifest["created"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
     write_manifest(manifest)
-
-    # Compile the offline ZIP archive from the provisioned pack.
     build_zip(manifest)
     return manifest
 
@@ -351,14 +434,16 @@ def build_zip(manifest: dict | None = None) -> Path | None:
     if not manifest:
         return None
     root = pack_root()
-    out = zip_path()
-    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        zf.writestr("manifest.json", json.dumps(manifest, indent=2, sort_keys=True))
-        for name in sorted(manifest["layers"]):
-            path = root / name
-            if path.is_file():
-                zf.write(path, arcname=name)
-    return out
+
+    def write(handle):
+        with zipfile.ZipFile(handle, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            archive.writestr("manifest.json", json.dumps(manifest, indent=2, sort_keys=True))
+            for name in sorted(manifest["layers"]):
+                if (root / name).is_file():
+                    archive.write(root / name, arcname=name)
+
+    _replace(zip_path(), write)
+    return zip_path()
 
 
 # ---------------------------------------------------------------------------

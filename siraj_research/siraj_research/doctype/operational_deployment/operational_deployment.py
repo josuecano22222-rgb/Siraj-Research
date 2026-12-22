@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from siraj_research.doc_validation import lock_for_rule_check
 from siraj_research.utils.military import DEPLOYMENT_TRANSITIONS, check_transition
 
 
@@ -30,17 +31,17 @@ class OperationalDeployment(Document):
 		"""rules.check_deployment — a Completed deployment needs an end date."""
 		if self.status == "Completed" and not self.end_date:
 			frappe.throw(_("A completed deployment needs an end date."), title=_("Missing end date"))
-		if self.end_date and self.start_date and self.end_date < self.start_date:
-			frappe.throw(_("The end date cannot precede the start date."))
 
 	def validate_one_current(self):
 		"""rules.check_deployment — at most one current deployment per unit."""
 		if not self.is_current:
 			return
+		lock_for_rule_check("Military Unit", self.unit)
 		other = frappe.db.get_value(
 			self.doctype,
 			{"unit": self.unit, "is_current": 1, "name": ("!=", self.name)},
 			"name",
+			for_update=True,
 		)
 		if other:
 			frappe.throw(

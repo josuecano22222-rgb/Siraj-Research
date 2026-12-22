@@ -52,6 +52,7 @@ from __future__ import annotations
 import functools
 import math
 import re
+import time
 from collections import OrderedDict
 from typing import Optional
 
@@ -63,10 +64,35 @@ except Exception:  # pragma: no cover - pure-Python tests
 from siraj_research import geo_depth
 from siraj_research.admin_level_names import level_label
 from siraj_research.geo_import import geometry_ok, shapely  # shapely is required for resolve
+from siraj_research.natural_earth_geography import on_land
 
-_CACHE: dict[str, tuple] = {}
+# One worker process serves every site of a bench, so each key names its site.
+_CACHE: dict[tuple, dict] = {}
 _COORD_CACHE: OrderedDict[tuple, dict] = OrderedDict()
 _COORD_CACHE_MAX = 1024
+_GOVERNORATE_BOXES_TTL_S = 300
+#: How long resolve_batch asks the geocoder before it goes on with local answers.
+_BATCH_ONLINE_S = 20
+
+
+def _site() -> str:
+	return getattr(getattr(frappe, "local", None), "site", None) or ""
+
+
+def _remember(cache: dict, key: tuple, value: dict) -> dict:
+	"""Store ``value`` and drop older versions; the version is the last part of a key."""
+	for old in [other for other in cache if other[:-1] == key[:-1]]:
+		del cache[old]
+	cache[key] = value
+	return value
+
+
+def _data_state() -> tuple:
+	"""What a resolved point depends on. An import or a changed setting changes it."""
+	versions = frappe.get_all(
+		"Boundary Dataset", fields=["name", "index_version", "import_status"], order_by="name", as_list=True
+	)
+	return _site(), tuple(_settings().values()), tuple(map(tuple, versions))
 
 
 # ---------------------------------------------------------------------------
@@ -114,7 +140,7 @@ def _settings() -> dict:
 def _load_trees(dataset: str) -> dict:
 	"""Build STRtree(s) for `dataset` if not already cached at current version."""
 	version = frappe.db.get_value("Boundary Dataset", dataset, "index_version") or 0
-	cache_key = f"{dataset}:{version}"
+	cache_key = ("trees", _site(), dataset, version)
 	if cache_key in _CACHE:
 		return _CACHE[cache_key]
 	if not shapely:
@@ -166,7 +192,7 @@ def _load_trees(dataset: str) -> dict:
 	per_level: dict[int, list[dict]] = {}
 	for rec in records:
 		per_level.setdefault(rec["level"], []).append(rec)
-	_CACHE[cache_key] = {
+	return _remember(_CACHE, cache_key, {
 		"tree": tree,
 		"records": records,
 		"geom_for": geom_for,
@@ -174,8 +200,7 @@ def _load_trees(dataset: str) -> dict:
 		"per_level": per_level,
 		"geoms": geoms,
 		"version": version,
-	}
-	return _CACHE[cache_key]
+	})
 
 
 def _haversine_m(lat1, lon1, lat2, lon2):
@@ -513,14 +538,14 @@ def _parse_bbox(text):
 
 
 def _governorate_bbox_tree():
-	"""STRtree of Governorate bbox rectangles, built once and cached.
+	"""STRtree of Governorate bbox rectangles, rebuilt every few minutes.
 
 	The Governorate registry ships a ``bbox`` for every matched governorate
 	(the core-data fixture). When the active boundary dataset has no polygon
 	for an area, these rectangles are the coarsest on-land signal that still
 	pins country + governorate -- far better than reporting the point as sea.
 	"""
-	key = "governorate_bbox"
+	key = ("governorate_bbox", _site(), int(time.monotonic() / _GOVERNORATE_BOXES_TTL_S))
 	if key in _CACHE:
 		return _CACHE[key]
 	if frappe is None or not shapely:
@@ -547,9 +572,7 @@ def _governorate_bbox_tree():
 		})
 		geoms.append(g)
 	tree = shapely.strtree.STRtree(geoms) if geoms else None
-	entry = {"tree": tree, "records": recs, "geoms": geoms}
-	_CACHE[key] = entry
-	return entry
+	return _remember(_CACHE, key, {"tree": tree, "records": recs, "geoms": geoms})
 
 
 def _governorate_bbox_hit(pt):
@@ -714,6 +737,9 @@ def _data_free_chain(result: dict, lat: float, lon: float, cfg: dict) -> None:
 #: active polygon contains.
 WORLD_DATASET = "SIRAJ-OFFLINE-WORLD"
 _WORLD_CACHE: dict = {}
+#: Largest distance to the nearest country, in degrees: about 83 km on land
+#: (Hargeisa is 52 km from Ethiopia) and 5 km at sea.
+_LAND_GAP_DEG, _COAST_DEG = 0.75, 0.05
 
 
 def _world_dataset(cfg: dict) -> str | None:
@@ -739,7 +765,7 @@ def _world_version(dataset: str) -> int:
 
 def _world_countries(dataset: str) -> dict:
     """STRtree over the world pack's 239 country polygons (small: ~1.8 MB)."""
-    key = f"world:{dataset}:{_world_version(dataset)}"
+    key = ("world", _site(), dataset, _world_version(dataset))
     if key in _WORLD_CACHE:
         return _WORLD_CACHE[key]
     from shapely.strtree import STRtree
@@ -767,25 +793,23 @@ def _world_countries(dataset: str) -> dict:
         geoms.append(geom)
     cache = {"tree": STRtree(geoms) if geoms else None, "records": records,
              "geoms": geoms}
-    _WORLD_CACHE.clear()  # one active version at a time; units are cached below
-    _WORLD_CACHE[key] = cache
-    return cache
+    return _remember(_WORLD_CACHE, key, cache)
 
 
 def _world_units(dataset: str, country: str) -> dict:
     """First-level polygons of *one* country.
 
-    Loading all 4 488 world units into one tree would cost hundreds of
+    Loading all 4 476 world units into one tree would cost hundreds of
     megabytes on a small bench; a country's units cost kilobytes, and the
     country is already known from containment.
     """
-    key = f"units:{dataset}:{_world_version(dataset)}:{country}"
+    key = ("units", _site(), dataset, country, _world_version(dataset))
     if key in _WORLD_CACHE:
         return _WORLD_CACHE[key]
     from shapely.strtree import STRtree
 
     if len(_WORLD_CACHE) > 400:  # bounded: a long session may cross many countries
-        for stale in [k for k in _WORLD_CACHE if k.startswith("units:")]:
+        for stale in [k for k in _WORLD_CACHE if k[0] == "units"]:
             _WORLD_CACHE.pop(stale, None)
     rows = frappe.db.sql(
         """SELECT ab.pcode, ab.name_en, ab.name_ar, ag.geom_wkb_hex
@@ -810,8 +834,7 @@ def _world_units(dataset: str, country: str) -> dict:
         geoms.append(geom)
     cache = {"tree": STRtree(geoms) if geoms else None, "records": records,
              "geoms": geoms}
-    _WORLD_CACHE[key] = cache
-    return cache
+    return _remember(_WORLD_CACHE, key, cache)
 
 
 def _world_fallback(lat, lon, cfg) -> dict | None:
@@ -838,14 +861,16 @@ def _world_fallback(lat, lon, cfg) -> dict | None:
         # Natural Earth's `-99` polygons (Somaliland, Northern Cyprus, the
         # sovereign base areas, Guantanamo) carry no ISO code and stay out of
         # the pack, so those clicks land in a country-sized hole. Report the
-        # *nearest* country instead of nothing, flagged as approximate: a
-        # distance of a few kilometres beats a blank form.
+        # *nearest* country instead of nothing, flagged as approximate. At sea
+        # only a few kilometres count, because coastlines are simplified: a
+        # ship is not in a country.
+        limit = _LAND_GAP_DEG if on_land(lon, lat) else _COAST_DEG
         nearest = None
         for rec, geom in zip(countries["records"], countries["geoms"], strict=True):
             distance = geom.distance(pt)
             if nearest is None or distance < nearest[0]:
                 nearest = (distance, rec, geom)
-        if nearest is None or nearest[0] > 0.75:  # ~83 km: Hargeisa is 52 km
+        if nearest is None or nearest[0] > limit:
             return None
         rec, geom = nearest[1], nearest[2]
         chain = {"country": {"pcode": rec["pcode"], "name_en": rec["name_en"],
@@ -879,7 +904,7 @@ def _detected_entries(chain: dict, dataset: str | None) -> list[dict]:
     """What was *identified* without a registered hierarchy record behind it.
 
     Option C of the hierarchy design: the world layer answers a global click,
-    but it will not invent ``Governorate`` documents for 4 488 foreign units.
+    but it will not invent ``Governorate`` documents for 4 476 foreign units.
     So the detection is reported as data — country, unit, code, level, source
     and the fact that it is a detection — and the form decides what to show.
     """
@@ -955,6 +980,36 @@ def _attach_depth(result):
 	return result
 
 
+def _world_answer(result: dict, lat, lon, cfg: dict) -> bool:
+	"""Answer from the world pack, if the site has imported it.
+
+	It serves the points that no active polygon contains, and every point on a site
+	without an active dataset. A click in Tokyo returns JP + JP-13 offline.
+	"""
+	try:
+		world = _world_fallback(lat, lon, cfg)
+	except Exception:
+		# A fallback layer must never turn a resolvable click into a 500.
+		frappe.log_error(message=frappe.get_traceback(), title="siraj world pack fallback")
+		result["warnings"].append("world_pack_error")
+		return False
+	if not world:
+		return False
+	result["admin_chain"] = world["chain"]
+	result["on_land"] = not world.get("approximate")
+	result["provenance"] = ["polygon_containment", "world_pack"]
+	result["fallback_dataset"] = world["dataset"]
+	result["detected"] = _detected_entries(result["admin_chain"], world["dataset"])
+	result["warnings"].append("world_pack_fallback")
+	if world.get("approximate"):
+		result["warnings"].append("nearest_country")
+		result["country_distance_m"] = world["country_distance_m"]
+	for tag in _fill_chain_gaps(lat, lon, result["admin_chain"], result, cfg):
+		if tag not in result["provenance"]:
+			result["provenance"].append(tag)
+	return True
+
+
 def _resolve_one_body(lat, lon, country_code=None):
 	(point, warnings) = _validate(lat, lon)
 	cfg = _settings()
@@ -978,7 +1033,8 @@ def _resolve_one_body(lat, lon, country_code=None):
 	lat, lon = point
 	if not cfg["active_dataset"]:
 		result["warnings"].append("no_active_dataset")
-		_data_free_chain(result, lat, lon, cfg)
+		if not _world_answer(result, lat, lon, cfg):
+			_data_free_chain(result, lat, lon, cfg)
 		return result
 	ok, missing = geometry_ok()
 	if not ok:
@@ -997,7 +1053,8 @@ def _resolve_one_body(lat, lon, country_code=None):
 	tree = cache["tree"]
 	if tree is None:
 		result["warnings"].append("empty_dataset")
-		_data_free_chain(result, lat, lon, cfg)
+		if not _world_answer(result, lat, lon, cfg):
+			_data_free_chain(result, lat, lon, cfg)
 		return result
 	pt = shapely.geometry.Point(lon, lat)  # x=lon, y=lat
 
@@ -1021,33 +1078,8 @@ def _resolve_one_body(lat, lon, country_code=None):
 			})
 
 	if not containing:
-		# Outside the active dataset: ask the world pack before falling back to
-		# bounding boxes. This is what makes the product global — a click in
-		# Tokyo returns JP + JP-13 offline — while the detail layer keeps
-		# precedence wherever it has a polygon.
-		try:
-			world = _world_fallback(lat, lon, cfg)
-		except Exception:
-			# A fallback layer must never turn a resolvable click into a 500.
-			# The detail path below still answers, with the gap reported.
-			frappe.log_error(message=frappe.get_traceback() if hasattr(frappe, "get_traceback")
-			                 else "world pack fallback failed",
-			                 title="siraj world pack fallback")
-			result["warnings"].append("world_pack_error")
-			world = None
-		if world:
-			result["admin_chain"] = world["chain"]
-			result["on_land"] = not world.get("approximate")
-			result["provenance"] = ["polygon_containment", "world_pack"]
-			result["fallback_dataset"] = world["dataset"]
-			result["detected"] = _detected_entries(result["admin_chain"], world["dataset"])
-			result["warnings"].append("world_pack_fallback")
-			if world.get("approximate"):
-				result["warnings"].append("nearest_country")
-				result["country_distance_m"] = world["country_distance_m"]
-			for tag in _fill_chain_gaps(lat, lon, result["admin_chain"], result, cfg):
-				if tag not in result["provenance"]:
-					result["provenance"].append(tag)
+		# The detail layer keeps precedence wherever it has a polygon.
+		if _world_answer(result, lat, lon, cfg):
 			return result
 		# Compute gap distance to any polygon (useful diagnostic either way).
 		nearest_geom = None
@@ -1241,22 +1273,22 @@ def _merge_online(local: dict, online: dict) -> dict:
 		provenance.append("online_reverse_geocode")
 	local["provenance"] = provenance
 	local["online_provider"] = provider
-	if online.get("error"):
-		local["warnings"].append("online_fallback_failed")
 	return local
 
 
-def _with_fallback(result: dict, lat: float, lon: float, use_online: bool) -> dict:
-	if not use_online or result.get("error"):
-		return result
+def _with_fallback(result: dict, lat: float, lon: float) -> dict:
+	"""Complete a local answer with that of the geocoder, if Geo Settings allow it."""
 	from siraj_research.geo_online import lookup, should_fallback
-	if not should_fallback(result):
+	if result.get("error") or not should_fallback(result):
 		return result
 	online = lookup(lat, lon)
-	if online.get("admin_chain") or online.get("nearest_place"):
-		return _merge_online(result, online)
 	if online.get("error"):
 		result.setdefault("warnings", []).append("online_fallback_failed")
+	elif online.get("admin_chain") or online.get("nearest_place"):
+		return _merge_online(result, online)
+	elif online.get("provider"):
+		result["online_provider"] = online["provider"]
+		result.setdefault("warnings", []).append("online_no_result")
 	return result
 
 
@@ -1280,17 +1312,16 @@ def resolve_point(latitude, longitude, use_online=0, country_code=None):
 		lon = float(longitude)
 	except Exception:
 		frappe.throw("latitude and longitude must be numbers")
-	use_online = str(use_online) in ("1", "true", "True")
-	# Rounded-coordinate LRU, keyed by fallback mode + country code so a
-	# resolution for one country's level filter is never reused for another.
-	key = (round(lat, 4), round(lon, 4), use_online, country_code)
+	if str(use_online) in ("1", "true", "True"):
+		# Not remembered here: geo_online keeps the answers, and a failure must
+		# not outlive the outage.
+		return _with_fallback(_resolve_one(lat, lon, country_code=country_code), lat, lon)
+	# Rounded-coordinate LRU. The country code decides which levels are returned.
+	key = (round(lat, 4), round(lon, 4), country_code, _data_state())
 	if key in _COORD_CACHE:
 		_COORD_CACHE.move_to_end(key)
 		return _COORD_CACHE[key]
-	result = _with_fallback(
-		_resolve_one(lat, lon, country_code=country_code),
-		lat, lon, use_online,
-	)
+	result = _resolve_one(lat, lon, country_code=country_code)
 	_COORD_CACHE[key] = result
 	_COORD_CACHE.move_to_end(key)
 	while len(_COORD_CACHE) > _COORD_CACHE_MAX:
@@ -1338,21 +1369,26 @@ def resolve_batch(points, use_online=0, country_code=None):
 	"""Resolve an array of [lat, lon] pairs (used by batch import wizard).
 
 	``country_code`` (optional) filters each resolution's ``admin_chain``
-	to only include levels configured for that country.
+	to only include levels configured for that country. ``use_online=1`` asks
+	the geocoder for the first points only: public services allow about one
+	request per second, and a web request must end.
 	"""
 	if not frappe.has_permission("Place", "read"):
 		frappe.throw("Not permitted.", frappe.PermissionError)
 	import json as _json
 	pts = _json.loads(points) if isinstance(points, str) else points
 	use_online = str(use_online) in ("1", "true", "True")
+	online_until = time.monotonic() + _BATCH_ONLINE_S
 	out = []
 	for p in pts[:500]:
 		try:
 			lat, lon = float(p[0]), float(p[1])
-			out.append(_with_fallback(
-				_resolve_one(lat, lon, country_code=country_code),
-				lat, lon, use_online,
-			))
+			result = _resolve_one(lat, lon, country_code=country_code)
+			if use_online and time.monotonic() < online_until:
+				result = _with_fallback(result, lat, lon)
+			elif use_online:
+				result.setdefault("warnings", []).append("online_fallback_skipped")
+			out.append(result)
 		except Exception as e:
 			out.append({"error": str(e)})
 	return out
@@ -1360,11 +1396,12 @@ def resolve_batch(points, use_online=0, country_code=None):
 
 @frappe.whitelist(methods=["POST"])
 def invalidate_cache():
-	"""Clear the in-worker STRtree and coord caches. Called by the
-	Boundary Dataset import job after index_version is bumped (defensive;
-	caches are keyed on index_version so they auto-rebuild)."""
+	"""Clear the caches of the worker that answers this request.
+
+	Imports do not need it: every key contains the version of the data."""
 	if not frappe.has_permission("Boundary Dataset", "write"):
 		frappe.throw("Administrator only.", frappe.PermissionError)
 	_CACHE.clear()
+	_WORLD_CACHE.clear()
 	_COORD_CACHE.clear()
 	return {"cleared": True}

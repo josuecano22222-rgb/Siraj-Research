@@ -27,11 +27,10 @@ raw code/label into a Link field.
 1. **Local bench (authoritative):** `siraj_research.geo_cascade.cascade`
    reads the same hierarchy DocTypes the Link fields point at. It creates
    nothing and makes no external request. This is normal Desk operation.
-2. **Same-origin offline package (fallback):** if the local API cannot be
-   reached, `siraj-cascade-core.js` builds an index from
-   `/assets/siraj_research/data/geo-package.json` (format 2 adds the Country
-   code to each polygon row). No OSM, Esri, Nominatim or GeoNames host is
-   contacted.
+2. **Offline package (fallback):** if the local API cannot be reached,
+   `siraj-cascade-core.js` builds an index from the package that the browser
+   keeps in IndexedDB (`siraj-geo.js`; format 2 adds the Country code to each
+   polygon row). No OSM, Esri, Nominatim or GeoNames host is contacted.
 
 ## Which fields a country shows
 
@@ -60,8 +59,9 @@ configured as country → governorate → municipality → village (its 16
 governorates are the first subdivision; there is no separate district tier, and
 an undeclared level is hidden rather than guessed).
 
-Adding a country is a data edit: append an entry with `levels` in chain order,
-`boundary_level` numbered from 0 within that country's own chain.
+Adding a country is a data edit: append an entry with `levels` in chain order.
+`boundary_level` is the level of the DocType (municipality = 3), also when the
+country has no tier above it.
 
 ## Human values are protected
 

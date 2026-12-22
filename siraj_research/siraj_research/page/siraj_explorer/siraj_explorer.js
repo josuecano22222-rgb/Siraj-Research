@@ -1,6 +1,6 @@
 // Keep aligned with record_icons.py SIRAJ_BUILD; appended to ?v= on CSS so
 // new CSS ships without requiring a hard refresh.
-const SIRAJ_EXPLORER_BUILD = '2026-12-18.v2.12.7.phase4.graph';
+const SIRAJ_EXPLORER_BUILD = '2026-12-21.v2.13.0.phase4.graph';
 
 /** Error text that never stringifies raw objects ([object Object]). */
 function sirajErrText(e) {
@@ -596,61 +596,7 @@ class SirajExplorer {
 			if (this.toolbar) this.toolbar.status(text, warn ? 'warning' : null);
 			if (this.note) this.note.text(text).toggleClass('sx-warning', !!warn);
 		};
-		let offlineLayer = null, onlineLayer = null, overlayLayer = null, selectedCircle = null;
-		// Natural Earth low-detail polygons (offline) — shown underneath
-		// the server-cached tile layer as a permanent land/ocean reference.
-		try {
-			const response = await fetch('/assets/siraj_research/vendor/world-atlas/countries-110m.json');
-			if (response.ok) {
-				const world = await response.json();
-				if (renderId === this.renderId) {
-					offlineLayer = L.geoJSON(topojson.feature(world, world.objects.countries), {
-						interactive: false, style: { color:'#a4b4a8', weight:0.7, fillColor:'#e8e4cf', fillOpacity:1 }
-					});
-					map.attributionControl.addAttribution('Natural Earth / world-atlas');
-				}
-			}
-		} catch (err) { console.warn('[SIRAJ] Natural Earth polygons unavailable:', err); }
-		// Server-managed tile layer. Choice is configured in Geo Settings;
-		// all tile traffic is proxied + cached on the server so maps keep
-		// working when the server itself is offline from the internet.
-		let layerCfg = { layer: null };
-		let standardLayer = null, standardOverlay = null;
-		try {
-			const res = await frappe.call({ method: 'siraj_research.tile_cache.active_layer', type: 'GET' });
-			if (res && res.message) layerCfg = res.message;
-		} catch (err) { console.warn('[SIRAJ] active_layer call failed:', err); }
-		if (renderId !== this.renderId) return;
-		if (layerCfg && layerCfg.layer && layerCfg.url) {
-			try {
-				const minZ = (layerCfg.minZoom != null) ? layerCfg.minZoom : 0;
-				const maxZ = layerCfg.maxZoom || 19;
-				// The offline pack stops at the depth that was actually
-				// downloaded. Overzoom from there instead of requesting tiles
-				// that will 404 and leave blank squares.
-				const nativeZ = Math.min(maxZ, layerCfg.maxNativeZoom || maxZ);
-				const overlayNativeZ = Math.min(maxZ, layerCfg.overlayMaxNativeZoom || nativeZ);
-				map.options.minZoom = minZ;
-				map.options.maxZoom = 22;
-				standardLayer = onlineLayer = L.tileLayer(layerCfg.url, {
-					minZoom: minZ, maxZoom: maxZ, maxNativeZoom: nativeZ,
-					attribution: layerCfg.attribution || '',
-				});
-				if (layerCfg.overlayUrl) {
-					standardOverlay = overlayLayer = L.tileLayer(layerCfg.overlayUrl, {
-						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: overlayNativeZ,
-						pane: 'overlayPane',
-					});
-				}
-				if (layerCfg.caps) window.sirajTileCaps = layerCfg.caps;
-				if (layerCfg.attribution) map.attributionControl.addAttribution(layerCfg.attribution);
-			} catch (e) {
-				console.error('[SIRAJ] cached tile layer failed:', e);
-			}
-		}
-		// Stash references so the basemap controller (built after toolbar
-		// init) can pick up the standard + offline layers.
-		this._basemapInit = { offlineLayer, standardLayer: standardLayer || null, standardOverlay: standardOverlay || null, statusFn: mapStatus };
+		let selectedCircle = null;
 		// Icons — teardrop pin anchored at the tip (bottom center).
 		const pinH = s => Math.round(s * 1.15);
 		const pointIcon = (p, opts) => {
@@ -1107,8 +1053,10 @@ class SirajExplorer {
 					dashArray: isDirected ? null : '6 5',
 					interactive:true,
 				});
+				// Leaflet renders tooltip text as HTML, and Frappe stores HTML inside
+				// a quoted string unsanitised, so labels must be escaped here.
 				line.bindTooltip(
-					(e.type || __('Relationship')) + (meta.is_symmetric===false ? ' ' + __('(directed)') : '') + (a.label?' · '+a.label+' → '+b.label:''),
+					this.escape((e.type || __('Relationship')) + (meta.is_symmetric===false ? ' ' + __('(directed)') : '') + (a.label?' · '+a.label+' → '+b.label:'')),
 					{sticky:true,direction:'top',className:'siraj-edge-tooltip'});
 				line.on('click', () => {
 					this.showDetails(e.type || __('Relationship'),[
@@ -1152,6 +1100,20 @@ class SirajExplorer {
 			this.openAddRelationshipDialog(selectedNode, counterpart, {
 				onSaved: () => { relData = null; egoData = null; loadEgo(egoDepth); }
 			});
+		};
+		// The next click on the map becomes the location of an existing record.
+		const placeOnMap = (record, onSaved) => {
+			if (!measure || !measure.activate) return;
+			measure.activate('pick');
+			measure.onPick = latlng => {
+				measure.onPick = null;
+				if (measure.deactivate) measure.deactivate();
+				frappe.call({ method:'frappe.client.set_value', args:{
+					doctype: record.doctype, name: record.name,
+					fieldname: { latitude:Number(latlng.lat).toFixed(6), longitude:Number(latlng.lng).toFixed(6), geocoding_method:'map_pick' },
+				} }).then(onSaved);
+			};
+			frappe.show_alert({ message:__('Click the map to place {0}', [this.escape(record.label || record.name)]), indicator:'blue' });
 		};
 		const loadEgo = async (depth) => {
 			if (!selectedNode) return;
@@ -1679,14 +1641,8 @@ class SirajExplorer {
 							r.append(itemGlyph(u.doctype,16));
 							$('<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>')
 								.text(u.label + ' (' + __(u.doctype) + ')').appendTo(r);
-							this.button(__('Place'), () => {
-								const meas = measure; if (!meas || !meas.activate) return; meas.activate('pick');
-								meas.onPick = latlng => {
-									frappe.new_doc(u.doctype, {latitude:Number(latlng.lat).toFixed(6), longitude:Number(latlng.lng).toFixed(6), geocoding_method:'map_pick'});
-									meas.onPick = null;
-								};
-								frappe.show_alert({message:__('Click the map to place {0}', [u.label]), indicator:'blue'});
-							}).addClass('btn-xs btn-default').appendTo(r);
+							this.button(__('Place'), () => placeOnMap(u, () => loadEgo(egoDepth)))
+								.addClass('btn-xs btn-default').appendTo(r);
 						});
 					}
 					setTabCount('connections', rels.length + ob.length + ib.length + unm.length || null);
@@ -1720,15 +1676,9 @@ class SirajExplorer {
 						).appendTo(lSec.find('.sx-section-body'));
 					} else {
 						$('<div style="margin-top:8px"></div>').append(
-							this.button(__('Place on map'), () => {
-								const meas = measure; if (!meas || !meas.activate) return; meas.activate('pick');
-								meas.onPick = latlng => {
-									frappe.call({ method:'frappe.client.set_value', args: {
-										doctype:p.doctype, name:p.name, fieldname:{latitude:Number(latlng.lat).toFixed(6), longitude:Number(latlng.lng).toFixed(6), geocoding_method:'map_pick'}
-									} }).then(() => { delete tabCache.location; renderTab('location'); meas.onPick=null; meas.deactivate && meas.deactivate(); });
-								};
-								frappe.show_alert({message:__('Click the map to place {0}', [p.label || p.name]), indicator:'blue'});
-							}).addClass('btn-xs btn-default')
+							this.button(__('Place on map'), () => placeOnMap(p, () => {
+								delete tabCache.location; renderTab('location');
+							})).addClass('btn-xs btn-default')
 						).appendTo(lSec.find('.sx-section-body'));
 					}
 
@@ -2069,13 +2019,8 @@ class SirajExplorer {
 				});
 			}});
 
-		// Basemap switcher (Standard / Satellite / Hybrid / Offline)
-		const basemap = window.SirajBasemap.attach(map);
-		if (this._basemapInit) {
-			if (this._basemapInit.offlineLayer) basemap.setOfflineLayer(this._basemapInit.offlineLayer);
-			basemap.setStandardLayer(this._basemapInit.standardLayer, this._basemapInit.standardOverlay);
-		}
-		basemap.toolbarGroup(this.toolbar);
+		// The map below the records, with its switcher.
+		window.SirajBasemap.attach(map).toolbarGroup(this.toolbar);
 		this.toolbar.separator();
 
 		// Measure group

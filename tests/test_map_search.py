@@ -7,15 +7,17 @@ convert through exact fractions, and name folding must match the client's
 Arabic normalisation rule-for-rule.
 """
 
+import re
+import unittest
 from decimal import Decimal
 
 from siraj_research.utils.map_search import (
 	HIERARCHY_CHILD_DOCTYPE,
 	HIERARCHY_PARENT_FIELD,
 	LEVEL_LABELS,
-	bboxes_intersect,
 	coordinate_looks_like,
 	haversine_m,
+	like_patterns,
 	lon_in_bbox,
 	missing_chain_levels,
 	normalise_name,
@@ -126,6 +128,11 @@ class TestDms:
 	def test_dms_latitude_over_90(self):
 		result = parse_coordinate_query('95°0\'0"N 34°0\'0"E')
 		assert result["error"] == "out_of_range"
+
+	def test_signed_degrees_keep_their_sign(self):
+		santiago = parse_coordinate_query("-33.5°, -70.6°")
+		assert (santiago["lat"], santiago["lon"]) == ("-33.5", "-70.6")
+		assert parse_coordinate_query("-0°30', 10°")["error"] == "dms_sign_conflict"
 
 	def test_dms_sign_conflict(self):
 		result = parse_coordinate_query('-31°30\'0"N 34°0\'0"E')
@@ -273,17 +280,6 @@ class TestGeometryHelpers:
 		# An ocean point (empty chain) reports everything, no error.
 		assert len(missing_chain_levels(None)) == 6
 
-	def test_bboxes_intersect_orthogonal(self):
-		a = (30, 34, 32, 35)
-		assert bboxes_intersect(a, (31, 34.5, 33, 36)) is True
-		assert bboxes_intersect(a, (33, 34, 34, 35)) is False
-
-	def test_bboxes_intersect_antimeridian_wrapped(self):
-		region = (0, 170, 10, -170)  # wraps the dateline
-		assert bboxes_intersect(region, (2, 175, 4, 179)) is True
-		assert bboxes_intersect(region, (2, -179, 4, -175)) is True
-		assert bboxes_intersect(region, (2, 0, 4, 5)) is False
-
 	def test_cascade_parent_maps_are_consistent(self):
 		assert set(HIERARCHY_CHILD_DOCTYPE) == {1, 2, 3, 4, 5}
 		assert set(HIERARCHY_PARENT_FIELD) == {1, 2, 3, 4, 5}
@@ -291,20 +287,38 @@ class TestGeometryHelpers:
 		assert HIERARCHY_PARENT_FIELD[5] == "village"
 
 
-def test_api_imports_geometry_helpers_and_never_uses_numeric_between():
-    """Regression locks for two server-only bugs (F821 is ignored by the
-    project ruff config, and frappe's db_query breaks numeric `between`:
-    it renders flt([a, b]) -> 0.0 into invalid SQL)."""
-    import ast
+class TestLikePatterns(unittest.TestCase):
+	"""LIKE only narrows the search: it must never drop a name the ranking accepts."""
+
+	@staticmethod
+	def like(pattern, value):
+		parts = (".*" if c == "%" else "." if c == "_" else re.escape(c) for c in pattern)
+		return re.fullmatch("".join(parts), value, re.IGNORECASE | re.DOTALL) is not None
+
+	def test_every_ranked_name_is_found(self):
+		for query, name in (
+			("Bagh", "Baghdad"),
+			("gaza", "North  Gaza"),
+			("new york", "New\tYork State"),
+			("غزه", "غزة"),
+			("الاحمد", "الأحمدي"),
+			("مصطفي", "مُصْطَفَى"),
+			("غَزّة", "غزة"),
+			("50% off_x", "50% off_x"),
+			("a\\b", "a\\b"),
+		):
+			with self.subTest(query=query, name=name):
+				self.assertGreater(score_name(normalise_name(query), name), 0)
+				self.assertTrue(any(self.like(pattern, name) for pattern in like_patterns(query)))
+
+	def test_names_that_start_with_the_query_come_first(self):
+		self.assertEqual(like_patterns("Bagh"), ["Bagh%", "%Bagh%"])
+		self.assertEqual(like_patterns("  "), [])
+
+
+def test_api_never_uses_numeric_between():
+    """db_query renders a numeric `between` as flt([a, b]) -> 0.0, which is invalid SQL."""
     from pathlib import Path
 
     api = Path(__file__).resolve().parents[1] / "siraj_research" / "api" / "map_search.py"
-    src = api.read_text(encoding="utf-8")
-    tree = ast.parse(src)
-    imported = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module and "map_search" in node.module:
-            imported.update(alias.name for alias in node.names)
-    assert "bboxes_intersect" in imported, "search_bbox needs bboxes_intersect"
-    assert '["between"' not in src, "numeric between emits broken SQL on frappe v15"
-    assert '["latitude", ">=", ' in src, "bbox prefilter must use >= / <="
+    assert '["between"' not in api.read_text(encoding="utf-8")

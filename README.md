@@ -1,137 +1,134 @@
-### Siraj Research
+# Siraj Research
 
-Research platform with a global administrative hierarchy
-(Country → Governorate → District → Municipality → Village → Community),
-bilingual fields, deterministic P-Codes, offline-first maps, and fully local
-operation after setup.
+A research registry and map explorer for the [Frappe Framework](https://github.com/frappe/frappe).
+It records people, institutions, places, events, sources, military units and the
+relationships between them, in Arabic and English, and shows them on maps, in
+networks and in structure views. It works without the internet.
 
-**Current release: [`v2.12.7`](RELEASE_NOTES_V2.12.7.md)** — the relationship-dialog Data Group prefill fix (A-33), following the
-group-less-site heal, repaired coordinate-map test suite, and completed audit remediation; contextual 11-entry SIRAJ Dock, Sidebars, Home dashboard; release details and validation gates in the release notes, full history in [`CHANGELOG.md`](CHANGELOG.md).
-Shipped geo data covers **Israel and Palestine (IL/PS) only**; coordinates
-are stored exactly as entered, never rounded.
+**Release: [2.13.0](RELEASE_NOTES_V2.13.0.md)** · [Changelog](CHANGELOG.md)
 
-### Frappe v16 validation and installation
+| Requires | Version |
+| --- | --- |
+| Frappe Framework | v16.65.0 (tested) |
+| Python | 3.14 |
+| Node.js | 24 |
+| MariaDB | 10.11 and 11.8 (tested), 10.6 or newer |
+| PostgreSQL | 15 and 18 (tested); Frappe calls its PostgreSQL support experimental |
 
-The current compatibility target is Frappe v16.65.0 (Python 3.14, Node 24). **The repository has not yet been certified on a target Bench, and this README is not authorization to migrate an existing site.** Start with [`V16_LOCAL_VALIDATION.md`](V16_LOCAL_VALIDATION.md) for the ordered local/source checks and disposable Bench test gates; its commands have not been validated on your machine. Review [`V16_MIGRATION_PLAN.md`](V16_MIGRATION_PLAN.md), [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md), and [`V16_ROLLBACK_GUIDE.md`](V16_ROLLBACK_GUIDE.md) before any site operation.
+## What it contains
 
-[`docs/installation.md`](docs/installation.md) is an unvalidated v16 fresh-install walkthrough; [`docs/from-scratch-runbook.md`](docs/from-scratch-runbook.md) is an archived log for an older checkout. Both include state-changing commands that create sites, install apps, run patches, or import/clean data. Use them only for a dedicated disposable environment; never run them against a production, staging, or existing-data site. A fresh `install-app` and any `bench migrate` execute database operations; `migrate` is not a dry run.
+* **Six administrative levels** — country, governorate, district, municipality,
+  village, community — with bilingual names and P-codes. A point on a map, a typed
+  coordinate or a linked place fills them.
+* **Boundaries for the whole world**: 239 countries and 4,476 first-level units, and
+  finer ones for Israel, Palestine, Egypt, Iraq, Lebanon and the Netherlands. OCHA,
+  GADM, geoBoundaries, OpenStreetMap and GeoNames files can be imported.
+* **Sections (Data Groups)** that cannot see each other's records.
+* **Offline use** by design: [docs/offline-first.md](docs/offline-first.md).
 
-Desk navigation — the dock, the v16 sidebar and the tree-view create controls — is documented in [`SIDEBAR_AND_TREE_VIEW.md`](SIDEBAR_AND_TREE_VIEW.md); the workspace, widget and import contract is in [`docs/workspace-v16.md`](docs/workspace-v16.md).
+Coordinates are stored as they were entered.
 
-For an existing site, do not use generic pull/reset/migrate snippets. First complete the exact-target Bench tests and a separately authorized migration rehearsal on an isolated clone restored from a verified database-plus-files backup. The Research Event table-drop patch and site-specific `after_migrate` effects require explicit review.
+## Install
 
-### Sync after a merge to main
-
-Do not use `git reset --hard` or `bench migrate` from this README as an upgrade recipe. For existing sites, follow the gates in `V16_MIGRATION_PLAN.md` and `V16_DEPLOYMENT_GUIDE.md`; a release owner must approve the site-specific clone rehearsal, verified restore point and cutover plan first.
-
-### Contributing
-
-This app uses `pre-commit` for code formatting and linting. Please
-[install pre-commit](https://pre-commit.com/#installation) and enable it:
-
-```bash
-cd apps/siraj_research
-pre-commit install
-```
-
-### CI
-
-GitHub Actions runs on pull requests:
-
-- **CI** — the complete root pure-Python suite (no test-module exclusions), pure-Node tests, JSON/syntax/diff validation and Ruff on changed files.
-- **Linters** — JSON/syntax and dependency audit.
-- **Frappe v16 Integration** — target Bench install/build and a curated 17-module server-test release gate on Python 3.14, Node 24 and MariaDB 10.11. This is not the exhaustive `bench run-tests --app siraj_research` suite; see `V16_LOCAL_VALIDATION.md` for the broader local sweep.
-
-Workflow definitions are not test results. Check the actual run for the delivered commit; no target-runtime result is claimed by this repository text alone.
-
-### Quiet administrative boundary review
-
-Coordinate resolution silently fills empty administrative fields. When an
-existing value conflicts with the detected boundary, SIRAJ never opens a modal
-automatically—not during create, edit, refresh, map movement, or resolver
-updates. Instead, a highlighted **Geography → Review boundary suggestions**
-button appears while differences remain. The comparison opens only when the
-user presses that button. Choosing **Keep existing** preserves researched
-values; **Replace with detected** applies the boundary result.
-
-### License
-
-mit
-
-### Strict Data Group isolation
-
-The app enforces section isolation across core user-entered SIRAJ research
-records and includes **Shared Record** as a compact verification DocType. An
-idempotent setup command provisions two five-member sections.
-
-> **Data-writing administrative procedure — not a test command.** It creates
-> user accounts, roles and permissions, and runs site operations. Do not run it
-> on a production or existing-data site as part of v16 validation. Use only a
-> dedicated disposable site after reviewing the helper and authorizing its
-> effects. This provisioning is not needed to run `V16_LOCAL_VALIDATION.md`.
+On a bench with the versions above:
 
 ```bash
-# After this app is registered in a dedicated test Bench; do not run `bench new-app` for this checkout.
-bench --site TEST_SITE install-app siraj_research
-# Disposable test site only: migrate syncs schema and runs patches; not a dry run.
-bench --site TEST_SITE migrate
-# Use a disposable synthetic password only; this argument may enter shell/process logs.
-bench --site TEST_SITE execute siraj_research.setup.install.setup \
-  --kwargs '{"password":"REPLACE-WITH-A-DISPOSABLE-TEST-PASSWORD"}'
-bench --site TEST_SITE set-config allow_tests true
-bench --site TEST_SITE run-tests --app siraj_research \
-  --module siraj_research.siraj_research.doctype.shared_record.test_shared_record
+bench get-app https://github.com/josuecano22222-rgb/Siraj-Research.git
+bench --site <site> install-app siraj_research
+bench build --app siraj_research
 ```
 
-Use the module-based test command above on the supported Frappe v16 runtime.
-The integration CI provisions Frappe v16.65.0 on Python 3.14 and Node 24; no
-production-site migration or compatibility certification is implied by the
-presence of this test command.
+Then open *Geo Settings → Offline use* and press **Prepare offline use**. It
+imports the boundaries that the app contains; no connection is needed.
 
-The setup creates `GD` and `GC`, users `gd1@example.com` … `gd5@example.com`
-and `gc1@example.com` … `gc5@example.com`, and one native Data Group User
-Permission per user. Members receive **Group Member** plus the existing
-**SIRAJ Administrator** role, giving full SIRAJ research CRUD and SIRAJ app
-configuration access without Frappe System Manager, User, Role, or permission
-administration. It is idempotent for its intended disposable test setup and
-updates previously provisioned users; that does not make it appropriate for an
-existing or production site. It also turns **Disable Document Sharing** on and
-leaves **Apply Strict User Permissions** off.
+[docs/installation.md](docs/installation.md) is the long version, starting from an
+empty server.
 
-Core records—including people, institutions, places, sources, events,
-relationships, military records, deployments, missions, appointments and their
-association records—are section-scoped. Geography, taxonomies, lookup masters,
-and SIRAJ settings remain shared between both sections.
+## Update
 
-The setup also creates a **SIRAJ Official** Role Profile. Assign that Role
-Profile to a supervisor who must see and manage both GD and GC; do not assign
-it to ordinary section members. An official should either have no Data Group
-User Permission or have permissions for both GD and GC. When promoting an
-existing section member, add the other section's Data Group User Permission.
-Administrator remains unrestricted. Officials must select GD or GC when
-creating a scoped record, and no record can be moved between groups afterward.
-Blank-group records remain visible only to Administrator.
+`bench migrate` changes the database and cannot be undone. Back up the site with
+its files, try the update on a copy, and then:
 
-Existing scoped records have no group after the migration and therefore become
-visible only to Administrator and SIRAJ Officials until an official assigns a
-group through a controlled migration. This is intentional fail-closed behavior;
-the application never guesses ownership of historical records.
+```bash
+bench --site <site> backup --with-files
+git -C apps/siraj_research pull
+bench --site <site> migrate
+bench build --app siraj_research
+bench restart
+```
 
-Isolation is enforced in three server layers: permission query conditions for
-collection/search/count/report/export paths, a deny-only document permission
-hook for direct access/print/API paths, and a `before_validate` event that
-server-stamps and locks `data_group`. Administrator remains unrestricted;
-missing memberships and blank groups fail closed.
+The release notes of each version say what an update changes.
+[V16_DEPLOYMENT_GUIDE.md](V16_DEPLOYMENT_GUIDE.md) and
+[V16_ROLLBACK_GUIDE.md](V16_ROLLBACK_GUIDE.md) have the details. The app refuses to
+migrate with an older checkout than the one that the site has seen.
 
-#### Protecting another DocType
+## Sections and access
 
-1. Add a required, read-only Link field named `data_group`, with options
-   `Data Group` (also mark it `no_copy` and `search_index`).
-2. Grant the ordinary role-level operations needed by **Group Member** and
-   leave **If Owner** disabled. Do not grant Share.
-3. Add the DocType name to the single `SCOPED_DOCTYPES` list in
-   `siraj_research/hooks.py`; that registers all three enforcement layers.
-4. On a dedicated disposable development site only, sync metadata with `bench --site TEST_SITE migrate` and clear cache, then add cross-group tests. This is a state-changing schema/patch operation, not a dry run; do not run it on an existing or production site without the separate migration gates and explicit authorization.
-5. Ensure custom reports/APIs use Frappe permission-aware document/query APIs;
-   never use raw SQL, `frappe.get_all`, or `ignore_permissions=True` in request
-   paths.
+Records of a section are visible to its members and to Officials. Geography,
+vocabularies and settings are shared by all.
+
+* 27 DocTypes are scoped (`SCOPED_DOCTYPES` in `siraj_research/hooks.py`). Each has
+  a `data_group` that the server sets and that nobody can change later.
+* Lists, counts, reports, exports, links and searches are filtered by permission
+  queries. A permission hook guards direct access. A record without a section, or a
+  user without one, sees nothing.
+* Scoped records cannot be shared, and the links from shared reference data to
+  records of a section are visible to Officials only.
+* A supervisor of both sections needs the role profile **SIRAJ Official** and either
+  no User Permission for Data Group or one for each section.
+
+On a test site, `siraj_research.setup.install.setup` creates the sections `GD` and
+`GC` with five members each. All ten accounts start with the same password: change
+the passwords before the site holds real data.
+
+```bash
+bench --site <test-site> execute siraj_research.setup.install.setup \
+  --kwargs '{"password": "<initial password>"}'
+```
+
+To protect another DocType:
+
+1. Add a required, read-only Link field `data_group` to `Data Group`, with `no_copy`
+   and `search_index`.
+2. Give **Group Member** the permissions it needs, without Share and without *If Owner*.
+3. Add the DocType to `SCOPED_DOCTYPES`; that registers all layers.
+4. Add tests that try to reach a record of the other section.
+5. Use Frappe's permission-aware APIs in request paths. Raw SQL, `frappe.get_all`
+   and `ignore_permissions=True` bypass the sections.
+
+## When a coordinate and a field disagree
+
+Resolving a point fills empty fields. A value that is there stays, and the button
+**Geography → Review boundary suggestions** appears; no dialog opens by itself.
+
+## Development
+
+```bash
+pre-commit install          # Ruff and file checks
+python -m pytest tests/     # no bench needed
+npm ci && npm run test:js
+```
+
+[V16_LOCAL_VALIDATION.md](V16_LOCAL_VALIDATION.md) explains all suites, including those
+that need a site or a browser. GitHub Actions runs on every pull request:
+
+* **CI**: the Python and Node suites, the browser tests, Ruff and file checks.
+* **Frappe v16 Integration**: installs the app on Frappe v16.65.0 on MariaDB 10.11 and 11.8
+  and on PostgreSQL 15 and 18, runs every server test on each, and upgrades a site from the
+  previous release and from V2.0.0. The workflow has not yet run on GitHub.
+* **Dependencies**: known vulnerabilities in the libraries, once a week as well.
+
+| Topic | Document |
+| --- | --- |
+| Offline use, downloads, map providers | [docs/offline-first.md](docs/offline-first.md) |
+| Administrative hierarchy | [docs/global-admin-hierarchy.md](docs/global-admin-hierarchy.md), [docs/hierarchy-cascade.md](docs/hierarchy-cascade.md) |
+| Explorer | [docs/siraj-explorer.md](docs/siraj-explorer.md) |
+| Map packs | [docs/offline-map-packs.md](docs/offline-map-packs.md) |
+| Workspaces, sidebars and trees | [docs/workspace-v16.md](docs/workspace-v16.md), [SIDEBAR_AND_TREE_VIEW.md](SIDEBAR_AND_TREE_VIEW.md) |
+| State of the project | [docs/audits/2026-12-production-readiness.md](docs/audits/2026-12-production-readiness.md) |
+
+## License
+
+MIT. The boundaries of the detailed pack are © OpenStreetMap contributors (ODbL 1.0);
+Natural Earth is in the public domain. Libraries keep their own licenses under
+`siraj_research/public/vendor/`.

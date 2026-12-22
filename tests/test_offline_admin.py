@@ -467,8 +467,9 @@ class FakeDb:
         for key, value in (values or {}).items():
             doc.db_set(key, value)
 
-    def sql(self, query, values=None, as_dict=False):
-        return self.parent.column_rows
+    def get_column_type(self, doctype, column):
+        assert (doctype, column) == ("Admin Boundary", "area_m2")
+        return self.parent.column_type
 
     def commit(self):
         self.parent.commits += 1
@@ -478,10 +479,9 @@ class FakeDb:
 
 
 class FakeFrappe:
-    def __init__(self, limits, column_rows=None):
+    def __init__(self, limits, column_type):
         self.limits = limits
-        self.column_rows = column_rows if column_rows is not None else [
-            {"data_type": "bigint", "precision": 64, "scale": 0}]
+        self.column_type = column_type
         self.datasets = {}
         self.commits = 0
         self.rollbacks = 0
@@ -507,11 +507,11 @@ class FakeFrappe:
         raise RuntimeError(message)
 
 
-def _wire_fake_bench(monkeypatch, column_rows=None):
+def _wire_fake_bench(monkeypatch, column_type="bigint(20)"):
     fake = FakeFrappe({
         "boundary_dataset": _doctype_schema("boundary_dataset"),
         "admin_boundary": _doctype_schema("admin_boundary"),
-    }, column_rows=column_rows)
+    }, column_type)
     written = []
 
     def record(dataset, level, row, store_geojson=True):
@@ -631,10 +631,11 @@ def test_area_column_is_a_bigint():
               for field in json.loads(path.read_text(encoding="utf-8"))["fields"]}
     assert fields["area_m2"]["fieldtype"] == "Long Int", (
         "area_m2 must be a bigint; a Float column overflows above 1e12 m²")
-    assert oa._capacity_from_column("decimal", 21, 9) == 1_000_000_000_000.0
-    assert oa._capacity_from_column("bigint", None, None) > 9e18
-    assert oa._capacity_from_column("double", None, None) is None
-    assert oa._capacity_from_column(None, None, None) is None
+    for decimal, bigint in (("decimal(21,9)", "bigint(20)"), ("numeric", "bigint")):  # MariaDB, PostgreSQL
+        assert oa._capacity_from_column(decimal) == 1_000_000_000_000.0
+        assert oa._capacity_from_column(bigint) > 9e18
+    assert oa._capacity_from_column("double") is None
+    assert oa._capacity_from_column(None) is None
 
 
 def test_egypt_would_overflow_a_decimal_column():
@@ -643,8 +644,8 @@ def test_egypt_would_overflow_a_decimal_column():
     assert isinstance(area, int), "areas are written as whole square metres"
     assert area > 1_000_000_000_000, f"Egypt is {area} m², expected > 1e12"
     assert area == pytest.approx(1_006_261 * 1e6, rel=0.02)
-    assert oa._area_value(area, oa._capacity_from_column("decimal", 21, 9)) is None
-    assert oa._area_value(area, oa._capacity_from_column("bigint", None, None)) == area
+    assert oa._area_value(area, oa._capacity_from_column("decimal(21,9)")) is None
+    assert oa._area_value(area, oa._capacity_from_column("bigint")) == area
 
 
 def test_area_value_keeps_none_and_rounds():
@@ -654,11 +655,11 @@ def test_area_value_keeps_none_and_rounds():
     assert oa._whole(None) is None and isinstance(oa._whole(3.2), int)
 
 
-def test_import_survives_a_decimal_area_column(monkeypatch):
+@pytest.mark.parametrize("column_type", ["decimal(21,9)", "numeric"])
+def test_import_survives_a_decimal_area_column(monkeypatch, column_type):
     """A bench that has not migrated keeps a decimal column: the import must
     still complete, with the overflowing areas recorded instead of crashing."""
-    fake, written = _wire_fake_bench(
-        monkeypatch, column_rows=[{"data_type": "decimal", "precision": 21, "scale": 9}])
+    fake, written = _wire_fake_bench(monkeypatch, column_type)
 
     result = oa.import_pack(activate=0, export=0, force=1)
 

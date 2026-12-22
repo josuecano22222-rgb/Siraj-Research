@@ -219,8 +219,8 @@ countries instead of the code as a name.
 ### Extending it
 
 * **A new country hierarchy** — append to `COUNTRY_ADMIN_CONFIG` with `code`,
-  `name_en`, `name_ar` and `levels` in chain order (`boundary_level` numbered
-  from 0 within that country). Nothing in the JS needs to change: the boot
+  `name_en`, `name_ar` and `levels` in chain order (`boundary_level` is the level
+  of the DocType, so a skipped tier leaves a gap). Nothing in the JS needs to change: the boot
   payload carries it and the form starts hiding only the levels that country
   does not declare.
 * **A nickname** — add it to `COUNTRY_ALIASES[code]`. Prefer this over editing

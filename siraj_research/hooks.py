@@ -12,12 +12,20 @@ app_license = "mit"
 
 after_install = "siraj_research.setup.install.after_install"
 
+# Frappe leaves the scheduled jobs of a removed app behind until the next migrate.
+# They would run every night against tables that no longer exist.
+after_uninstall = "frappe.core.doctype.scheduled_job_type.scheduled_job_type.sync_jobs"
+
 # Runs in Frappe's pre_schema_updates, before any DocType is synced: a checkout
 # older than the database must not drop the columns the database is built on.
 # See siraj_research/guards.py and docs/deploy-runbook-v2.4.md.
 before_migrate = "siraj_research.guards.before_migrate"
 after_migrate = [
+	# Nothing can be saved on a site without a Data Group. Versions before 2.13 did
+	# not create one, and install-app marks the patch that does as already done.
+	"siraj_research.setup.install.ensure_default_data_group",
 	"siraj_research.setup.install.ensure_default_workflow_state",
+	"siraj_research.setup.install.ensure_indexes",
 	"siraj_research.setup.install.sync_insight_widgets",
 	"siraj_research.setup.install.sync_app_navigation",
 	"siraj_research.setup.install.ensure_hierarchy_autoname",
@@ -27,8 +35,7 @@ after_migrate = [
 ]
 
 fixtures = [
-	{'dt': 'Print Format', 'filters': [['name', '=', 'SIRAJ Research Dossier']]},
-	# the four SIRAJ roles (Del. 8 �4); the DocPerm rows on the DocTypes name them
+	# the four SIRAJ roles; the DocPerm rows on the DocTypes name them
 	{
 		"dt": "Role",
 		"filters": [
@@ -130,7 +137,6 @@ doctype_js = {
 	"Geo Settings": "public/js/geo_settings.js",
 	"Natural Earth Vector Pack": "public/js/natural_earth_vector_pack.js",
 }
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # Standard per-DocType tree scripts live beside their DocType JSON files.
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -250,10 +256,20 @@ SCOPED_DOCTYPES = [
 	"Training Exercise",
 ]
 
+# Lists show the review state as a coloured indicator. A Shared Record has none.
+doctype_list_js = {
+	dt: "public/js/siraj-review-list.js"
+	for dt in (*SCOPED_DOCTYPES, "Armament", "Unit Classification")
+	if dt != "Shared Record"
+}
+
 permission_query_conditions = {
 	dt: "siraj_research.permissions.get_permission_query_conditions" for dt in SCOPED_DOCTYPES
 }
 has_permission = {dt: "siraj_research.permissions.has_permission" for dt in SCOPED_DOCTYPES}
+# Tag Links copy the title of the record they tag.
+permission_query_conditions["Tag Link"] = "siraj_research.permissions.tag_link_conditions"
+has_permission["Tag Link"] = "siraj_research.permissions.has_tag_link_permission"
 doctype_js.update({dt: "public/js/data_group_scope.js" for dt in SCOPED_DOCTYPES})
 
 # DocType Class
@@ -277,40 +293,29 @@ doc_events = {
 		"Community", "Gazetteer Place",
 	)
 }
+for _unit in ("Municipality", "Village", "Community"):
+	doc_events[_unit]["validate"].append("siraj_research.geo_hierarchy.set_ancestors")
 for _scoped_doctype in SCOPED_DOCTYPES:
 	_events = doc_events.setdefault(_scoped_doctype, {})
 	_events["before_validate"] = "siraj_research.permissions.stamp_and_lock_data_group"
-	_validate_hooks = _events.get("validate")
-	if _validate_hooks is None:
-		_events["validate"] = "siraj_research.permissions.validate_same_data_group_links"
-	elif isinstance(_validate_hooks, list):
-		_validate_hooks.append("siraj_research.permissions.validate_same_data_group_links")
-	else:
-		_events["validate"] = [
-			_validate_hooks,
+	_events.setdefault("validate", []).extend(
+		[
 			"siraj_research.permissions.validate_same_data_group_links",
+			"siraj_research.doc_validation.validate_period_order",
 		]
+	)
+
+doc_events["DocShare"] = {"validate": "siraj_research.permissions.refuse_share"}
 
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"siraj_research.tasks.all"
-# 	],
-# 	"daily": [
-# 		"siraj_research.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"siraj_research.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"siraj_research.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"siraj_research.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"daily_long": [
+		"siraj_research.tile_cache.prune_cache",
+		"siraj_research.geo_online.prune_answers",
+	],
+}
 
 # Testing
 # -------
@@ -320,9 +325,11 @@ for _scoped_doctype in SCOPED_DOCTYPES:
 # Overriding Methods
 # ------------------------------
 #
-# override_whitelisted_methods = {
-# 	"frappe.desk.doctype.event.event.get_events": "siraj_research.event.get_events"
-# }
+override_whitelisted_methods = {
+	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "siraj_research.api.charts.get_chart",
+	"frappe.desk.listview.get_group_by_count": "siraj_research.api.listview.get_group_by_count",
+	"frappe.desk.doctype.tag.tag.get_tagged_docs": "siraj_research.api.tags.get_tagged_docs",
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
@@ -342,12 +349,12 @@ for _scoped_doctype in SCOPED_DOCTYPES:
 
 # Request Events
 # ----------------
-# before_request = ["siraj_research.utils.before_request"]
+before_request = ["siraj_research.database.read_latest_in_request"]
 # after_request = ["siraj_research.utils.after_request"]
 
 # Job Events
 # ----------
-# before_job = ["siraj_research.utils.before_job"]
+before_job = ["siraj_research.database.read_latest_in_job"]
 # after_job = ["siraj_research.utils.after_job"]
 
 # User Data Protection

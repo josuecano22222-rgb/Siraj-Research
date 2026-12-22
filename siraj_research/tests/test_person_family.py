@@ -12,6 +12,8 @@ validation throws, sibling autofill and the stored family_summary.
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import frappe
 from frappe import _
 from frappe.tests.utils import FrappeTestCase
@@ -336,3 +338,30 @@ class TestMarriages(FrappeTestCase):
 									"marriage_date": "2000-01-01", "end_date": "2005-01-01"})
 		with self.assertRaises(frappe.ValidationError):
 			person.save()
+
+	def test_the_summary_describes_the_rows_on_the_first_save(self):
+		person = self.make_person("Karim Aziz", marital_status="Single")
+		person.append("marriages", {"spouse_name": "Dina Aziz", "status": "Married",
+									"marriage_date": "2011-03-03"})
+		person.save()
+		self.assertIn("Dina Aziz", person.family_summary)
+		self.assertNotIn(frappe._("Single"), person.family_summary)
+
+	def test_a_spouse_whose_save_fails_is_left_as_it_was(self):
+		one = self.make_person("Hadi Fares")
+		two = self.make_person("Nour Fares")
+		one.append("marriages", {"person": two.name, "status": "Married", "marriage_date": "2016-05-05"})
+		person_class = type(two)
+
+		def refuse_the_spouse(doc):
+			if doc.name == two.name:  # its rows are in the database at this point
+				frappe.throw("A rule of this site refuses it")
+
+		messages = len(frappe.message_log)
+		with patch.object(person_class, "on_change", refuse_the_spouse, create=True):
+			one.save()
+		two.reload()
+		self.assertEqual(len(two.marriages), 0, "half of a refused save was kept")
+		self.assertEqual(frappe.db.count("Person Marriage", {"parent": one.name}), 1)
+		shown = frappe.message_log[messages:]
+		self.assertEqual([bool(message.get("raise_exception")) for message in shown], [False])

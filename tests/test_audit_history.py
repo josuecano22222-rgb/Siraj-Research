@@ -54,8 +54,9 @@ def test_child_table_counts_and_row_flattening():
 			_row(
 				"v6",
 				{
-					"added": [["evidence", [{"name": "E1"}, {"name": "E2"}]]],
-					"removed": [["social_accounts", [{"name": "S1"}]]],
+					# The shape of frappe.core.doctype.version.version.get_diff
+					"added": [["evidence", {"name": "E1"}], ["evidence", {"name": "E2"}]],
+					"removed": [["social_accounts", {"name": "S1"}]],
 					"row_changed": [
 						["evidence", "E1", 0, [["source", "SRC-1", "SRC-2"]]]
 					],

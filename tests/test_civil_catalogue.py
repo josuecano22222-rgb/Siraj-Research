@@ -12,13 +12,17 @@ keep their meaning — against a fake site built from the real DocType JSON.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import types
+from collections import Counter
 from pathlib import Path
 
 import pytest
+from _database import wire
 
 from siraj_research import civil_catalogue as cc
+from siraj_research import countries as countries_module
 
 
 class _PermissionError(Exception):
@@ -53,11 +57,12 @@ DOCTYPE_DIR = ROOT / "siraj_research" / "siraj_research" / "doctype"
 # ---------------------------------------------------------------------------
 
 
-def _fields(doctype: str) -> list[str]:
+def _fields(doctype: str) -> dict[str, types.SimpleNamespace]:
     path = DOCTYPE_DIR / f"{doctype.lower().replace(' ', '_')}" / \
         f"{doctype.lower().replace(' ', '_')}.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    return [f["fieldname"] for f in data["fields"]]
+    return {f["fieldname"]: types.SimpleNamespace(fieldtype=f["fieldtype"], length=f.get("length"))
+            for f in data["fields"]}
 
 
 STANDARD = ["name", "owner", "creation", "modified", "modified_by",
@@ -74,6 +79,9 @@ class _Meta:
     def get_valid_columns(self):
         return STANDARD + list(self.fields)
 
+    def get_field(self, fieldname):
+        return self.fields.get(fieldname)
+
 
 class _Db:
     def __init__(self, countries: dict[str, str] | None = None):
@@ -85,7 +93,8 @@ class _Db:
     # -- reads ------------------------------------------------------------
     def get_value(self, doctype, filters, fieldname=None, as_dict=False, **kwargs):
         if doctype == "Country" and isinstance(filters, dict) and "code" in filters:
-            return self.countries.get(filters["code"])
+            # Frappe stores the codes in lower case and PostgreSQL compares exactly.
+            return {code.lower(): name for code, name in self.countries.items()}.get(filters["code"])
         if isinstance(filters, str) and filters in self.tables.get(doctype, {}):
             return self.tables[doctype][filters].get(fieldname)
         return None
@@ -97,25 +106,33 @@ class _Db:
         if unknown:
             raise RuntimeError(f"1054 Unknown column {unknown[0]!r} in 'SELECT'")
 
-    def get_all(self, doctype, filters=None, fields=None, limit_page_length=0, **kwargs):
+    def get_all(self, doctype, filters=None, fields=None, limit_page_length=0, pluck=None, **kwargs):
         self._check_columns(doctype, fields or [])
         rows = list(self.tables.get(doctype, {}).values())
         if isinstance(filters, dict) and filters.get("country"):
             rows = [r for r in rows if r.get("country") == filters["country"]]
+        if isinstance(filters, dict) and filters.get("name"):
+            rows = [r for r in rows if r["name"] in filters["name"][1]]
+        if pluck:
+            return [r[pluck] for r in rows]
         return [{field: r.get(field) for field in (fields or [])} for r in rows]
 
     def count(self, doctype, filters=None):
         return len(self.get_all(doctype, filters=filters))
 
+    def sql(self, query, as_list=False):
+        """Rows per country, the only SQL of the module."""
+        doctype = re.fullmatch(r"select country, count\(\*\) from `tab(.+?)` .* group by country", query)[1]
+        return Counter(row["country"] for row in self.tables.get(doctype, {}).values() if row.get("country")).items()
+
     # -- writes -----------------------------------------------------------
-    def bulk_insert(self, doctype, columns, values, ignore_duplicates=False):
+    def bulk_insert(self, doctype, columns, values):
         self._check_columns(doctype, columns)
         self.insert_batches += 1
         table = self.tables.setdefault(doctype, {})
         for value in values:
             row = dict(zip(columns, value, strict=False))
-            if row["name"] in table and ignore_duplicates:
-                continue
+            assert row["name"] not in table, "a duplicate key"
             table[row["name"]] = row
 
     def set_value(self, doctype, name, values, update_modified=True):
@@ -154,7 +171,9 @@ def _install(monkeypatch, countries=None, user="Administrator", can_write=True):
     frappe.delete_doc = _delete_doc
     monkeypatch.setitem(sys.modules, "frappe", frappe)
     monkeypatch.setattr(cc, "frappe", frappe, raising=False)
+    monkeypatch.setattr(countries_module, "frappe", frappe)
     monkeypatch.setattr(api, "frappe", frappe, raising=False)
+    wire(monkeypatch, frappe)
     return db
 
 
@@ -196,6 +215,13 @@ def test_a_country_carries_its_own_level_names():
 # ---------------------------------------------------------------------------
 # Mapping
 # ---------------------------------------------------------------------------
+
+
+def test_a_dutch_municipality_is_stored_as_a_municipality():
+    """Its form has no District, so rows stored there could never be chosen."""
+    mapping, unmapped = cc.level_map("NL", cc.vocabulary("NL"))
+    assert {source: cc.LEVEL_DOCTYPE[level] for source, level in mapping.items()} == {1: "Governorate", 2: "Municipality"}
+    assert unmapped == []
 
 
 def test_a_configured_country_maps_by_declared_name():

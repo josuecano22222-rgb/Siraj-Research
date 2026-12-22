@@ -94,6 +94,14 @@ class TestPersonPhoneName(FrappeTestCase):
 		doc.reload()
 		self.assertEqual(doc.phone_table[0].is_primary, 0)
 
+	def test_phone_number_can_name_its_provider(self):
+		provider = frappe.get_doc({"doctype": "Telecom Provider", "label_en": f"Operator {frappe.generate_hash(length=6)}",
+			"code": frappe.generate_hash(length=6)}).insert()
+		self.assertEqual(provider.name, provider.label_en)
+		doc = self.make_person(phone_table=[{"phone_number": "0591111111", "telecom_provider": provider.name}])
+		doc.reload()
+		self.assertEqual(doc.phone_table[0].telecom_provider, provider.name)
+
 	def test_phone_table_is_permlevel_one(self):
 		meta = frappe.get_meta("Person")
 		field = meta.get_field("phone_table")

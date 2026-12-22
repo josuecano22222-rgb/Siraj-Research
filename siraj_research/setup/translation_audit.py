@@ -30,7 +30,7 @@ PLACEHOLDER_RE = re.compile(r"\{\d+\}")
 # Rows whose source IS the value (autoname masks, standards identifiers) —
 # they must stay untranslated and are exempt from the Arabic checks.
 CODELIKE_RE = re.compile(
-    r"^(?=.*[#\d])([A-Za-z0-9\-./# ]+)$"  # PER-.####, MIL-UNIT-.YYYY-.####
+    r"^(?=.*[#\d])([A-Za-z0-9\-./# ]+)$"  # PER-.####, MIL-DEP-.YYYY.-.####
     r"|^ISBN / ISSN$"
     r"|^[.\-\u2026 ]+$"  # punctuation-only ('...')
 )

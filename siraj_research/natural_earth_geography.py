@@ -31,6 +31,7 @@ from siraj_research.utils.map_search import haversine_m, point_in_bbox
 DATA_DIR = Path(__file__).resolve().parent / "public" / "natural_earth" / "110m"
 COUNTRY_LAYER = "ne_110m_admin_0_countries.geojson"
 PLACES_LAYER = "ne_110m_populated_places.geojson"
+LAND_LAYER = "ne_110m_land.geojson"
 
 EARTH_RADIUS_M = 6_371_008.8
 
@@ -156,6 +157,19 @@ def _point_in_geometry(lon: float, lat: float, geometry: dict) -> bool:
         _polygon_contains(lon, lat, polygon)
         for polygon in geometry.get("coordinates", [])
     )
+
+
+@lru_cache(maxsize=1)
+def _land() -> tuple:
+    return tuple((feature["geometry"], _bounds(feature["geometry"]))
+                 for feature in _load_layer(LAND_LAYER)["features"])
+
+
+def on_land(longitude: float, latitude: float) -> bool:
+    """Whether a point lies on land, on the scale of 1:110 million."""
+    return any(west <= longitude <= east and south <= latitude <= north
+               and _point_in_geometry(longitude, latitude, geometry)
+               for geometry, (south, west, north, east) in _land())
 
 
 # ---------------------------------------------------------------------------

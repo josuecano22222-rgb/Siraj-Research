@@ -7,7 +7,7 @@ import types
 import unittest
 from pathlib import Path
 from typing import ClassVar
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,9 +50,13 @@ class FormIntegrityTest(unittest.TestCase):
 
 	def test_relationship_direction_is_server_derived(self):
 		document_module = types.ModuleType("frappe.model.document")
-		document_module.Document = type("Document", (), {})
+		document_module.Document = type(
+			"Document", (), {"name": None, "get": lambda self, field: getattr(self, field, None),
+			                 "get_doc_before_save": lambda self: None})
 		frappe = types.ModuleType("frappe")
 		def _get_type_row(*args, **kwargs):
+			if isinstance(args[1], dict):
+				return None  # no duplicate
 			# A-20: one fetch of both flags (list field + as_dict=True).
 			if kwargs.get("as_dict") or isinstance(args[2] if len(args) > 2 else None, list):
 				is_symmetric = args[2] if len(args) > 2 and not isinstance(args[2], list) else 1
@@ -60,6 +64,7 @@ class FormIntegrityTest(unittest.TestCase):
 			return args[2] if len(args) > 2 else 1
 
 		frappe.db = types.SimpleNamespace(get_value=_get_type_row)
+		frappe.qb = MagicMock()
 		frappe.get_all = lambda *args, **kwargs: []  # no allowed_pairs rows yet
 		path = ROOT / "siraj_research/siraj_research/doctype/relationship/relationship.py"
 		spec = importlib.util.spec_from_file_location("relationship_controller_test", path)
@@ -84,6 +89,8 @@ class FormIntegrityTest(unittest.TestCase):
 		self.assertEqual(record.direction, "Symmetric")
 
 		def _get_type_row_zero(*args, **kwargs):
+			if isinstance(args[1], dict):
+				return None
 			if kwargs.get("as_dict") or isinstance(args[2] if len(args) > 2 else None, list):
 				return types.SimpleNamespace(is_symmetric=0, is_hierarchical=0)
 			return 0

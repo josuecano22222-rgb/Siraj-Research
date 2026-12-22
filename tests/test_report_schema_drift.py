@@ -92,7 +92,7 @@ class TestReportSchemaDrift(unittest.TestCase):
 
 	def _patch(self, doctype, json_meta, live_meta, cf_rows):
 		# Patch the exact objects report_schema_drift reads: the module-level
-		# _doctype_json on install, and get_meta / db.get_all on the frappe
+		# _doctype_json on install, and get_meta / get_all on the frappe
 		# module bound inside install (self.install.frappe), not a separate
 		# reference, so the patch is guaranteed visible to the function.
 		self.install._doctype_json = mock.MagicMock(
@@ -101,10 +101,10 @@ class TestReportSchemaDrift(unittest.TestCase):
 		self.install.frappe.get_meta = mock.MagicMock(
 			side_effect=lambda dt: live_meta if dt == doctype else None
 		)
-		self.install.frappe.db.get_all = mock.MagicMock(
-			side_effect=lambda *a, **k: cf_rows
-			if (k.get("dt") == doctype or (a and a[0] == "Custom Field"))
-			else []
+		self.install.frappe.get_all = mock.MagicMock(
+			side_effect=lambda dt, filters, pluck: [
+				row[pluck] for row in cf_rows if (dt, filters) == ("Custom Field", {"dt": doctype})
+			]
 		)
 
 	def test_custom_field_not_in_json_is_reported(self):

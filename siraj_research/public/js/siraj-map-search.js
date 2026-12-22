@@ -202,6 +202,15 @@
 		return (r && (r.name_en || r.name_ar || r.pcode)) || '';
 	}
 
+	/** Level, code, Arabic name and country: what tells regions of one name apart. */
+	function regionDetail(r) {
+		const country = (r.chain || []).slice(1).find((unit) => unit.level === 0);
+		return [
+			r.level_name && __(r.level_name), r.pcode, r.name_en && r.name_ar,
+			country && __(country.name_en || country.name_ar),
+		].filter(Boolean).join(' · ');
+	}
+
 	function placeTitle(r) {
 		return (r && (r.name_en || r.name_ar || r.asciiname || r.pcode)) || '';
 	}
@@ -351,10 +360,6 @@
 		let seq = 0;
 		let items = [];
 		let active = -1;
-		// Cascade: selected[level] = chosen child row; children[level] =
-		// loaded options for that level. Level -1 = countries (level 0).
-		const selected = {};
-		const children = {};
 		let cascadeSeq = 0;
 		// Filter Builder state: the selected region levels and record types
 		// (comma-strings the server's parse_levels/parse_types consume).
@@ -437,11 +442,7 @@
 				}
 			} else if (group === 'regions') {
 				title.textContent = regionTitle(item);
-				const bits = [];
-				if (item.level_name) bits.push(__(item.level_name));
-				if (item.pcode) bits.push(item.pcode);
-				if (item.name_ar && item.name_en) bits.push(item.name_ar);
-				sub.textContent = bits.join(' · ');
+				sub.textContent = regionDetail(item);
 			} else if (group === 'places') {
 				title.textContent = placeTitle(item);
 				const bits = [];
@@ -548,63 +549,62 @@
 		}
 
 		/* ----- region cascade (Country → Community) ----- */
-		const LEVEL_NAMES = ['Country', 'Governorate', 'District', 'Municipality', 'Village', 'Community'];
-		const orderSelected = () => Object.keys(selected)
-			.map(Number).sort((a, b) => a - b).map((k) => selected[k]);
+		// One step per level that the chosen unit has below it. The server skips
+		// a level that does not exist there: {level, name, children, selected}.
+		let steps = [];
 
 		const renderCascade = () => {
 			cascade.innerHTML = '';
-			for (let level = 0; level <= 5; level++) {
-				if (level > 0 && !selected[level - 1]) break;
+			steps.forEach((step, index) => {
 				const sel = document.createElement('select');
 				sel.className = 'form-control input-sm sms-cascade-select';
-				sel.setAttribute('aria-label', __(LEVEL_NAMES[level]));
+				sel.setAttribute('aria-label', __(step.name));
 				const placeholder = document.createElement('option');
 				placeholder.value = '';
-				placeholder.textContent = level === 0
-					? __('Country…')
-					: __('Choose {0}…', [__(LEVEL_NAMES[level])]);
+				placeholder.textContent = step.level === 0 ? __('Country…') : __('Choose {0}…', [__(step.name)]);
 				sel.appendChild(placeholder);
-				(children[level] || []).forEach((child) => {
+				step.children.forEach((child) => {
 					const opt = document.createElement('option');
 					opt.value = child.name;
 					const label = child.name_en || child.name_ar || child.name || '';
 					opt.textContent = child.pcode ? label + ' (' + child.pcode + ')' : label;
 					sel.appendChild(opt);
 				});
-				if (selected[level]) sel.value = selected[level].name;
+				if (step.selected) sel.value = step.selected.name;
 				sel.addEventListener('change', () => {
-					const row = (children[level] || []).find((c) => c.name === sel.value);
-					if (!row) {
-						delete selected[level];
-						for (let d = level + 1; d <= 5; d++) delete selected[d];
-						renderCascade();
-						return;
+					step.selected = step.children.find((c) => c.name === sel.value) || null;
+					steps = steps.slice(0, index + 1);
+					if (step.selected) {
+						// Fly to this selection immediately — each refinement
+						// tightens the view with the polygon bbox when available.
+						fire('regions', cascadePayload(steps.map((s) => s.selected), step.selected));
+						loadChildren();
 					}
-					selected[level] = row;
-					for (let d = level + 1; d <= 5; d++) delete selected[d];
-					// Fly to this selection immediately — each refinement
-					// tightens the view with the polygon bbox when available.
-					fire('regions', cascadePayload(orderSelected(), row));
-					loadChildren(level + 1);
 					renderCascade();
 				});
 				cascade.appendChild(sel);
-				if (!selected[level]) break;
-			}
+			});
 		};
 
-		const loadChildren = (level) => {
-			if (level > 5) return;
+		const loadChildren = () => {
+			const last = steps[steps.length - 1];
+			if (last && last.level === 5) return;
 			const mySeq = ++cascadeSeq;
-			const args = { level, limit: 200 };
-			if (level > 0 && selected[level - 1]) args.parent = selected[level - 1].name;
+			const args = { level: 0, limit: 1000 };
+			if (last) {
+				args.level = last.level + 1;
+				args.parent = last.selected.name;
+				args.parent_level = last.level;
+				args.country = steps[0].selected.name;
+			}
 			frappeRef.call({
 				method: CASCADE_METHOD,
 				args,
 				callback(r) {
 					if (mySeq !== cascadeSeq) return;
-					children[level] = ((r && r.message) || {}).children || [];
+					const found = (r && r.message) || {};
+					if (!found.children || !found.children.length) return;
+					steps.push({ level: found.level, name: found.level_name, children: found.children, selected: null });
 					renderCascade();
 				},
 			});
@@ -699,7 +699,7 @@
 			typeWrap.hidden = !(s === 'all' || s === 'records');
 			const showCascade = (s === 'all' || s === 'regions');
 			cascade.hidden = !showCascade;
-			if (showCascade && !children[0] && !selected[0]) loadChildren(0);
+			if (showCascade && !steps.length) loadChildren();
 			renderFilters();
 		};
 
@@ -770,6 +770,7 @@
 		coordinateErrorText,
 		groupResults,
 		regionTitle,
+		regionDetail,
 		placeTitle,
 		recordTitle,
 		groupLabel,

@@ -15,6 +15,7 @@ import json
 import uuid
 from pathlib import Path
 from typing import ClassVar
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -24,8 +25,10 @@ from siraj_research import (
 	geo_hierarchy,
 	geo_hierarchy_ui,
 	geo_quality,
+	local_map,
 	local_maps,
 	offline_bootstrap,
+	offline_resources,
 	tile_cache,
 	treeview,
 	visualization,
@@ -33,18 +36,22 @@ from siraj_research import (
 from siraj_research.api import (
 	audit,
 	boundary_import,
+	charts,
 	civil_catalogue,
 	diagnostics,
 	entity_profile,
 	geo_extent,
 	geo_package,
 	geo_resolve,
+	listview,
 	location_cascade,
 	map_relations,
 	map_search,
 	natural_earth_vector,
 	relationship_profile,
+	tags,
 )
+from siraj_research.countries import country_by_code
 from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
 	natural_earth_vector_pack,
 )
@@ -86,6 +93,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		# setUpClass or an inner frappe.db.commit() inside prepare_offline_site (test_24)
 		# deterministically removes every fixture row, user, and User Permission.
 		cls.addClassCleanup(teardown_isolation_world, cls.world, cls._upload_paths, commit=True)
+		# No test asks a server on the internet.
+		cls.enterClassContext(patch.dict(frappe.conf, siraj_work_offline=1))
 		build_isolation_world(cls.world)
 
 	@classmethod
@@ -96,24 +105,22 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def test_01_all_58_whitelisted_callables_registered_in_frappe_whitelisted(self):
+	def test_01_all_whitelisted_callables_registered_in_frappe_whitelisted(self):
 		"""Every endpoint in ALL_WHITELISTED_ENDPOINTS is registered in frappe.whitelisted."""
 		geo_meta = frappe.get_meta("Geo Settings")
 		for fn in (
-			"sb_offline_bootstrap",
+			"work_offline",
+			"offline_resources",
 			"bootstrap_running",
 			"bootstrap_last_status",
-			"cb_offline_bootstrap",
 			"stop_bootstrap",
 			"bootstrap_stop_requested",
-			"sb_online_setup",
 			"online_setup_enabled",
-			"cb_online_setup",
 			"run_online_setup",
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 59)
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 66)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
@@ -320,6 +327,9 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertNotIn(gc["person"], nearby_names)
 		self.assertNotIn(gc["place"], nearby_names)
 
+		tagged = tags.get_tagged_docs("Person", "%")
+		self.assertNotIn(gc["person"], [row[0] for row in tagged])
+
 		bbox_hit = map_search.search_bbox(31.50, 34.44, 31.55, 34.49)
 		bbox_names = {r["name"] for r in bbox_hit["records"]}
 		self.assertIn(gd["person"], bbox_names)
@@ -338,6 +348,26 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		official_names = {(p["doctype"], p["name"]) for p in visualization.geographic_data()["points"]}
 		self.assertIn(("Person", gc["person"]), official_names)
 		self.assertIn(("Person", gd["person"]), official_names)
+
+	def test_03b_sidebar_group_counts_isolate_gc_rows(self):
+		"""The list sidebar counts only the rows the user may read, for GD and for unassigned users."""
+		frappe.set_user(GD_ADMIN_USER)
+		groups = listview.get_group_by_count("Place", "[]", "country")
+		visible = len(frappe.get_list("Place", pluck="name", limit_page_length=0))
+		self.assertEqual(sum(group.count for group in groups), visible)
+
+		frappe.set_user(UNASSIGNED_USER)
+		self.assertEqual(listview.get_group_by_count("Place", "[]", "country"), [])
+
+		chart = json.dumps({
+			"chart_type": "Group By", "document_type": "Place", "group_by_type": "Count",
+			"group_by_based_on": "country", "number_of_groups": 0, "filters_json": "[]",
+		})
+		frappe.set_user(GD_ADMIN_USER)
+		data = charts.get_chart(chart=chart, no_cache=1)
+		sizes = data["datasets"][0]["values"]
+		self.assertEqual(sizes, sorted(sizes, reverse=True))
+		self.assertEqual(sum(sizes), visible)
 
 	def test_04_treeview_and_military_unit_descendants_isolate_gc(self):
 		"""treeview.get_children and MilitaryUnit.get_descendants enforce row-level GD/GC isolation."""
@@ -423,7 +453,10 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 			# The map network must also redact the Dynamic Link target in both
 			# its restricted node and the edge's source/target references.
-			network = map_relations.get_entity_network("Person", gd["person"], depth=1)
+			# A browser sends every argument as text.
+			network = map_relations.get_entity_network(
+				"Person", gd["person"], depth="1", limit_nodes="400", limit_edges="600"
+			)
 			network_json = json.dumps(network, default=str)
 			self.assertNotIn(gc["inst"], network_json)
 			if network["edges"]:
@@ -484,6 +517,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				return []
 
 			with patch.object(frappe, "has_permission", side_effect=deny_document_reads), \
+			     patch.object(frappe, "get_hooks", return_value={"Person": ["another_app.check"]}), \
 			     patch.object(frappe, "get_list", side_effect=unfiltered_rows):
 				custom_hook_inbound = entity_profile._inbound_links("Place", gd["place"])
 			person_inbound = next(
@@ -999,6 +1033,10 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			(local_maps.available_packs, ()),
 			(local_maps.tile, ("standard", "1", "0", "0")),
 			(tile_cache.active_layer, ()),
+			(tile_cache.provider, ("standard",)),
+			(local_map.labels, (34, 31, 35, 32, 8)),
+			(offline_resources.overview, ()),
+			(offline_resources.check_connection, ()),
 			(tile_cache.cache_stats, ()),
 			(tile_cache.cache_purge, ()),
 			(tile_cache.tile, ("standard", "1", "0", "0")),
@@ -1008,7 +1046,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 
 		# Viewer has Place read (allowed on read-only resolvers/tiles) but NO write on Geo Settings / Boundary Dataset.
 		frappe.set_user(VIEWER_GD_USER)
-		self.assertIn("etag", geo_package.current())
+		package = geo_package.current()
+		self.assertIn("etag", package if isinstance(package, dict) else package.get_json())
 
 		# A Place doctype-level read grant must not authorize coordinates or an
 		# existence signal for a caller-selected record in another Data Group.
@@ -1063,10 +1102,13 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertIn("levels", geo_hierarchy_ui.hierarchy_for_point(31.5, 34.45, create_missing=0, use_online=0))
 		self.assertEqual(local_maps.available_packs().status_code, 200)
 		self.assertIn(local_maps.tile("standard", "1", "0", "0").status_code, (200, 404))
-		self.assertIn("layer", tile_cache.active_layer())
-		self.assertIn(tile_cache.tile("standard", "1", "0", "0").status_code, (200, 503))
+		self.assertEqual(tile_cache.active_layer()["layers"][-1]["key"], "local")
+		self.assertEqual(tile_cache.provider("standard")["state"], "disabled")
+		self.assertEqual(tile_cache.tile("standard", "1", "0", "0").status_code, 200)
+		self.assertIsInstance(local_map.labels(34, 31, 35, 32, 8), list)
 
-		for admin_fn in (geo_resolve.invalidate_cache, tile_cache.cache_stats, tile_cache.cache_purge):
+		for admin_fn in (geo_resolve.invalidate_cache, tile_cache.cache_stats, tile_cache.cache_purge,
+		                 offline_resources.overview, offline_resources.check_connection):
 			with self.assertRaises(frappe.PermissionError):
 				admin_fn()
 
@@ -1208,14 +1250,19 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"subject_type": "Person",
 				"subject": gc["person"],
 				"relationship_type": rel_type,
-				"object_type": "Person",
-				"object": gc["person"],
+				"object_type": "Place",
+				"object": gc["place"],
 				"primary_source": gc["source"],
 				"data_group": "GC",
 				"researcher_notes": "GC-SECRET-REL-NOTE",
 			}
 		).insert(ignore_permissions=True)
-		frappe.db.set_value("Relationship", gc_to_gd_rel.name, "object", gd["person"], update_modified=False)
+		frappe.db.set_value(
+			"Relationship",
+			gc_to_gd_rel.name,
+			{"object_type": "Person", "object": gd["person"]},
+			update_modified=False,
+		)
 		try:
 			# Primary Data Group on Relationship comes from primary_source -> GC.
 			# VIEWER_GD_USER (restricted to Data Group = GD) must NOT see gc_to_gd_rel in gd_person's authored relationships.
@@ -1473,8 +1520,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			out = offline_bootstrap.prepare_offline_site(dataset="ISO-TEST-BND", max_zoom=2)
 			self.assertEqual(out.get("dataset"), "ISO-TEST-BND")
 			self.assertFalse(out.get("stopped"))
-			self.assertEqual(out.get("wheels", {}).get("skipped"), "online_setup_disabled")
-			self.assertEqual(out.get("tiles", {}).get("skipped"), "online_setup_disabled")
+			self.assertEqual(out.get("wheels", {}).get("skipped"), "downloads_not_allowed")
+			self.assertEqual(out.get("tiles", {}).get("skipped"), "downloads_not_allowed")
 			# Neither hierarchy nor package nor lock may fail with PermissionError!
 			for stage_name in ("hierarchy", "package", "locked"):
 				stage_res = out.get(stage_name) or {}
@@ -1557,8 +1604,8 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"relationship_type": rel_type,
 				"subject_type": "Person",
 				"subject": gd["person"],
-				"object_type": "Person",
-				"object": gd["person"],
+				"object_type": "Place",
+				"object": gd["place"],
 				"data_group": "GD",
 			}
 		).insert()
@@ -1708,7 +1755,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 	def test_22_hierarchy_backfill_respects_existing_row_write_permission(self):
 		"""A Researcher may create hierarchy rows but cannot backfill an existing row without write."""
 		frappe.set_user("Administrator")
-		country = frappe.db.get_value("Country", {"code": "PS"}, "name")
+		country = country_by_code("PS")
 		if not country:
 			country = frappe.db.get_value("Country", {}, "name")
 		self.assertTrue(country, "the test requires at least one Country row")
@@ -1759,7 +1806,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		them).
 		"""
 		frappe.set_user("Administrator")
-		country = frappe.db.get_value("Country", {"code": "PS"}, "name") or frappe.db.get_value("Country", {}, "name")
+		country = country_by_code("PS") or frappe.db.get_value("Country", {}, "name")
 		self.assertTrue(country, "the test requires at least one Country row")
 		governorate = frappe.get_doc(
 			{

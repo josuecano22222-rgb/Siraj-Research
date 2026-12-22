@@ -1,0 +1,16 @@
+{
+  "name": "siraj-research-vendored",
+  "private": true,
+  "description": "Versions of the browser libraries in this folder. Nothing installs from here; CI audits it.",
+  "dependencies": {
+    "d3": "7.9.0",
+    "d3-sankey": "0.12.3",
+    "jszip": "3.10.1",
+    "leaflet": "1.9.4",
+    "leaflet.markercluster": "1.5.3",
+    "maplibre-gl": "5.24.2",
+    "topojson-client": "3.1.0",
+    "vis-network": "9.1.9",
+    "world-atlas": "2.0.2"
+  }
+}

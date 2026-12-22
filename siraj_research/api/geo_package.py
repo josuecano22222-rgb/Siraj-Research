@@ -2,19 +2,22 @@
 
 For every active Boundary Dataset the server produces a compact, compressed
 GeoJSON package of simplified polygons (+ gazetteer points) that the client
-downloads once per version and stores in IndexedDB. The package carries an
-ETag equal to ``index_version``; subsequent requests get HTTP 304 until the
-administrator runs a new import and bumps ``index_version``, at which point
-the client re-fetches.
+downloads once per version and stores in IndexedDB. The ETag names the active
+datasets and their versions; subsequent requests get HTTP 304 until the
+administrator runs a new import, at which point the client re-fetches.
+
+Building the package reads every polygon, so the result is kept in the private
+folder of the site. This endpoint is the only way to it.
 
 Package format
 --------------
 ``GET /api/method/siraj_research.api.geo_package.current`` returns
 ``application/json``:
 
-    {"message": {
+    {
+      "etag": "<dataset>:<version>.<format>",
       "dataset": "<code>",
-      "version": <int>,              // ETag
+      "version": <int>,
       "levels":  [0,1,2,3,4],        // admin levels present
       "polygons": [                  // simplified (tolerance_m) polygons
         [level, pcode, parent_pcode, name_en, name_ar,
@@ -23,9 +26,8 @@ Package format
       ],
       "places": [                    // gazetteer points
         [lat, lon, pcode, name_en, feature_code, admin1_pcode, admin2_pcode]
-      ],
-      "etag": "<dataset>:<version>"
-    }}
+      ]
+    }
 
 Coordinates are already EPSG:4326. The polygon geometries are the *simplified*
 variant (see Boundary Dataset.simplification_tolerance_m) so a typical
@@ -42,7 +44,7 @@ Security / privacy
 - Polygons are served at the configured simplification tolerance (default
   ~500 m for the client pack) — that's sufficient for click/geocode accuracy
   while keeping payload small and reducing risk of misuse.
-- Cache-Control: public, max-age=0, must-revalidate (the ETag drives reuse).
+- Cache-Control: private, no-cache (the ETag drives reuse).
 """
 from __future__ import annotations
 
@@ -50,10 +52,12 @@ import gzip
 import hashlib
 import json
 import math
+import uuid
 from pathlib import Path
 from typing import Optional
 
 import frappe
+from werkzeug.wrappers import Response
 
 from siraj_research.geo_hierarchy import LEVELS, _country_names, level_spec, make_code, normalize_code
 from siraj_research.geo_import import geometry_ok, shapely
@@ -217,8 +221,8 @@ def _pack_places(dataset: str | None) -> list:
 def build_package(dataset: str | None, gazetteer: str | None = None) -> dict:
     """Build the client package entirely from local bench data."""
     if not dataset:
-        return {"dataset": None, "version": 0, "format": PACKAGE_FORMAT,
-                "levels": [], "polygons": [], "places": [], "etag": "none:0"}
+        return {"etag": _etag(None, None), "dataset": None, "version": 0, "format": PACKAGE_FORMAT,
+                "levels": [], "polygons": [], "places": []}
     # Packing polygons reads stored WKB and nothing else: shapely is the whole
     # requirement. pyproj/pyogrio belong to uploads, not to the offline package.
     ok, missing = geometry_ok()
@@ -232,126 +236,104 @@ def build_package(dataset: str | None, gazetteer: str | None = None) -> dict:
     polygons, version = _pack_polygons(dataset)
     places = _pack_places(gazetteer)
     return {
+        "etag": _etag(dataset, gazetteer),  # first: _read_package looks for it there
         "dataset": dataset,
         "version": int(version or 0),
         "format": PACKAGE_FORMAT,
         "levels": sorted({row[0] for row in polygons}),
         "polygons": polygons,
         "places": places,
-        "etag": f"{dataset}:{int(version or 0)}.{PACKAGE_FORMAT}",
     }
 
 
-def _cheap_etag(dataset: str | None) -> str:
-    """The etag build_package would return, computed without packing.
-
-    Matches build_package's formula ({dataset}:{index_version}.{format})
-    so repeat polls can answer 304 before any geometry is read.
-    """
+def _etag(dataset: str | None, gazetteer: str | None) -> str:
+    """Name the content of a package without reading any geometry."""
     if not dataset:
         return "none:0"
-    version = int(frappe.db.get_value("Boundary Dataset", dataset, "index_version") or 0)
-    return f"{dataset}:{version}.{PACKAGE_FORMAT}"
+    names = [dataset, gazetteer] if gazetteer else [dataset]
+    versions = {row["name"]: row["index_version"] for row in frappe.get_all(
+        "Boundary Dataset", filters={"name": ["in", names]}, fields=["name", "index_version"])}
+    return "+".join(f"{name}:{int(versions.get(name) or 0)}" for name in names) + f".{PACKAGE_FORMAT}"
+
+
+def _import_status(dataset: str | None) -> str | None:
+    """``Queued`` or ``Running`` while an import replaces the polygons, else None."""
+    status = frappe.db.get_value("Boundary Dataset", dataset, "import_status") if dataset else None
+    return status if status in ("Queued", "Running") else None
+
+
+def _package_file() -> Path:
+    return Path(frappe.get_site_path("private", "siraj_geo_package.json"))
+
+
+def _save_package(payload: dict) -> str:
+    """Keep the package for the next request; returns it as JSON text."""
+    text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    target = _package_file()
+    draft = target.with_name(f"{target.name}.{uuid.uuid4().hex}")
+    draft.write_text(text, encoding="utf-8")
+    draft.replace(target)
+    return text
+
+
+def _read_package(etag: str) -> str | None:
+    """The saved package as JSON text, unless it is missing or of older data."""
+    try:
+        text = _package_file().read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return text if text.startswith(json.dumps({"etag": etag}, separators=(",", ":"), ensure_ascii=False)[:-1]) else None
 
 
 @frappe.whitelist(methods=["GET"])
 def current():
-    """Return the active spatial package as a normal JSON response.
+    """Return the active spatial package as JSON, or 304 if the client has it.
 
-    Frappe serialises the returned dict through its normal JSON
-    machinery; writing raw gzip bytes there serialised every byte as an
-    integer array and produced a 500 once the package became non-empty.
-    Clients send the last etag as ``?version=`` and get a 304 when nothing
-    changed, which keeps repeat loads cheap.
+    Clients send their ETag as ``?version=``, because some proxies drop the
+    ``If-None-Match`` header.
     """
     if not frappe.has_permission("Place", "read"):
         frappe.throw("Not permitted.", frappe.PermissionError)
     cfg = _settings()
-    inm = ""
-    if frappe.request:
-        inm = frappe.request.headers.get("If-None-Match", "") or ""
-    inm = inm or str((getattr(frappe, "form_dict", None) or {}).get("version") or "")
-    # Answer unchanged packages from index_version alone: rebuilding the
-    # polygons/places before this comparison made every poll pay the full
-    # pack cost (a cold worker then exceeded the proxy timeout - 504).
-    if inm:
-        cheap = _cheap_etag(cfg["active_boundary"])
-        if cheap and cheap in inm:
-            frappe.response["http_status_code"] = 304
-            return ""
-    payload = build_package(cfg["active_boundary"], cfg["active_gazetteer"])
-    if payload.get("etag") and payload["etag"] in inm:
+    etag = _etag(cfg["active_boundary"], cfg["active_gazetteer"])
+    known = (frappe.request.headers.get("If-None-Match") if frappe.request else "") or ""
+    if etag in (known or str(frappe.form_dict.get("version") or "")):
         frappe.response["http_status_code"] = 304
         return ""
-    return payload
+    body = _read_package(etag)
+    if body is None:
+        payload = build_package(cfg["active_boundary"], cfg["active_gazetteer"])
+        if not payload["polygons"] or _import_status(cfg["active_boundary"]):
+            return payload
+        body = _save_package(payload)
+    headers = {"ETag": f'"{etag}"', "Cache-Control": "private, no-cache"}
+    return Response(body, mimetype="application/json", headers=headers)
 
 
-def _assets_dir() -> Path | None:
-    """``<bench>/sites/assets`` — where ``/assets/<app>`` is served from."""
-    try:
-        from frappe.utils import get_bench_path
-
-        return Path(get_bench_path()) / "sites" / "assets"
-    except Exception:  # pragma: no cover - pure-Python tests
-        return None
-
-
-def _serve_check(target: Path) -> dict:
-    """Repair (if needed) and verify the ``/assets`` route for the package."""
-    assets = _assets_dir()
-    if not assets:
-        return {"checked": False, "reason": "bench path unavailable"}
-    from siraj_research.geo_assets import ensure_asset_link
-
-    return ensure_asset_link(target, Path(frappe.get_app_path("siraj_research", "public")),
-                             assets)
-
-
-def export_offline_package(path: str | None = None) -> dict:
-    """Materialise the package as a same-origin static asset.
-
-    This is the zero-internet bootstrap: run it on the bench after local
-    imports, then the browser can load ``/assets/siraj_research/data/
-    geo-package.json`` without calling any remote service.
-    """
+def export_offline_package() -> dict:
+    """Build the package now, so that no browser has to wait for it after an import."""
     cfg = _settings()
-    if not cfg["active_boundary"]:
+    dataset = cfg["active_boundary"]
+    if not dataset:
         return {"error": "No active boundary dataset", "written": False}
-    # Never clobber the served offline package: exporting while an import
-    # is queued/running (or when the dataset has no polygons) would
-    # overwrite the last good export with an empty file — observed live
-    # when step-4 export raced a queued OSM re-import.
-    status = frappe.db.get_value(
-        "Boundary Dataset", cfg["active_boundary"], "import_status")
-    if status in ("Queued", "Running"):
+    if status := _import_status(dataset):
         return {"written": False, "skipped": "import_in_progress",
-                "dataset": cfg["active_boundary"], "import_status": status,
+                "dataset": dataset, "import_status": status,
                 "message": "Import in progress; wait for Complete, then export."}
-    payload = build_package(cfg["active_boundary"], cfg["active_gazetteer"])
+    payload = build_package(dataset, cfg["active_gazetteer"])
     if payload.get("error"):
         return {**payload, "written": False}
-    if not payload.get("polygons"):
+    if not payload["polygons"]:
         return {"written": False, "skipped": "empty_package",
-                "dataset": payload["dataset"], "version": payload["version"],
-                "message": "Active dataset has no polygons; refusing to "
-                           "overwrite the offline package."}
-    target = Path(path) if path else Path(frappe.get_app_path(
-        "siraj_research", "public", "data", "geo-package.json"))
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False),
-                   encoding="utf-8")
-    tmp.replace(target)
+                "dataset": dataset, "version": payload["version"],
+                "message": "Active dataset has no polygons; the saved package was kept."}
+    _save_package(payload)
     return {
         "written": True,
-        "path": str(target),
-        "dataset": payload["dataset"],
+        "path": str(_package_file()),
+        "dataset": dataset,
         "version": payload["version"],
         "polygons": len(payload["polygons"]),
         "places": len(payload["places"]),
         "etag": payload["etag"],
-        # Written to disk is not the same as reachable: /assets/<app> is served
-        # through a symlink in sites/assets, and a stale one means a 404 in the
-        # browser with no index at all. Assert it here, not in devtools.
-        "asset": _serve_check(target),
     }

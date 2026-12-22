@@ -423,29 +423,74 @@
 }
 .sx-basemap-ctrl .sx-basemap-icon { pointer-events: none; }
 
-/* List-View MapView basemap switcher (4-button radio group, top-left) */
-.sx-listview-basemap {
+/* Basemap switcher of the list Map view */
+.leaflet-bar.sx-listview-basemap {
 	display: flex;
-	background: #fff;
-	border-radius: 4px;
-	box-shadow: 0 1px 5px rgba(0,0,0,.25);
 	overflow: hidden;
-}
-.sx-listview-basemap button {
-	appearance: none;
-	-webkit-appearance: none;
-	border: none;
 	background: #fff;
-	color: #36414C;
-	padding: 4px 8px;
+}
+/* Leaflet expects one icon per button, hence the longer selector. */
+.leaflet-container .leaflet-bar.sx-listview-basemap button {
+	width: auto;
+	padding: 0 8px;
+	border: none;
+	border-inline-end: 1px solid #e5e5e5;
+	color: #36414c;
 	font-size: 11px;
 	font-weight: 500;
+	white-space: nowrap;
 	cursor: pointer;
-	border-right: 1px solid #e5e5e5;
 }
-.sx-listview-basemap button:last-child { border-right: none; }
-.sx-listview-basemap button.is-active,
-.sx-listview-basemap button:hover {
-	background: #2490EF;
+.leaflet-container .leaflet-bar.sx-listview-basemap button:last-child { border-inline-end: none; }
+.leaflet-container .leaflet-bar.sx-listview-basemap button.is-active,
+.leaflet-container .leaflet-bar.sx-listview-basemap button:hover {
+	background: #2490ef;
 	color: #fff;
+}
+
+/* Why a map differs from the one that was asked for (siraj-basemap.js). */
+.siraj-map-notice {
+	position: absolute;
+	inset-block-end: 24px;
+	inset-inline: 0;
+	z-index: 700;
+	width: fit-content;
+	max-width: min(420px, 80%);
+	margin-inline: auto;
+	padding: 4px 12px;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, .92);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+	color: #36414c;
+	font-size: 12px;
+	text-align: center;
+}
+.siraj-map-notice[hidden] { display: none; }
+/* Between the record list and the tools of the Explorer. */
+.leaflet-container:has(.sx-app-panel) .siraj-map-notice { inset-inline: 340px 260px; max-width: calc(100% - 600px); }
+@media (max-width: 1100px) {
+	.leaflet-container:has(.sx-app-panel) .siraj-map-notice { inset-inline: 0; max-width: 80%; }
+}
+
+/* Names on the map that the bench draws itself. */
+.siraj-map-name span {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	white-space: nowrap;
+	color: #4c4434;
+	font-size: 11px;
+	line-height: 1;
+	text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+}
+.siraj-map-name .is-level-0 { color: #2f2a1f; font-size: 13px; font-weight: 600; }
+.siraj-map-name .is-place { color: #2c5262; }
+.siraj-map-name .is-place::before {
+	content: "";
+	position: absolute;
+	inset-block-start: -7px;
+	inset-inline-start: calc(50% - 2px);
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: #2c5262;
 }

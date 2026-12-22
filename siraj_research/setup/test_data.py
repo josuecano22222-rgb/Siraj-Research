@@ -109,7 +109,10 @@ def _guard():
 	# Fixed identifiers provide a conservative one-run guard, not ownership
 	# proof. Never overwrite an existing matching name OR unique code.
 	fixed = [(doctype, "TEST " + doctype, "TEST_" + doctype.upper().replace(" ", "_")) for doctype in LOOKUPS]
-	fixed += [("Relationship Type", "TEST Symmetric Relationship", "TEST_RELATIONSHIP_SYMMETRIC")]
+	fixed += [
+		("Relationship Type", "TEST Symmetric Relationship", "TEST_RELATIONSHIP_SYMMETRIC"),
+		("Relationship Type", "TEST Hierarchical Relationship", "TEST_RELATIONSHIP_HIERARCHICAL"),
+	]
 	fixed += [
 		("Person Classification", f"TEST Fold Class {i:02}", f"TEST_FOLD_CLASS_{i:02}")
 		for i in range(1, FOLD_CLASSIFICATIONS + 1)
@@ -191,6 +194,14 @@ def seed_test_data():
 			label_ar="اختبار علاقة متبادلة",
 			code="TEST_RELATIONSHIP_SYMMETRIC",
 			is_symmetric=1,
+			is_system=0,
+		)
+		hierarchical_type = add(
+			"Relationship Type",
+			label_en="TEST Hierarchical Relationship",
+			label_ar="اختبار علاقة هرمية",
+			code="TEST_RELATIONSHIP_HIERARCHICAL",
+			is_hierarchical=1,
 			is_system=0,
 		)
 		scheme = add("External ID Scheme", code="TEST_SCHEME", label_ar="اختبار معرف", label_en="TEST Scheme")
@@ -476,7 +487,7 @@ def seed_test_data():
 		)
 		add(
 			"Relationship",
-			relationship_type=lookup["Relationship Type"],
+			relationship_type=hierarchical_type,  # only these may link a record to itself
 			subject_type="Person",
 			subject=mixed,
 			object_type="Person",

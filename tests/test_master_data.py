@@ -49,7 +49,7 @@ class FakeFrappe(types.ModuleType):
 		self.docs = defaultdict(dict)
 		self.names = defaultdict(dict)
 		self.codes = defaultdict(dict)
-		self.db = types.SimpleNamespace(exists=self.exists)
+		self.db = types.SimpleNamespace(exists=self.exists, get_value=self.get_value)
 
 	def add(self, values):
 		record = {k: v for k, v in values.items() if k != "api"}
@@ -63,6 +63,11 @@ class FakeFrappe(types.ModuleType):
 		if isinstance(name_or_filters, dict):
 			return self.codes[doctype].get(str(name_or_filters["code"]).casefold())
 		return self.names[doctype].get(str(name_or_filters).casefold())
+
+	def get_value(self, doctype, filters, fieldname, for_update=False):
+		"""Compares text exactly, as PostgreSQL does."""
+		rows = self.docs[doctype].values()
+		return next((row[fieldname] for row in rows if all(row.get(k) == v for k, v in filters.items())), None)
 
 	def get_all(self, doctype, fields, limit_page_length):
 		assert limit_page_length == 0
@@ -97,6 +102,9 @@ class MasterDataTest(unittest.TestCase):
 				}
 			)
 		self.seed = load(self.frappe)
+		lookup = patch("siraj_research.countries.frappe", self.frappe)
+		lookup.start()
+		self.addCleanup(lookup.stop)
 
 	def test_complete_fresh_install_and_repeat_preserve_existing(self):
 		result = self.seed.seed_master_data()
@@ -148,7 +156,9 @@ class MasterDataTest(unittest.TestCase):
 		self.assertEqual(len(self.frappe.docs["Military Unit"]), 0)
 
 	def test_missing_and_conflicting_parents_never_create_wrong_hierarchy(self):
+		# A country of the site has the label but no code, so nothing says that it is SY.
 		self.frappe.docs["Country"].pop("Syrian Arab Republic")
+		self.frappe.add({"doctype": "Country", "name": "Syria", "code": None})
 		self.frappe.add(
 			{"doctype": "Governorate", "name": "IQ-BG", "code": "IQ-BG", "country": "wrong-country"}
 		)
@@ -159,6 +169,13 @@ class MasterDataTest(unittest.TestCase):
 		self.assertNotIn("IQ-BG-KR", self.frappe.docs["District"])
 		self.assertGreater(report.skipped["Governorate"], 0)
 		self.assertEqual(self.frappe.docs["Governorate"]["IQ-BG"]["country"], "wrong-country")
+
+	def test_no_country_is_added_beside_the_one_of_frappe(self):
+		"""PostgreSQL found no "SY" for the stored "sy": new sites had 44 countries twice."""
+		countries = dict(self.frappe.docs["Country"])
+		result = self.seed.seed_master_data()
+		self.assertEqual(self.frappe.docs["Country"], countries)
+		self.assertNotIn("Country", result["created"])
 
 	def test_existing_name_collision_is_not_overwritten(self):
 		self.frappe.add(

@@ -34,6 +34,8 @@ import os
 
 import frappe
 
+from siraj_research.countries import country_by_code
+from siraj_research.database import all_or_nothing
 from siraj_research.hooks import SCOPED_DOCTYPES
 from siraj_research.setup import demo_content as C
 
@@ -197,7 +199,7 @@ def _ref(kind_key: str, refs: dict) -> str:
 
 def _admin_value(level: str, code: str):
     if level == "country":
-        return _gf("Country", code=code)
+        return country_by_code(code)
     doctype = {"governorate": "Governorate", "district": "District"}[level]
     return _gf(doctype, code=code)
 
@@ -257,7 +259,7 @@ def seed_demo_data() -> dict:
         "official", "translator"))
     BRANCH = _codes("Military Branch", ("Army",))
     SVC = _codes("Military Service Status", ("Active", "Reserve"))
-    country = lambda code: _gf("Country", code=code)  # noqa: E731
+    country = country_by_code
 
     missing = [f"{dt}:{c}" for dt, mp in (
         ("Authentication Level", AUTH), ("Source Type", STYPE),
@@ -593,22 +595,23 @@ def seed_demo_data() -> dict:
     failures = 0
     for doctype, name in dict.fromkeys(seeded):
         try:
-            doc = frappe.get_doc(doctype, name)
-            touched = False
-            if doc.meta.has_field("primary_source") and not doc.get("primary_source"):
-                doc.primary_source = master
-                touched = True
-            if doc.meta.has_field("evidence") and not doc.get("evidence"):
-                doc.append("evidence", {
-                    "source": doc.get("primary_source") or master,
-                    "support_type": "supports",
-                    "supported_claim": f"Demo record: {name}",
-                    "authentication_level": AUTH["single_source"],
-                    "notes": f"Seeded demo evidence {TAG}",
-                })
-                touched = True
-            if touched:
-                doc.save(ignore_permissions=True)
+            with all_or_nothing():
+                doc = frappe.get_doc(doctype, name)
+                touched = False
+                if doc.meta.has_field("primary_source") and not doc.get("primary_source"):
+                    doc.primary_source = master
+                    touched = True
+                if doc.meta.has_field("evidence") and not doc.get("evidence"):
+                    doc.append("evidence", {
+                        "source": doc.get("primary_source") or master,
+                        "support_type": "supports",
+                        "supported_claim": f"Demo record: {name}",
+                        "authentication_level": AUTH["single_source"],
+                        "notes": f"Seeded demo evidence {TAG}",
+                    })
+                    touched = True
+                if touched:
+                    doc.save(ignore_permissions=True)
         except Exception as exc:
             failures += 1
             print(f"  ! provenance pass failed for {doctype} {name}: {exc}")
@@ -642,12 +645,10 @@ def _kind_of(ref: str) -> str:
 # ---------------------------------------------------------------------------
 
 def _tagged(doctype: str, field: str) -> list[str]:
-    try:
-        return list(frappe.get_all(
-            doctype, filters={field: ("like", f"%{TAG}%")},
-            pluck="name", limit_page_length=0))
-    except Exception:
-        return []
+    if not frappe.db.has_column(doctype, field):
+        return []  # an older or newer version of the app
+    return frappe.get_all(
+        doctype, filters={field: ("like", f"%{TAG}%")}, pluck="name", limit_page_length=0)
 
 
 def _tagged_relationships() -> list[str]:
@@ -669,8 +670,9 @@ def teardown_demo_data() -> dict:
 
     def _delete(doctype: str, name: str) -> None:
         try:
-            frappe.delete_doc(doctype, name, ignore_permissions=True,
-                              force=True)
+            with all_or_nothing():
+                frappe.delete_doc(doctype, name, ignore_permissions=True,
+                                  force=True)
             removed[doctype] = removed.get(doctype, 0) + 1
         except Exception as exc:
             failed[doctype] = failed.get(doctype, 0) + 1
@@ -714,13 +716,10 @@ def teardown_demo_data() -> dict:
     # 3. Legacy extras kept from earlier builds (tag-swept only).
     for doctype, field in (("Social Platform", "code"),
                            ("External ID Scheme", "code")):
-        try:
-            for name in frappe.get_all(
-                    doctype, filters={field: ("like", "%_demo")},
-                    pluck="name", limit_page_length=0):
-                _delete(doctype, name)
-        except Exception:
-            pass
+        for name in frappe.get_all(
+                doctype, filters={field: ("like", "%_demo")},
+                pluck="name", limit_page_length=0):
+            _delete(doctype, name)
 
     _manifest_clear()
     frappe.db.commit()

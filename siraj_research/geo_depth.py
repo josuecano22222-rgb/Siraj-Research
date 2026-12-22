@@ -134,7 +134,9 @@ def depth_row(country_code: Any, geometry_levels: Iterable[int] | None = None,
     cat = catalogued().get(code, {})
 
     proof_depth = max(geo) if geo else 0
-    frontier_level = proof_depth + 1
+    # A country can skip a level: below a Dutch province comes the municipality.
+    deeper = [level for level in declared_numeric if level > proof_depth]
+    frontier_level = min(deeper) if configured and deeper else proof_depth + 1
     frontier_label = level_label(code, frontier_level)[0] if configured else None
     frontier_cat = cat.get(frontier_level, 0)
     frontier_declared = frontier_level in declared_numeric
@@ -207,7 +209,7 @@ def matrix(countries: Iterable[str] | None = None,
 # Site-backed helpers (optional at call time)
 # ---------------------------------------------------------------------------
 
-_LEVEL_CACHE: dict[str, list[int]] = {}
+_LEVEL_CACHE: dict[tuple, list[int]] = {}
 
 
 def geometry_levels_for(country_code: Any, fresh: bool = False) -> list[int]:
@@ -220,12 +222,15 @@ def geometry_levels_for(country_code: Any, fresh: bool = False) -> list[int]:
     code = _country_of(country_code)
     if not code:
         return []
-    if not fresh and code in _LEVEL_CACHE:
-        return list(_LEVEL_CACHE[code])
     levels: list[int] = []
     try:  # pragma: no cover - bench only
         import frappe
 
+        # Every import raises the version of its dataset.
+        versions = frappe.get_all("Boundary Dataset", pluck="index_version", order_by="name")
+        key = (code, frappe.local.site, *versions)
+        if not fresh and key in _LEVEL_CACHE:
+            return list(_LEVEL_CACHE[key])
         if frappe.db.exists("Admin Boundary", {"pcode": code}):
             levels.append(0)
         for level in range(1, 6):
@@ -234,7 +239,7 @@ def geometry_levels_for(country_code: Any, fresh: bool = False) -> list[int]:
                 levels.append(level)
     except Exception:
         return []
-    _LEVEL_CACHE[code] = levels
+    _LEVEL_CACHE[key] = levels
     return list(levels)
 
 

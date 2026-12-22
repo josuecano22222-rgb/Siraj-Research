@@ -6,7 +6,60 @@ from __future__ import annotations
 
 import frappe
 
+from siraj_research.database import all_or_nothing, index_like_mariadb
+
 ROLES = ("SIRAJ Viewer", "SIRAJ Researcher", "SIRAJ Reviewer", "SIRAJ Administrator")
+
+#: The group a new site starts with; ``setup`` replaces it when it adds sections.
+DEFAULT_DATA_GROUP = "Default"
+
+#: Indexes over several columns. Single-column ones are declared in the DocType
+#: JSON (``search_index``), which has no way to express these.
+INDEXES = (
+	("Admin Boundary", ("dataset", "level", "pcode")),
+	("Admin Boundary", ("dataset", "parent_pcode")),
+	("Gazetteer Place", ("dataset", "feature_code")),
+	("Gazetteer Place", ("latitude", "longitude")),
+	("Relationship", ("subject_type", "subject")),
+	("Relationship", ("object_type", "object")),
+)
+
+
+def ensure_indexes() -> list[str]:
+	"""Create missing multi-column indexes, on new and on existing sites.
+
+	Runs after install and after migrate rather than from a patch, because
+	``install-app`` records every patch as done without running it. Failures are
+	not swallowed: a migrate must not claim success with an index missing.
+	"""
+	verified = []
+	for doctype, columns in INDEXES:
+		if frappe.db.table_exists(doctype, cached=False):
+			name = "i_" + "_".join(column.replace("_", "") for column in columns)
+			frappe.db.add_index(doctype, list(columns), index_name=name)
+			verified.append(f"{doctype}.{name}")
+	added = index_like_mariadb(
+		frappe.get_all("DocType", filters={"module": "Siraj Research", "issingle": 0, "is_virtual": 0}, pluck="name")
+	)
+	print(f"SIRAJ indexes verified: {len(verified)} over several columns, {len(added)} added for PostgreSQL")
+	return verified + added
+
+
+def ensure_default_data_group() -> str | None:
+	"""Return the default Data Group, creating one when the site has no group.
+
+	Every research record needs a group and forms do not let the user pick one,
+	so without a default nothing can be saved.
+	"""
+	from siraj_research.permissions import get_default_data_group
+
+	return get_default_data_group() or (
+		frappe.get_doc(
+			{"doctype": "Data Group", "group_name": DEFAULT_DATA_GROUP, "is_default": 1}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 
 
 def ensure_default_workflow_state():
@@ -46,8 +99,8 @@ def sync_insight_widgets():
 	for kind in ("number_card", "dashboard_chart", "custom_html_block"):
 		for path in sorted(glob.glob(os.path.join(base, kind, "*", "*.json"))):
 			try:
-				if import_file_by_path(path, force=1, ignore_version=True):
-					imported += 1
+				with all_or_nothing():
+					imported += bool(import_file_by_path(path, force=1, ignore_version=True))
 			except Exception:
 				frappe.logger().warning("widget import failed: %s", path, exc_info=True)
 	frappe.db.commit()
@@ -56,7 +109,7 @@ def sync_insight_widgets():
 
 
 def sync_app_navigation():
-	"""Force-sync the app Dock, Workspaces and Sidebars on migrate.
+	"""Force-sync the app Dock, Workspaces and Sidebars on install and migrate.
 
 	Frappe's ordinary Desk import can skip a changed Dock, Workspace or Sidebar
 	when the database row has a newer ``modified`` timestamp than its app JSON.
@@ -101,10 +154,16 @@ def after_install():
 			).insert(ignore_permissions=True)
 
 	ensure_default_workflow_state()
+	ensure_default_data_group()
+	ensure_indexes()
 	# Master data is additive and rerunnable; do not seed synthetic demos.
 	from siraj_research.setup.master_data import seed_master_data
 
 	print("SIRAJ reference data:", seed_master_data())
+	# Installing an app does not import its Sidebars and Custom HTML Blocks. Without
+	# this the menu of a new site stayed incomplete until its first migrate.
+	sync_insight_widgets()
+	sync_app_navigation()
 
 
 # Admin-hierarchy DocTypes whose name is derived from their ``code`` field.
@@ -152,6 +211,11 @@ SECTION_USERS = {
 def setup(password: str, commit: bool = True):
 	"""Idempotently provision isolated SIRAJ sections and native permissions.
 
+	All new accounts get the same password. It is an initial one: give every
+	member their own before the site holds real data, or the change history
+	cannot tell them apart. An account that exists keeps its password and stays
+	disabled if someone disabled it.
+
 	``commit`` is disabled by the integration tests so setup remains inside
 	Frappe's test transaction. Normal ``bench execute`` calls should keep the
 	default so all provisioned users are immediately available.
@@ -187,6 +251,15 @@ def setup(password: str, commit: bool = True):
 	else:
 		profile.save(ignore_permissions=True)
 
+	# Sections replace the group a new site starts with, so the first section
+	# becomes the default. Frappe refuses the delete once a record uses it.
+	try:
+		frappe.delete_doc(
+			"Data Group", DEFAULT_DATA_GROUP, ignore_missing=True, ignore_permissions=True
+		)
+	except frappe.LinkExistsError:
+		pass
+
 	for group in DATA_GROUPS:
 		if not frappe.db.exists("Data Group", group):
 			frappe.get_doc(
@@ -213,9 +286,7 @@ def setup(password: str, commit: bool = True):
 			else:
 				user = frappe.get_doc("User", email)
 				user.username = display_name.lower()
-				user.enabled = 1
 				user.user_type = "System User"
-				user.new_password = password
 				assigned_roles = {row.role for row in user.roles}
 				for role in (GROUP_MEMBER_ROLE, APP_ADMIN_ROLE):
 					if role not in assigned_roles:
@@ -326,19 +397,11 @@ def report_schema_drift(doctypes=DRIFT_DOCTYPHS):
 					live_fields[fname] = f
 
 		# Custom Fields (site-added rows) not present in the app JSON.
-		custom_fields = []
-		try:
-			cf_rows = frappe.db.get_all(
-				"Custom Field",
-				{"dt": dt},
-				"fieldname, fieldtype, label, mandatory, reqd",
-			)
-		except Exception:
-			cf_rows = []
-		for row in cf_rows:
-			fname = row.get("fieldname")
-			if fname and fname not in json_fields:
-				custom_fields.append(fname)
+		custom_fields = [
+			fname
+			for fname in frappe.get_all("Custom Field", filters={"dt": dt}, pluck="fieldname")
+			if fname not in json_fields
+		]
 
 		# Required (mandatory/reqd) live fields not defined in the app JSON.
 		# ``meta.fields`` rows are dict-style, so read via ``.get``.

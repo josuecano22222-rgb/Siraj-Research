@@ -145,7 +145,8 @@
    "fieldtype": "Link",
    "label": "Linked Place",
    "options": "Place",
-   "description": "The Place record this polygon corresponds to (auto-linked by pcode or name match)."
+   "description": "The Place record this polygon corresponds to (auto-linked by pcode or name match).",
+   "permlevel": 2
   },
   {
    "fieldname": "sb_geom",
@@ -316,8 +317,7 @@
    "print": 1,
    "email": 1,
    "share": 1,
-   "select": 1,
-   "import": 1
+   "select": 1
   },
   {
    "role": "SIRAJ Administrator",
@@ -330,8 +330,7 @@
    "print": 1,
    "email": 1,
    "share": 1,
-   "select": 1,
-   "import": 1
+   "select": 1
   },
   {
    "role": "System Manager",
@@ -344,8 +343,17 @@
    "print": 1,
    "email": 1,
    "share": 1,
-   "select": 1,
-   "import": 1
+   "select": 1
+  },
+  {
+   "role": "SIRAJ Official",
+   "read": 1
+  },
+  {
+   "role": "SIRAJ Official",
+   "permlevel": 2,
+   "read": 1,
+   "write": 1
   }
  ],
  "index_web_pages_for_search": 0,
@@ -358,7 +366,7 @@
  "istable": 0,
  "issingle": 0,
  "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
+ "modified": "2026-12-22 00:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,

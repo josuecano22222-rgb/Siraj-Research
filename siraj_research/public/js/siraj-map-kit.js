@@ -318,7 +318,7 @@
 				});
 				if (!dimmed) {
 					const tt = (e.type || __('Relationship')) + (e.start_date ? ' · ' + e.start_date.substr(0,4) : '') + (e.end_date ? '–' + e.end_date.substr(0,4) : '');
-					curve.bindTooltip(tt, { sticky:true, direction:'top', className:'siraj-edge-tooltip' });
+					curve.bindTooltip(frappe.utils.escape_html(tt), { sticky:true, direction:'top', className:'siraj-edge-tooltip' });
 				}
 				curve.addTo(this.layer);
 			});

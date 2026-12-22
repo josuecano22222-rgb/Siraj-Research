@@ -12,7 +12,9 @@
 
 This chronological session log was written against an earlier checkout of
 `siraj_research`; it is preserved for historical context, not as current
-operational guidance.
+operational guidance. Phase 3 describes the offline setup of that time, which
+downloaded OpenStreetMap and Esri tiles in bulk against their terms. The
+current one is in [`offline-first.md`](offline-first.md).
 
 **Rule:** `bench --site … execute --kwargs` is Python `eval`, not JSON.
 Booleans are `True` / `False`. Paths must be absolute (`~` is not expanded).
@@ -180,8 +182,7 @@ bench --site frappe.com execute frappe.delete_doc \
 
 > `frappe.com` in older copies of this page is a placeholder: `bench --site`
 > needs a site that exists in `~/frappe-bench/sites`. For the reference bench
-> that is `site1.local`. Region-specific guidance, tile counts and the staged
-> zoom plan for Israel/Palestine are in `docs/offline-region-pack.md`.
+> that is `site1.local`.
 
 ```bash
 bench --site <site> execute siraj_research.offline_bootstrap.prepare_offline_site \

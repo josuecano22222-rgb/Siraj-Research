@@ -129,7 +129,7 @@ def install_world_pack(context, force, limit):
 
     A fallback layer, not a replacement: it never becomes the active dataset and
     never rebuilds the browser package, so the detail pack keeps answering first
-    and the map payload stays small. 239 countries + 4 488 first-level units from
+    and the map payload stays small. 239 countries + 4 476 first-level units from
     Natural Earth 1:10m (public domain), fully offline.
     """
 

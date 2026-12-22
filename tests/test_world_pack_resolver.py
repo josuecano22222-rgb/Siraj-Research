@@ -140,7 +140,7 @@ def test_only_the_clicked_countrys_units_are_loaded(monkeypatch, rows):
     assert unit_queries, "no unit query issued"
     assert [q[1][-1] for q in unit_queries] == ["JP"]
     cached = geo_resolve._WORLD_CACHE
-    assert any(k.startswith("units:SIRAJ-OFFLINE-WORLD:") for k in cached)
+    assert any(key[0] == "units" and "SIRAJ-OFFLINE-WORLD" in key for key in cached)
 
 
 def test_the_world_layer_is_never_its_own_fallback(monkeypatch, rows):
@@ -156,13 +156,16 @@ def test_an_incomplete_import_is_not_used(monkeypatch, rows):
         35.6762, 139.6503, {"active_dataset": "SIRAJ-OFFLINE-ADMIN"}) is None
 
 
-def test_open_water_is_reported_as_nearest_country_not_as_a_match(monkeypatch, rows):
-    """50 km off the coast: still useful, but flagged, never silently 'on land'."""
+@pytest.mark.parametrize(("lat", "lon", "country"), [
+    (31.6, 33.8, None),       # Mediterranean, 50 km from Gaza and from the coast of Sinai
+    (-40.0, -30.0, None),     # South Atlantic
+    (32.08, 34.74, "IL"),     # two kilometres off Tel Aviv: the coastline is simplified
+    (52.4, 4.55, "NL"),       # the beach near Zandvoort
+])
+def test_a_point_at_sea_belongs_to_a_country_only_at_its_coast(monkeypatch, rows, lat, lon, country):
     geo_resolve = _install(monkeypatch, _FakeDB(rows))
-    world = geo_resolve._world_fallback(-40.0, -30.0, {"active_dataset": "SIRAJ-OFFLINE-ADMIN"})
-    if world is not None:
-        assert world["approximate"] is True
-        assert world["country_distance_m"] > 0
+    world = geo_resolve._world_fallback(lat, lon, {"active_dataset": "SIRAJ-OFFLINE-ADMIN"})
+    assert (world and world["chain"]["country"]["pcode"]) == country
 
 
 def test_the_miss_branch_reports_the_world_pack(monkeypatch, rows):
@@ -300,11 +303,11 @@ def test_a_click_says_how_deep_it_reached_and_why_it_stopped(monkeypatch, rows):
     geo_resolve._attach_depth(result)
     depth = result["depth"]
     assert depth["configured"] is True
-    assert depth["declared"] == [0, 1, 2, 3]
+    assert depth["declared"] == [0, 1, 3, 4]
     assert depth["proof_depth"] == 1
     assert depth["reached"] == 1
     assert depth["approximate"] == []
-    assert depth["frontier"]["level"] == 2
+    assert depth["frontier"]["level"] == 3
     assert depth["frontier"]["label"] == "Municipality"
     assert depth["frontier"]["reason"] == "no_geometry"
 
@@ -335,3 +338,32 @@ def test_a_click_with_no_country_reports_no_depth(monkeypatch, rows):
     result = {"admin_chain": {}, "provenance": []}
     geo_resolve._attach_depth(result)
     assert result["depth"] == {}
+
+
+def test_a_cached_point_does_not_outlive_its_data_or_leave_its_site(monkeypatch, rows):
+    """Workers answered an imported area with "nothing here" until they were restarted."""
+    db = _FakeDB(rows)
+    geo_resolve = _install(monkeypatch, db)
+    frappe = sys.modules["frappe"]
+    datasets = [["SIRAJ-OFFLINE-ADMIN", 1, "Complete"]]
+    frappe.get_all = lambda *a, **k: datasets
+    calls = []
+    monkeypatch.setattr(geo_resolve, "_resolve_one", lambda lat, lon, country_code=None: calls.append(1) or {"n": len(calls)})
+
+    assert [geo_resolve.resolve_point(33.3, 44.4)["n"] for _ in range(2)] == [1, 1]
+    datasets[0][1] = 2  # an import in another process
+    assert geo_resolve.resolve_point(33.3, 44.4)["n"] == 2
+    frappe.local.site = "other.site"
+    assert geo_resolve.resolve_point(33.3, 44.4)["n"] == 3
+
+
+def test_polygons_are_cached_per_site_and_only_in_the_latest_version(monkeypatch, rows):
+    db = _FakeDB(rows)
+    geo_resolve = _install(monkeypatch, db)
+    sites = sys.modules["frappe"].local
+    for site, version in (("a", 1), ("b", 1), ("a", 2), ("a", 2)):
+        sites.site, db.version = site, version
+        geo_resolve._world_countries("SIRAJ-OFFLINE-WORLD")
+    assert set(geo_resolve._WORLD_CACHE) == {
+        ("world", "a", "SIRAJ-OFFLINE-WORLD", 2), ("world", "b", "SIRAJ-OFFLINE-WORLD", 1)}
+    assert len(db.queries) == 3

@@ -81,3 +81,9 @@ button.siraj-coord-confirm-zero {
 .siraj-cascade-more { color: var(--text-muted, #6a7a7e); font-size: 11px; align-self: center; }
 .siraj-cascade-gap { color: #8a2525; margin-top: 4px; }
 .siraj-cascade-source { color: var(--text-muted, #6a7a7e); font-size: 10px; margin-top: 4px; }
+
+/* What the geocoder of Geo Settings could add to the local answer. */
+.siraj-hierarchy-online {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 6px; color: var(--text-muted, #6a7a7e); font-size: 11px;
+}

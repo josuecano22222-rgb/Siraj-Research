@@ -7,13 +7,17 @@ import importlib
 import sys
 import types
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 
 class _ValidationError(Exception):
 	pass
+
+
+class _Row(dict):
+	__getattr__ = dict.get
 
 
 def _install_frappe_stub():
@@ -31,6 +35,7 @@ def _install_frappe_stub():
 		else (setattr(a[0], "_whitelisted", True) or a[0])
 	)
 	frappe.db = SimpleNamespace(get_value=lambda *a, **kw: None, set_value=lambda *a, **kw: None, exists=lambda *a, **kw: False)
+	frappe.qb = MagicMock()
 	frappe.get_list = lambda *a, **kw: []
 	frappe.get_all = lambda *a, **kw: []
 	frappe.has_permission = lambda *a, **kw: True
@@ -106,34 +111,40 @@ def test_c03b_operational_deployment_command_appointment_person_and_whitelisted_
 		dep.on_trash()
 		assert set_calls[-1][0][:4] == ("Military Unit", "MIL-UNIT-0001", "current_deployment", None)
 
-	# 3) CommandAppointment.validate_overlap uses frappe.get_list with 'role' in fields.
-	list_calls = []
+	# 3) CommandAppointment.validate_overlap: forms send dates as text while the
+	#    database returns date objects, and the check must be a locking read.
+	reads = []
 
-	def fake_get_list(doctype, filters=None, fields=None, **kw):
-		list_calls.append((doctype, filters, fields))
-		return [
-			SimpleNamespace(
-				name="CA-0001",
-				commander="PER-0001",
-				role="Commanding Officer",
-				assigned_date="2026-01-01",
-				relieved_date=None,
-			)
-		]
-
-	with patch.object(frappe, "get_list", side_effect=fake_get_list):
+	def overlap(readable=True, **dates):
+		other = _Row(
+			name="CA-0001", commander="PER-0001", role="Commanding Officer",
+			assigned_date=dt.date(2026, 1, 1), relieved_date=dt.date(2026, 6, 30),
+		)
 		appt = ca_mod.CommandAppointment()
-		appt.doctype = "Command Appointment"
-		appt.name = "CA-0002"
-		appt.unit = "MIL-UNIT-0001"
-		appt.role = "Commanding Officer"
-		appt.assigned_date = "2026-02-01"
-		appt.relieved_date = None
-		with pytest.raises(_ValidationError) as overlap_exc:
+		appt.doctype, appt.name = "Command Appointment", "CA-0002"
+		appt.unit, appt.role = "MIL-UNIT-0001", "Commanding Officer"
+		appt.assigned_date, appt.relieved_date = dates.get("assigned"), dates.get("relieved")
+
+		def get_values(doctype, filters, fields, **kwargs):
+			reads.append(kwargs)
+			return [other]
+
+		with (
+			patch.object(frappe.db, "get_value", return_value="MIL-UNIT-0001"),
+			patch.object(frappe.db, "get_values", side_effect=get_values, create=True),
+			patch.object(frappe, "get_doc", side_effect=dict, create=True),
+			patch.object(frappe, "has_permission", return_value=readable),
+		):
 			appt.validate_overlap()
-		assert "Commanding Officer" in str(overlap_exc.value)
-		assert len(list_calls) == 1
-		assert "role" in list_calls[0][2]
+
+	overlap(assigned="2026-07-01")  # successor starts the day after: allowed
+	overlap(assigned="2025-01-01", relieved="2025-12-31")  # predecessor: allowed
+	with pytest.raises(_ValidationError, match="PER-0001 is already Commanding Officer"):
+		overlap(assigned="2026-06-30")
+	with pytest.raises(_ValidationError) as hidden:
+		overlap(assigned="2026-02-01", readable=False)
+	assert "PER-0001" not in str(hidden.value)
+	assert all(read.get("for_update") for read in reads)
 
 	# 4) Person.validate_family checks frappe.has_permission("Person", "read", doc=row.person) before reading sibling_name.
 	with (

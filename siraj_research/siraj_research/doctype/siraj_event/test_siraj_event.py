@@ -323,6 +323,8 @@ class TestSirajEvent(FrappeTestCase):
 			if frappe.db.table_exists("Research Event", cached=False):
 				frappe.db.transaction_writes = 0
 				frappe.db.sql("DROP TABLE IF EXISTS `tabResearch Event`")
+			# MariaDB has committed with the DDL. PostgreSQL would bring the DocType back at the end.
+			frappe.db.commit()
 			frappe.clear_cache()
 
 	def test_get_entity_network_nonexistent_and_unreadable_return_identical_response(self):

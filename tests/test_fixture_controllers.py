@@ -9,7 +9,7 @@ import importlib.util
 import sys
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from test_test_data import ROOT, SCHEMAS, FakeChild, FakeDoc, FakeFrappe, load
 
@@ -41,6 +41,17 @@ class ControllerDocument:
 	def get_doc_before_save(self):
 		return None
 
+	def validate_from_to_dates(self, from_field, to_field):
+		start, end = self.get(from_field), self.get(to_field)
+		if start and end and str(end) < str(start):
+			raise ValueError(f"{to_field} must be after {from_field}")
+
+
+class Row(dict):
+	"""Like ``frappe._dict``: values by key or by attribute."""
+
+	__getattr__ = dict.get
+
 
 def import_file(name, path):
 	spec = importlib.util.spec_from_file_location(name, ROOT / path)
@@ -67,8 +78,8 @@ class ControllerFixtureTest(unittest.TestCase):
 		f.utils = utils
 
 		def get_value(doctype, name, field, as_dict=False, **kwargs):
-			if isinstance(name, dict):
-				raise AssertionError("unexpected filter query: " + repr((doctype, name)))
+			if isinstance(name, dict):  # a duplicate check
+				return next(iter(get_all(doctype, name, pluck=field)), None)
 
 			def resolve(fld):
 				if isinstance(row, FakeDoc):
@@ -90,7 +101,7 @@ class ControllerFixtureTest(unittest.TestCase):
 				if row is None:
 					return None
 				fields = field if isinstance(field, list) else [field]
-				return types.SimpleNamespace(**{fld: resolve(fld) for fld in fields})
+				return Row({fld: resolve(fld) for fld in fields})
 			return resolve(field)
 
 		def set_value(doctype, name, field, value, **kwargs):
@@ -133,10 +144,11 @@ class ControllerFixtureTest(unittest.TestCase):
 			)
 
 		f.db.get_value = get_value
+		f.db.get_values = lambda doctype, filters, fields, **kwargs: get_all(doctype, filters)
 		f.db.set_value = set_value
 		f.get_all = get_all
 		f.get_list = get_all
-		f.qb = types.SimpleNamespace(sum=qb_sum)
+		f.qb = MagicMock(sum=qb_sum)
 		modules = {
 			"frappe": f,
 			"frappe.model": types.ModuleType("frappe.model"),
@@ -148,6 +160,9 @@ class ControllerFixtureTest(unittest.TestCase):
 		with patch.dict(sys.modules, modules):
 			military = import_file("fixture_military_helpers", "siraj_research/utils/military.py")
 			modules["siraj_research.utils.military"] = military
+			modules["siraj_research.doc_validation"] = import_file(
+				"fixture_doc_validation", "siraj_research/doc_validation.py"
+			)
 			with patch.dict(sys.modules, modules):
 				for slug, cls in [
 					("person", "Person"),

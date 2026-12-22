@@ -73,6 +73,9 @@ assert.deepStrictEqual(search.groupResults(null), []);
 // ---------- titles ----------
 assert.strictEqual(search.regionTitle({ name_en: 'Gaza', name_ar: 'غزة' }), 'Gaza');
 assert.strictEqual(search.regionTitle({ name_ar: 'غزة' }), 'غزة');
+assert.strictEqual(search.regionDetail({ level_name: 'Governorate', pcode: 'NL-X', name_en: 'Northern', name_ar: 'الشمالية',
+	chain: [{ level: 1, name_en: 'Northern' }, { level: 0, name_en: 'Netherlands' }] }), 'Governorate · NL-X · الشمالية · Netherlands');
+assert.strictEqual(search.regionDetail({ level_name: 'Country', name_en: 'Iraq', chain: [{ level: 0, name_en: 'Iraq' }] }), 'Country');
 assert.strictEqual(search.placeTitle({ pcode: 'PS-GZ' }), 'PS-GZ');
 assert.strictEqual(search.recordTitle({ label: 'Ahmad' }), 'Ahmad');
 assert.strictEqual(search.recordTitle({ name: 'PER-0001' }), 'PER-0001');

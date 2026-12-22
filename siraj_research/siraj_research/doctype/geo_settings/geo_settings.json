@@ -9,9 +9,21 @@
  "sort_order": "DESC",
  "track_changes": 1,
  "field_order": [
+  "sb_offline_use",
+  "work_offline",
+  "online_setup_enabled",
+  "cb_offline_use",
+  "run_online_setup",
+  "stop_bootstrap",
+  "bootstrap_last_status",
+  "bootstrap_running",
+  "bootstrap_stop_requested",
+  "sb_offline_resources",
+  "offline_resources",
   "sb_tiles",
   "default_tile_layer",
   "tile_cache_days",
+  "tile_cache_max_mb",
   "cb_tiles",
   "enable_standard_layer",
   "enable_aerial_layer",
@@ -55,19 +67,73 @@
   "online_fallback_when",
   "cb_resolve",
   "online_user_agent",
-  "online_min_interval_s",
-  "sb_offline_bootstrap",
-  "bootstrap_running",
-  "bootstrap_last_status",
-  "cb_offline_bootstrap",
-  "stop_bootstrap",
-  "bootstrap_stop_requested",
-  "sb_online_setup",
-  "online_setup_enabled",
-  "cb_online_setup",
-  "run_online_setup"
+  "online_min_interval_s"
  ],
  "fields": [
+  {
+   "fieldname": "sb_offline_use",
+   "fieldtype": "Section Break",
+   "label": "Offline use"
+  },
+  {
+   "fieldname": "work_offline",
+   "fieldtype": "Check",
+   "label": "Work offline",
+   "default": "0",
+   "description": "SIRAJ contacts no other server: no map provider, no geocoder, no download. Everything that is stored on this server keeps working."
+  },
+  {
+   "fieldname": "online_setup_enabled",
+   "fieldtype": "Check",
+   "label": "Allow downloads",
+   "default": "1",
+   "description": "\"Prepare offline use\" and the Natural Earth Vector Pack may fetch data. If off, they use only what is on this server."
+  },
+  {
+   "fieldname": "cb_offline_use",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "run_online_setup",
+   "fieldtype": "Button",
+   "label": "Prepare offline use"
+  },
+  {
+   "fieldname": "stop_bootstrap",
+   "fieldtype": "Button",
+   "label": "Stop the preparation"
+  },
+  {
+   "fieldname": "bootstrap_last_status",
+   "fieldtype": "Data",
+   "label": "Last preparation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bootstrap_running",
+   "fieldtype": "Check",
+   "label": "Bootstrap running",
+   "read_only": 1,
+   "description": "Set while \"Prepare offline use\" runs.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "bootstrap_stop_requested",
+   "fieldtype": "Check",
+   "label": "Stop requested",
+   "read_only": 1,
+   "description": "The preparation reads this between its steps and after every 32 tiles.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "sb_offline_resources",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "offline_resources",
+   "fieldtype": "HTML",
+   "label": "Resources"
+  },
   {
    "fieldname": "sb_tiles",
    "fieldtype": "Section Break",
@@ -77,9 +143,9 @@
    "fieldname": "default_tile_layer",
    "fieldtype": "Select",
    "label": "Default map layer",
-   "options": "\nstandard\naerial\nhybrid\ntonter\nterrain\nwatercolor\nusgs_topo\nnasa_modis",
+   "options": "\nstandard\naerial\nhybrid\ntoner\nterrain\nwatercolor\nusgs_topo\nnasa_modis\nlocal",
    "default": "standard",
-   "description": "Layer rendered on every map. Users do not get a switcher; this is the source of truth."
+   "description": "The layer with which a map starts. \"local\" is the map that this server draws from its own boundaries."
   },
   {
    "fieldname": "tile_cache_days",
@@ -87,6 +153,13 @@
    "label": "Server tile cache TTL (days)",
    "default": "90",
    "description": "Tiles are re-fetched after this age."
+  },
+  {
+   "fieldname": "tile_cache_max_mb",
+   "fieldtype": "Int",
+   "label": "Server tile cache limit (MB)",
+   "default": "5120",
+   "description": "The oldest tiles beyond this size are deleted every night. Tiles of the offline pack are kept."
   },
   {
    "fieldname": "cb_tiles",
@@ -116,84 +189,7 @@
    "fieldtype": "Check",
    "label": "Allow server to fetch from provider",
    "default": 1,
-   "description": "When off, only tiles already on disk are served (offline-safe)."
-  },
-  {
-   "fieldname": "enable_toner_layer",
-   "fieldtype": "Check",
-   "label": "Enable Stamen Toner",
-   "default": 0
-  },
-  {
-   "fieldname": "enable_terrain_layer",
-   "fieldtype": "Check",
-   "label": "Enable Stamen Terrain",
-   "default": 0
-  },
-  {
-   "fieldname": "enable_watercolor_layer",
-   "fieldtype": "Check",
-   "label": "Enable Stamen Watercolor",
-   "default": 0
-  },
-  {
-   "fieldname": "enable_usgs_topo_layer",
-   "fieldtype": "Check",
-   "label": "Enable USGS Topo (US only)",
-   "default": 0
-  },
-  {
-   "fieldname": "enable_nasa_modis_layer",
-   "fieldtype": "Check",
-   "label": "Enable NASA MODIS True-Color",
-   "default": 0
-  },
-  {
-   "fieldname": "sb_tile_keys",
-   "fieldtype": "Section Break",
-   "label": "Tile provider keys",
-   "collapsible": 1
-  },
-  {
-   "fieldname": "stadia_api_key",
-   "fieldtype": "Data",
-   "label": "Stadia Maps API key",
-   "length": 128,
-   "description": "Free at https://client.stadiamaps.com/ — required for Toner/Terrain/Watercolor layers."
-  },
-  {
-   "fieldname": "cb_tile_keys",
-   "fieldtype": "Column Break",
-   "label": ""
-  },
-  {
-   "fieldname": "nasa_gibs_date",
-   "fieldtype": "Data",
-   "label": "NASA GIBS date (YYYY-MM-DD)",
-   "default": "",
-   "length": 12,
-   "description": "Leave blank for most-recent available. MODIS True Color only: enter a date e.g. 2024-06-01."
-  },
-  {
-   "fieldname": "sb_tile_mgmt",
-   "fieldtype": "Section Break",
-   "label": "Cache management",
-   "collapsible": 1
-  },
-  {
-   "fieldname": "tile_cache_count",
-   "fieldtype": "Int",
-   "label": "Cached tiles (read-only)",
-   "default": 0,
-   "read_only": 1,
-   "description": "Populated by the cache-stats endpoint; informational."
-  },
-  {
-   "fieldname": "tile_cache_size_mb",
-   "fieldtype": "Float",
-   "label": "Cache size (MB)",
-   "default": 0,
-   "read_only": 1
+   "description": "If off, maps show stored tiles, map packs and the local map."
   },
   {
    "fieldname": "sb_datasets",
@@ -205,7 +201,7 @@
    "fieldtype": "Link",
    "label": "Active boundary dataset",
    "options": "Boundary Dataset",
-   "description": "The polygon dataset used by resolve_point / resolve_area. Leave empty to disable offline admin resolution."
+   "description": "Points are resolved with these polygons. Without them SIRAJ finds only the country and its first-level unit."
   },
   {
    "fieldname": "active_gazetteer_dataset",
@@ -248,7 +244,7 @@
    "fieldtype": "Check",
    "label": "Enable online geocoder fallback",
    "default": 0,
-   "description": "Off by default. When enabled, the server may call the configured provider only when local resolution fails and the user explicitly requests it."
+   "description": "Off by default. If on, a user can send a point to the provider with a button, after the local answer."
   },
   {
    "fieldname": "online_provider",
@@ -278,7 +274,7 @@
    "fieldtype": "Int",
    "label": "Cache online results (days)",
    "default": 30,
-   "description": "Online results are cached locally and PII is stripped; set to 0 to disable caching."
+   "description": "Answers are stored on this server. An older one is renewed, or used if the provider does not answer."
   },
   {
    "fieldname": "sb_reverse",
@@ -320,6 +316,83 @@
    "description": "Points this far from any land polygon are flagged as 'over water / no boundary'."
   },
   {
+   "fieldname": "sb_tile_keys",
+   "fieldtype": "Section Break",
+   "label": "Tile provider keys",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "stadia_api_key",
+   "fieldtype": "Password",
+   "label": "Stadia Maps API key",
+   "length": 128,
+   "description": "Free at https://client.stadiamaps.com/ — required for Toner/Terrain/Watercolor layers."
+  },
+  {
+   "fieldname": "cb_tile_keys",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "nasa_gibs_date",
+   "fieldtype": "Data",
+   "label": "NASA GIBS date (YYYY-MM-DD)",
+   "default": "",
+   "length": 12,
+   "description": "Leave blank for most-recent available. MODIS True Color only: enter a date e.g. 2024-06-01."
+  },
+  {
+   "fieldname": "sb_tile_mgmt",
+   "fieldtype": "Section Break",
+   "label": "Cache management",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "tile_cache_count",
+   "fieldtype": "Int",
+   "label": "Cached tiles (read-only)",
+   "default": 0,
+   "read_only": 1,
+   "description": "Counted every night."
+  },
+  {
+   "fieldname": "tile_cache_size_mb",
+   "fieldtype": "Float",
+   "label": "Cache size (MB)",
+   "default": 0,
+   "read_only": 1
+  },
+  {
+   "fieldname": "enable_toner_layer",
+   "fieldtype": "Check",
+   "label": "Enable Stamen Toner",
+   "default": 0
+  },
+  {
+   "fieldname": "enable_terrain_layer",
+   "fieldtype": "Check",
+   "label": "Enable Stamen Terrain",
+   "default": 0
+  },
+  {
+   "fieldname": "enable_watercolor_layer",
+   "fieldtype": "Check",
+   "label": "Enable Stamen Watercolor",
+   "default": 0
+  },
+  {
+   "fieldname": "enable_usgs_topo_layer",
+   "fieldtype": "Check",
+   "label": "Enable USGS Topo (US only)",
+   "default": 0
+  },
+  {
+   "fieldname": "enable_nasa_modis_layer",
+   "fieldtype": "Check",
+   "label": "Enable NASA MODIS True-Color",
+   "default": 0
+  },
+  {
    "fieldname": "sb_resolve",
    "fieldtype": "Section Break",
    "label": "Coordinate resolution"
@@ -341,7 +414,7 @@
   {
    "fieldname": "online_fallback_when",
    "fieldtype": "Select",
-   "label": "Use online fallback when",
+   "label": "Offer the geocoder when",
    "options": "Missing country\nMissing any level\nAlways",
    "default": "Missing any level"
   },
@@ -361,62 +434,7 @@
    "fieldtype": "Int",
    "label": "Minimum seconds between online calls",
    "default": 1,
-   "description": "Global per-worker throttle for public geocoders."
-  },
-  {
-   "fieldname": "sb_offline_bootstrap",
-   "fieldtype": "Section Break",
-   "label": "Offline Bootstrap"
-  },
-  {
-   "fieldname": "bootstrap_running",
-   "fieldtype": "Check",
-   "label": "Bootstrap running",
-   "read_only": 1,
-   "description": "Set while prepare_offline_site is active."
-  },
-  {
-   "fieldname": "bootstrap_last_status",
-   "fieldtype": "Data",
-   "label": "Last bootstrap status",
-   "read_only": 1
-  },
-  {
-   "fieldname": "cb_offline_bootstrap",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "stop_bootstrap",
-   "fieldtype": "Button",
-   "label": "Stop Offline Bootstrap"
-  },
-  {
-   "fieldname": "bootstrap_stop_requested",
-   "fieldtype": "Check",
-   "label": "Stop requested",
-   "read_only": 1,
-   "description": "The running bootstrap checks this between stages and every 32 tiles."
-  },
-  {
-   "fieldname": "sb_online_setup",
-   "fieldtype": "Section Break",
-   "label": "Online Setup"
-  },
-  {
-   "fieldname": "online_setup_enabled",
-   "fieldtype": "Check",
-   "label": "Allow online setup downloads",
-   "default": "1",
-   "description": "When checked, Run Online Setup may download wheels, tiles and packages while the bench has internet. Uncheck to force a fully offline preparation (local data only, no external hosts)."
-  },
-  {
-   "fieldname": "cb_online_setup",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "run_online_setup",
-   "fieldtype": "Button",
-   "label": "Run Online Setup"
+   "description": "For all users of this site together. Nominatim allows one request per second."
   }
  ],
  "permissions": [
@@ -485,7 +503,7 @@
  "description": "Site-wide settings for administrative auto-fill, offline boundary/gazetteer datasets and online fallback.",
  "istable": 0,
  "creation": "2026-11-17 00:00:00.000000",
- "modified": "2026-11-17 00:00:00.000000",
+ "modified": "2026-12-23 00:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,

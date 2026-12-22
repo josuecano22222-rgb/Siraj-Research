@@ -18,6 +18,7 @@ bundled country geometry must still answer).
 from __future__ import annotations
 
 import importlib
+import re
 import sys
 import types
 from pathlib import Path
@@ -245,8 +246,8 @@ def test_country_only_chain_still_fills_the_country_link(resolver, monkeypatch):
     ``country: {"name": "Palestine", "status": "linked"}``.
     """
     frappe = sys.modules["frappe"]
-    frappe.db.exists = lambda dt, filters=None, *a, **k: (
-        "Palestine" if (filters or {}).get("code") == "PS" else None
+    frappe.db.get_value = lambda dt, filters=None, *a, **k: (
+        "Palestine" if filters == {"code": "ps"} else None  # as Frappe stores it
     )
     frappe.get_all = lambda *a, **k: []
     frappe.get_meta = lambda *a, **k: None
@@ -254,6 +255,7 @@ def test_country_only_chain_still_fills_the_country_link(resolver, monkeypatch):
     # The module is already imported by other suites; patch its global only for
     # this test so their stubs survive.
     monkeypatch.setattr(hierarchy, "frappe", frappe, raising=False)
+    monkeypatch.setattr("siraj_research.countries.frappe", frappe)
     resolution = resolver._resolve_one(31.9038, 35.2034)  # Ramallah
     linked = hierarchy.link_resolved_chain(resolution, create_missing=True, country_code="PS")
     assert linked["country"]["name"] == "Palestine"
@@ -267,6 +269,7 @@ def test_country_only_chain_still_fills_the_country_link(resolver, monkeypatch):
 # ------------------------------------------------------------- client contract
 
 JS = Path("siraj_research/public/js")
+APP = JS.parents[1]
 
 
 def test_client_refuses_to_treat_an_empty_package_as_an_index():
@@ -283,22 +286,27 @@ def test_client_refuses_to_treat_an_empty_package_as_an_index():
     assert "workerReady = status_.polyCount > 0 || status_.placeCount > 0" in geo, (
         "an empty index is not a usable index"
     )
-    assert "} else if (packageHasIndex(res.body)) {" in geo, (
-        "an empty body must never be written to IndexedDB"
-    )
     assert "index_reason" in geo, "diagnostics must be able to say why it is missing"
 
 
-def test_client_explains_an_empty_hierarchy_in_words():
-    hierarchy = (JS / "siraj-hierarchy.js").read_text(encoding="utf-8")
-    assert "WARNING_TEXT" in hierarchy
-    for code in ("no_active_dataset", "empty_dataset", "country_from_natural_earth"):
-        assert code in hierarchy, f"warning {code} must have a sentence"
-    coord = (JS / "coordinate_map.js").read_text(encoding="utf-8")
-    assert "function hierarchyNote(res)" in coord
-    assert "No boundary dataset is active, so only the country could be resolved." in coord, (
-        "a blank governorate must be explained on the form, not left silent"
-    )
+def test_every_warning_of_the_server_has_a_sentence():
+    client = (JS / "siraj-hierarchy.js").read_text(encoding="utf-8")
+    sent = set()
+    for path in (APP / "api" / "geo_resolve.py", APP / "geo_country_fallback.py"):
+        sent |= set(re.findall(r'warnings"[^\n]*append\("(\w+)"\)', path.read_text(encoding="utf-8")))
+    assert {"no_active_dataset", "world_pack_fallback", "online_fallback_failed", "near_boundary"} <= sent
+    sent |= set(re.findall(r"warnings.push\('(\w+)'\)", (JS / "siraj-geo-worker.js").read_text(encoding="utf-8")))
+    unexplained = {code for code in sent if f"    {code}: t('" not in client}
+    assert not unexplained, "the form would show these codes to a researcher"
+
+
+def test_a_site_without_a_dataset_uses_the_world_pack(resolver, monkeypatch):
+    monkeypatch.setattr(resolver, "_world_fallback", lambda _lat, _lon, _cfg: {
+        "dataset": "SIRAJ-OFFLINE-WORLD", "unit": None, "approximate": False,
+        "chain": {"country": {"pcode": "EG", "name_en": "Egypt"}, "governorate": {"pcode": "EG-C", "name_en": "Cairo"}}})
+    result = resolver._resolve_one(30.0444, 31.2357)
+    assert result["admin_chain"]["governorate"]["pcode"] == "EG-C"
+    assert {"no_active_dataset", "world_pack_fallback"} <= set(result["warnings"])
 
 
 def test_hierarchy_note_describes_what_actually_resolved():

@@ -1218,7 +1218,7 @@
    "link_fieldname": "person"
   }
  ],
- "modified": "2026-12-03 14:14:38.290042",
+ "modified": "2026-12-21 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Person",
@@ -1243,7 +1243,6 @@
    "report": 1,
    "role": "SIRAJ Researcher",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -1256,7 +1255,6 @@
    "report": 1,
    "role": "SIRAJ Reviewer",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -1272,7 +1270,12 @@
    "export": 1,
    "read": 1,
    "role": "SIRAJ Administrator",
-   "write": 1
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1,
+   "import": 1
   },
   {
    "delete": 1,
@@ -1283,7 +1286,6 @@
    "read": 1,
    "report": 1,
    "role": "SIRAJ Administrator",
-   "share": 1,
    "write": 1
   },
   {
@@ -1297,7 +1299,6 @@
    "report": 1,
    "role": "System Manager",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -1309,7 +1310,6 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
-   "share": 1,
    "write": 1
   }
  ],

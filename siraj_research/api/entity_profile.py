@@ -15,6 +15,7 @@ from frappe.model.meta import get_meta
 from siraj_research.api.map_relations import _relatable_doctypes
 from siraj_research.profile_presentation import compute_quality_scores, organise_profile
 from siraj_research.report_access import readable_rows
+from siraj_research.utils.coordinates import map_point
 
 # Layout-only fieldtypes we never render as values. "Table" is deliberately
 # absent here: it is skipped by the scalar loop below but collected as a child
@@ -266,9 +267,11 @@ def get_entity_profile(doctype, name, **kwargs):
     # ---- Location block ----
     location = None
     if "latitude" in field_map or "longitude" in field_map:
+        confirmed = bool(doc.get("coordinate_origin_confirmed"))
+        located = map_point(doc.get("latitude"), doc.get("longitude"), origin_confirmed=confirmed)
         location = {
-            "latitude": doc.get("latitude"),
-            "longitude": doc.get("longitude"),
+            "latitude": doc.get("latitude") if located else None,
+            "longitude": doc.get("longitude") if located else None,
             "precision": doc.get("geo_precision"),
             "method": doc.get("geocoding_method"),
             "uncertainty_m": doc.get("geo_uncertainty_m"),

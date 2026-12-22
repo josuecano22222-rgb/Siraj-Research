@@ -11,9 +11,10 @@ import itertools
 import frappe
 
 from siraj_research.report_access import readable_rows
+from siraj_research.utils.coordinates import map_point, parse_coordinate
 
-# DocTypes that are expected to carry coordinates once Workstream B lands.
-# Today only these six have latitude/longitude Float fields.
+# Research records with coordinates of their own. The administrative registry
+# has them too, but its points come from map data.
 LOCATED_DOCTYPES: tuple[str, ...] = (
 	"Person",
 	"Institution",
@@ -30,7 +31,16 @@ def _query_fields_for(doctype: str) -> tuple[list[str], str]:
 	meta = frappe.get_meta(doctype)
 	title_field = meta.get_title_field() or "name"
 	fields: list[str] = []
-	for candidate in (title_field, "display_name", "label", "title", "latitude", "longitude", "geo_precision"):
+	for candidate in (
+		title_field,
+		"display_name",
+		"label",
+		"title",
+		"latitude",
+		"longitude",
+		"coordinate_origin_confirmed",
+		"geo_precision",
+	):
 		if candidate != "name" and meta.has_field(candidate) and candidate not in fields:
 			fields.append(candidate)
 	return fields, title_field
@@ -41,9 +51,9 @@ def quality_report(doctype: str | None = None) -> dict:
 	"""Return counts and a bounded sample of suspect coordinates.
 
 	Categories:
-	* missing          -- record has no lat or no lon
-	* null_island      -- lat = 0 AND lon = 0 (almost always an unset placeholder)
-	* out_of_range     -- lat outside [-90,90] or lon outside [-180,180]
+	* missing          -- no location. Frappe stores an unset pair as 0, 0
+	* null_island      -- the record confirms 0, 0, a point in the open Atlantic
+	* out_of_range     -- not a number, lat outside [-90,90] or lon outside [-180,180]
 	* swapped          -- abs(lat) <= 90 AND abs(lon) <= 180 BUT lon is outside
 	                      typical latitude band while lat is within the band
 	                      (heuristic; never auto-fixes, only flags)
@@ -95,26 +105,23 @@ def quality_report(doctype: str | None = None) -> dict:
 				or r.get("name")
 			)
 			reasons = []
-			try:
-				lat_f = float(lat) if lat not in (None, "") else None
-				lon_f = float(lon) if lon not in (None, "") else None
-			except (TypeError, ValueError):
-				reasons.append("out_of_range")
-				lat_f = lon_f = None
-
-			if lat_f is None or lon_f is None:
-				reasons.append("missing")
+			confirmed = bool(r.get("coordinate_origin_confirmed"))
+			point = map_point(lat, lon, origin_confirmed=confirmed)
+			if point is None:
+				unset = map_point(lat, lon, origin_confirmed=True) or "blank" in (
+					parse_coordinate(lat)[0],
+					parse_coordinate(lon)[0],
+				)
+				reasons.append("missing" if unset else "out_of_range")
 			else:
-				if lat_f == 0.0 and lon_f == 0.0:
+				lat_f, lon_f = point
+				if point == (0, 0):
 					reasons.append("null_island")
-				if not (-90.0 <= lat_f <= 90.0) or not (-180.0 <= lon_f <= 180.0):
-					reasons.append("out_of_range")
-				else:
-					# Heuristic swap: latitude in (±90) but value looks like a longitude
-					# (|lat| > 60 AND |lon| < 60 for Iraq/Syria data is impossible since
-					# lat there is ~30-38). Flag for review; never auto-fix.
-					if abs(lat_f) > 55 and abs(lon_f) <= 55 and not (55 <= abs(lat_f) <= 70 and 8 <= abs(lon_f) <= 30):
-						reasons.append("swapped")
+				# Heuristic swap: latitude in (±90) but value looks like a longitude
+				# (|lat| > 60 AND |lon| < 60 for Iraq/Syria data is impossible since
+				# lat there is ~30-38). Flag for review; never auto-fix.
+				if abs(lat_f) > 55 and abs(lon_f) <= 55 and not (55 <= abs(lat_f) <= 70 and 8 <= abs(lon_f) <= 30):
+					reasons.append("swapped")
 				if not r.get("geo_precision"):
 					reasons.append("no_precision")
 

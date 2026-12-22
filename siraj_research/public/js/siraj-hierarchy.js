@@ -2,9 +2,10 @@
  *
  * One implementation backs Desk forms (Person, Institution, Place, events,
  * units, deployments), the Siraj Explorer map, and manual coordinate fields.
- * Server resolution is authoritative and creates/reuses hierarchy records;
- * the offline geo worker is a fallback so the chain still appears without a
- * connection. Missing levels are shown as gaps, never invented.
+ * The bench resolves points from its own data and creates/reuses hierarchy
+ * records; if it does not answer, the package in the browser does (siraj-geo.js).
+ * Missing levels are shown as gaps, never invented. Only the button in the panel
+ * asks the geocoder of Geo Settings, after the local answer is on the screen.
  */
 (() => {
   'use strict';
@@ -22,17 +23,25 @@
   // Codes are for machines and logs; the panel is read by researchers. A code
   // with no entry falls back to the old underscore-to-space rendering.
   const WARNING_TEXT = {
-    no_active_dataset: t('No boundary dataset is active, so only the country could be resolved.'),
+    no_active_dataset: t('No boundary dataset is active: only the first level below the country can be found.'),
     empty_dataset: t('The active boundary dataset has no polygons, so only the country could be resolved.'),
     country_from_natural_earth: t('Country taken from the bundled 1:110m world map — approximate near borders.'),
+    world_pack_fallback: t('Taken from the world boundaries, which end at the first level below the country.'),
+    world_pack_error: t('The world boundaries could not be read. See the Error Log.'),
+    nearest_country: t('No country contains this point. This is the nearest one.'),
+    far_from_boundary_polygon: t('This point is far from every boundary polygon.'),
+    missing_geometry_lib: t('The server lacks the library shapely, so it cannot use the boundaries.'),
     coverage_hole_fallback: t('No boundary polygon here; filled from the nearest gazetteer place or governorate bounds.'),
     over_water_or_no_data: t('No boundary polygon at this point.'),
     near_boundary: t('This point is close to a boundary.'),
     boundary_ambiguity: t('This point is near a boundary; values may be inaccurate.'),
     no_index: t('The offline index is empty on this browser.'),
-    offline_no_index: t('Offline and no local index is loaded.'),
-    unreachable: t('Neither the server nor the offline index could resolve this point.'),
-    unresolved: t('This point could not be resolved.'),
+    outside_package: t('The boundaries in this browser do not cover this point.'),
+    unresolved: t('Neither the server nor the offline index could resolve this point.'),
+    online_fallback_failed: t('The geocoder did not answer. This is the local result.'),
+    online_fallback_skipped: t('The geocoder was not asked for this point: too many at once.'),
+    online_no_result: t('The geocoder knows nothing more about this point.'),
+    slow_server: t('The server has not answered yet. The browser answers meanwhile.'),
     invalid_coordinates: t('Those coordinates are not valid.'),
     zero_pair: t('Latitude and longitude are both zero — an unset value, not a location.'),
   };
@@ -123,43 +132,55 @@
     return value || '—';
   }
 
+  async function fromServer(lat, lon, createMissing, useOnline, countryCode) {
+    try {
+      const result = await window.SirajServer.ask('siraj_research.geo_hierarchy_ui.hierarchy_for_point', {
+        latitude: Number(lat), longitude: Number(lon),
+        create_missing: createMissing ? 1 : 0, use_online: useOnline ? 1 : 0, country_code: countryCode,
+      }, { post: true, seconds: useOnline ? 15 : 8 });
+      return result && !result.error ? result : null;
+    } catch (_) { return null; }
+  }
+
   async function resolve(lat, lon, opts = {}) {
     const createMissing = opts.createMissing !== false;
     const useOnline = !!opts.useOnline;
     const countryCode = opts.countryCode || null;
     const k = key(lat, lon, createMissing, useOnline, countryCode);
-    // A pin move or a corrected coordinate must re-check the authoritative
-    // server result instead of replaying a stale negative cache entry.
-    if (opts.force) { cache.delete(k); inflight.delete(k); }
+    if (opts.force) cache.delete(k);
     if (cache.has(k)) return cache.get(k);
     if (inflight.has(k)) return inflight.get(k);
     const job = (async () => {
-      let result = null;
-      if (!opts.offlineOnly) {
-        try {
-          result = await frappe.xcall('siraj_research.geo_hierarchy_ui.hierarchy_for_point', {
-            latitude: Number(lat), longitude: Number(lon),
-            create_missing: createMissing ? 1 : 0, use_online: useOnline ? 1 : 0,
-            country_code: countryCode,
-          });
-        } catch (_) { result = null; }
+      const result = await fromServer(lat, lon, createMissing, useOnline, countryCode);
+      if (result) {
+        // Only this one is kept: the others are true for as long as the outage lasts.
+        if (!useOnline) cache.set(k, result);
+        return result;
       }
-      if (!result || result.error) {
-        const offline = await fromWorker(lat, lon, countryCode);
-        if (offline) result = normaliseOffline(offline, lat, lon, countryCode);
-      }
-      if (!result || result.error) {
-        result = {
-          lat, lon, levels: [], by_field: {}, gaps: [], warnings: ['unresolved'],
-          source: 'none', resolved_count: 0, deepest_level: -1, text_en: '', text_ar: '',
-        };
-      }
-      result.source = result.source || 'server';
-      cache.set(k, result);
-      return result;
+      const offline = await fromWorker(lat, lon, countryCode);
+      return offline ? normaliseOffline(offline, lat, lon, countryCode) : {
+        lat, lon, levels: [], by_field: {}, gaps: [], warnings: ['unresolved'],
+        source: 'none', resolved_count: 0, deepest_level: -1, text_en: '', text_ar: '',
+      };
     })();
     inflight.set(k, job);
     try { return await job; } finally { inflight.delete(k); }
+  }
+
+  // Levels are missing and the site has a geocoder: say so, and leave it to the user.
+  function renderOffer($box, online, askOnline) {
+    const $offer = $('<div class="siraj-hierarchy-online"></div>').appendTo($box);
+    if (online.state === 'unavailable') {
+      $offer.text(`${online.provider}: ${online.text}`);
+      return;
+    }
+    const $button = $('<button type="button" class="btn btn-default btn-xs"></button>')
+      .text(__('Ask {0} for more', [online.provider])).appendTo($offer);
+    if (online.state === 'stored') $('<span></span>').text(t('The answer is on this server already.')).appendTo($offer);
+    $button.on('click', () => {
+      $button.prop('disabled', true).text(__('Asking {0}…', [online.provider]));
+      askOnline();
+    });
   }
 
   function render(target, result, opts = {}) {
@@ -173,7 +194,7 @@
     if (result.source === 'offline') {
       $('<span class="label label-warning"></span>').text(t('offline')).appendTo(head);
     } else if (result.source === 'online') {
-      $('<span class="label label-warning"></span>').text(t('online fallback')).appendTo(head);
+      $('<span class="label label-warning"></span>').text(t('with online data')).appendTo(head);
     }
     const actions = $('<span class="siraj-hierarchy-actions"></span>').appendTo(head);
     $('<button type="button" class="btn btn-default btn-xs"></button>')
@@ -222,11 +243,42 @@
           .join(' · '))
         .appendTo($box);
     }
+    if (result.online && opts.askOnline) renderOffer($box, result.online, opts.askOnline);
     return $box;
     } catch (err) {
       console.warn('[SIRAJ hierarchy] render failed:', err && err.message);
       return target && target.jquery ? target : $(target);
     }
+  }
+
+  // The latest question of each panel: a slow answer must not replace a newer one.
+  const questions = new WeakMap();
+
+  // After this time the user sees what the browser knows, until the bench answers.
+  const SLOW_MS = 1500;
+
+  /** Resolve a point and show it. The answer, also a later one, goes to opts.apply. */
+  async function show(target, lat, lon, opts = {}) {
+    const question = {};
+    const current = () => questions.get(target[0]) === question;
+    questions.set(target[0], question);
+    let answered = false;
+    const meanwhile = opts.useOnline ? null : setTimeout(async () => {
+      const offline = await fromWorker(lat, lon, opts.countryCode || null);
+      if (!offline || answered || !current()) return;
+      const result = normaliseOffline(offline, lat, lon, opts.countryCode || null);
+      render(target, { ...result, warnings: [...result.warnings, 'slow_server'] });
+    }, SLOW_MS);
+    const result = await resolve(lat, lon, opts);
+    answered = true;
+    clearTimeout(meanwhile);
+    if (!current()) return null;
+    render(target, result, {
+      refresh: () => show(target, lat, lon, { ...opts, useOnline: false, force: true }),
+      askOnline: () => show(target, lat, lon, { ...opts, useOnline: true }),
+    });
+    if (opts.apply) opts.apply(result);
+    return result;
   }
 
   // Desk form integration: one panel per [frm, lat field, lon field].
@@ -245,13 +297,10 @@
       else lonField.$wrapper.after(panel);
       formPanels.set(frm, panel);
     }
-    const result = await resolve(lat, lon, opts);
-    render(panel, result, { refresh: () => refreshForm(frm, cfg, lat, lon, { ...opts, force: true }) });
-    return result;
+    return show(panel, lat, lon, opts);
   }
 
   function showPoint(latlng, opts = {}) {
-    const lat = Number(latlng.lat), lon = Number(latlng.lng);
     const dlg = new frappe.ui.Dialog({
       title: t('Administrative hierarchy at this point'),
       fields: [{ fieldtype: 'HTML', fieldname: 'hierarchy' }],
@@ -262,7 +311,7 @@
     const target = body.length ? body : $(dlg.body);
     target.html('<div class="siraj-hierarchy-loading">' + t('Resolving hierarchy…') + '</div>');
     dlg.show();
-    resolve(lat, lon, opts).then(result => render(target, result));
+    show(target, Number(latlng.lat), Number(latlng.lng), opts);
     return dlg;
   }
 
@@ -280,7 +329,7 @@
         const lat = Number(values.latitude), lon = Number(values.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         const target = $(dlg.fields_dict.hierarchy.$wrapper).find('.like-disabled-input');
-        resolve(lat, lon, { force: true }).then(r => render(target.length ? target : $(dlg.body), r));
+        show(target.length ? target : $(dlg.body), lat, lon, { force: true });
       },
     });
     dlg.show();

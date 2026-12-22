@@ -11,8 +11,9 @@ the fieldnames and ``normalize()`` produces the same section everywhere.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from copy import deepcopy
-from typing import Any, Iterable
+from typing import Any
 
 LOCATION_SECTION_LABEL = "Location"
 

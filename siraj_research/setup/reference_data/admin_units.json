@@ -560,9 +560,489 @@
   "sort": 40
  },
  {
+  "code": "PS-JEN-JN",
+  "level": "municipality",
+  "parent": "PS-JEN",
+  "label_en": "Jenin",
+  "label_ar": "جنين",
+  "sort": 10
+ },
+ {
+  "code": "PS-JEN-QA",
+  "level": "municipality",
+  "parent": "PS-JEN",
+  "label_en": "Qabatiya",
+  "label_ar": "قباطية",
+  "sort": 20
+ },
+ {
+  "code": "PS-JEN-YB",
+  "level": "municipality",
+  "parent": "PS-JEN",
+  "label_en": "Ya'bad",
+  "label_ar": "يعبد",
+  "sort": 30
+ },
+ {
+  "code": "PS-JEN-AR",
+  "level": "municipality",
+  "parent": "PS-JEN",
+  "label_en": "Arrabah",
+  "label_ar": "عرابة",
+  "sort": 40
+ },
+ {
+  "code": "PS-TBS-TB",
+  "level": "municipality",
+  "parent": "PS-TBS",
+  "label_en": "Tubas",
+  "label_ar": "طوباس",
+  "sort": 10
+ },
+ {
+  "code": "PS-TBS-TM",
+  "level": "municipality",
+  "parent": "PS-TBS",
+  "label_en": "Tammun",
+  "label_ar": "تمّون",
+  "sort": 20
+ },
+ {
+  "code": "PS-TBS-AQ",
+  "level": "municipality",
+  "parent": "PS-TBS",
+  "label_en": "Aqaba",
+  "label_ar": "العقبة",
+  "sort": 30
+ },
+ {
+  "code": "PS-TKM-TK",
+  "level": "municipality",
+  "parent": "PS-TKM",
+  "label_en": "Tulkarm",
+  "label_ar": "طولكرم",
+  "sort": 10
+ },
+ {
+  "code": "PS-TKM-QF",
+  "level": "municipality",
+  "parent": "PS-TKM",
+  "label_en": "Qaffin",
+  "label_ar": "قفين",
+  "sort": 20
+ },
+ {
+  "code": "PS-TKM-AN",
+  "level": "municipality",
+  "parent": "PS-TKM",
+  "label_en": "Anabta",
+  "label_ar": "عنابتا",
+  "sort": 30
+ },
+ {
+  "code": "PS-TKM-BL",
+  "level": "municipality",
+  "parent": "PS-TKM",
+  "label_en": "Bala'a",
+  "label_ar": "بلعا",
+  "sort": 40
+ },
+ {
+  "code": "PS-NBS-NB",
+  "level": "municipality",
+  "parent": "PS-NBS",
+  "label_en": "Nablus",
+  "label_ar": "نابلس",
+  "sort": 10
+ },
+ {
+  "code": "PS-NBS-BT",
+  "level": "municipality",
+  "parent": "PS-NBS",
+  "label_en": "Beita",
+  "label_ar": "بيتا",
+  "sort": 20
+ },
+ {
+  "code": "PS-NBS-QB",
+  "level": "municipality",
+  "parent": "PS-NBS",
+  "label_en": "Qabalan",
+  "label_ar": "قبلان",
+  "sort": 30
+ },
+ {
+  "code": "PS-NBS-AQ",
+  "level": "municipality",
+  "parent": "PS-NBS",
+  "label_en": "Aqraba",
+  "label_ar": "عقربا",
+  "sort": 40
+ },
+ {
+  "code": "PS-NBS-SB",
+  "level": "municipality",
+  "parent": "PS-NBS",
+  "label_en": "Sebastia",
+  "label_ar": "سبسطية",
+  "sort": 50
+ },
+ {
+  "code": "PS-QQA-QQ",
+  "level": "municipality",
+  "parent": "PS-QQA",
+  "label_en": "Qalqilya",
+  "label_ar": "قلقيلية",
+  "sort": 10
+ },
+ {
+  "code": "PS-QQA-AZ",
+  "level": "municipality",
+  "parent": "PS-QQA",
+  "label_en": "Azzun",
+  "label_ar": "عزون",
+  "sort": 20
+ },
+ {
+  "code": "PS-QQA-HB",
+  "level": "municipality",
+  "parent": "PS-QQA",
+  "label_en": "Habla",
+  "label_ar": "حبلة",
+  "sort": 30
+ },
+ {
+  "code": "PS-SLT-SL",
+  "level": "municipality",
+  "parent": "PS-SLT",
+  "label_en": "Salfit",
+  "label_ar": "سلفيت",
+  "sort": 10
+ },
+ {
+  "code": "PS-SLT-DB",
+  "level": "municipality",
+  "parent": "PS-SLT",
+  "label_en": "Deir Ballut",
+  "label_ar": "دير بلوط",
+  "sort": 20
+ },
+ {
+  "code": "PS-SLT-BR",
+  "level": "municipality",
+  "parent": "PS-SLT",
+  "label_en": "Bruqin",
+  "label_ar": "بروقين",
+  "sort": 30
+ },
+ {
+  "code": "PS-SLT-KH",
+  "level": "municipality",
+  "parent": "PS-SLT",
+  "label_en": "Kifl Haris",
+  "label_ar": "كفل حارس",
+  "sort": 40
+ },
+ {
+  "code": "PS-RBH-RM",
+  "level": "municipality",
+  "parent": "PS-RBH",
+  "label_en": "Ramallah",
+  "label_ar": "رام الله",
+  "sort": 10
+ },
+ {
+  "code": "PS-RBH-BH",
+  "level": "municipality",
+  "parent": "PS-RBH",
+  "label_en": "Al-Bireh",
+  "label_ar": "البيرة",
+  "sort": 20
+ },
+ {
+  "code": "PS-RBH-BZ",
+  "level": "municipality",
+  "parent": "PS-RBH",
+  "label_en": "Birzeit",
+  "label_ar": "بيرزيت",
+  "sort": 30
+ },
+ {
+  "code": "PS-RBH-SW",
+  "level": "municipality",
+  "parent": "PS-RBH",
+  "label_en": "Silwad",
+  "label_ar": "سلواد",
+  "sort": 40
+ },
+ {
+  "code": "PS-RBH-DD",
+  "level": "municipality",
+  "parent": "PS-RBH",
+  "label_en": "Deir Dibwan",
+  "label_ar": "دير دبوان",
+  "sort": 50
+ },
+ {
+  "code": "PS-JEM-JU",
+  "level": "municipality",
+  "parent": "PS-JEM",
+  "label_en": "Jerusalem",
+  "label_ar": "القدس",
+  "sort": 10
+ },
+ {
+  "code": "PS-JEM-AD",
+  "level": "municipality",
+  "parent": "PS-JEM",
+  "label_en": "Abu Dis",
+  "label_ar": "أبو ديس",
+  "sort": 20
+ },
+ {
+  "code": "PS-JEM-EZ",
+  "level": "municipality",
+  "parent": "PS-JEM",
+  "label_en": "Al-Eizariya",
+  "label_ar": "العيسارية",
+  "sort": 30
+ },
+ {
+  "code": "PS-JRH-JR",
+  "level": "municipality",
+  "parent": "PS-JRH",
+  "label_en": "Jericho",
+  "label_ar": "أريحا",
+  "sort": 10
+ },
+ {
+  "code": "PS-JRH-NW",
+  "level": "municipality",
+  "parent": "PS-JRH",
+  "label_en": "Nuwei'ma",
+  "label_ar": "النعيمة",
+  "sort": 20
+ },
+ {
+  "code": "PS-BTH-BL",
+  "level": "municipality",
+  "parent": "PS-BTH",
+  "label_en": "Bethlehem",
+  "label_ar": "بيت لحم",
+  "sort": 10
+ },
+ {
+  "code": "PS-BTH-BS",
+  "level": "municipality",
+  "parent": "PS-BTH",
+  "label_en": "Beit Sahour",
+  "label_ar": "بيت ساحور",
+  "sort": 20
+ },
+ {
+  "code": "PS-BTH-BJ",
+  "level": "municipality",
+  "parent": "PS-BTH",
+  "label_en": "Beit Jala",
+  "label_ar": "بيت جالا",
+  "sort": 30
+ },
+ {
+  "code": "PS-BTH-TQ",
+  "level": "municipality",
+  "parent": "PS-BTH",
+  "label_en": "Tuqu'",
+  "label_ar": "تقوع",
+  "sort": 40
+ },
+ {
+  "code": "PS-HBN-HB",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Hebron",
+  "label_ar": "الخليل",
+  "sort": 10
+ },
+ {
+  "code": "PS-HBN-DR",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Dura",
+  "label_ar": "دورا",
+  "sort": 20
+ },
+ {
+  "code": "PS-HBN-HH",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Halhul",
+  "label_ar": "حلحول",
+  "sort": 30
+ },
+ {
+  "code": "PS-HBN-YT",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Yatta",
+  "label_ar": "يطّا",
+  "sort": 40
+ },
+ {
+  "code": "PS-HBN-BN",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Bani Na'im",
+  "label_ar": "بني نعيم",
+  "sort": 50
+ },
+ {
+  "code": "PS-HBN-SM",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "as-Samu'",
+  "label_ar": "السموع",
+  "sort": 60
+ },
+ {
+  "code": "PS-HBN-DH",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Adh-Dhahiriya",
+  "label_ar": "الظاهرية",
+  "sort": 70
+ },
+ {
+  "code": "PS-HBN-SR",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Sa'ir",
+  "label_ar": "سعير",
+  "sort": 80
+ },
+ {
+  "code": "PS-HBN-TQ",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Tarqumiyah",
+  "label_ar": "ترقوميا",
+  "sort": 90
+ },
+ {
+  "code": "PS-HBN-ID",
+  "level": "municipality",
+  "parent": "PS-HBN",
+  "label_en": "Idhna",
+  "label_ar": "إذنا",
+  "sort": 100
+ },
+ {
+  "code": "PS-NGZ-JA",
+  "level": "municipality",
+  "parent": "PS-NGZ",
+  "label_en": "Jabalia",
+  "label_ar": "جباليا",
+  "sort": 10
+ },
+ {
+  "code": "PS-NGZ-BL",
+  "level": "municipality",
+  "parent": "PS-NGZ",
+  "label_en": "Beit Lahia",
+  "label_ar": "بيت لاهية",
+  "sort": 20
+ },
+ {
+  "code": "PS-NGZ-BN",
+  "level": "municipality",
+  "parent": "PS-NGZ",
+  "label_en": "Beit Hanoun",
+  "label_ar": "بيت حانون",
+  "sort": 30
+ },
+ {
+  "code": "PS-KYS-KY",
+  "level": "municipality",
+  "parent": "PS-KYS",
+  "label_en": "Khan Yunis",
+  "label_ar": "خان يونس",
+  "sort": 10
+ },
+ {
+  "code": "PS-KYS-AB",
+  "level": "municipality",
+  "parent": "PS-KYS",
+  "label_en": "Abasan",
+  "label_ar": "عبسان",
+  "sort": 20
+ },
+ {
+  "code": "PS-KYS-BS",
+  "level": "municipality",
+  "parent": "PS-KYS",
+  "label_en": "Bani Suheila",
+  "label_ar": "بني سهيل",
+  "sort": 30
+ },
+ {
+  "code": "PS-KYS-KH",
+  "level": "municipality",
+  "parent": "PS-KYS",
+  "label_en": "Khuza'a",
+  "label_ar": "خزاعة",
+  "sort": 40
+ },
+ {
+  "code": "PS-RFH-RF",
+  "level": "municipality",
+  "parent": "PS-RFH",
+  "label_en": "Rafah",
+  "label_ar": "رفح",
+  "sort": 10
+ },
+ {
+  "code": "PS-DEB-DB",
+  "level": "municipality",
+  "parent": "PS-DEB",
+  "label_en": "Deir al-Balah",
+  "label_ar": "دير البلح",
+  "sort": 10
+ },
+ {
+  "code": "PS-DEB-MG",
+  "level": "municipality",
+  "parent": "PS-DEB",
+  "label_en": "Al-Maghazi",
+  "label_ar": "المغازي",
+  "sort": 20
+ },
+ {
+  "code": "PS-DEB-BR",
+  "level": "municipality",
+  "parent": "PS-DEB",
+  "label_en": "Al-Bureij",
+  "label_ar": "البوريج",
+  "sort": 30
+ },
+ {
+  "code": "PS-DEB-NS",
+  "level": "municipality",
+  "parent": "PS-DEB",
+  "label_en": "Al-Nuseirat",
+  "label_ar": "النصيرات",
+  "sort": 40
+ },
+ {
+  "code": "PS-DEB-ZW",
+  "level": "municipality",
+  "parent": "PS-DEB",
+  "label_en": "Al-Zawaida",
+  "label_ar": "الزوايدة",
+  "sort": 50
+ },
+ {
   "code": "PS-GZA-GZ-GZ",
   "level": "municipality",
-  "parent": "PS-GZA-GZ",
+  "parent": "PS-GZA",
   "label_en": "Gaza Municipality",
   "label_ar": "بلدية غزة",
   "sort": 10

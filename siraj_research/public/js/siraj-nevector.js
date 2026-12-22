@@ -448,7 +448,7 @@
 						L.circleMarker(latlng, { radius: 2, color: '#555', fillColor: '#555', fillOpacity: 1 });
 					cfg.onEachFeature = (feature, layer) => {
 						if (feature.properties && feature.properties.name) {
-							layer.bindPopup('<b>' + feature.properties.name + '</b>');
+							layer.bindPopup('<b>' + frappe.utils.escape_html(feature.properties.name) + '</b>');
 						}
 					};
 				} else {

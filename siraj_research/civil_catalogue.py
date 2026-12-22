@@ -54,10 +54,12 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure tests
     frappe = None  # type: ignore[assignment]
 
+from siraj_research.countries import country_by_code, new_country
 from siraj_research.country_admin_config import (
     get_country_config,
     is_country_configured,
 )
+from siraj_research.database import all_or_nothing, insert_rows
 from siraj_research.geo_hierarchy import slug
 
 PACK_DIR = Path(__file__).with_name("offline_data") / "civil_catalogue_v1"
@@ -82,7 +84,6 @@ ANCESTOR_FIELDS = {1: ("country",), 2: ("country", "governorate"),
 ARABIC = re.compile(r"[\u0600-\u06FF]")
 NOT_WORD = re.compile(r"[^0-9a-z\u0600-\u06FF]+")
 MAX_CODE_LENGTH = 64
-CHUNK = 100
 
 
 # ---------------------------------------------------------------------------
@@ -246,17 +247,14 @@ def _country_docname(code: str, create: bool = False) -> str | None:
     if frappe is None:  # pragma: no cover - pure tests
         return None
     code = str(code).upper()
-    name = frappe.db.get_value("Country", {"code": code}, "name")
+    name = country_by_code(code)
     if name:
         return name
     if not create:
         return None
     meta = countries().get(code) or {}
     label = meta.get("name_en") or code
-    doc = frappe.get_doc({"doctype": "Country", "name": label, "code": code,
-                          "country_name": label})
-    doc.insert(ignore_permissions=True)
-    return doc.name
+    return new_country(label, code).insert(ignore_permissions=True).name
 
 
 REFERENCE_FILES = ("governorates.json", "districts.json", "admin_units.json")
@@ -427,23 +425,7 @@ def _write(
     for row in rows:
         merged = {**stamp, **row}
         values.append([merged.get(column) for column in columns])
-    inserted, failures = 0, []
-    for start in range(0, len(values), CHUNK):
-        chunk = values[start:start + CHUNK]
-        try:
-            frappe.db.bulk_insert(doctype, columns, chunk, ignore_duplicates=True)
-            inserted += len(chunk)
-        except Exception:
-            for value in chunk:
-                try:
-                    frappe.db.bulk_insert(doctype, columns, [value], ignore_duplicates=True)
-                    inserted += 1
-                except Exception as exc:
-                    if len(failures) < 10:
-                        failures.append(str(exc)[:160])
-        if commit_chunks:
-            frappe.db.commit()
-    return inserted, failures
+    return insert_rows(doctype, columns, values, commit=commit_chunks)
 
 
 # ---------------------------------------------------------------------------
@@ -715,8 +697,9 @@ def import_country(code: str, *, country_docname: str | None = None,
                 report["updated"] += 1
                 if not dry_run and frappe is not None:
                     try:
-                        frappe.db.set_value(match["doctype"], match["name"], fill,
-                                            update_modified=False)
+                        with all_or_nothing():
+                            frappe.db.set_value(match["doctype"], match["name"], fill,
+                                                update_modified=False)
                         by_source[source_id] = {**match, **fill}
                     except Exception as exc:  # pragma: no cover - defensive
                         report["failures"].append(str(exc)[:160])
@@ -758,9 +741,10 @@ def import_country(code: str, *, country_docname: str | None = None,
     for doctype, rows in pending.items():
         inserted, failures = _write(doctype, rows, commit_chunks=commit_chunks)
         report["failures"].extend(failures)
-        if inserted != len(rows):
-            report["failures"].append(
-                f"{doctype}: {len(rows) - inserted} rows were not stored")
+        if missing := len(rows) - inserted:
+            report["failures"].append(f"{doctype}: {missing} rows were not stored")
+            report["created"] -= missing
+            next(b for b in report["by_level"].values() if b["doctype"] == doctype)["created"] -= missing
     return report
 
 
@@ -778,24 +762,16 @@ def _deeper_references(level: int, name: str, pcode: str) -> int:
         fields = [field for field in ANCESTOR_FIELDS.get(other_level, ())
                   if field != "country"]
         for field in _columns(other_doctype, [*fields, "parent_pcode"]):
-            try:
-                count += frappe.db.count(other_doctype, {field: name if field != "parent_pcode"
-                                                         else pcode})
-            except Exception:  # pragma: no cover - defensive
-                continue
+            count += frappe.db.count(other_doctype, {field: name if field != "parent_pcode"
+                                                     else pcode})
     return count
 
 
 def _has_geometry(doctype: str, name: str) -> bool:
     """A row someone drew on a map outranks a catalogue duplicate."""
     for field in ("boundary", "geojson"):
-        if field not in _columns(doctype, [field]):
-            continue
-        try:
-            if frappe.db.get_value(doctype, name, field):
-                return True
-        except Exception:  # pragma: no cover - defensive
-            continue
+        if _columns(doctype, [field]) and frappe.db.get_value(doctype, name, field):
+            return True
     return False
 
 
@@ -970,8 +946,9 @@ def merge_duplicates(country_codes: Iterable[str] | None = None,
             continue
         if apply and frappe is not None:
             try:
-                frappe.delete_doc(row["doctype"], row["remove"],
-                                  ignore_permissions=True, force=True)
+                with all_or_nothing():
+                    frappe.delete_doc(row["doctype"], row["remove"],
+                                      ignore_permissions=True, force=True)
             except Exception as exc:  # pragma: no cover - defensive
                 row["error"] = str(exc)[:160]
                 continue
@@ -1108,21 +1085,14 @@ def import_catalogue(countries_list: Iterable[str] | None = None, *,
 
 
 def _grouped_counts() -> dict[str, dict[str, int]] | None:
-    """One ``GROUP BY`` per DocType instead of one count per country.
-
-    194 countries x 5 DocTypes is 970 COUNTs; this is 5. ``None`` means the site
-    could not answer that way, and the caller falls back to counting.
-    """
+    """One ``GROUP BY`` per DocType: 5 queries instead of 970 for 194 countries."""
     if frappe is None:  # pragma: no cover - pure tests
         return None
     grouped: dict[str, dict[str, int]] = {}
     for doctype in dict.fromkeys(LEVEL_DOCTYPE.values()):
-        try:
-            rows = frappe.db.sql(
-                f"select country, count(*) from `tab{doctype}` "
-                "where country is not null group by country", as_list=True)
-        except Exception:  # pragma: no cover - defensive
-            return None
+        rows = frappe.db.sql(
+            f"select country, count(*) from `tab{doctype}` "
+            "where country is not null group by country", as_list=True)
         grouped[doctype] = {str(row[0]): int(row[1]) for row in rows}
     return grouped
 
@@ -1160,16 +1130,7 @@ def status(countries_list: Iterable[str] | None = None) -> dict:
         docname = _country_docname(code) if frappe is not None else None
         stored: dict[str, int] = {}
         for level, doctype in LEVEL_DOCTYPE.items():
-            if not docname:
-                stored[str(level)] = 0
-                continue
-            if grouped is not None:
-                stored[str(level)] = grouped[doctype].get(str(docname), 0)
-                continue
-            try:
-                stored[str(level)] = frappe.db.count(doctype, {"country": docname})
-            except Exception:  # pragma: no cover - defensive
-                stored[str(level)] = 0
+            stored[str(level)] = grouped[doctype].get(str(docname), 0) if docname else 0
         mapping, unmapped = level_map(code, meta.get("levels") or {})
         bundle: dict[str, int] = defaultdict(int)
         for level, count in (meta.get("counts") or {}).items():

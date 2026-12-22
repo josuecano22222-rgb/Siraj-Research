@@ -42,6 +42,9 @@ class AdminGeographyIndexPatchTest(unittest.TestCase):
 		module = importlib.util.module_from_spec(spec)
 		with patch.dict(sys.modules, {"frappe": fake}):
 			spec.loader.exec_module(module)
+		# The indexes that only PostgreSQL lacks: siraj_research/tests/test_database.py.
+		fake.get_all = lambda *_args, **_kwargs: []
+		module.execute.__globals__["index_like_mariadb"] = lambda _doctypes: []
 		return module, state
 
 	def test_indexes_use_frappe_database_api_after_schema_sync(self):
