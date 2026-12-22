@@ -1,4 +1,5 @@
 [pre_model_sync]
+siraj_research.patches.v2_13.refuse_while_legacy_rows_exist
 siraj_research.patches.v1_1.add_pcode_and_admin_boundary_fields
 siraj_research.patches.v1_0.fix_doctype_cleanup
 siraj_research.patches.v1_0.remove_duplicate_custom_fields
