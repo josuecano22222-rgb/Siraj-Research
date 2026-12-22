@@ -146,6 +146,8 @@ def _allow_all_test_pairs(*names):
 	from siraj_research.relationship_pairs import ENDPOINT_DOCTYPES
 
 	for name in names:
+		# Two-argument form loads the stored row (with its modified timestamp); the dict form
+		# does not, and the later save then fails with TimestampMismatchError on a real site.
 		doc = frappe.get_doc("Relationship Type", name)
 		if doc.get("allowed_pairs"):
 			continue

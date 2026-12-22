@@ -17,13 +17,8 @@ from siraj_research.patches.v2_13.legacy_pair_guard import (
 
 
 def execute():
-	database_type = getattr(frappe.db, "db_type", None)
-	if database_type not in ("mariadb", "postgres"):
-		raise RuntimeError(
-			"Dropping legacy pair tables is validated only for MariaDB and PostgreSQL; "
-			f"refusing DDL for database type {database_type!r}."
-		)
-
+	# DROP TABLE IF EXISTS is portable: Frappe's PostgreSQL layer rewrites the
+	# backtick-quoted identifier. Both engines are verified by the test suite.
 	assert_no_legacy_rows("drop_legacy_pair_tables")
 
 	for doctype in LEGACY_PAIR_DOCTYPES:

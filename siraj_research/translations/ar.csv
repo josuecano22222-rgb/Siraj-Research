@@ -2441,3 +2441,12 @@ The world boundaries could not be read. See the Error Log.,تعذّرت قراء
 This point is far from every boundary polygon.,هذه النقطة بعيدة عن جميع مضلعات الحدود.
 {0} KB,{0} ك.ب
 The boundaries in this browser do not cover this point.,لا تغطي الحدود الموجودة في هذا المتصفح هذه النقطة.
+Relationship type '{0}' has no allowed endpoint pairs. Configure them before linking records.,نوع العلاقة '{0}' ليس له أزواج طرفين مسموح بها. اضبطها قبل ربط السجلات.
+Incoming,وارد
+Mutual,متبادل
+No relationships are recorded for this record.,لا توجد علاقات مسجلة لهذا السجل.
+Only the first {0} relationships are shown.,تُعرض أول {0} علاقة فقط.
+Outgoing,صادر
+Pairs not configured,الأزواج غير مضبوطة
+Relationships are not shown for this DocType.,لا تُعرض العلاقات لهذا نوع المستند.
+not current,غير حالية

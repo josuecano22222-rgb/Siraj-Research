@@ -84,15 +84,19 @@ def validate_registry(
     return problems
 
 
-def apply_registry(*, dry_run: bool = False) -> dict[str, list[str]]:
+def apply_registry(*, dry_run: bool = False, frappe_module=None) -> dict[str, list[str]]:
     """Fill the allowed-pair table of each Relationship Type that has none.
+
+    ``frappe_module`` lets the seeder pass the module it runs under (tests stub it).
 
     Returns ``{"filled": [...], "kept": [...], "unregistered": [...]}`` with type
     names. ``kept`` lists types already configured (left untouched);
     ``unregistered`` lists empty types with no registry entry, which the
     controller will keep refusing until someone configures them.
     """
-    import frappe
+    if frappe_module is None:
+        import frappe as frappe_module
+    frappe = frappe_module
 
     registry = load_registry()
     problems = validate_registry(registry, load_lookup_meta())

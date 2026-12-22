@@ -31,7 +31,7 @@ ENTITY_DOCTYPES = (
 MAX_RELATIONSHIPS = 200
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_entity_relationships(doctype: str, name: str) -> dict:
 	if doctype not in ENTITY_DOCTYPES:
 		frappe.throw(_("Relationships are not shown for this DocType."), frappe.PermissionError)
