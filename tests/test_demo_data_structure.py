@@ -141,24 +141,25 @@ def test_relationship_endpoints_resolve():
     assert any(r["subject"].startswith("U:") for r in C.RELATIONSHIPS)
 
 
-def test_association_rows_resolve_and_carry_the_tag_field():
-    kinds = {"P": {p["key"] for p in C.PERSONS},
-             "I": {i["key"] for i in C.INSTITUTIONS},
-             "Pl": {p["key"] for p in C.PLACES},
-             "U": {u["key"] for u in C.UNITS},
-             "S": {e["key"] for e in C.SIRAJ_EVENTS}}
-    for row in C.ASSOCIATIONS:
-        assert row["title"], row
-        for ref in row["refs"].values():
-            kind, _, key = ref.partition(":")
-            assert kind in kinds and key in kinds[kind], ref
-    # person↔org and person↔event link tables are populated
-    assert any(r["dt"] == "Person Institution" for r in C.ASSOCIATIONS)
-    assert any(r["dt"] == "Person Event" for r in C.ASSOCIATIONS)
-    # every Person Event row points at a Siraj Event (the Link target)
-    assert all(ref.startswith("S:")
-               for r in C.ASSOCIATIONS if r["dt"] == "Person Event"
-               for ref in [r["refs"]["event"]])
+LEGACY_PAIR_DOCTYPES = {
+    "Person Event", "Person Institution", "Person Location", "Person Military Unit",
+    "Institution Event", "Institution Location", "Institution Military Unit",
+    "Siraj Event Person", "Siraj Event Institution", "Siraj Event Location",
+    "Siraj Event Military Unit", "Military Unit Event", "Military Unit Institution",
+    "Military Unit Location",
+}
+
+
+def test_seeders_never_reference_legacy_pair_doctypes():
+    """Demo seeders must not create or tear down any of the 14 removed pair DocTypes."""
+    setup_dir = ROOT / "siraj_research" / "setup"
+    for module in ("demo_data.py", "demo_content.py"):
+        tree = ast.parse((setup_dir / module).read_text(encoding="utf-8"))
+        literals = {n.value for n in ast.walk(tree)
+                    if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+        hits = sorted(literals & LEGACY_PAIR_DOCTYPES)
+        assert not hits, f"{module} still references {hits}"
+    assert not hasattr(C, "ASSOCIATIONS")
 
 
 def test_family_showcase_dates_are_consistent():
@@ -210,9 +211,6 @@ def _add_doctypes(tree: ast.Module) -> set[str]:
 def test_teardown_covers_every_seeded_doctype():
     tree = _demo_ast()
     seeded = _add_doctypes(tree)
-    # dynamic doctype from content rows
-    assoc_doctypes = {row["dt"] for row in C.ASSOCIATIONS}
-    seeded |= assoc_doctypes
     # read TEARDOWN_ORDER + TAG_FIELDS literals from the module
     covered = set()
     for node in tree.body:

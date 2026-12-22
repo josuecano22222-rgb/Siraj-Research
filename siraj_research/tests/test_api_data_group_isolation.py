@@ -621,7 +621,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		self.assertNotIn("GC Confidential Dispatch", child_err)
 
 		# 3) SIRAJ Official creating cross-group links across Person, Military Unit,
-		#    Operational Deployment, Command Appointment, and Siraj Event Person.
+		#    Operational Deployment, Command Appointment, and Relationship (Person to Siraj Event).
 		frappe.set_user(OFFICIAL_USER)
 		for payload in (
 			{
@@ -657,9 +657,12 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 				"data_group": "GD",
 			},
 			{
-				"doctype": "Siraj Event Person",
-				"event": gd["siraj_event"],
-				"person": gc["person"],
+				"doctype": "Relationship",
+				"relationship_type": vocab["rel_type"],
+				"subject_type": "Person",
+				"subject": gc["person"],
+				"object_type": "Siraj Event",
+				"object": gd["siraj_event"],
 				"data_group": "GD",
 			},
 		):

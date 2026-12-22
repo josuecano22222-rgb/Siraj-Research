@@ -52,16 +52,6 @@ TAG_FIELDS = (
     ("Siraj Event", "title_en"),
     ("Military Unit", "unit_name"),
     ("Relationship", "display_name"),
-    ("Person Institution", "title_en"),
-    ("Person Event", "title_en"),
-    ("Institution Event", "title_en"),
-    ("Military Unit Event", "title_en"),
-    ("Siraj Event Person", "title_en"),
-    ("Siraj Event Institution", "title_en"),
-    ("Siraj Event Location", "title_en"),
-    ("Siraj Event Military Unit", "title_en"),
-    ("Person Military Unit", "title_en"),
-    ("Person Location", "title_en"),
     # legacy datasets from earlier builds of this script
     ("Operational Deployment", "deployment_name"),
     ("Training Exercise", "exercise_name"),
@@ -75,16 +65,6 @@ TAG_FIELDS = (
 #: delete a unit that still has subordinates or dependents.
 TEARDOWN_ORDER = [
     ("Relationship", "display_name"),
-    ("Person Institution", "title_en"),
-    ("Person Event", "title_en"),
-    ("Institution Event", "title_en"),
-    ("Military Unit Event", "title_en"),
-    ("Siraj Event Person", "title_en"),
-    ("Siraj Event Institution", "title_en"),
-    ("Siraj Event Location", "title_en"),
-    ("Siraj Event Military Unit", "title_en"),
-    ("Person Military Unit", "title_en"),
-    ("Person Location", "title_en"),
     ("Siraj Event", "title_en"),
     ("Military Unit", "unit_name"),
     ("Person", "name_en"),
@@ -570,26 +550,6 @@ def seed_demo_data() -> dict:
         _remember("Relationship", doc.name)
         _tally("Relationship")
         seeded.append(("Relationship", doc.name))
-
-    # -- Association (link-table) rows -----------------------------------
-    for row in C.ASSOCIATIONS:
-        resolved = {field: _ref(ref, refs)
-                    for field, ref in row["refs"].items()}
-        check = dict(resolved)
-        title = f"{row['title']} {TAG}"
-        vals = {
-            "title_en": title,
-            "title_ar": f"{row['title']} {TAG}",
-            "role": row["role"],
-            "authentication_level": AUTH[row["auth"]],
-            "documentation_level": DOC["partial"],
-            "primary_source": master,
-            "workflow_state": _ws(row["ws"]),
-            **resolved,
-        }
-        name = _add(row["dt"], vals, **check)
-        _tally(row["dt"])
-        seeded.append((row["dt"], name))
 
     # -- Provenance post-pass: source for every claim --------------------
     failures = 0
