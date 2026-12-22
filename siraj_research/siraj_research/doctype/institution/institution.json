@@ -587,36 +587,6 @@
    "group": "Positions",
    "link_doctype": "Person Position",
    "link_fieldname": "institution"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Person Institution",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Events",
-   "link_doctype": "Institution Event",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Military units",
-   "link_doctype": "Institution Military Unit",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Institution Location",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Military Unit Institution",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Siraj Event Institution",
-   "link_fieldname": "institution"
   }
  ],
  "modified": "2026-12-21 00:00:00.000000",

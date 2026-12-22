@@ -4,12 +4,8 @@
 // Presentation only: permissions and workflow rules remain server-side.
 (() => {
 	const DOCTYPES = [
-		'Armament', 'Command Appointment', 'Institution', 'Institution Event', 'Institution Location',
-		'Institution Military Unit', 'Military Unit', 'Military Unit Event', 'Military Unit Institution',
-		'Military Unit Location', 'Mission', 'Operational Deployment', 'Person', 'Person Event',
-		'Person Institution', 'Person Location', 'Person Military Unit', 'Person Position', 'Place',
-		'Relationship', 'Siraj Event', 'Siraj Event Institution', 'Siraj Event Location',
-		'Siraj Event Military Unit', 'Siraj Event Person', 'Source', 'Training Exercise', 'Unit Classification',
+		'Armament', 'Command Appointment', 'Institution', 'Military Unit', 'Mission', 'Operational Deployment', 'Person', 'Person Position', 'Place',
+		'Relationship', 'Siraj Event', 'Source', 'Training Exercise', 'Unit Classification',
 	];
 	const COLORS = {
 		Draft: 'gray', 'In Review': 'orange', Verified: 'green', Published: 'blue',

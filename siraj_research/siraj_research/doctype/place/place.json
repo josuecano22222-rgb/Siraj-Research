@@ -499,26 +499,6 @@
    "group": "Positions",
    "link_doctype": "Person Position",
    "link_fieldname": "place"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Person Location",
-   "link_fieldname": "place"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Institution Location",
-   "link_fieldname": "place"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Military Unit Location",
-   "link_fieldname": "place"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Siraj Event Location",
-   "link_fieldname": "place"
   }
  ],
  "modified": "2026-12-21 00:00:00.000000",

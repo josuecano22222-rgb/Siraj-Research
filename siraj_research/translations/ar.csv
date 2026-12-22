@@ -673,9 +673,6 @@ Install them on the bench with:,ثبّتها على المنصة بـ:
 Instance-wide policy for the SIRAJ research registry.,سياسة على مستوى النسخة لسجل أبحاث سراج.
 Institution,المؤسسة
 Institution (as stated),المؤسسة (كما وردت)
-Institution Event,مؤسسة - حدث
-Institution Location,مؤسسة - موقع
-Institution Military Unit,مؤسسة - وحدة عسكرية
 Institution Subcategory,الفئة الفرعية للمؤسسة
 Institution Type,نوع المؤسسة
 Institution type,نوع المؤسسة
@@ -839,9 +836,6 @@ Military service,الخدمة العسكرية
 Military Service Status,حالة الخدمة العسكرية
 Military Unit,وحدة عسكرية
 Military unit,وحدة عسكرية
-Military Unit Event,وحدة عسكرية - حدث
-Military Unit Institution,وحدة عسكرية - مؤسسة
-Military Unit Location,وحدة عسكرية - موقع
 Military Units,الوحدات العسكرية
 "Milliseconds between tile fetches, so a download stays polite to the public tile service.",ميلي ثانية بين جلبات المربعات.
 Minimum completeness to publish (%),الحد الأدنى للاكتمال قبل النشر (%)
@@ -1032,10 +1026,6 @@ Person,شخص
 Person appointed,الشخص المعيَّن
 Person Category,فئة الشخص
 Person Classification,تصنيف الشخص
-Person Event,شخص - حدث
-Person Institution,شخص - مؤسسة
-Person Location,شخص - موقع
-Person Military Unit,شخص - وحدة عسكرية
 Person Position,منصب الشخص
 Person Status,حالة الشخص
 Personnel Count,عدد الأفراد
@@ -1312,10 +1302,6 @@ simplified,مبسط
 Single source,مصدر واحد
 SIRAJ Diagnostics,تشخيصات سراج
 Siraj Event,حدث سراج
-Siraj Event Institution,حدث سراج - مؤسسة
-Siraj Event Location,حدث سراج - موقع
-Siraj Event Military Unit,حدث سراج - وحدة عسكرية
-Siraj Event Person,حدث سراج - شخص
 SIRAJ Explorer,مستكشف سِراج
 Siraj Research,سِراج للأبحاث
 SIRAJ Research,أبحاث سراج
