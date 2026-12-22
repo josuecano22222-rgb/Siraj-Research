@@ -37,10 +37,23 @@
 			.join("");
 	}
 
-	function render(frm, data) {
-		const wrapper = frm.dashboard.wrapper;
-		wrapper.find("." + PANEL_CLASS).remove();
+	// Frappe's Dashboard keeps its container in `parent` (there is no `wrapper`).
+	// Each refresh of the form resets the dashboard, which removes the `.custom`
+	// sections; removing ours again here keeps a second render from stacking.
+	function clearPanel(frm) {
+		frm.dashboard.parent.find("." + PANEL_CLASS).closest(".custom").remove();
+	}
 
+	function show(frm, body) {
+		clearPanel(frm);
+		frm.dashboard.add_section('<div class="' + PANEL_CLASS + '">' + body + "</div>", __("Relationships"));
+		frm.dashboard.parent.find("." + PANEL_CLASS + " .siraj-rel-link").on("click", function (event) {
+			event.preventDefault();
+			frappe.set_route("Form", $(this).data("doctype"), $(this).data("name"));
+		});
+	}
+
+	function render(frm, data) {
 		let body;
 		if (!data.relationships.length) {
 			body = '<p class="text-muted">' + escape(__("No relationships are recorded for this record.")) + "</p>";
@@ -50,25 +63,28 @@
 				body += '<p class="text-muted">' + escape(__("Only the first {0} relationships are shown.", [data.relationships.length])) + "</p>";
 			}
 		}
-		const html = '<div class="' + PANEL_CLASS + '">' + body + "</div>";
-		frm.dashboard.add_section(html, __("Relationships"));
+		show(frm, body);
+	}
 
-		wrapper.find("." + PANEL_CLASS + " .siraj-rel-link").on("click", function (event) {
-			event.preventDefault();
-			frappe.set_route("Form", $(this).data("doctype"), $(this).data("name"));
-		});
+	function renderError(frm) {
+		show(frm, '<p class="text-muted">' + escape(__("Relationships could not be loaded. Refresh the page to try again.")) + "</p>");
 	}
 
 	function load(frm) {
 		if (frm.is_new() || !frm.doc.name) return;
 		const name = frm.doc.name;
+		// Only the newest request for this form may render; an older response is dropped.
+		const token = (frm._sirajRelationshipsToken = (frm._sirajRelationshipsToken || 0) + 1);
 		frappe.call({
 			method: "siraj_research.api.entity_relationships.get_entity_relationships",
 			args: { doctype: frm.doctype, name: name },
 			callback: function (response) {
-				// Drop a response for a record the user has already navigated away from.
-				if (!response || !response.message || frm.doc.name !== name) return;
+				if (token !== frm._sirajRelationshipsToken || frm.doc.name !== name) return;
+				if (!response || !response.message) return renderError(frm);
 				render(frm, response.message);
+			},
+			error: function () {
+				if (token === frm._sirajRelationshipsToken && frm.doc.name === name) renderError(frm);
 			},
 		});
 	}

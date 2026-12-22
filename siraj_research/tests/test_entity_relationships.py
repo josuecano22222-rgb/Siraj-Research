@@ -72,6 +72,22 @@ class TestEntityRelationships(FrappeTestCase):
 		self.assertEqual(inst_view[0]["direction"], "incoming")
 		self.assertEqual(inst_view[0]["other_name"], self.person.name)
 
+	def test_incoming_side_reads_with_the_inverse_label(self):
+		# "Employed by" from the person is "Employs" from the institution (Relationship Type.inverse_type).
+		self._relate("employed_by", "Person", self.person.name, "Institution", self.institution.name)
+		person_view = get_entity_relationships("Person", self.person.name)["relationships"]
+		inst_view = get_entity_relationships("Institution", self.institution.name)["relationships"]
+		self.assertEqual(person_view[0]["relationship_type_label"], "Employed by")
+		self.assertEqual(inst_view[0]["relationship_type_label"], "Employs")
+
+	def test_symmetric_type_keeps_its_label_on_both_ends(self):
+		self._relate("colleague_of", "Person", self.person.name, "Person", self.other_person.name)
+		labels = {
+			get_entity_relationships("Person", name)["relationships"][0]["relationship_type_label"]
+			for name in (self.person.name, self.other_person.name)
+		}
+		self.assertEqual(labels, {frappe.db.get_value("Relationship Type", {"code": "colleague_of"}, "label_en")})
+
 	def test_symmetric_relationship_is_mutual_on_both_entities(self):
 		rel = self._relate("colleague_of", "Person", self.person.name, "Person", self.other_person.name)
 		for doctype, name in (("Person", self.person.name), ("Person", self.other_person.name)):

@@ -38,12 +38,41 @@ def get_entity_relationships(doctype: str, name: str) -> dict:
 	# Raises when the caller cannot read the entity itself.
 	frappe.has_permission(doctype, "read", name, throw=True)
 
-	rows = _edges(doctype, name, side="subject") + _edges(doctype, name, side="object")
+	cache: dict = {}
+	rows = _edges(doctype, name, side="subject", cache=cache) + _edges(doctype, name, side="object", cache=cache)
 	rows.sort(key=lambda r: (r["relationship_type_label"], r["other_title"]))
 	return {"relationships": rows[:MAX_RELATIONSHIPS], "truncated": len(rows) > MAX_RELATIONSHIPS}
 
 
-def _edges(doctype: str, name: str, side: str) -> list[dict]:
+def _type_info(relationship_type: str, cache: dict) -> dict:
+	"""Label and inverse of one Relationship Type, read once per request."""
+	if relationship_type not in cache:
+		row = frappe.db.get_value(
+			"Relationship Type",
+			relationship_type,
+			["label_en", "inverse_type", "is_symmetric"],
+			as_dict=True,
+		)
+		cache[relationship_type] = row or {"label_en": None, "inverse_type": None, "is_symmetric": 0}
+	return cache[relationship_type]
+
+
+def _edge_label(relationship_type: str, side: str, cache: dict) -> str:
+	"""Name of the relationship as seen from this entity.
+
+	The incoming side of a directed type reads with its inverse ("Employs" for
+	the institution of an "Employed by" link). Symmetric types have no inverse.
+	"""
+	info = _type_info(relationship_type, cache)
+	if side == "object" and info["inverse_type"] and not info["is_symmetric"]:
+		inverse = _type_info(info["inverse_type"], cache)
+		if inverse["label_en"]:
+			return inverse["label_en"]
+	return info["label_en"] or relationship_type
+
+
+def _edges(doctype: str, name: str, side: str, cache: dict | None = None) -> list[dict]:
+	cache = {} if cache is None else cache
 	other = "object" if side == "subject" else "subject"
 	filters = {f"{side}_type": doctype, side: name}
 	found = frappe.get_list(
@@ -77,10 +106,7 @@ def _edges(doctype: str, name: str, side: str) -> list[dict]:
 			{
 				"name": rel["name"],
 				"relationship_type": rel["relationship_type"],
-				"relationship_type_label": frappe.db.get_value(
-					"Relationship Type", rel["relationship_type"], "label_en"
-				)
-				or rel["relationship_type"],
+				"relationship_type_label": _edge_label(rel["relationship_type"], side, cache),
 				"direction": "symmetric" if symmetric else ("outgoing" if side == "subject" else "incoming"),
 				"other_doctype": other_doctype,
 				"other_name": other_name,
