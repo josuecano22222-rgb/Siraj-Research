@@ -131,3 +131,11 @@ No data, schema, seeder or DocType was changed.
 Level 0: **not closed.** Level 1: **not closed.** Level 2 and below: **locked.**
 Re-open this gate after decisions 1–10 are answered and the corresponding work
 is verified on MariaDB and PostgreSQL.
+
+## Decisions received (2026-12-21)
+
+* **Tier policy: option A (sequential tiers) approved** for decision 4 above.
+  Approved in principle; not yet applied. Applying it changes shipped
+  reference data and needs its own patch and tests, and level 1 is still not
+  closed (criteria 2, 3, 5 and 8 are open).
+* Other decisions 1–3 and 5–10: still open.
