@@ -46,11 +46,10 @@ runs and take a backup before populating an existing site.
   transition permissions. Existing states are not edited.
 * Geographic parents are matched to Frappe's existing `Country` records by
   case-insensitive ISO code. Missing or ambiguous countries are not fabricated.
-  The bundled data contains 4,006 governorates and 1,411 current districts;
-  six legacy district entries are merged by distinct code (one overlaps a
-  current entry), yielding 1,416 distinct districts. The installer also adds 8
-  municipalities, 69 villages and 3 communities where their parent chains
-  resolve. Rows carry English and Arabic labels and direct/inherited parent
+  The bundled data contains 4,006 governorates and 1,350 current districts
+  (measured on the replay sites). A fresh MariaDB 10.11 install holds 1,355 districts, 68
+  municipalities, 69 villages and 3 communities; the 5-district difference and
+  the provenance of the install-time municipality rows are not yet traced. Rows carry English and Arabic labels and direct/inherited parent
   links; no coordinates are assigned or copied to entities.
   Counts are source counts, not a guarantee that every row can be inserted on a
   customised site.
