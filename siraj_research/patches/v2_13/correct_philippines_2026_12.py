@@ -18,7 +18,7 @@ Safety rules:
 from siraj_research.patches.v2_13.correct_admin_levels_2026_12 import sync_rows
 from siraj_research.setup.master_data import _load
 
-PH_CODES = {"PH-NIR", "PH-NEC", "PH-NER", "PH-SIG", "PH-BAS", "PH-SLU", "PH-14"}
+PH_CODES = {"PH-NIR", "PH-NEC", "PH-NER", "PH-SIG", "PH-BAS", "PH-SLU", "PH-14", "PH-LAN", "PH-SAR", "PH-SCO"}
 
 
 def execute():

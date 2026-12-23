@@ -33188,7 +33188,8 @@
       "لاند وف ثي دريامويافيرس"
     ],
     "admin_level": 2,
-    "parent_pcode": "PH-11"
+    "parent_pcode": "PH-12",
+    "level_note": "PSA PSGC 1206300000 South Cotabato under Region XII (1200000000). Previously PH-11 (Region XI)."
   },
   {
     "code": "PH-QUE",
@@ -33581,7 +33582,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "PH-11"
+    "parent_pcode": "PH-12",
+    "level_note": "PSA PSGC 1208000000 Sarangani under Region XII (1200000000). Previously PH-11 (Region XI)."
   },
   {
     "code": "PH-CAP",
@@ -33872,7 +33874,8 @@
       "ثي لاند وف بياوتي اند بوونتي"
     ],
     "admin_level": 2,
-    "parent_pcode": "PH-12"
+    "parent_pcode": "PH-10",
+    "level_note": "PSA PSGC 1003500000 Lanao del Norte under Region X (1000000000). Previously PH-12 (Region XII)."
   },
   {
     "code": "PH-ANT",

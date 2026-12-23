@@ -114,6 +114,21 @@ _ADD = "Arabic is a transliteration pending translator review."
 # Explicit parent overrides where an official source supersedes the ISO parent.
 # Each row: (parent_pcode, note). ISO 3166-2 is corroboration only.
 PARENT_OVERRIDES = {
+	# Philippines: three provinces whose region the ISO-derived reference had wrong. Verified record by
+	# record against PSA PSGC 3Q 2026 (as of 30 Sep 2026), National and Provincial Summary; see
+	# docs/hierarchy/evidence/psa-compare-3q2026.json. Previously: PH-LAN under PH-12, PH-SAR and PH-SCO under PH-11.
+	"PH-LAN": (
+		"PH-10",
+		"PSA PSGC 1003500000 Lanao del Norte under Region X (1000000000). Previously PH-12 (Region XII).",
+	),
+	"PH-SAR": (
+		"PH-12",
+		"PSA PSGC 1208000000 Sarangani under Region XII (1200000000). Previously PH-11 (Region XI).",
+	),
+	"PH-SCO": (
+		"PH-12",
+		"PSA PSGC 1206300000 South Cotabato under Region XII (1200000000). Previously PH-11 (Region XI).",
+	),
 	# Iraq: Kurdistan Region governorates, level 2 under IQ-KR (approved model). Membership: PUKmedia 5 May 2025
 	# (Halabja "the fourth in the Kurdistan Region"); Wikipedia; Constitution 2005 Art. 117. Official KRG list not retrieved.
 	"IQ-AR": (
