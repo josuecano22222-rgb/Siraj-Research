@@ -108,7 +108,7 @@ def write_records_csv(path: str):
 
 	rows = records()
 	with open(path, "w", newline="", encoding="utf-8") as handle:
-		writer = csv.writer(handle)
+		writer = csv.writer(handle, lineterminator="\n")
 		writer.writerow(["doctype", "name", "admin_level", "category"])
 		writer.writerows(rows)
 	counts = {}
