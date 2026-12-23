@@ -322,3 +322,73 @@ class TestIraqKurdistan(FrappeTestCase):
 
 	def test_kr_is_first_tier(self):
 		self.assertEqual(self.by_code["IQ-KR"]["admin_level"], 1)
+
+
+# Burkina Faso: Décret 2025-1012, Annexe II (répertoire), transcribed independently of the derivation tool.
+BF_ANNEX = {
+	"Bankui": ["Mouhoun", "Balé", "Banwa"],
+	"Djôrô": ["Bougouriba", "Ioba", "Noumbiel", "Poni"],
+	"Goulmou": ["Gourma", "Kompienga"],
+	"Guiriko": ["Houet", "Kénédougou", "Tuy"],
+	"Kadiogo": ["Kadiogo"],
+	"Koulsé": ["Bam", "Namentenga", "Sandbondtenga"],
+	"Liptako": ["Oudalan", "Séno", "Yagha"],
+	"Nakambé": ["Boulgou", "Koulpelogo", "Kourittenga"],
+	"Nando": ["Boulkiemdé", "Sanguié", "Sissili", "Ziro"],
+	"Nazinon": ["Bazèga", "Nahouri", "Zoundwéogo"],
+	"Oubri": ["Bassitenga", "Ganzourgou", "Kourwéogo"],
+	"Sirba": ["Gnagna", "Komondjari"],
+	"Soum": ["Djelgodji", "Karo Peli"],
+	"Sourou": ["Koosin", "Nayala", "Sourou"],
+	"Tannounyan": ["Comoé", "Léraba"],
+	"Tapoa": ["Dyamongou", "Gobnangou"],
+	"Yaadga": ["Lorum", "Passoré", "Yatenga", "Zondoma"],
+}
+
+
+def _fold(text):
+	import unicodedata
+
+	# Spelling variances between the decree and the reference (same unit, same parent).
+	variances = {"loroum": "lorum"}  # decree "Lorum"; ISO and reference "Loroum"
+	folded = "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn").lower()
+	return variances.get(folded, folded)
+
+
+class TestBurkinaFasoRoster(FrappeTestCase):
+	"""Decree 2025-1012 roster against the shipped reference data (no database)."""
+
+	def setUp(self):
+		self.rows = json.loads(REF.read_text(encoding="utf-8"))
+		self.bf = [r for r in self.rows if r["country"] == "BF"]
+
+	def test_decree_totals(self):
+		self.assertEqual(len(BF_ANNEX), 17)
+		self.assertEqual(sum(len(v) for v in BF_ANNEX.values()), 47)
+
+	def test_counts_match_decree(self):
+		self.assertEqual(sum(1 for r in self.bf if r["admin_level"] == 1), 17)
+		self.assertEqual(sum(1 for r in self.bf if r["admin_level"] == 2), 47)
+
+	def test_every_province_sits_under_the_decree_region(self):
+		region_code = {r["label_en"]: r["code"] for r in self.bf if r["admin_level"] == 1}
+		self.assertEqual(set(region_code), set(BF_ANNEX), "region names must match the decree")
+		for region, provinces in BF_ANNEX.items():
+			members = sorted(
+				_fold(r["label_en"]) for r in self.bf if r.get("parent_pcode") == region_code[region]
+			)
+			# Accents are folded: the decree writes "Koulpelogo", the reference keeps the common orthography
+			# "Koulpélogo". Same unit and parent; the spelling difference is recorded, not treated as a mismatch.
+			self.assertEqual(members, sorted(_fold(p) for p in provinces), region)
+
+	def test_new_units_use_decree_sigles(self):
+		codes = {r["code"] for r in self.bf}
+		for sigle in ("BF-RSRB", "BF-RSUM", "BF-RSRU", "BF-RTPA", "BF-PDMG", "BF-PKPL"):
+			self.assertIn(sigle, codes)
+		self.assertNotIn("BF-SIRBA", codes)
+
+	def test_renamed_units_keep_their_iso_code(self):
+		by_label = {r["label_en"]: r["code"] for r in self.bf}
+		self.assertEqual(by_label["Bankui"], "BF-01")  # ex Boucle du Mouhoun
+		self.assertEqual(by_label["Koosin"], "BF-KOS")  # ex Kossi
+		self.assertEqual(by_label["Gobnangou"], "BF-TAP")  # ex Tapoa (province)

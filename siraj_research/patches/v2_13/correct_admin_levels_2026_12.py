@@ -85,7 +85,8 @@ def sync_rows(targets, relabel=frozenset(), insert_rule=_insert_rule):
 	report = {"inserted": [], "updated": [], "inbound_links": {}}
 
 	# 1. Insert missing reference rows (parents must already exist).
-	for row in targets:
+	# Parents first: a row is inserted only after its parent level exists.
+	for row in sorted(targets, key=lambda r: r.get("admin_level") or 0):
 		if insert_rule(row):
 			if not frappe.db.exists("Governorate", row["code"]):
 				if _insert_missing(row):

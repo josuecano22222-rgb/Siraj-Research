@@ -31,3 +31,4 @@ siraj_research.patches.v2_13.correct_admin_levels_2026_12
 siraj_research.patches.v2_13.correct_world_pack_liguria
 siraj_research.patches.v2_13.correct_philippines_2026_12
 siraj_research.patches.v2_13.correct_iraq_2026_12
+siraj_research.patches.v2_13.correct_burkina_faso_2026_12

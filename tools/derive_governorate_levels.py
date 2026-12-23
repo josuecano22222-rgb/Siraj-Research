@@ -116,15 +116,42 @@ _ADD = "Arabic is a transliteration pending translator review."
 PARENT_OVERRIDES = {
 	# Iraq: Kurdistan Region governorates, level 2 under IQ-KR (approved model). Membership: PUKmedia 5 May 2025
 	# (Halabja "the fourth in the Kurdistan Region"); Wikipedia; Constitution 2005 Art. 117. Official KRG list not retrieved.
-	"IQ-AR": ("IQ-KR", "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."),
-	"IQ-DA": ("IQ-KR", "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."),
-	"IQ-SU": ("IQ-KR", "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."),
-	"IQ-HLB": ("IQ-KR", "Halabja Governorate, created by Law No. 7 of 2025 (Iraqi Gazette 4824, 5 May 2025); Presidential Decree 21 of 2025 (Gazette 4825); fourth governorate of the Kurdistan Region. Not in ISO 3166-2: internal identifier, replace if an official code is assigned."),
-	"PH-NEC": ("PH-NIR", "Province of the Negros Island Region (RA 12000 Sec. 3(a); PSA PSGC 1804500000, region 18). ISO parent PH-06 superseded."),
-	"PH-NER": ("PH-NIR", "Province of the Negros Island Region (RA 12000 Sec. 3(b); PSA PSGC 1804600000, region 18). ISO parent PH-07 superseded."),
-	"PH-SIG": ("PH-NIR", "Province of the Negros Island Region (RA 12000 Sec. 3(c); PSA PSGC 1806100000, region 18). ISO parent PH-07 superseded."),
-	"PH-BAS": ("PH-14", "BARMM province (PSA, BARMM PSGC 1900000000, province 1900700000). ISO parent PH-09 superseded."),
-	"PH-SLU": ("PH-09", "Transferred to Region IX by EO 91 (30 Jul 2025) after the 2024 Supreme Court ruling; PSA PSGC 0906600000. Former BARMM parent PH-14 superseded."),
+	"IQ-AR": (
+		"IQ-KR",
+		"Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved.",
+	),
+	"IQ-DA": (
+		"IQ-KR",
+		"Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved.",
+	),
+	"IQ-SU": (
+		"IQ-KR",
+		"Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved.",
+	),
+	"IQ-HLB": (
+		"IQ-KR",
+		"Halabja Governorate, created by Law No. 7 of 2025 (Iraqi Gazette 4824, 5 May 2025); Presidential Decree 21 of 2025 (Gazette 4825); fourth governorate of the Kurdistan Region. Not in ISO 3166-2: internal identifier, replace if an official code is assigned.",
+	),
+	"PH-NEC": (
+		"PH-NIR",
+		"Province of the Negros Island Region (RA 12000 Sec. 3(a); PSA PSGC 1804500000, region 18). ISO parent PH-06 superseded.",
+	),
+	"PH-NER": (
+		"PH-NIR",
+		"Province of the Negros Island Region (RA 12000 Sec. 3(b); PSA PSGC 1804600000, region 18). ISO parent PH-07 superseded.",
+	),
+	"PH-SIG": (
+		"PH-NIR",
+		"Province of the Negros Island Region (RA 12000 Sec. 3(c); PSA PSGC 1806100000, region 18). ISO parent PH-07 superseded.",
+	),
+	"PH-BAS": (
+		"PH-14",
+		"BARMM province (PSA, BARMM PSGC 1900000000, province 1900700000). ISO parent PH-09 superseded.",
+	),
+	"PH-SLU": (
+		"PH-09",
+		"Transferred to Region IX by EO 91 (30 Jul 2025) after the 2024 Supreme Court ruling; PSA PSGC 0906600000. Former BARMM parent PH-14 superseded.",
+	),
 }
 
 ADDITIONS = [
@@ -404,7 +431,158 @@ ADDITIONS = [
 ]
 
 
+# ---------------------------------------------------------------------------
+# Burkina Faso: Décret N°2025-1012/PF/PRIM/MATM/MEF (7 Aug 2025), Annexe II (répertoire), with the
+# renamings of Décret N°2025-1003/PF/PRIM/MATM/MEF (7 Aug 2025). 17 regions, 47 provinces.
+# Existing ISO-coded units keep their code (stable identifier). New units use the decree sigles
+# (Annexe I). Arabic labels are transliterations pending translator review.
+BF_DECREE = "Décret 2025-1012 Annexe II"
+BF_REGIONS = [
+	# (code, label_en, label_ar, sigle, renamed_from or None)
+	("BF-01", "Bankui", "بانكوي", "RBNK", "Bend of the Black Volta"),
+	("BF-13", "Djôrô", "جورو", "RDJR", "Southwest"),
+	("BF-08", "Goulmou", "غولمو", "RGLM", "East"),
+	("BF-09", "Guiriko", "غيريكو", "RGRK", "Upper Basins"),
+	("BF-03", "Kadiogo", "كاديوغو", "RKDG", "Centre"),
+	("BF-05", "Koulsé", "كولسيه", "RKLS", "North Central"),
+	("BF-12", "Liptako", "ليبتاكو", "RLTK", "Sahel"),
+	("BF-04", "Nakambé", "ناكامبي", "RNKB", "East Central"),
+	("BF-06", "Nando", "ناندو", "RNDO", "West Central"),
+	("BF-07", "Nazinon", "نازينون", "RNZN", "South Central"),
+	("BF-11", "Oubri", "أوبري", "ROBR", "Central Plateau"),
+	("BF-02", "Tannounyan", "تانونيان", "RTNY", "Waterfalls"),
+	("BF-10", "Yaadga", "ياادغا", "RYDG", "North"),
+	("BF-RSRB", "Sirba", "سيربا", "RSRB", None),
+	("BF-RSUM", "Soum", "سوم", "RSUM", None),
+	("BF-RSRU", "Sourou", "سورو", "RSRU", None),
+	("BF-RTPA", "Tapoa", "تابوا", "RTPA", None),
+]
+# (code, label_en, label_ar, parent_region_code, renamed_from or None, sigle or None)
+BF_PROVINCES = [
+	("BF-MOU", "Mouhoun", None, "BF-01", None, None),
+	("BF-BAL", "Balé", None, "BF-01", None, None),
+	("BF-BAN", "Banwa", None, "BF-01", None, None),
+	("BF-BGR", "Bougouriba", None, "BF-13", None, None),
+	("BF-IOB", "Ioba", None, "BF-13", None, None),
+	("BF-NOU", "Noumbiel", None, "BF-13", None, None),
+	("BF-PON", "Poni", None, "BF-13", None, None),
+	("BF-GOU", "Gourma", None, "BF-08", None, None),
+	("BF-KMP", "Kompienga", None, "BF-08", None, None),
+	("BF-HOU", "Houet", None, "BF-09", None, None),
+	("BF-KEN", "Kénédougou", None, "BF-09", None, None),
+	("BF-TUI", "Tuy", None, "BF-09", None, None),
+	("BF-KAD", "Kadiogo", None, "BF-03", None, None),
+	("BF-BAM", "Bam", None, "BF-05", None, None),
+	("BF-NAM", "Namentenga", None, "BF-05", None, None),
+	("BF-SMT", "Sandbondtenga", "ساندبوندتينغا", "BF-05", "Sanmatenga", "PSBT"),
+	("BF-OUD", "Oudalan", None, "BF-12", None, None),
+	("BF-SEN", "Séno", None, "BF-12", None, None),
+	("BF-YAG", "Yagha", None, "BF-12", None, None),
+	("BF-BLG", "Boulgou", None, "BF-04", None, None),
+	("BF-KOP", "Koulpelogo", None, "BF-04", None, None),
+	("BF-KOT", "Kourittenga", "كوريتينغا", "BF-04", None, None),
+	("BF-BLK", "Boulkiemdé", None, "BF-06", None, None),
+	("BF-SNG", "Sanguié", None, "BF-06", None, None),
+	("BF-SIS", "Sissili", None, "BF-06", None, None),
+	("BF-ZIR", "Ziro", None, "BF-06", None, None),
+	("BF-BAZ", "Bazèga", None, "BF-07", None, None),
+	("BF-NAO", "Nahouri", None, "BF-07", None, None),
+	("BF-ZOU", "Zoundwéogo", None, "BF-07", None, None),
+	("BF-OUB", "Bassitenga", "باسيتينغا", "BF-11", "Oubritenga", "PBTG"),
+	("BF-GAN", "Ganzourgou", None, "BF-11", None, None),
+	("BF-KOW", "Kourwéogo", None, "BF-11", None, None),
+	("BF-GNA", "Gnagna", "غناغنا", "BF-RSRB", None, None),
+	("BF-KMD", "Komondjari", "كومونجاري", "BF-RSRB", None, None),
+	("BF-SOM", "Djelgodji", "جيلغودجي", "BF-RSUM", "Soum", "PDGD"),
+	("BF-PKPL", "Karo Peli", "كارو بيلي", "BF-RSUM", None, "PKPL"),
+	("BF-KOS", "Koosin", "كوسين", "BF-RSRU", "Kossi", "PKSN"),
+	("BF-NAY", "Nayala", None, "BF-RSRU", None, None),
+	("BF-SOR", "Sourou", None, "BF-RSRU", None, None),
+	("BF-COM", "Comoé", None, "BF-02", None, None),
+	("BF-LER", "Léraba", None, "BF-02", None, None),
+	("BF-PDMG", "Dyamongou", "جيامونغو", "BF-RTPA", None, "PDMG"),
+	("BF-TAP", "Gobnangou", "غوبنانغو", "BF-RTPA", "Tapoa", "PGNG"),
+	("BF-LOR", "Lorum", None, "BF-10", None, None),
+	("BF-PAS", "Passoré", None, "BF-10", None, None),
+	("BF-YAT", "Yatenga", None, "BF-10", None, None),
+	("BF-ZON", "Zondoma", None, "BF-10", None, None),
+]
+MOVED_BF = {"BF-GNA", "BF-KMD", "BF-SOM", "BF-KOS", "BF-NAY", "BF-SOR", "BF-TAP"}
+assert len(BF_REGIONS) == 17 and len(BF_PROVINCES) == 47
+assert len({c for c, *_ in BF_PROVINCES}) == 47
+
+ADDITIONS.extend(
+	[
+		{
+			"code": code,
+			"country": "BF",
+			"label_en": label,
+			"label_ar": label_ar,
+			"sort": 200 + i,
+			"type": "Region",
+			"aliases": [],
+			"_note": f"{BF_DECREE}; sigle {sigle}"
+			+ (
+				f"; renamed from '{old}' (Décret 2025-1003)"
+				if old
+				else "; created by Décret 2025-1012 Art. 3"
+			)
+			+ ". Arabic is a transliteration pending translator review.",
+		}
+		for i, (code, label, label_ar, sigle, old) in enumerate(BF_REGIONS)
+		if old is not None or code in ("BF-RSRB", "BF-RSUM", "BF-RSRU", "BF-RTPA")
+	]
+)
+ADDITIONS.extend(
+	[
+		{
+			"code": code,
+			"country": "BF",
+			"label_en": label,
+			"label_ar": label_ar or "",
+			"sort": 300 + i,
+			"type": "Province",
+			"aliases": [],
+			"_note": f"{BF_DECREE}; parent {parent}"
+			+ (f"; sigle {sigle}" if sigle else "")
+			+ (f"; renamed from '{old}' (Décret 2025-1003)" if old else "")
+			+ (
+				". Created by Décret 2025-1012 Art. 2."
+				if sigle and sigle.startswith("P") and old is None and code in ("BF-PKPL", "BF-PDMG")
+				else ""
+			)
+			+ (". Arabic is a transliteration pending translator review." if label_ar else ""),
+		}
+		for i, (code, label, label_ar, parent, old, sigle) in enumerate(BF_PROVINCES)
+		if old is not None or code in ("BF-PKPL", "BF-PDMG", "BF-KOT")
+	]
+)
+# Province-to-region parents, all 47 (Annexe II). Explicit, so each record carries its source.
+PARENT_OVERRIDES.update(
+	{
+		code: (
+			parent,
+			f"{BF_DECREE} (region {parent}). Decree 2025-1012 Art. 2-3, 6-7."
+			+ (" Moved from a previous region." if code in MOVED_BF else ""),
+		)
+		for code, _label, _ar, parent, _old, _sigle in BF_PROVINCES
+	}
+)
+LEVEL_OVERRIDES.update(
+	{
+		code: (1, f"{BF_DECREE}: region (17 regions in total).")
+		for code, _label, _ar, _sigle, _old in BF_REGIONS
+	}
+)
+
+
+# Codes introduced earlier in this change and replaced before any release (descriptive codes
+# later changed to the decree sigles). Removed so that no unlevelled duplicate remains.
+RETIRED_CODES = {"BF-SIRBA", "BF-SOUM", "BF-SOUROU", "BF-TAPOA"}
+
+
 def derive(governorates, iso):
+	governorates = [g for g in governorates if g["code"] not in RETIRED_CODES]
 	bundled = {g["code"]: g for g in governorates}
 	for add in ADDITIONS:
 		if add["code"] not in bundled:

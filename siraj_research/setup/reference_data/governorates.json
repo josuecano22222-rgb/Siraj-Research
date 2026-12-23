@@ -3125,7 +3125,8 @@
       "Bale"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-01"
+    "parent_pcode": "BF-01",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-01). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-BAM",
@@ -3136,7 +3137,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-05"
+    "parent_pcode": "BF-05",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-05). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-BAN",
@@ -3147,7 +3149,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-01"
+    "parent_pcode": "BF-01",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-01). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-BAZ",
@@ -3160,20 +3163,23 @@
       "Bazega"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-07"
+    "parent_pcode": "BF-07",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-07). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-01",
     "country": "BF",
-    "label_en": "Bend of the Black Volta",
-    "label_ar": "بيند وف ثي بلاك فولتا",
-    "sort": 50,
+    "label_en": "Bankui",
+    "label_ar": "بانكوي",
+    "sort": 200,
     "type": "Region",
     "aliases": [
       "Bend of the Black Volta",
       "Boucle du Mouhoun"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RBNK; renamed from 'Bend of the Black Volta' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-MOU",
@@ -3190,7 +3196,8 @@
       "بلاك فولتا"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-01"
+    "parent_pcode": "BF-01",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-01). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-BGR",
@@ -3201,7 +3208,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-13"
+    "parent_pcode": "BF-13",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-13). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-BLG",
@@ -3212,7 +3220,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-04"
+    "parent_pcode": "BF-04",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-04). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-BLK",
@@ -3225,30 +3234,35 @@
       "Boulkiemde"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-06"
+    "parent_pcode": "BF-06",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-06). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-11",
     "country": "BF",
-    "label_en": "Central Plateau",
-    "label_ar": "كينترال بلاتياو",
-    "sort": 100,
+    "label_en": "Oubri",
+    "label_ar": "أوبري",
+    "sort": 210,
     "type": "Region",
     "aliases": [
       "Central Plateau",
       "Plateau-Central"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle ROBR; renamed from 'Central Plateau' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-03",
     "country": "BF",
-    "label_en": "Centre",
-    "label_ar": "الوسطى",
-    "sort": 110,
+    "label_en": "Kadiogo",
+    "label_ar": "كاديوغو",
+    "sort": 204,
     "type": "Region",
     "aliases": [],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RKDG; renamed from 'Centre' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-COM",
@@ -3261,33 +3275,38 @@
       "Comoe"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-02"
+    "parent_pcode": "BF-02",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-02). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-08",
     "country": "BF",
-    "label_en": "East",
-    "label_ar": "الشرق",
-    "sort": 130,
+    "label_en": "Goulmou",
+    "label_ar": "غولمو",
+    "sort": 202,
     "type": "Region",
     "aliases": [
       "East",
       "Est"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RGLM; renamed from 'East' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-04",
     "country": "BF",
-    "label_en": "East Central",
-    "label_ar": "إاست كينترال",
-    "sort": 140,
+    "label_en": "Nakambé",
+    "label_ar": "ناكامبي",
+    "sort": 207,
     "type": "Region",
     "aliases": [
       "East Central",
       "Centre-Est"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RNKB; renamed from 'East Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-GAN",
@@ -3298,7 +3317,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-11"
+    "parent_pcode": "BF-11",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-11). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-GNA",
@@ -3309,7 +3329,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-08"
+    "parent_pcode": "BF-RSRB",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSRB). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-GOU",
@@ -3320,7 +3341,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-08"
+    "parent_pcode": "BF-08",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-08). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-HOU",
@@ -3331,7 +3353,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-09"
+    "parent_pcode": "BF-09",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-09). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-IOB",
@@ -3342,7 +3365,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-13"
+    "parent_pcode": "BF-13",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-13). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-KAD",
@@ -3353,7 +3377,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-03"
+    "parent_pcode": "BF-03",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-03). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-KMD",
@@ -3364,7 +3389,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-08"
+    "parent_pcode": "BF-RSRB",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSRB). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-KMP",
@@ -3375,18 +3401,21 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-08"
+    "parent_pcode": "BF-08",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-08). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-KOS",
     "country": "BF",
-    "label_en": "Kossi",
-    "label_ar": "كوسسي",
-    "sort": 230,
+    "label_en": "Koosin",
+    "label_ar": "كوسين",
+    "sort": 336,
     "type": "Province",
     "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-RSRU; sigle PKSN; renamed from 'Kossi' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
-    "parent_pcode": "BF-01"
+    "parent_pcode": "BF-RSRU",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSRU). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-KOP",
@@ -3399,14 +3428,15 @@
       "Koulpelogo"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-04"
+    "parent_pcode": "BF-04",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-04). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-KOT",
     "country": "BF",
-    "label_en": "Kouritenga",
-    "label_ar": "مقاطعة كوريتينغا",
-    "sort": 250,
+    "label_en": "Kourittenga",
+    "label_ar": "كوريتينغا",
+    "sort": 321,
     "type": "Province",
     "aliases": [
       "Kourittenga"
@@ -3415,8 +3445,10 @@
       "Kourittenga",
       "كووريتتينغا"
     ],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-04. Arabic is a transliteration pending translator review.",
     "admin_level": 2,
-    "parent_pcode": "BF-04"
+    "parent_pcode": "BF-04",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-04). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-KOW",
@@ -3429,7 +3461,8 @@
       "Kourweogo"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-11"
+    "parent_pcode": "BF-11",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-11). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-KEN",
@@ -3442,7 +3475,8 @@
       "Kenedougou"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-09"
+    "parent_pcode": "BF-09",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-09). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-LOR",
@@ -3453,7 +3487,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-10"
+    "parent_pcode": "BF-10",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-10). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-LER",
@@ -3466,7 +3501,8 @@
       "Leraba"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-02"
+    "parent_pcode": "BF-02",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-02). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-NAO",
@@ -3477,7 +3513,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-07"
+    "parent_pcode": "BF-07",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-07). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-NAM",
@@ -3488,7 +3525,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-05"
+    "parent_pcode": "BF-05",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-05). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-NAY",
@@ -3499,33 +3537,38 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-01"
+    "parent_pcode": "BF-RSRU",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSRU). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-10",
     "country": "BF",
-    "label_en": "North",
-    "label_ar": "الشمال",
-    "sort": 330,
+    "label_en": "Yaadga",
+    "label_ar": "ياادغا",
+    "sort": 212,
     "type": "Region",
     "aliases": [
       "North",
       "Nord"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RYDG; renamed from 'North' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-05",
     "country": "BF",
-    "label_en": "North Central",
-    "label_ar": "نورث كينترال",
-    "sort": 340,
+    "label_en": "Koulsé",
+    "label_ar": "كولسيه",
+    "sort": 205,
     "type": "Region",
     "aliases": [
       "North Central",
       "Centre-Nord"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RKLS; renamed from 'North Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-NOU",
@@ -3536,18 +3579,21 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-13"
+    "parent_pcode": "BF-13",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-13). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-OUB",
     "country": "BF",
-    "label_en": "Oubritenga",
-    "label_ar": "أووبريتينغا",
-    "sort": 360,
+    "label_en": "Bassitenga",
+    "label_ar": "باسيتينغا",
+    "sort": 329,
     "type": "Province",
     "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-11; sigle PBTG; renamed from 'Oubritenga' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
-    "parent_pcode": "BF-11"
+    "parent_pcode": "BF-11",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-11). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-OUD",
@@ -3558,7 +3604,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-12"
+    "parent_pcode": "BF-12",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-12). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-PAS",
@@ -3571,7 +3618,8 @@
       "Passore"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-10"
+    "parent_pcode": "BF-10",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-10). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-PON",
@@ -3582,17 +3630,20 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-13"
+    "parent_pcode": "BF-13",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-13). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-12",
     "country": "BF",
-    "label_en": "Sahel",
-    "label_ar": "ساهيل",
-    "sort": 400,
+    "label_en": "Liptako",
+    "label_ar": "ليبتاكو",
+    "sort": 206,
     "type": "Region",
     "aliases": [],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RLTK; renamed from 'Sahel' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-SNG",
@@ -3605,18 +3656,21 @@
       "Sanguie"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-06"
+    "parent_pcode": "BF-06",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-06). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-SMT",
     "country": "BF",
-    "label_en": "Sanmatenga",
-    "label_ar": "سانماتينغا",
-    "sort": 420,
+    "label_en": "Sandbondtenga",
+    "label_ar": "ساندبوندتينغا",
+    "sort": 315,
     "type": "Province",
     "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-05; sigle PSBT; renamed from 'Sanmatenga' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
-    "parent_pcode": "BF-05"
+    "parent_pcode": "BF-05",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-05). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-SIS",
@@ -3627,18 +3681,21 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-06"
+    "parent_pcode": "BF-06",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-06). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-SOM",
     "country": "BF",
-    "label_en": "Soum",
-    "label_ar": "سووم",
-    "sort": 440,
+    "label_en": "Djelgodji",
+    "label_ar": "جيلغودجي",
+    "sort": 334,
     "type": "Province",
     "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-RSUM; sigle PDGD; renamed from 'Soum' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
-    "parent_pcode": "BF-12"
+    "parent_pcode": "BF-RSUM",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSUM). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-SOR",
@@ -3649,33 +3706,38 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-01"
+    "parent_pcode": "BF-RSRU",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSRU). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-07",
     "country": "BF",
-    "label_en": "South Central",
-    "label_ar": "سووث كينترال",
-    "sort": 460,
+    "label_en": "Nazinon",
+    "label_ar": "نازينون",
+    "sort": 209,
     "type": "Region",
     "aliases": [
       "South Central",
       "Centre-Sud"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RNZN; renamed from 'South Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-13",
     "country": "BF",
-    "label_en": "Southwest",
-    "label_ar": "سووثويست",
-    "sort": 470,
+    "label_en": "Djôrô",
+    "label_ar": "جورو",
+    "sort": 201,
     "type": "Region",
     "aliases": [
       "Southwest",
       "Sud-Ouest"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RDJR; renamed from 'Southwest' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-SEN",
@@ -3688,18 +3750,21 @@
       "Seno"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-12"
+    "parent_pcode": "BF-12",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-12). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-TAP",
     "country": "BF",
-    "label_en": "Tapoa",
-    "label_ar": "تابوا",
-    "sort": 490,
+    "label_en": "Gobnangou",
+    "label_ar": "غوبنانغو",
+    "sort": 342,
     "type": "Province",
     "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-RTPA; sigle PGNG; renamed from 'Tapoa' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
-    "parent_pcode": "BF-08"
+    "parent_pcode": "BF-RTPA",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RTPA). Decree 2025-1012 Art. 2-3, 6-7. Moved from a previous region."
   },
   {
     "code": "BF-TUI",
@@ -3716,46 +3781,53 @@
       "توي"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-09"
+    "parent_pcode": "BF-09",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-09). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-09",
     "country": "BF",
-    "label_en": "Upper Basins",
-    "label_ar": "أوببير باسينس",
-    "sort": 510,
+    "label_en": "Guiriko",
+    "label_ar": "غيريكو",
+    "sort": 203,
     "type": "Region",
     "aliases": [
       "Upper Basins",
       "Hauts-Bassins"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RGRK; renamed from 'Upper Basins' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-02",
     "country": "BF",
-    "label_en": "Waterfalls",
-    "label_ar": "واتيرفاللس",
-    "sort": 520,
+    "label_en": "Tannounyan",
+    "label_ar": "تانونيان",
+    "sort": 211,
     "type": "Region",
     "aliases": [
       "Waterfalls",
       "Cascades"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RTNY; renamed from 'Waterfalls' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-06",
     "country": "BF",
-    "label_en": "West Central",
-    "label_ar": "ويست كينترال",
-    "sort": 530,
+    "label_en": "Nando",
+    "label_ar": "ناندو",
+    "sort": 208,
     "type": "Region",
     "aliases": [
       "West Central",
       "Centre-Ouest"
     ],
-    "admin_level": 1
+    "_note": "Décret 2025-1012 Annexe II; sigle RNDO; renamed from 'West Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   },
   {
     "code": "BF-YAG",
@@ -3766,7 +3838,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-12"
+    "parent_pcode": "BF-12",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-12). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-YAT",
@@ -3777,7 +3850,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-10"
+    "parent_pcode": "BF-10",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-10). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-ZIR",
@@ -3788,7 +3862,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-06"
+    "parent_pcode": "BF-06",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-06). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-ZON",
@@ -3799,7 +3874,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "BF-10"
+    "parent_pcode": "BF-10",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-10). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BF-ZOU",
@@ -3812,7 +3888,8 @@
       "Zoundweogo"
     ],
     "admin_level": 2,
-    "parent_pcode": "BF-07"
+    "parent_pcode": "BF-07",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-07). Decree 2025-1012 Art. 2-3, 6-7."
   },
   {
     "code": "BG-01",
@@ -50334,5 +50411,79 @@
     "admin_level": 2,
     "parent_pcode": "IQ-KR",
     "level_note": "Halabja Governorate, created by Law No. 7 of 2025 (Iraqi Gazette 4824, 5 May 2025); Presidential Decree 21 of 2025 (Gazette 4825); fourth governorate of the Kurdistan Region. Not in ISO 3166-2: internal identifier, replace if an official code is assigned."
+  },
+  {
+    "code": "BF-PKPL",
+    "country": "BF",
+    "label_en": "Karo Peli",
+    "label_ar": "كارو بيلي",
+    "sort": 335,
+    "type": "Province",
+    "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-RSUM; sigle PKPL. Created by Décret 2025-1012 Art. 2.. Arabic is a transliteration pending translator review.",
+    "admin_level": 2,
+    "parent_pcode": "BF-RSUM",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RSUM). Decree 2025-1012 Art. 2-3, 6-7."
+  },
+  {
+    "code": "BF-PDMG",
+    "country": "BF",
+    "label_en": "Dyamongou",
+    "label_ar": "جيامونغو",
+    "sort": 341,
+    "type": "Province",
+    "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; parent BF-RTPA; sigle PDMG. Created by Décret 2025-1012 Art. 2.. Arabic is a transliteration pending translator review.",
+    "admin_level": 2,
+    "parent_pcode": "BF-RTPA",
+    "level_note": "Décret 2025-1012 Annexe II (region BF-RTPA). Decree 2025-1012 Art. 2-3, 6-7."
+  },
+  {
+    "code": "BF-RSRB",
+    "country": "BF",
+    "label_en": "Sirba",
+    "label_ar": "سيربا",
+    "sort": 213,
+    "type": "Region",
+    "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; sigle RSRB; created by Décret 2025-1012 Art. 3. Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
+  },
+  {
+    "code": "BF-RSUM",
+    "country": "BF",
+    "label_en": "Soum",
+    "label_ar": "سوم",
+    "sort": 214,
+    "type": "Region",
+    "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; sigle RSUM; created by Décret 2025-1012 Art. 3. Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
+  },
+  {
+    "code": "BF-RSRU",
+    "country": "BF",
+    "label_en": "Sourou",
+    "label_ar": "سورو",
+    "sort": 215,
+    "type": "Region",
+    "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; sigle RSRU; created by Décret 2025-1012 Art. 3. Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
+  },
+  {
+    "code": "BF-RTPA",
+    "country": "BF",
+    "label_en": "Tapoa",
+    "label_ar": "تابوا",
+    "sort": 216,
+    "type": "Region",
+    "aliases": [],
+    "_note": "Décret 2025-1012 Annexe II; sigle RTPA; created by Décret 2025-1012 Art. 3. Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
   }
 ]
