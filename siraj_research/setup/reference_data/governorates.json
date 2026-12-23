@@ -3259,7 +3259,9 @@
     "label_ar": "كاديوغو",
     "sort": 204,
     "type": "Region",
-    "aliases": [],
+    "aliases": [
+      "Centre"
+    ],
     "_note": "Décret 2025-1012 Annexe II; sigle RKDG; renamed from 'Centre' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
     "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
@@ -3301,8 +3303,8 @@
     "sort": 207,
     "type": "Region",
     "aliases": [
-      "East Central",
-      "Centre-Est"
+      "Centre-Est",
+      "East Central"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RNKB; renamed from 'East Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
@@ -3411,7 +3413,9 @@
     "label_ar": "كوسين",
     "sort": 336,
     "type": "Province",
-    "aliases": [],
+    "aliases": [
+      "Kossi"
+    ],
     "_note": "Décret 2025-1012 Annexe II; parent BF-RSRU; sigle PKSN; renamed from 'Kossi' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
     "parent_pcode": "BF-RSRU",
@@ -3548,8 +3552,8 @@
     "sort": 212,
     "type": "Region",
     "aliases": [
-      "North",
-      "Nord"
+      "Nord",
+      "North"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RYDG; renamed from 'North' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
@@ -3563,8 +3567,8 @@
     "sort": 205,
     "type": "Region",
     "aliases": [
-      "North Central",
-      "Centre-Nord"
+      "Centre-Nord",
+      "North Central"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RKLS; renamed from 'North Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
@@ -3589,7 +3593,9 @@
     "label_ar": "باسيتينغا",
     "sort": 329,
     "type": "Province",
-    "aliases": [],
+    "aliases": [
+      "Oubritenga"
+    ],
     "_note": "Décret 2025-1012 Annexe II; parent BF-11; sigle PBTG; renamed from 'Oubritenga' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
     "parent_pcode": "BF-11",
@@ -3640,7 +3646,9 @@
     "label_ar": "ليبتاكو",
     "sort": 206,
     "type": "Region",
-    "aliases": [],
+    "aliases": [
+      "Sahel"
+    ],
     "_note": "Décret 2025-1012 Annexe II; sigle RLTK; renamed from 'Sahel' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
     "level_note": "Décret 2025-1012 Annexe II: region (17 regions in total)."
@@ -3666,7 +3674,9 @@
     "label_ar": "ساندبوندتينغا",
     "sort": 315,
     "type": "Province",
-    "aliases": [],
+    "aliases": [
+      "Sanmatenga"
+    ],
     "_note": "Décret 2025-1012 Annexe II; parent BF-05; sigle PSBT; renamed from 'Sanmatenga' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
     "parent_pcode": "BF-05",
@@ -3691,7 +3701,9 @@
     "label_ar": "جيلغودجي",
     "sort": 334,
     "type": "Province",
-    "aliases": [],
+    "aliases": [
+      "Soum"
+    ],
     "_note": "Décret 2025-1012 Annexe II; parent BF-RSUM; sigle PDGD; renamed from 'Soum' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
     "parent_pcode": "BF-RSUM",
@@ -3717,8 +3729,8 @@
     "sort": 209,
     "type": "Region",
     "aliases": [
-      "South Central",
-      "Centre-Sud"
+      "Centre-Sud",
+      "South Central"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RNZN; renamed from 'South Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
@@ -3760,7 +3772,9 @@
     "label_ar": "غوبنانغو",
     "sort": 342,
     "type": "Province",
-    "aliases": [],
+    "aliases": [
+      "Tapoa"
+    ],
     "_note": "Décret 2025-1012 Annexe II; parent BF-RTPA; sigle PGNG; renamed from 'Tapoa' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 2,
     "parent_pcode": "BF-RTPA",
@@ -3792,8 +3806,8 @@
     "sort": 203,
     "type": "Region",
     "aliases": [
-      "Upper Basins",
-      "Hauts-Bassins"
+      "Hauts-Bassins",
+      "Upper Basins"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RGRK; renamed from 'Upper Basins' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
@@ -3807,8 +3821,8 @@
     "sort": 211,
     "type": "Region",
     "aliases": [
-      "Waterfalls",
-      "Cascades"
+      "Cascades",
+      "Waterfalls"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RTNY; renamed from 'Waterfalls' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
@@ -3822,8 +3836,8 @@
     "sort": 208,
     "type": "Region",
     "aliases": [
-      "West Central",
-      "Centre-Ouest"
+      "Centre-Ouest",
+      "West Central"
     ],
     "_note": "Décret 2025-1012 Annexe II; sigle RNDO; renamed from 'West Central' (Décret 2025-1003). Arabic is a transliteration pending translator review.",
     "admin_level": 1,

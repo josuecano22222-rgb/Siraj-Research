@@ -23,7 +23,8 @@
   "gaps": [
     "IQ-KR: no level-1 polygon in the OSM source (falls back to the configured bounding box)",
     "NL-BQ1: no level-1 polygon in the OSM source (falls back to the configured bounding box)",
-    "NL-BQ2: no level-1 polygon in the OSM source (falls back to the configured bounding box)"
+    "NL-BQ2: no level-1 polygon in the OSM source (falls back to the configured bounding box)",
+    "IQ-HLB: Halabja Governorate created by Law No. 7 of 2025 (Iraqi Gazette 4824); no level-1 polygon in the OSM source"
   ],
   "sources": {
     "natural-earth:10m": {

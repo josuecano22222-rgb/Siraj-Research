@@ -37,7 +37,7 @@ REFERENCE = ROOT / "siraj_research" / "setup" / "reference_data" / "governorates
 #: gbOpen ADM2 supplements the 14 governorates the OSM export ships). What is
 #: left are small islands and one Kurdish province OSM does not publish as a
 #: level-1 polygon.
-KNOWN_GAPS = {"IQ-KR", "NL-BQ1", "NL-BQ2"}
+KNOWN_GAPS = {"IQ-HLB", "IQ-KR", "NL-BQ1", "NL-BQ2"}
 
 
 @pytest.fixture(scope="module")

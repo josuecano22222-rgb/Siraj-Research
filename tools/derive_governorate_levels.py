@@ -581,6 +581,32 @@ LEVEL_OVERRIDES.update(
 RETIRED_CODES = {"BF-SIRBA", "BF-SOUM", "BF-SOUROU", "BF-TAPOA"}
 
 
+# Names a unit carried before a decree renamed it. Kept as aliases so that any record or pack
+# feature that still uses the old name resolves to the same code (no code names two places).
+PRIOR_NAMES = {
+	# Décret 2025-1003 province renamings (old names from the previous reference data)
+	"BF-SMT": ["Sanmatenga"],
+	"BF-OUB": ["Oubritenga"],
+	"BF-SOM": ["Soum"],
+	"BF-KOS": ["Kossi"],
+	"BF-TAP": ["Tapoa"],
+	# Region renamings (previous ISO-era region names)
+	"BF-01": ["Boucle du Mouhoun", "Bend of the Black Volta"],
+	"BF-02": ["Cascades", "Waterfalls"],
+	"BF-03": ["Centre"],
+	"BF-04": ["Centre-Est", "East Central"],
+	"BF-05": ["Centre-Nord", "North Central"],
+	"BF-06": ["Centre-Ouest", "West Central"],
+	"BF-07": ["Centre-Sud", "South Central"],
+	"BF-08": ["Est", "East"],
+	"BF-09": ["Hauts-Bassins", "Upper Basins"],
+	"BF-10": ["Nord", "North"],
+	"BF-11": ["Plateau-Central", "Central Plateau"],
+	"BF-12": ["Sahel"],
+	"BF-13": ["Sud-Ouest", "Southwest"],
+}
+
+
 def derive(governorates, iso):
 	governorates = [g for g in governorates if g["code"] not in RETIRED_CODES]
 	bundled = {g["code"]: g for g in governorates}
@@ -649,6 +675,10 @@ def main() -> int:
 	}
 	original_text = GOV.read_text(encoding="utf-8")
 	updated = derive(json.loads(original_text), iso)
+	for row in updated:
+		prior = PRIOR_NAMES.get(row["code"], [])
+		if prior:
+			row["aliases"] = sorted(set(row.get("aliases", [])) | set(prior))
 	new_text = json.dumps(updated, indent=2, ensure_ascii=False)
 	summary = {
 		"level_1": sum(1 for g in updated if g.get("admin_level") == 1),

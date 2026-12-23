@@ -74,7 +74,8 @@ def test_the_two_former_gaps_are_polygons_now(features, manifest):
     assert "PS-BTH" in units and "PS-JEM" in units
     gaps = manifest["gaps"]
     assert not [g for g in gaps if g.startswith("PS-")], gaps
-    assert sorted(g.split(":")[0] for g in gaps) == ["IQ-KR", "NL-BQ1", "NL-BQ2"]
+    # IQ-HLB (Halabja, Law 7/2025) was added to the reference data later; it has no polygon here.
+    assert sorted(g.split(":")[0] for g in gaps) == ["IQ-HLB", "IQ-KR", "NL-BQ1", "NL-BQ2"]
 
 
 def test_feature_count_matches_the_manifest(features, manifest):
