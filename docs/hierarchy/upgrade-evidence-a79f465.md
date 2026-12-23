@@ -10,7 +10,7 @@ PostgreSQL upgrade fix (`a79f465`). Gate status: **open** (see `gate-levels-0-1.
 | 352563f | CI, Dependencies | success |
 | 352563f | Frappe v16 Integration | **failure**: `postgres 15` and `postgres 18` failed at "Upgrade a site from the last release and from V2.0.0"; the aggregator "Frappe v16 on every database" failed because `server-tests` failed. MariaDB 10.11 and 11.8 passed. GitHub job log archive was unavailable, so the step was reproduced locally (section 2). |
 | a79f465 | CI, Dependencies | success (run 51418177501, 51418177468) |
-| a79f465 | Frappe v16 Integration | see the final status line below |
+| 741e5ad (a79f465 code + docs) | Frappe v16 Integration, all five jobs: mariadb 10.11, mariadb 11.8, postgres 15, postgres 18, Frappe v16 on every database | **success** (run 51420570532) |
 
 ## 2. Reproduction of the failed CI upgrade step (PostgreSQL)
 
