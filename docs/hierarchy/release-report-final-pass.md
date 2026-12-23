@@ -125,3 +125,12 @@ CI covers: install, server tests, upgrade from the last release and from V2.0.0 
 9. Owner decisions: pack regeneration after boundary verification; JO-ZZ handling; XK; label naming policy.
 
 Not done in this pass: merge of PR #31, tagging `v2.13.0`, level-2 hierarchy, real-site cleanup. Each requires explicit owner authorization.
+
+## Milestone update: coordinate pair contract (`836f417`)
+
+- Remote and local HEAD: `836f417` (branch `arena/8cd7eab2-siraj-research`). CI runs on this exact SHA: CI 51457841452, Dependencies 51457841436, Frappe v16 Integration 51457841401, all success (`gh run watch --exit-status`).
+- Change: one pair contract (`utils.coordinates.usable_pair` / `pair_state`) now governs `geo_hierarchy` fills, `governorate_geo` predicates, `world_pack._correct_copies`, `geo_import`, `geo_resolve`, `geo_package` and the `clear_private_points` patch (which now also resets `coordinate_origin_confirmed`).
+- Tests: root `tests/` 1476 passed (`836f417` tree). Bench on `ci2_m118.test`: `test_coordinate_pair_writes` 9 OK; `test_patches` 12 OK; `test_coordinate_resolution` 19 OK; `test_governorate_admin_level` 44 OK; `test_hierarchy_cascade` 5 OK; `test_geo_doc_events` 8 OK.
+- Test doubles completed without loosening assertions: `tests/test_geo_hierarchy.py` (`_Doc.get` default), `tests/test_world_pack_import.py` (`get_column_type`). The removal assertion now includes the origin reset `coordinate_origin_confirmed: 0`, which is the intended new behaviour.
+- Not yet covered: a bench test for `geo_package._pack_places` filtering; a fail-before-fix demonstration for the new bench tests; the full bench matrix (MariaDB 10.11/11.8, PostgreSQL 15/18) has not been rerun on `836f417`. Gates stay OPEN until the matrix is rerun on the final candidate.
+- Finding: `tests/test_world_pack_import.py` was order-dependent before this change (it fails in isolation at HEAD, 7 failed, because `offline_admin` binds `frappe` at import time). The fixture now supplies the missing DB method; the root cause of the order dependence is not fixed.
