@@ -411,6 +411,22 @@ def _link_boundary(boundary_name: str | None, doctype: str, docname: str) -> Non
 		boundary.save()
 
 
+@lru_cache(maxsize=1)
+def _reference_governorate_levels() -> dict[str, int]:
+	"""Verified ``admin_level`` per Governorate code (unresolved codes are absent)."""
+	rows = json.loads((Path(__file__).parent / "setup" / "reference_data"
+	                   / "governorates.json").read_text(encoding="utf-8"))
+	return {row["code"]: row["admin_level"] for row in rows
+	        if row.get("admin_level") not in (None, 0)}
+
+
+def _verified_governorate_level(code: Any) -> int | None:
+	"""The reference ``admin_level`` of a Governorate code, or None if not verified."""
+	if not code:
+		return None
+	return _reference_governorate_levels().get(str(code).strip())
+
+
 def _is_duplicate_error(exc: Exception) -> bool:
 	"""Recognize the target framework's unique-constraint failure variants."""
 	duplicate = getattr(frappe, "DuplicateEntryError", ())
@@ -601,6 +617,18 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	if not create_missing or not frappe.has_permission(doctype, "create"):
 		return {"code": code, "name": None, "status": "missing", "reason": "no_create_permission"}
 
+	gov_level = None
+	if doctype == "Governorate":
+		# The depth of a Governorate is never taken from the resolver's slot: a
+		# pack's second-tier unit (Westminster) lands in the governorate slot of an
+		# unconfigured country and would be written as a first-level record. Only a
+		# code the verified reference data names, with a resolved level, may be
+		# created; anything else is reported and left out, not guessed.
+		gov_level = _verified_governorate_level(entry.get("pcode") or code)
+		if gov_level is None:
+			return {"code": code, "name": None, "status": "missing",
+			        "reason": "level_not_verified"}
+
 	label_en = entry.get("label_en") or code
 	values: dict[str, Any] = {
 		"doctype": doctype,
@@ -617,8 +645,8 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	if entry.get("admin_level_type"):
 		values["admin_level_type"] = entry["admin_level_type"]
 	if doctype == "Governorate":
-		# The entry's level is the machine-readable depth (validated on insert).
-		values["admin_level"] = entry.get("level")
+		# Depth from the verified reference data (see above), never from the entry.
+		values["admin_level"] = gov_level
 	if entry.get("source_kind"):
 		values["source_kind"] = entry["source_kind"]
 	# Only the immediate parent Link is required (``set_ancestors``). Resolver

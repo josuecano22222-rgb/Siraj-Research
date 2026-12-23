@@ -355,7 +355,7 @@ def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatc
 
         def get_value(self, doctype, filters, fieldname, for_update=False):
             assert for_update is True
-            return "GOV-1" if self.concurrent_row and filters == "GOV-1" else None
+            return "IQ-BA" if self.concurrent_row and filters == "IQ-BA" else None
 
         def commit(self):
             self.commits += 1
@@ -365,7 +365,7 @@ def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatc
     class _Doc:
         def insert(self, ignore_permissions=False):
             db.concurrent_row = True
-            raise _DupError("Duplicate entry 'GOV-1' for key 'PRIMARY'")
+            raise _DupError("Duplicate entry 'IQ-BA' for key 'PRIMARY'")
 
     fake = SimpleNamespace(
         db=db,
@@ -377,14 +377,14 @@ def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatc
     wire(monkeypatch, fake)
     entry = {
         "doctype": "Governorate",
-        "code": "GOV-1",
-        "pcode": "XX.01",
-        "label_en": "Province",
+        "code": "IQ-BA",
+        "pcode": "IQ-BA",
+        "label_en": "Basra",
         "level": 1,
         "parent_field": None,
     }
     result = gh.upsert_level(entry, None)
-    assert result == {"code": "GOV-1", "name": "GOV-1", "status": "existing"}
+    assert result == {"code": "IQ-BA", "name": "IQ-BA", "status": "existing"}
     assert len(db.savepoints) == len(db.rollbacks) == len(db.releases) == 1
     assert db.commits == 0
 
@@ -422,7 +422,7 @@ def test_upsert_level_duplicate_raises_when_current_read_is_empty(monkeypatch):
 
     class _Doc:
         def insert(self, ignore_permissions=False):
-            raise _DupError("Duplicate entry 'GOV-1' for key 'PRIMARY'")
+            raise _DupError("Duplicate entry 'IQ-BA' for key 'PRIMARY'")
 
     fake = SimpleNamespace(
         db=db,
@@ -434,9 +434,9 @@ def test_upsert_level_duplicate_raises_when_current_read_is_empty(monkeypatch):
     wire(monkeypatch, fake)
     entry = {
         "doctype": "Governorate",
-        "code": "GOV-1",
-        "pcode": "XX.01",
-        "label_en": "Province",
+        "code": "IQ-BA",
+        "pcode": "IQ-BA",
+        "label_en": "Basra",
         "level": 1,
         "parent_field": None,
     }

@@ -68,15 +68,15 @@ def test_upsert_level_supplies_arabic_fallback(monkeypatch):
         "doctype": "Governorate",
         "level": 1,
         "field": "governorate",
-        "code": "IQ-18",
-        "pcode": "IQ.18",
-        "label_en": "Wasit",
+        "code": "IQ-BA",
+        "pcode": "IQ-BA",
+        "label_en": "Basra",
         "parent_field": "country",
         "admin_level_type": "GeoNames level 1",
     }, "Iraq", dataset="GEONAMES-ADMIN")
 
     assert result["status"] == "created"
     values = created[0].values
-    assert values["label_ar"] == "Wasit"
+    assert values["label_ar"] == "Basra"
     assert values["admin_level_type"] == "GeoNames level 1"
     assert values["country"] == "Iraq"

@@ -151,3 +151,33 @@ class TestGovernorateBackfill(FrappeTestCase):
 		backfill()
 		after = frappe.db.sql("select name, governorate from `tabDistrict`")
 		self.assertEqual(sorted(before), sorted(after))
+
+
+class TestCoordinateAutoFillDepth(FrappeTestCase):
+	"""Coordinate auto-fill must never write a Governorate at a guessed depth."""
+
+	def _entry(self, pcode, level, label):
+		return {
+			"doctype": "Governorate", "pcode": pcode, "code": pcode,
+			"label_en": label, "level": level, "parent_field": "country",
+		}
+
+	def test_unverified_code_is_refused_not_created(self):
+		from siraj_research.geo_hierarchy import upsert_level
+
+		# Creation path only: a row left by an earlier run would short-circuit
+		# as "existing". The test's transaction is rolled back afterwards.
+		frappe.db.sql("delete from `tabGovernorate` where name='GB-WSM'")
+		result = upsert_level(self._entry("GB-WSM", 1, "Westminster"), "United Kingdom",
+		                      create_missing=True)
+		self.assertIsNone(result.get("name"))
+		self.assertEqual(result.get("reason"), "level_not_verified")
+		self.assertFalse(frappe.db.exists("Governorate", "GB-WSM"))
+
+	def test_verified_code_takes_reference_level_not_entry_slot(self):
+		from siraj_research.geo_hierarchy import _reference_governorate_levels
+
+		levels = _reference_governorate_levels()
+		self.assertNotIn("GB-WSM", levels)
+		self.assertNotIn("IQ-AR", levels)  # unresolved codes are absent, never guessed
+		self.assertEqual(levels["ES-NC"], 1)

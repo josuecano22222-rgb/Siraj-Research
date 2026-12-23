@@ -27,7 +27,7 @@ Level-2 values (414) still require review before the gate can close.
 
 - **Unresolved rows (6)**: Iraq Kurdistan Region codes (IQ-AR, IQ-DA, IQ-SU) and Dutch Caribbean constituent countries (NL-AW, NL-CW, NL-SX). Not guessed.
 - **Halabja (Iraq)**: sources conflict on whether it is a governorate (2014 vs 2025). Unresolved.
-- **GB-WSM (Westminster)**: a Governorate row is created as a side effect of the demo load. The demo London Place (51.507, -0.128) triggers coordinate auto-fill (`geo_doc_events.auto_fill_hierarchy`, `geo_doc_events.py:144`). The row carries `admin_level` 1, but ISO places Westminster at level 2 under GB-ENG. The exact writer function has not been located; the trigger is verified. Fix required before the gate: auto-fill must not create a Governorate without a verified ISO-consistent level, or demo data must not produce it.
+- **GB-WSM (Westminster)**: root cause found and fixed. The writer is `geo_hierarchy.upsert_level` (`siraj_research/geo_hierarchy.py`), reached from `geo_doc_events.auto_fill_hierarchy` for a demo Person and Place at London coordinates (`setup/demo_data.py` `seed_demo_data`). The resolver's governorate slot took the level from the pack, so a level-2 unit was written as level 1. Fix: a Governorate is created only when its code is verified in `governorates.json` with a resolved level, and that level is used (not the resolver's). Otherwise the result is `missing` with reason `level_not_verified`. Regression tests: `TestCoordinateAutoFillDepth`. After the fix the demo load creates no GB-WSM and 4,007 Governorates. Existing sites that already hold GB-WSM still have it: removing it is a data change, which needs authorisation.
 - **417 reclassifications and 126 district checks**: not independently verified.
 - **Coordinates**: 4,002 of 4,007 are (0,0) placeholders. Not part of this level's gate, but must be recorded as a gap.
 
@@ -37,6 +37,16 @@ Level-2 values (414) still require review before the gate can close.
 - `test_governorate_admin_level.py`: 19/19 on upgraded and fresh sites (MariaDB 11.8 and PostgreSQL 15).
 - Fresh-install full CI-order replay on MariaDB 11.8 and PostgreSQL 15: 83 modules, 511 tests, all exit 0.
 - Root suite: 1,412 passed. Ruff 0.17.6: passes.
+
+## Independent verification (added after the fix)
+
+- `tools/verify_governorate_levels_iso.py` (pycountry ISO 3166-2, method independent of the derive tool): 4,007 rows, all valid ISO codes; 4,001 match ISO depth (3,587 at level 1, 414 at level 2); 6 unresolved; 0 mismatches. Output: `docs/hierarchy/level-1-iso-check.json`. This covers the 417 second-tier records (414 matched plus the 3 unresolved Kurdistan rows). It checks ISO structure only; it is not a per-record authoritative source.
+- `docs/hierarchy/district-parent-reconciliation.json`: 126 rows. Structural checks pass: all parents exist in the reference data, recorded parent levels match, 0 reparented. Per-record authoritative verification: **0 of 126**. Not verified; needs sources per Morocco and Iraq record.
+- Replays with the final code: fresh install, MariaDB 11.8 and PostgreSQL 15, 83 modules, 513 tests each, all exit 0 (`full_fresh_m118.log`, `full_fresh_pg15.log`).
+
+## Gate status
+
+Not closed. Still open: per-record authoritative verification of the 417 reclassifications and 126 districts; the 6 unresolved rows (Halabja and the Kurdistan and Caribbean cases); level-2 review; the existing-site GB-WSM row; and the MariaDB 11.8 fresh-versus-upgraded comparison.
 
 ## Not in scope of this proposal
 
