@@ -11,6 +11,7 @@ import frappe
 from frappe.model.rename_doc import rename_doc
 
 from siraj_research.countries import stored_code
+from siraj_research.patches.v2_13 import backfill_governorate_admin_level
 from siraj_research.setup.master_data import _load, seed_geography
 
 
@@ -29,4 +30,8 @@ def execute():
 			frappe.db.set_value("Country", name, "code", stored_code(code), update_modified=False)
 	if merged:
 		print(f"SIRAJ: merged {len(merged)} duplicate countries into Frappe's own: {', '.join(merged)}")
+		# Existing governorates from before admin_level existed hold 0. Seeding a level-2 child
+		# under such a parent is refused by the validator, so the levels are filled first.
+		# The backfill patch runs again later; it is idempotent.
+		backfill_governorate_admin_level.execute()
 		print("SIRAJ: added what was left out because of them:", seed_geography()["created"])
