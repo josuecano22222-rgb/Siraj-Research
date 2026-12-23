@@ -68,3 +68,42 @@ Iraq also has **Halabja (IQ-HA)** missing from the data entirely. Law No. 7 of 2
 4. Morocco: approve adding 13 prefectures.
 5. Iraq: approve the proposed level-2 treatment for IQ-AR, IQ-DA, IQ-SU under IQ-KR, and adding Halabja (IQ-HA).
 6. Modelling decisions: coextensive provinces (ES), metropolitan cities (IT), constituent countries (NL-AW, NL-CW, NL-SX as non-subdivisions).
+
+## Applied in this change (after the approved corrections)
+
+Source of truth: `tools/derive_governorate_levels.py` (explicit, sourced `LEVEL_OVERRIDES`, `ADDITIONS`, `NOT_A_SUBDIVISION`, `GEOGRAPHICAL_GROUPINGS`). `--write` regenerates `governorates.json`; `--check` reports no difference. Derivation snapshot: pycountry 24.6.1 (`/tmp/fenv`). pycountry 26.2.16 gives the same result.
+
+| Country | Change | Count after | Basis |
+|---|---|---|---|
+| ID | 36 provinces to level 1, no parent; ID-JK and ID-YO added at level 1 | 38 level 1 | UU 23/2014 Art. 2(1); ISO types Province, Capital district, Special region |
+| ID | 7 ISO "Geographical unit" groupings: level unset, type kept, note "non-administrative" | 0 parents | ISO type; not parents of any administrative unit |
+| DO | DO-01 National District added at level 1, no parent | 1 | Constitution 2024 Art. 12-13 (ISO parent DO-40 not used) |
+| DO | 10 regions kept at level 1 | unchanged | Constitution Art. 12 (regions contain provinces). Planning vs administrative status: **still open** (enabling law not retrieved) |
+| ES | ES-LO, ES-MU, ES-O, ES-S added at level 2 under ISO communities | 50 provinces | Constitution Art. 141; ISO type Province; coextensive provinces kept as administrative units (user decision) |
+| MA | 13 prefectures added at level 2 (ISO type Prefecture) | 75 level 2 (62 Province, 13 Prefecture) | Decree 2-15-40; 2-21-509; ISO count 87 = 12 + 62 + 13 |
+| IT | 14 metropolitan cities added at level 2 under ISO regions | 94 level 2 | Constitution Art. 114; Law 56/2014; ISO type Metropolitan city |
+| NL | NL-AW, NL-CW, NL-SX typed "Constituent country of the Kingdom", level unset | 0 | Statute Art. 1. The Country model cannot express this, so a documented type distinction is used |
+| IQ | unchanged | — | Pending KRG membership list (user condition) |
+
+Morocco: 75 level 2 records now match the decree count. The prefecture names and parents were checked against the ISO snapshot, not each against the decree text (`2-21-509`) yet.
+
+### Still open (not applied)
+
+- **Italy, 12 units not added:** 6 free municipal consortia (Agrigento, Caltanissetta, Enna, Ragusa, Siracusa, Trapani), 2 autonomous provinces (Bolzano, Trento) and 4 FVG decentralised entities (Gorizia, Pordenone, Udine, Trieste). Special-status arrangements (Sicily, Sardinia, Trentino-Alto Adige, FVG) need primary sources before adding.
+- **Burkina Faso:** not applied. The decree (2025-1012) creates provinces **PDMG** and **PKPL** and regions **RSRB, RSUM, RSRU, RTPA**, and changes parents in Art. 6-7. Neither the new units nor the sigles have ISO codes in pycountry 26.2.16, so a code system must be decided before anything is added. Adding the decree sigles as codes would be inventing codes; this needs a user decision.
+- **Philippines:** not applied. Negros Island Region (RA 12000, region 18) has no ISO code. ISO's `PH-14` is ARMM, while PSGC numbers differ. The change to BARMM needs the PSA roster to confirm the code and membership.
+- **Iraq:** IQ-AR, IQ-DA, IQ-SU stay unresolved until the KRG list confirms membership. Halabja: ISO has no `IQ-HA` (pycountry 26.2.16 lists 19 Iraqi entries, none HA), so it is **not added**.
+- **Dominican regions:** planning vs administrative classification is open.
+
+## Pack fix found by the test suite
+
+`offline_data/world_pack_v1` labelled Liguria (`lvl 1`, ISO `IT-42`) with the pcode `IT-GE`. That code is the Genoa metropolitan city, so Ligurian points would have been filed under Genoa. The builder already has a `RECODED` table for this case; `("IT-GE", "Liguria"): "IT-42"` is added there. The shipped artifact was changed by the same single rename (serializer verified to reproduce the original bytes first) and the manifest was recomputed (sha256 `b3af9347cd5d7da9…`, bytes 6206849). Sites that imported the old pack are re-imported by `patches/v2_13/correct_world_pack_liguria.py`, which reuses `correct_world_pack_provinces`.
+
+## JO-ZZ inventory (not deleted; site owner decision needed)
+
+On `upg118.test` (MariaDB 11.8, upgraded from the v2.12.7 dump):
+- Governorate `JO-ZZ`: owner `gd1@example.com`, source Manual, created 2026-12-22 04:20:37, country Jordan, admin_level 0 (unset), parent none.
+- Child district `JO-ZZ-01` "Audit District": owner `gd1@example.com`, created 04:20:37.
+- Places `PLC-0001` (owner `gd1@example.com`, data group GD, 30.123456, 36.654321) and `PLC-0002` (owner `gc1@example.com`, data group GC, 30.9, 36.2).
+- No other table column holds `JO-ZZ` in the inventory query (13 `data_group` columns checked; districts 1 link, places 2 links).
+- These rows are audit fixtures from the legacy dump. They are preserved, not shipped reference data, and not legitimate production data. Deletion on a real site needs site-specific authorization.

@@ -101,6 +101,7 @@ RECODED = {
     ("BA-SRP", "Posavina Canton"): "BA-BIH",
     ("CO-CUN", "Bogota"): "CO-DC",
     ("HR-12", "Požega-Slavonia"): "HR-11",
+    ("IT-GE", "Liguria"): "IT-42",  # IT-GE is the Genoa metropolitan city (ISO 3166-2)
     ("LA-VI", "Vientiane Prefecture"): "LA-VT",
     ("MT-65", "Żebbuġ"): "MT-66",
     ("MT-66", "Żebbuġ Gozo"): "MT-65",

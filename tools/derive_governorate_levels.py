@@ -22,87 +22,425 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 GOV = ROOT / "siraj_research/setup/reference_data/governorates.json"
 
 # Units whose ISO parent conflicts with the statutory Iraqi structure.
-# Left unresolved: the sources read so far disagree (see docs/hierarchy).
+# Left unresolved: Kurdistan membership is not yet confirmed from the KRG list.
 EXCEPTIONS = {
-    "IQ-AR": "ISO parent IQ-KR (Kurdistan Region); Iraqi statutory first level is the governorate. Unresolved.",
-    "IQ-DA": "ISO parent IQ-KR (Kurdistan Region); Iraqi statutory first level is the governorate. Unresolved.",
-    "IQ-SU": "ISO parent IQ-KR (Kurdistan Region); Iraqi statutory first level is the governorate. Unresolved.",
+	"IQ-AR": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved.",
+	"IQ-DA": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved.",
+	"IQ-SU": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved.",
 }
+# Constituent countries of the Kingdom (Statute Art. 1), not subdivisions of NL.
 NOT_A_SUBDIVISION = {
-    "NL-AW": "ISO 3166-1 constituent country, not a subdivision of NL. Disposition pending.",
-    "NL-CW": "ISO 3166-1 constituent country, not a subdivision of NL. Disposition pending.",
-    "NL-SX": "ISO 3166-1 constituent country, not a subdivision of NL. Disposition pending.",
+	"NL-AW": "Constituent country of the Kingdom of the Netherlands (Statute Art. 1); ISO 3166-1 AW. Not an administrative tier of NL.",
+	"NL-CW": "Constituent country of the Kingdom of the Netherlands (Statute Art. 1); ISO 3166-1 CW. Not an administrative tier of NL.",
+	"NL-SX": "Constituent country of the Kingdom of the Netherlands (Statute Art. 1); ISO 3166-1 SX. Not an administrative tier of NL.",
+}
+NOT_A_SUBDIVISION_TYPE = "Constituent country of the Kingdom"
+# ISO 'Geographical unit' entries: non-administrative groupings. Kept, not parents.
+GEOGRAPHICAL_GROUPINGS = {
+	"ID-JW",
+	"ID-KA",
+	"ID-NU",
+	"ID-ML",
+	"ID-SL",
+	"ID-SM",
+	"ID-PP",
+}
+GROUPING_NOTE = "Non-administrative geographic grouping (ISO 3166-2 type 'Geographical unit'). Not an administrative parent; Indonesian provinces are first-tier (UU 23/2014 Art. 2(1))."
+# Explicit level overrides, each with its source. These replace the ISO-parent rule.
+LEVEL_OVERRIDES = {
+	# Indonesia: provinces are first-tier (UU 23/2014 Art. 2(1)); no parent.
+	**{
+		code: (1, "Indonesian province, first-tier (UU 23/2014 Art. 2(1)).")
+		for code in [
+			"ID-AC",
+			"ID-BA",
+			"ID-BB",
+			"ID-BE",
+			"ID-BT",
+			"ID-GO",
+			"ID-JA",
+			"ID-JB",
+			"ID-JI",
+			"ID-JT",
+			"ID-KB",
+			"ID-KI",
+			"ID-KR",
+			"ID-KS",
+			"ID-KT",
+			"ID-KU",
+			"ID-LA",
+			"ID-MA",
+			"ID-MU",
+			"ID-NB",
+			"ID-NT",
+			"ID-PA",
+			"ID-PB",
+			"ID-PD",
+			"ID-PE",
+			"ID-PS",
+			"ID-PT",
+			"ID-RI",
+			"ID-SA",
+			"ID-SB",
+			"ID-SG",
+			"ID-SN",
+			"ID-SR",
+			"ID-SS",
+			"ID-ST",
+			"ID-SU",
+		]
+	},
+	"ID-JK": (1, "Special capital district, first-tier (UU 23/2014 Art. 2(1))."),
+	"ID-YO": (1, "Special region, first-tier (UU 23/2014 Art. 2(1))."),
+	# Dominican Republic: National District is a first-tier unit (Constitution Art. 12-13).
+	"DO-01": (1, "National District, first-tier (Constitution 2024 Art. 12-13). ISO parent DO-40 not used."),
 }
 TYPE_CORRECTIONS = {"ES-RI": "Autonomous community"}  # ISO type; bundled said Province
+
+_IT_AR = {
+	"IT-BO": "بولونيا",
+	"IT-RM": "روما",
+	"IT-CA": "كالياري",
+	"IT-ME": "ميسينا",
+	"IT-MI": "ميلانو",
+	"IT-NA": "نابولي",
+	"IT-CT": "كاتانيا",
+	"IT-PA": "بالرمو",
+	"IT-TO": "تورينو",
+	"IT-FI": "فلورنسا",
+	"IT-GE": "جنوة",
+	"IT-VE": "البندقية",
+	"IT-BA": "باري",
+	"IT-RC": "ريجو دي كالابريا",
+}
+_ADD = "Arabic is a transliteration pending translator review."
 ADDITIONS = [
-    {"code": "ES-NC", "country": "ES", "label_en": "Navarra", "label_ar": "نافارا",
-     "sort": 410, "type": "Autonomous community", "aliases": [],
-     "_note": "ISO 3166-2 name 'Navarra, Comunidad Foral de'. Arabic is a transliteration pending translator review."},
+	{
+		"code": "ES-NC",
+		"country": "ES",
+		"label_en": "Navarra",
+		"label_ar": "نافارا",
+		"sort": 410,
+		"type": "Autonomous community",
+		"aliases": [],
+		"_note": "ISO 3166-2 name 'Navarra, Comunidad Foral de'. Arabic is a transliteration pending translator review.",
+	},
+	# Spain: four provinces missing; ISO 3166-2 type Province; parent = ISO community.
+	{
+		"code": "ES-LO",
+		"country": "ES",
+		"label_en": "La Rioja",
+		"label_ar": "لا ريوخا",
+		"sort": 695,
+		"type": "Province",
+		"aliases": [],
+		"_note": "Province coextensive with ES-RI (Art. 141 CE). " + _ADD,
+	},
+	{
+		"code": "ES-MU",
+		"country": "ES",
+		"label_en": "Murcia",
+		"label_ar": "مورسيا",
+		"sort": 696,
+		"type": "Province",
+		"aliases": [],
+		"_note": "Province coextensive with ES-MC (Art. 141 CE). " + _ADD,
+	},
+	{
+		"code": "ES-O",
+		"country": "ES",
+		"label_en": "Asturias",
+		"label_ar": "أستورياس",
+		"sort": 697,
+		"type": "Province",
+		"aliases": [],
+		"_note": "Province coextensive with ES-AS (Art. 141 CE). " + _ADD,
+	},
+	{
+		"code": "ES-S",
+		"country": "ES",
+		"label_en": "Cantabria",
+		"label_ar": "قنطابريا",
+		"sort": 698,
+		"type": "Province",
+		"aliases": [],
+		"_note": "Province coextensive with ES-CB (Art. 141 CE). " + _ADD,
+	},
+	# Morocco: 13 prefectures (decree 2-15-40 / 2-21-509; ISO type Prefecture).
+	{
+		"code": "MA-AGD",
+		"country": "MA",
+		"label_en": "Agadir-Ida-Ou-Tanane",
+		"label_ar": "أكادير إداوتنان",
+		"sort": 741,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-CAS",
+		"country": "MA",
+		"label_en": "Casablanca",
+		"label_ar": "الدار البيضاء",
+		"sort": 742,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-FES",
+		"country": "MA",
+		"label_en": "Fès",
+		"label_ar": "فاس",
+		"sort": 743,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-INE",
+		"country": "MA",
+		"label_en": "Inezgane-Ait Melloul",
+		"label_ar": "إنزكان آيت ملول",
+		"sort": 744,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-MAR",
+		"country": "MA",
+		"label_en": "Marrakech",
+		"label_ar": "مراكش",
+		"sort": 745,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-MDF",
+		"country": "MA",
+		"label_en": "M’diq-Fnideq",
+		"label_ar": "المضيق الفنيدق",
+		"sort": 746,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-MEK",
+		"country": "MA",
+		"label_en": "Meknès",
+		"label_ar": "مكناس",
+		"sort": 747,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-MOH",
+		"country": "MA",
+		"label_en": "Mohammadia",
+		"label_ar": "المحمدية",
+		"sort": 748,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-OUJ",
+		"country": "MA",
+		"label_en": "Oujda-Angad",
+		"label_ar": "وجدة أنكاد",
+		"sort": 749,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-RAB",
+		"country": "MA",
+		"label_en": "Rabat",
+		"label_ar": "الرباط",
+		"sort": 750,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-SAL",
+		"country": "MA",
+		"label_en": "Salé",
+		"label_ar": "سلا",
+		"sort": 751,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-SKH",
+		"country": "MA",
+		"label_en": "Skhirate-Témara",
+		"label_ar": "الصخيرات تمارة",
+		"sort": 752,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	{
+		"code": "MA-TNG",
+		"country": "MA",
+		"label_en": "Tanger-Assilah",
+		"label_ar": "طنجة أصيلة",
+		"sort": 753,
+		"type": "Prefecture",
+		"aliases": [],
+		"_note": _ADD,
+	},
+	# Italy: 14 metropolitan cities (Constitution Art. 114; Law 56/2014; ISO type Metropolitan city).
+	*[
+		{
+			"code": c,
+			"country": "IT",
+			"label_en": n,
+			"label_ar": _IT_AR[c],
+			"sort": 1000 + i,
+			"type": "Metropolitan city",
+			"aliases": [],
+			"_note": "Metropolitan city (Constitution Art. 114; Law 56/2014). " + _ADD,
+		}
+		for i, (c, n) in enumerate(
+			[
+				("IT-BO", "Bologna"),
+				("IT-RM", "Roma"),
+				("IT-CA", "Cagliari"),
+				("IT-ME", "Messina"),
+				("IT-MI", "Milano"),
+				("IT-NA", "Napoli"),
+				("IT-CT", "Catania"),
+				("IT-PA", "Palermo"),
+				("IT-TO", "Torino"),
+				("IT-FI", "Firenze"),
+				("IT-GE", "Genova"),
+				("IT-VE", "Venezia"),
+				("IT-BA", "Bari"),
+				("IT-RC", "Reggio Calabria"),
+			],
+			start=1,
+		)
+	],
+	# Indonesia: two provinces missing from the data (ISO 3166-2 types Capital district and Special region).
+	{
+		"code": "ID-JK",
+		"country": "ID",
+		"label_en": "Jakarta Raya",
+		"label_ar": "جاكرتا",
+		"sort": 431,
+		"type": "Capital district",
+		"aliases": [],
+		"_note": "Special capital district (UU 23/2014). " + _ADD,
+	},
+	{
+		"code": "ID-YO",
+		"country": "ID",
+		"label_en": "Yogyakarta",
+		"label_ar": "يوغياكرتا",
+		"sort": 432,
+		"type": "Special region",
+		"aliases": [],
+		"_note": "Special region (UU 23/2014). " + _ADD,
+	},
+	# Dominican Republic: National District, first-tier (Constitution Art. 12-13).
+	{
+		"code": "DO-01",
+		"country": "DO",
+		"label_en": "Distrito Nacional (Santo Domingo)",
+		"label_ar": "ديستريتو ناسيونال",
+		"sort": 401,
+		"type": "District",
+		"aliases": [],
+		"_note": "National District (Constitution 2024 Art. 12-13). " + _ADD,
+	},
 ]
 
 
 def derive(governorates, iso):
-    bundled = {g["code"] for g in governorates}
-    for add in ADDITIONS:
-        if add["code"] not in bundled:
-            governorates.append(dict(add))
-            bundled.add(add["code"])
-    levels = {}
-    for g in governorates:
-        code = g["code"]
-        g.pop("admin_level", None)
-        g.pop("parent_pcode", None)
-        g.pop("level_note", None)
-        if code in TYPE_CORRECTIONS:
-            g["type"] = TYPE_CORRECTIONS[code]
-        iso_entry = iso.get(code, {})
-        if code in EXCEPTIONS:
-            g["admin_level"] = None
-            g["level_note"] = EXCEPTIONS[code]
-        elif code in NOT_A_SUBDIVISION:
-            g["admin_level"] = None
-            g["level_note"] = NOT_A_SUBDIVISION[code]
-        elif "parent" not in iso_entry:
-            g["admin_level"] = 1 if iso_entry else None
-            if not iso_entry:
-                g["level_note"] = "Not present in ISO 3166-2."
-        else:
-            g["admin_level"] = 2
-            g["parent_pcode"] = iso_entry["parent"]
-        levels[code] = g.get("admin_level")
-    # Level-2 parents must be bundled level-1 records; otherwise unresolved.
-    for g in governorates:
-        if g.get("admin_level") == 2 and levels.get(g["parent_pcode"]) != 1:
-            g["admin_level"] = None
-            g.pop("parent_pcode", None)
-            g["level_note"] = "ISO parent is not a bundled level-1 record. Unresolved."
-    return governorates
+	bundled = {g["code"]: g for g in governorates}
+	for add in ADDITIONS:
+		if add["code"] not in bundled:
+			governorates.append(dict(add))
+			bundled[add["code"]] = governorates[-1]
+		else:
+			# ADDITIONS are authoritative for their own descriptive fields.
+			for field in ("label_en", "label_ar", "type", "sort", "_note"):
+				if field in add:
+					bundled[add["code"]][field] = add[field]
+	levels = {}
+	for g in governorates:
+		code = g["code"]
+		g.pop("admin_level", None)
+		g.pop("parent_pcode", None)
+		g.pop("level_note", None)
+		if code in TYPE_CORRECTIONS:
+			g["type"] = TYPE_CORRECTIONS[code]
+		iso_entry = iso.get(code, {})
+		if code in LEVEL_OVERRIDES:
+			g["admin_level"], g["level_note"] = LEVEL_OVERRIDES[code]
+		elif code in EXCEPTIONS:
+			g["admin_level"] = None
+			g["level_note"] = EXCEPTIONS[code]
+		elif code in NOT_A_SUBDIVISION:
+			g["admin_level"] = None
+			g["type"] = NOT_A_SUBDIVISION_TYPE
+			g["level_note"] = NOT_A_SUBDIVISION[code]
+		elif code in GEOGRAPHICAL_GROUPINGS:
+			g["admin_level"] = None
+			g["type"] = "Geographical unit"
+			g["level_note"] = GROUPING_NOTE
+		elif "parent" not in iso_entry:
+			g["admin_level"] = 1 if iso_entry else None
+			if not iso_entry:
+				g["level_note"] = "Not present in ISO 3166-2."
+		else:
+			g["admin_level"] = 2
+			g["parent_pcode"] = iso_entry["parent"]
+		levels[code] = g.get("admin_level")
+	# Level-2 parents must be bundled level-1 records; otherwise unresolved.
+	for g in governorates:
+		if g.get("admin_level") == 2 and levels.get(g["parent_pcode"]) != 1:
+			g["admin_level"] = None
+			g.pop("parent_pcode", None)
+			g["level_note"] = "ISO parent is not a bundled level-1 record. Unresolved."
+	return governorates
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--iso-dir", required=True)
-    mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--write", action="store_true")
-    args = ap.parse_args()
+	ap = argparse.ArgumentParser()
+	ap.add_argument("--iso-dir", required=True)
+	mode = ap.add_mutually_exclusive_group()
+	mode.add_argument("--check", action="store_true")
+	mode.add_argument("--write", action="store_true")
+	args = ap.parse_args()
 
-    iso = {r["code"]: r for r in json.loads((pathlib.Path(args.iso_dir) / "iso3166-2.json").read_text())["3166-2"]}
-    original_text = GOV.read_text(encoding="utf-8")
-    updated = derive(json.loads(original_text), iso)
-    new_text = json.dumps(updated, indent=2, ensure_ascii=False)
-    summary = {
-        "level_1": sum(1 for g in updated if g.get("admin_level") == 1),
-        "level_2": sum(1 for g in updated if g.get("admin_level") == 2),
-        "unresolved": sorted(g["code"] for g in updated if g.get("admin_level") is None),
-        "rows": len(updated),
-        "changed_vs_file": new_text != original_text,
-    }
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
-    if args.write:
-        GOV.write_text(new_text, encoding="utf-8")
-    return 0
+	iso = {
+		r["code"]: r
+		for r in json.loads((pathlib.Path(args.iso_dir) / "iso3166-2.json").read_text())["3166-2"]
+	}
+	original_text = GOV.read_text(encoding="utf-8")
+	updated = derive(json.loads(original_text), iso)
+	new_text = json.dumps(updated, indent=2, ensure_ascii=False)
+	summary = {
+		"level_1": sum(1 for g in updated if g.get("admin_level") == 1),
+		"level_2": sum(1 for g in updated if g.get("admin_level") == 2),
+		"unresolved": sorted(g["code"] for g in updated if g.get("admin_level") is None),
+		"rows": len(updated),
+		"changed_vs_file": new_text != original_text,
+	}
+	print(json.dumps(summary, indent=2, ensure_ascii=False))
+	if args.write:
+		GOV.write_text(new_text, encoding="utf-8")
+	return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+	raise SystemExit(main())

@@ -18,7 +18,12 @@ REF = Path(__file__).resolve().parents[1] / "setup/reference_data/governorates.j
 
 # Rows that ISO 3166-2 does not resolve, and which must stay unresolved until
 # reviewed (see docs/hierarchy/gate-levels-0-1.md).
-UNRESOLVED = {"IQ-AR", "IQ-DA", "IQ-SU", "NL-AW", "NL-CW", "NL-SX"}
+UNRESOLVED = {"IQ-AR", "IQ-DA", "IQ-SU"}
+# Constituent countries of the Kingdom (Statute Art. 1): country-level, not a tier of NL.
+CONSTITUENT_COUNTRIES = {"NL-AW", "NL-CW", "NL-SX"}
+# ISO 'Geographical unit' groupings: non-administrative, deliberately without a level.
+GEOGRAPHICAL_GROUPINGS = {"ID-JW", "ID-KA", "ID-NU", "ID-ML", "ID-SL", "ID-SM", "ID-PP"}
+NULL_LEVEL_REVIEWED = UNRESOLVED | CONSTITUENT_COUNTRIES | GEOGRAPHICAL_GROUPINGS
 
 
 class TestGovernorateReferenceData(FrappeTestCase):
@@ -31,7 +36,58 @@ class TestGovernorateReferenceData(FrappeTestCase):
 
 	def test_unresolved_rows_are_exactly_the_reviewed_set(self):
 		unresolved = {r["code"] for r in self.rows if r["admin_level"] is None}
-		self.assertEqual(unresolved, UNRESOLVED)
+		self.assertEqual(unresolved, NULL_LEVEL_REVIEWED)
+
+	def test_indonesian_provinces_are_first_tier_with_no_parent(self):
+		provinces = [
+			r
+			for r in self.rows
+			if r["country"] == "ID" and r["type"] in ("Province", "Capital district", "Special region")
+		]
+		self.assertEqual(len(provinces), 38)
+		for r in provinces:
+			self.assertEqual((r["admin_level"], r.get("parent_pcode")), (1, None), r["code"])
+
+	def test_indonesian_groupings_are_non_administrative(self):
+		for code in GEOGRAPHICAL_GROUPINGS:
+			row = self.by_code[code]
+			self.assertEqual(row["type"], "Geographical unit", code)
+			self.assertIsNone(row["admin_level"], code)
+			self.assertIn("Non-administrative", row["level_note"], code)
+		children = [r["code"] for r in self.rows if r.get("parent_pcode") in GEOGRAPHICAL_GROUPINGS]
+		self.assertEqual(children, [], "no row may use a grouping as its parent")
+
+	def test_constituent_countries_are_not_a_subdivision_tier(self):
+		for code in CONSTITUENT_COUNTRIES:
+			row = self.by_code[code]
+			self.assertEqual(row["type"], "Constituent country of the Kingdom", code)
+			self.assertIsNone(row["admin_level"], code)
+
+	def test_national_district_is_first_tier(self):
+		self.assertEqual(
+			(self.by_code["DO-01"]["admin_level"], self.by_code["DO-01"].get("parent_pcode")), (1, None)
+		)
+
+	def test_spanish_provinces_missing_before_are_present_under_their_community(self):
+		expected = {"ES-LO": "ES-RI", "ES-MU": "ES-MC", "ES-O": "ES-AS", "ES-S": "ES-CB"}
+		for code, parent in expected.items():
+			self.assertEqual(
+				(self.by_code[code]["admin_level"], self.by_code[code]["parent_pcode"]), (2, parent), code
+			)
+		self.assertEqual(len([r for r in self.rows if r["country"] == "ES" and r["admin_level"] == 2]), 50)
+
+	def test_morocco_has_75_second_tier_units_with_prefecture_designation(self):
+		ma2 = [r for r in self.rows if r["country"] == "MA" and r["admin_level"] == 2]
+		self.assertEqual(len(ma2), 75)
+		self.assertEqual(len([r for r in ma2 if r["type"] == "Prefecture"]), 13)
+		self.assertEqual(len([r for r in ma2 if r["type"] == "Province"]), 62)
+
+	def test_italian_metropolitan_cities_are_second_tier(self):
+		metro = [r for r in self.rows if r["type"] == "Metropolitan city" and r["country"] == "IT"]
+		self.assertEqual(len(metro), 14)
+		for r in metro:
+			self.assertEqual(r["admin_level"], 2, r["code"])
+			self.assertTrue(r["parent_pcode"].startswith("IT-"), r["code"])
 
 	def test_level_two_rows_point_at_a_level_one_parent_in_the_same_country(self):
 		for r in self.rows:
@@ -52,7 +108,7 @@ class TestGovernorateReferenceData(FrappeTestCase):
 		self.assertEqual(self.by_code["ES-RI"]["type"], "Autonomous community")
 
 	def test_unresolved_rows_carry_a_note(self):
-		for code in UNRESOLVED:
+		for code in NULL_LEVEL_REVIEWED:
 			self.assertTrue(self.by_code[code].get("level_note"), code)
 
 
@@ -71,8 +127,16 @@ class TestGovernorateValidation(FrappeTestCase):
 
 	def _new(self, code, **values):
 		doc = frappe.get_doc(
-			{"doctype": "Governorate", "code": code, "country": self.country, "label_en": code,
-			 "label_ar": code, "pcode": code, "source_kind": "Manual", **values}
+			{
+				"doctype": "Governorate",
+				"code": code,
+				"country": self.country,
+				"label_en": code,
+				"label_ar": code,
+				"pcode": code,
+				"source_kind": "Manual",
+				**values,
+			}
 		)
 		doc.insert(ignore_permissions=True)
 		self.created.append(doc.name)
@@ -127,7 +191,9 @@ class TestGovernorateBackfill(FrappeTestCase):
 		# Raw SQL: a Frappe "in [None, 0]" filter fails on PostgreSQL integer columns.
 		installed = {
 			row[0]
-			for row in frappe.db.sql("select name from `tabGovernorate` where admin_level is null or admin_level = 0")
+			for row in frappe.db.sql(
+				"select name from `tabGovernorate` where admin_level is null or admin_level = 0"
+			)
 		}
 		# Rows that the reference data does not contain (for example GB-WSM,
 		# which a demo Place at London coordinates materialises through
@@ -135,7 +201,7 @@ class TestGovernorateBackfill(FrappeTestCase):
 		# else ran on the site before this module. Only reference rows are
 		# checked here; those must be exactly the reviewed set.
 		reference = {row["code"] for row in json.loads(REF.read_text(encoding="utf-8"))}
-		self.assertEqual(installed & reference, set(UNRESOLVED))
+		self.assertEqual(installed & reference, NULL_LEVEL_REVIEWED)
 
 	def test_no_installed_level_two_row_has_an_invalid_parent(self):
 		backfill()
@@ -158,8 +224,12 @@ class TestCoordinateAutoFillDepth(FrappeTestCase):
 
 	def _entry(self, pcode, level, label):
 		return {
-			"doctype": "Governorate", "pcode": pcode, "code": pcode,
-			"label_en": label, "level": level, "parent_field": "country",
+			"doctype": "Governorate",
+			"pcode": pcode,
+			"code": pcode,
+			"label_en": label,
+			"level": level,
+			"parent_field": "country",
 		}
 
 	def test_unverified_code_is_refused_not_created(self):
@@ -168,8 +238,7 @@ class TestCoordinateAutoFillDepth(FrappeTestCase):
 		# Creation path only: a row left by an earlier run would short-circuit
 		# as "existing". The test's transaction is rolled back afterwards.
 		frappe.db.sql("delete from `tabGovernorate` where name='GB-WSM'")
-		result = upsert_level(self._entry("GB-WSM", 1, "Westminster"), "United Kingdom",
-		                      create_missing=True)
+		result = upsert_level(self._entry("GB-WSM", 1, "Westminster"), "United Kingdom", create_missing=True)
 		self.assertIsNone(result.get("name"))
 		self.assertEqual(result.get("reason"), "level_not_verified")
 		self.assertFalse(frappe.db.exists("Governorate", "GB-WSM"))
