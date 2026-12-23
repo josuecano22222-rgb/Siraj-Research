@@ -38,7 +38,7 @@ Outcomes: **CONSISTENT** (tier matches primary source), **CONSISTENT-PARTIAL** (
 | BE Belgium | 10 | 3 | **CONSISTENT** | Federal Constitution Art. 3 and 5 (const-court.be, **fetched** text): 3 Regions; Flemish Region has 5 provinces, Walloon Region has 5; Brussels has no provinces. Art. 6 and 7. | Tier and count match. Parent mapping per province not individually checked. |
 | IQ Iraq (3 KR governorates) | 3 | — | **UNRESOLVED** (see unresolved table) | Constitution 2005 Art. 116–117 (recognised by search excerpts). Iraqi Law No. 7 of 2025 (Halabja), per Rudaw and Channel 8. | See unresolved table. |
 
-Row counts above are from `governorates.json` (committed `7515d49`) and match `tools/derive_governorate_levels.py --check`.
+Row counts above are from `governorates.json` (unchanged since `7515d49`; code HEAD is `0f434e3`) and match `tools/derive_governorate_levels.py --check`.
 
 ## The six unresolved records
 

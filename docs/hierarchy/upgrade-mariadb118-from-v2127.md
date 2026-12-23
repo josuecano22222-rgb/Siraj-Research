@@ -5,7 +5,7 @@ Recorded: 2026-12-21, session on branch `arena/8cd7eab2-siraj-research`.
 ## What was run
 
 - Engine: MariaDB 11.8.9 (`11.8.9-MariaDB`), port 3318.
-- Bench: `/tmp/bench7`. App code: `git archive HEAD`, i.e. the **committed** tree at `7515d49` (`bsync_b7.sh` copies committed HEAD only). The uncommitted Action 235 change in `geo_hierarchy.py` is **not** included in this run.
+- Bench: `/tmp/bench7`. App code: committed tree of `1572d1c` ("Governorate depth: refuse unverified auto-created records (GB-WSM)"). Verified by byte comparison of `geo_hierarchy.py`, `setup/master_data.py` and `governorate.json` against `1572d1c` (match 3/3; `dfe1a8d` matches 2/3). `bsync_b7.sh` copies committed HEAD only, so uncommitted edits are not included. This run therefore includes the Action 235 refusal.
 - Start state: `v2127_legacy.sql` (v2.12.7 with legacy rows and dumps, 369 tables), restored by direct MariaDB client after the frappe `restore` command failed on a missing root-password prompt (Action 246 rerun).
 - Migrate: `bench migrate` on `upg118.test`, exit 0, no traceback.
 
@@ -33,7 +33,7 @@ Recorded: 2026-12-21, session on branch `arena/8cd7eab2-siraj-research`.
 - Fresh-install versus upgraded comparison on MariaDB 11.8 (this run covers only the upgraded side).
 - Governorate and Relationship tests on this upgraded site (not run here).
 - Full CI replay on this site.
-- Fix of the three root regressions from Action 240, which are not in the committed tree and therefore not covered here.
+- Root suite on `1572d1c` (the three Action 240 regressions were addressed in `dfe1a8d`/`1572d1c`; the root suite result on those commits is not re-recorded here).
 
 ## Limitations
 
