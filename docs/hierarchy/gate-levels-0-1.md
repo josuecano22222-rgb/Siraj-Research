@@ -226,3 +226,14 @@ Level-2 rows: 0 invalid parents on all four sites.
 * Level 2 was not populated. Spain's `ES-LO`, `ES-MU`, `ES-O`, `ES-S` (level 2)
   stay out until level 1 passes.
 * No geography was added.
+
+## Status update (after tier corrections, code commit e44d6d5)
+
+Status: **gate OPEN.** The statements above in this file describing the six-row unresolved set are superseded by this section.
+
+- Null-level reference rows are now the reviewed set of 13: IQ-AR, IQ-DA, IQ-SU (Kurdistan membership unconfirmed), NL-AW, NL-CW, NL-SX (constituent countries), and seven Indonesian geographical groupings (ID-JW, ID-KA, ID-NU, ID-ML, ID-SL, ID-SM, ID-PP; ISO type "Geographical unit"). The groupings are not parents of any administrative unit.
+- Applied: Indonesia provinces to level 1 (38, incl. ID-JK and ID-YO); DO-01 National District at level 1; ES-LO, ES-MU, ES-O, ES-S at level 2; 13 Moroccan prefectures at level 2; 14 Italian metropolitan cities at level 2. Details and sources: `tier-verification-level1.md`.
+- Not applied: Burkina Faso (no code system for the decree's new units), Philippines (NIR without ISO code; BARMM code/membership), Iraq (KRG list; no ISO code for Halabja), 12 Italian units (special status), Dominican region classification.
+- Pack defect fixed: world pack Liguria pcode `IT-GE` → `IT-42` (builder table and artifact; manifest recomputed).
+- Patches: `v2_13.correct_admin_levels_2026_12` (idempotent; verified by a second execute), `v2_13.correct_world_pack_liguria`.
+- Open items for the gate: record-level verification of the 417 reclassifications (country-level only so far), the 126 district links (not started in this change), the BF/PH/IQ items above, and the JO-ZZ inventory (site decision).
