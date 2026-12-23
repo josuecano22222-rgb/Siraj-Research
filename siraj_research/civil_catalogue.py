@@ -718,6 +718,8 @@ def import_country(code: str, *, country_docname: str | None = None,
             "label_ar": arabic_label(name_local),
             "admin_level_type": level_name,
             "latitude": lat, "longitude": lon,
+            # Written by bulk insert, which skips validation: set the depth here.
+            **({"admin_level": target} if doctype == "Governorate" else {}),
             "sort_order": 10 * sequence[parent_pcode],
             "disabled": 0, "is_system": 0, "docstatus": 0,
             "source_kind": "Imported",

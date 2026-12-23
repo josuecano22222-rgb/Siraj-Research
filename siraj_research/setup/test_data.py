@@ -233,6 +233,7 @@ def seed_test_data():
 			label_ar="اختبار محافظة",
 			label_en="TEST Governorate",
 			country="Iraq",
+			admin_level=1,
 		)
 		district = add(
 			"District",

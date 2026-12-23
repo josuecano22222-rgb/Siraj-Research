@@ -76,8 +76,10 @@ class SeedReport:
 		}
 
 
-def _insert(doctype, values, report):
+def _insert(doctype, values, report, flags=None):
 	doc = frappe.get_doc({"doctype": doctype, **values})
+	for key, value in (flags or {}).items():
+		doc.flags[key] = value
 	doc.insert(ignore_permissions=True)
 	report.created[doctype] += 1
 	return doc
@@ -224,10 +226,18 @@ def _seed_geo_level(doctype, parent_field, rows, parent_map, report):
 			}
 			if row.get("type"):
 				values["admin_level_type"] = row["type"]
+			flags = None
+			if doctype == "Governorate":
+				# Depth is machine-readable; unresolved rows carry no level, only a note.
+				values["admin_level"] = row.get("admin_level")
+				values["level_note"] = row.get("level_note")
+				if row.get("parent_pcode"):
+					values["parent_pcode"] = row["parent_pcode"]
+				flags = {"allow_unresolved_level": row.get("admin_level") is None}
 			# Fetch-from fields are normally populated by the form; populate
 			# them explicitly for server-side inserts without changing a parent.
 			values.update(parent.get("ancestors", {}))
-			doc = _insert(doctype, values, report)
+			doc = _insert(doctype, values, report, flags)
 			name = doc.name
 			existing[code.casefold()].append({"name": name, "code": code, parent_field: parent["name"]})
 		resolved[code] = {
@@ -241,7 +251,9 @@ def _seed_geography(data, report):
 	_seed_countries(report)
 	_ensure_reference_dataset()
 	country_map = {code: {"name": name, "ancestors": {}} for code, name in _country_index(report).items()}
-	governorates = [{**g, "parent": g["country"]} for g in _load("governorates.json")]
+	# Level 1 before level 2: a level-2 row validates against its level-1 parent.
+	governorates = sorted(_load("governorates.json"), key=lambda g: g.get("admin_level") or 0)
+	governorates = [{**g, "parent": g["country"]} for g in governorates]
 	gov_map = _seed_geo_level("Governorate", "country", governorates, country_map, report)
 	districts = [
 		{"code": code, "parent": parent, "label_en": en, "label_ar": ar, "sort": order}

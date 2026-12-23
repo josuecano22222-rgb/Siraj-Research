@@ -54,7 +54,9 @@ class TestRecordRules(FrappeTestCase):
 		return self.make("Place", name_ar="مكان", name_en="Chain Probe", **values)
 
 	def level(self, doctype, code, **parents):
-		return frappe.get_doc({"doctype": doctype, "code": code, "label_en": code, "label_ar": code, **parents}).insert().name
+		# A first-order Governorate needs its depth; other hierarchy levels do not have the field.
+		depth = {"admin_level": 1} if doctype == "Governorate" else {}
+		return frappe.get_doc({"doctype": doctype, "code": code, "label_en": code, "label_ar": code, **depth, **parents}).insert().name
 
 	def test_municipality_directly_under_a_governorate(self):
 		"""The Netherlands has no districts; Iraq has, so there one is required."""

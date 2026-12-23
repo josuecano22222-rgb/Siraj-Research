@@ -4,7 +4,7 @@
  "autoname": "field:code",
  "creation": "2026-11-17 00:00:00",
  "default_view": "List",
- "description": "The `governorate` domain \u2014 ISO 3166-2 first-level units. Named by its ISO code, labelled in both languages, and linked to its country, so the 'only governorates of the chosen country' filter is a plain Link filter.",
+ "description": "The `governorate` domain — ISO 3166-2 first-level units. Named by its ISO code, labelled in both languages, and linked to its country, so the 'only governorates of the chosen country' filter is a plain Link filter.",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -150,6 +150,22 @@
    "fieldtype": "Data",
    "label": "Local level name",
    "length": 140
+  },
+  {
+   "fieldname": "admin_level",
+   "fieldtype": "Int",
+   "label": "Admin Level",
+   "description": "Machine-readable depth: 1 = first-order subdivision, 2 = second-order, and so on. Required for new records. Source of truth for hierarchy depth.",
+   "in_list_view": 0,
+   "in_standard_filter": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "level_note",
+   "fieldtype": "Small Text",
+   "label": "Level Note",
+   "description": "Why admin_level is blank or differs from the ISO default (unresolved records).",
+   "read_only": 0
   },
   {
    "fieldname": "cb_geo_profile",

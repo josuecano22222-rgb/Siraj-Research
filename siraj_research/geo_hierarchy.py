@@ -616,6 +616,9 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	}
 	if entry.get("admin_level_type"):
 		values["admin_level_type"] = entry["admin_level_type"]
+	if doctype == "Governorate":
+		# The entry's level is the machine-readable depth (validated on insert).
+		values["admin_level"] = entry.get("level")
 	if entry.get("source_kind"):
 		values["source_kind"] = entry["source_kind"]
 	# Only the immediate parent Link is required (``set_ancestors``). Resolver

@@ -200,7 +200,7 @@ class TestMapSearchApi(FrappeTestCase):
 		"""Many countries have a "Northern Province"; only the country tells them apart."""
 		for name in ("Iraq", "Netherlands"):
 			frappe.get_doc({
-				"doctype": "Governorate", "code": f"QZ-{name}", "pcode": f"QZ-{name}", "label_en": "Qz Northern",
+				"doctype": "Governorate", "code": f"QZ-{name}", "pcode": f"QZ-{name}", "admin_level": 1, "label_en": "Qz Northern",
 				"label_ar": "الشمالية", "country": name,
 			}).insert()
 		found = map_search.search("qz northern", scope="regions")["regions"]

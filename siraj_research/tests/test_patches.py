@@ -87,7 +87,7 @@ class TestPatches(FrappeTestCase):
 		polygon = self.polygon(self.dataset("ZZ-PATCH"), "ZZ", centroid_lat=33.5, centroid_lon=44.5).name
 		rows = {"ZZ-1": private, "ZZ-2": {**private, "boundary": polygon}, "ZZ-3": {"latitude": 1.5, "longitude": 2.5}}
 		for code, values in rows.items():
-			make("Governorate", code=code, label_en=code, label_ar=code, country="Jordan").db_set(values)
+			make("Governorate", code=code, label_en=code, label_ar=code, country="Jordan", admin_level=1).db_set(values)
 		self.assertIn("'Governorate': 2", run_twice(clear_private_points_from_hierarchy))
 		points = {code: frappe.db.get_value("Governorate", code, ["latitude", "longitude"]) for code in rows}
 		self.assertEqual(points, {"ZZ-1": (0, 0), "ZZ-2": (33.5, 44.5), "ZZ-3": (1.5, 2.5)})

@@ -1782,6 +1782,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		doc = frappe.get_doc({
 			"doctype": "Governorate",
 			"code": code,
+			"admin_level": 1,
 			"label_en": "Permission Boundary Probe",
 			"label_ar": "اختبار الصلاحية",
 			"country": country,
@@ -1830,6 +1831,7 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 			{
 				"doctype": "Governorate",
 				"code": f"CHAIN-G-{uuid.uuid4().hex[:8].upper()}",
+				"admin_level": 1,
 				"label_en": "Chain Probe Governorate",
 				"label_ar": "محافظة اختبار السلسلة",
 				"country": country,
