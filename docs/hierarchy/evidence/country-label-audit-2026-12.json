@@ -1,0 +1,282 @@
+[
+ {
+  "code": "AG",
+  "current_label": "Antigua & Barbuda",
+  "iso_short_name": "Antigua and Barbuda",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "BA",
+  "current_label": "Bosnia & Herzegovina",
+  "iso_short_name": "Bosnia and Herzegovina",
+  "iso_official_name": "Republic of Bosnia and Herzegovina",
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "BL",
+  "current_label": "St. Barthélemy",
+  "iso_short_name": "Saint Barthélemy",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "BN",
+  "current_label": "Brunei",
+  "iso_short_name": "Brunei Darussalam",
+  "iso_official_name": null,
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "BQ",
+  "current_label": "Caribbean Netherlands",
+  "iso_short_name": "Bonaire, Sint Eustatius and Saba",
+  "iso_official_name": "Bonaire, Sint Eustatius and Saba",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "CD",
+  "current_label": "Congo (DRC)",
+  "iso_short_name": "Congo, The Democratic Republic of the",
+  "iso_official_name": null,
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "CG",
+  "current_label": "Congo (Republic)",
+  "iso_short_name": "Congo",
+  "iso_official_name": "Republic of the Congo",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "CI",
+  "current_label": "Côte d’Ivoire",
+  "iso_short_name": "Côte d'Ivoire",
+  "iso_official_name": "Republic of Côte d'Ivoire",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "CV",
+  "current_label": "Cape Verde",
+  "iso_short_name": "Cabo Verde",
+  "iso_official_name": "Republic of Cabo Verde",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "FK",
+  "current_label": "Falkland Islands",
+  "iso_short_name": "Falkland Islands (Malvinas)",
+  "iso_official_name": null,
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "FM",
+  "current_label": "Micronesia",
+  "iso_short_name": "Micronesia, Federated States of",
+  "iso_official_name": "Federated States of Micronesia",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "GS",
+  "current_label": "South Georgia & South Sandwich Islands",
+  "iso_short_name": "South Georgia and the South Sandwich Islands",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "HK",
+  "current_label": "Hong Kong SAR China",
+  "iso_short_name": "Hong Kong",
+  "iso_official_name": "Hong Kong Special Administrative Region of China",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "HM",
+  "current_label": "Heard & McDonald Islands",
+  "iso_short_name": "Heard Island and McDonald Islands",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "KN",
+  "current_label": "St. Kitts & Nevis",
+  "iso_short_name": "Saint Kitts and Nevis",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "LC",
+  "current_label": "St. Lucia",
+  "iso_short_name": "Saint Lucia",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "MF",
+  "current_label": "St. Martin",
+  "iso_short_name": "Saint Martin (French part)",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "MM",
+  "current_label": "Myanmar (Burma)",
+  "iso_short_name": "Myanmar",
+  "iso_official_name": "Republic of Myanmar",
+  "category": "name choice with a contested or official-name dimension (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "MO",
+  "current_label": "Macao SAR China",
+  "iso_short_name": "Macao",
+  "iso_official_name": "Macao Special Administrative Region of China",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "PM",
+  "current_label": "St. Pierre & Miquelon",
+  "iso_short_name": "Saint Pierre and Miquelon",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "PN",
+  "current_label": "Pitcairn Islands",
+  "iso_short_name": "Pitcairn",
+  "iso_official_name": null,
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "PS",
+  "current_label": "Palestine",
+  "iso_short_name": "Palestine, State of",
+  "iso_official_name": "the State of Palestine",
+  "category": "name choice with a contested or official-name dimension (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "RU",
+  "current_label": "Russia",
+  "iso_short_name": "Russian Federation",
+  "iso_official_name": null,
+  "category": "name choice with a contested or official-name dimension (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "SH",
+  "current_label": "St. Helena",
+  "iso_short_name": "Saint Helena, Ascension and Tristan da Cunha",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "SJ",
+  "current_label": "Svalbard & Jan Mayen",
+  "iso_short_name": "Svalbard and Jan Mayen",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "ST",
+  "current_label": "São Tomé & Príncipe",
+  "iso_short_name": "Sao Tome and Principe",
+  "iso_official_name": "Democratic Republic of Sao Tome and Principe",
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "SX",
+  "current_label": "Sint Maarten",
+  "iso_short_name": "Sint Maarten (Dutch part)",
+  "iso_official_name": "Sint Maarten (Dutch part)",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "TC",
+  "current_label": "Turks & Caicos Islands",
+  "iso_short_name": "Turks and Caicos Islands",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "TR",
+  "current_label": "Turkey",
+  "iso_short_name": "Türkiye",
+  "iso_official_name": "Republic of Türkiye",
+  "category": "name choice with a contested or official-name dimension (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "TT",
+  "current_label": "Trinidad & Tobago",
+  "iso_short_name": "Trinidad and Tobago",
+  "iso_official_name": "Republic of Trinidad and Tobago",
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "UM",
+  "current_label": "U.S. Outlying Islands",
+  "iso_short_name": "United States Minor Outlying Islands",
+  "iso_official_name": null,
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "VA",
+  "current_label": "Vatican City",
+  "iso_short_name": "Holy See (Vatican City State)",
+  "iso_official_name": null,
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "VC",
+  "current_label": "St. Vincent & Grenadines",
+  "iso_short_name": "Saint Vincent and the Grenadines",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "VI",
+  "current_label": "U.S. Virgin Islands",
+  "iso_short_name": "Virgin Islands, U.S.",
+  "iso_official_name": "Virgin Islands of the United States",
+  "category": "common or official-name variant (keep label; ISO name as alias)",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ },
+ {
+  "code": "WF",
+  "current_label": "Wallis & Futuna",
+  "iso_short_name": "Wallis and Futuna",
+  "iso_official_name": null,
+  "category": "abbreviation or \"&\"/\"St.\" style variant of ISO name",
+  "proposed_action": "keep label; add ISO short name as alias after alias-collision test"
+ }
+]
