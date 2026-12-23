@@ -233,7 +233,8 @@ def _seed_geo_level(doctype, parent_field, rows, parent_map, report):
 				values["level_note"] = row.get("level_note")
 				if row.get("parent_pcode"):
 					values["parent_pcode"] = row["parent_pcode"]
-				flags = {"allow_unresolved_level": row.get("admin_level") is None}
+				if row.get("admin_level") is None:
+					flags = {"allow_unresolved_level": True}
 			# Fetch-from fields are normally populated by the form; populate
 			# them explicitly for server-side inserts without changing a parent.
 			values.update(parent.get("ancestors", {}))

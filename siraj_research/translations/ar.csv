@@ -2451,3 +2451,14 @@ Pairs not configured,الأزواج غير مضبوطة
 Relationships are not shown for this DocType.,لا تُعرض العلاقات لهذا نوع المستند.
 not current,غير حالية
 Relationships could not be loaded. Refresh the page to try again.,تعذّر تحميل العلاقات. حدّث الصفحة وحاول مجددا.
+Admin Level,المستوى الإداري
+Level Note,ملاحظة المستوى
+Admin Level is required for a new Governorate.,المستوى الإداري مطلوب للمحافظة الجديدة.
+"Admin Level must be a whole number, 1 or greater.",يجب أن يكون المستوى الإداري عددًا صحيحًا، يساوي 1 أو أكثر.
+Admin Level {0} conflicts with the reference data for {1} (level {2}).,المستوى الإداري {0} يتعارض مع البيانات المرجعية لـ {1} (المستوى {2}).
+A first-order Governorate must not have a parent.,يجب ألا تكون للمحافظة من المستوى الأول وحدة أعلى.
+Admin Level {0} requires a parent Governorate.,المستوى الإداري {0} يتطلب محافظة أعلى.
+Parent Governorate {0} does not exist.,المحافظة الأعلى {0} غير موجودة.
+Parent Governorate {0} must be in the same country at Admin Level {1}.,يجب أن تكون المحافظة الأعلى {0} في الدولة نفسها وعلى المستوى الإداري {1}.
+"Machine-readable depth: 1 = first-order subdivision, 2 = second-order, and so on. Required for new records. Source of truth for hierarchy depth.",العمق الإداري بصيغة قابلة للقراءة الآلية: 1 = تقسيم من الدرجة الأولى، 2 = من الدرجة الثانية، وهكذا. مطلوب للسجلات الجديدة. وهو المصدر المعتمد لعمق التسلسل الهرمي.
+Why admin_level is blank or differs from the ISO default (unresolved records).,سبب ترك المستوى الإداري فارغًا أو اختلافه عن الافتراضي المستند إلى ISO (السجلات غير المحسومة).

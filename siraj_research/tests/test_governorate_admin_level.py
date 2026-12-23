@@ -129,12 +129,13 @@ class TestGovernorateBackfill(FrappeTestCase):
 			row[0]
 			for row in frappe.db.sql("select name from `tabGovernorate` where admin_level is null or admin_level = 0")
 		}
-		# GB-WSM is an unexplained manual row present only on sites that were
-		# populated before the reference data changed; a fresh install lacks it.
-		expected = set(UNRESOLVED)
-		if frappe.db.exists("Governorate", "GB-WSM"):
-			expected.add("GB-WSM")
-		self.assertEqual(installed, expected)
+		# Rows that the reference data does not contain (for example GB-WSM,
+		# which a demo Place at London coordinates materialises through
+		# coordinate auto-fill) are not the backfill's input and depend on what
+		# else ran on the site before this module. Only reference rows are
+		# checked here; those must be exactly the reviewed set.
+		reference = {row["code"] for row in json.loads(REF.read_text(encoding="utf-8"))}
+		self.assertEqual(installed & reference, set(UNRESOLVED))
 
 	def test_no_installed_level_two_row_has_an_invalid_parent(self):
 		backfill()

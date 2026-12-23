@@ -16,6 +16,8 @@ DATA = ROOT / "siraj_research/setup/reference_data"
 class FakeDocument:
 	def __init__(self, api, values):
 		self.api = api
+		# Every Frappe document has flags; the seeder sets one for unresolved levels.
+		self.flags = {}
 		self.__dict__.update(values)
 
 	def insert(self, ignore_permissions=False):
