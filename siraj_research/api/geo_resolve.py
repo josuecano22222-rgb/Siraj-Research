@@ -163,6 +163,14 @@ def _load_trees(dataset: str) -> dict:
 	geoms = []
 	geom_for = {}
 	by_pcode: dict[str, dict] = {}
+	# The approved reference corrects the level and parent a boundary was imported with, and
+	# marks reorganised countries whose polygons cannot establish the current unit (see
+	# siraj_research/reference_alignment.py). Historical rows never enter the containment tree.
+	from siraj_research.reference_alignment import HISTORICAL_GEOMETRY, align
+
+	references = _governorate_references()
+	alignment: dict[str, int] = {}
+	historical: list[str] = []
 	for r in rows:
 		if not r.geom_wkb_hex:
 			continue
@@ -182,6 +190,11 @@ def _load_trees(dataset: str) -> dict:
 			"parent_pcode": r.parent_pcode,
 			"centroid": (r.centroid_lat, r.centroid_lon),
 		}
+		rec, outcome = align(rec, references.get(str(r.pcode or "")))
+		alignment[outcome] = alignment.get(outcome, 0) + 1
+		if outcome == HISTORICAL_GEOMETRY:
+			historical.append(r.pcode)
+			continue
 		records.append(rec)
 		geoms.append(g)
 		geom_for[id(rec)] = g
@@ -194,6 +207,8 @@ def _load_trees(dataset: str) -> dict:
 		per_level.setdefault(rec["level"], []).append(rec)
 	return _remember(_CACHE, cache_key, {
 		"tree": tree,
+		"alignment": alignment,
+		"historical": historical,
 		"records": records,
 		"geom_for": geom_for,
 		"by_pcode": by_pcode,
@@ -819,6 +834,9 @@ def _world_units(dataset: str, country: str) -> dict:
            WHERE ab.dataset = %s AND ab.level = 1 AND ab.parent_pcode = %s""",
         (dataset, country), as_dict=True,
     )
+    from siraj_research.reference_alignment import HISTORICAL_GEOMETRY, align
+
+    references = _governorate_references()
     records, geoms = [], []
     for row in rows:
         if not row.geom_wkb_hex:
@@ -829,12 +847,38 @@ def _world_units(dataset: str, country: str) -> dict:
             continue
         if geom is None or geom.is_empty:
             continue
+        # Only a unit the approved reference still places at level 1 may answer as a first-level
+        # unit. A province the reference moved to level 2 (or a reorganised country's polygon) is
+        # left out, so the answer stops at the country instead of naming an outdated unit.
+        stored = {"pcode": row.pcode, "level": 1, "parent_pcode": country, "country": country}
+        aligned, outcome = align(stored, references.get(str(row.pcode or "")))
+        if outcome == HISTORICAL_GEOMETRY or int(aligned.get("level") or 0) != 1:
+            continue
         records.append({"pcode": row.pcode, "level": 1, "name_en": row.name_en,
                         "name_ar": row.name_ar})
         geoms.append(geom)
     cache = {"tree": STRtree(geoms) if geoms else None, "records": records,
              "geoms": geoms}
     return _remember(_WORLD_CACHE, key, cache)
+
+
+def _governorate_references() -> dict:
+    """``{code: {admin_level, parent_pcode}}`` from the approved reference, per site and version."""
+    key = ("refs", _site(), _governorate_version())
+    if key in _WORLD_CACHE:
+        return _WORLD_CACHE[key]
+    rows = frappe.db.sql(
+        "SELECT code, admin_level, parent_pcode FROM `tabGovernorate`", as_dict=True)
+    refs = {str(r.code): {"admin_level": r.admin_level, "parent_pcode": r.parent_pcode}
+            for r in rows if r.code}
+    return _remember(_WORLD_CACHE, key, refs)
+
+
+def _governorate_version() -> str:
+    """A cheap change marker: row count plus the latest modification time."""
+    rows = frappe.db.sql("SELECT COUNT(*), MAX(modified) FROM `tabGovernorate`") or [(0, "")]
+    row = rows[0]
+    return f"{row[0]}:{row[1]}"
 
 
 def _world_fallback(lat, lon, cfg) -> dict | None:
