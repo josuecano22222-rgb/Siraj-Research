@@ -17611,8 +17611,9 @@
       "Duhok",
       "Dahūk"
     ],
-    "admin_level": null,
-    "level_note": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved."
+    "admin_level": 2,
+    "parent_pcode": "IQ-KR",
+    "level_note": "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."
   },
   {
     "code": "IQ-AR",
@@ -17625,8 +17626,9 @@
       "Erbil",
       "Arbīl"
     ],
-    "admin_level": null,
-    "level_note": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved."
+    "admin_level": 2,
+    "parent_pcode": "IQ-KR",
+    "level_note": "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."
   },
   {
     "code": "IQ-KA",
@@ -17761,8 +17763,9 @@
       "Sulaymaniya",
       "As Sulaymānīyah"
     ],
-    "admin_level": null,
-    "level_note": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved."
+    "admin_level": 2,
+    "parent_pcode": "IQ-KR",
+    "level_note": "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."
   },
   {
     "code": "IQ-WA",
@@ -32597,11 +32600,12 @@
   {
     "code": "PH-14",
     "country": "PH",
-    "label_en": "Autonomous Region in Muslim Mindanao (ARMM)",
-    "label_ar": "الحكم الذاتي الاقليمي لمسلمي مندناو",
+    "label_en": "Bangsamoro Autonomous Region in Muslim Mindanao (BARMM)",
+    "label_ar": "منطقة بانغسامورو ذات الحكم الذاتي في مينداناو الإسلامية",
     "sort": 70,
     "type": "Region",
     "aliases": [],
+    "_note": "Code PH-14 kept (ISO 3166-2 entry); PSA BARMM PSGC 1900000000 (region code 19). Old label ARMM retired by RA 11054. Arabic is a translation pending translator review.",
     "admin_level": 1
   },
   {
@@ -32630,7 +32634,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "PH-09"
+    "parent_pcode": "PH-14",
+    "level_note": "BARMM province (PSA, BARMM PSGC 1900000000, province 1900700000). ISO parent PH-09 superseded."
   },
   {
     "code": "PH-BAN",
@@ -33319,7 +33324,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "PH-07"
+    "parent_pcode": "PH-NIR",
+    "level_note": "Province of the Negros Island Region (RA 12000 Sec. 3(b); PSA PSGC 1804600000, region 18). ISO parent PH-07 superseded."
   },
   {
     "code": "PH-NCO",
@@ -33529,7 +33535,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "PH-07"
+    "parent_pcode": "PH-NIR",
+    "level_note": "Province of the Negros Island Region (RA 12000 Sec. 3(c); PSA PSGC 1806100000, region 18). ISO parent PH-07 superseded."
   },
   {
     "code": "PH-SOR",
@@ -33618,7 +33625,8 @@
       "سوجاربوول وف ثي الفلبين"
     ],
     "admin_level": 2,
-    "parent_pcode": "PH-06"
+    "parent_pcode": "PH-NIR",
+    "level_note": "Province of the Negros Island Region (RA 12000 Sec. 3(a); PSA PSGC 1804500000, region 18). ISO parent PH-06 superseded."
   },
   {
     "code": "PH-SUK",
@@ -33640,7 +33648,8 @@
     "type": "Province",
     "aliases": [],
     "admin_level": 2,
-    "parent_pcode": "PH-14"
+    "parent_pcode": "PH-09",
+    "level_note": "Transferred to Region IX by EO 91 (30 Jul 2025) after the 2024 Supreme Court ruling; PSA PSGC 0906600000. Former BARMM parent PH-14 superseded."
   },
   {
     "code": "PH-DAO",
@@ -50298,5 +50307,32 @@
     "_note": "National District (Constitution 2024 Art. 12-13). Arabic is a transliteration pending translator review.",
     "admin_level": 1,
     "level_note": "National District, first-tier (Constitution 2024 Art. 12-13). ISO parent DO-40 not used."
+  },
+  {
+    "code": "PH-NIR",
+    "country": "PH",
+    "label_en": "Negros Island Region",
+    "label_ar": "جزيرة نيغروس",
+    "sort": 75,
+    "type": "Region",
+    "aliases": [],
+    "_note": "RA 12000 (11 Jun 2024), PSA PSGC 1800000000, region code 18. Arabic is a transliteration pending translator review.",
+    "admin_level": 1,
+    "level_note": "Region. RA 12000 Sec. 3; PSA PSGC 1800000000 (region code 18). Not in ISO 3166-2."
+  },
+  {
+    "code": "IQ-HLB",
+    "country": "IQ",
+    "label_en": "Halabja",
+    "label_ar": "حلبجة",
+    "sort": 185,
+    "type": "Governorate",
+    "aliases": [
+      "Halabja Governorate"
+    ],
+    "_note": "Law No. 7 of 2025 (Iraqi Gazette 4824). Not in ISO 3166-2; internal namespaced identifier pending an official code. Arabic is a transliteration pending translator review.",
+    "admin_level": 2,
+    "parent_pcode": "IQ-KR",
+    "level_note": "Halabja Governorate, created by Law No. 7 of 2025 (Iraqi Gazette 4824, 5 May 2025); Presidential Decree 21 of 2025 (Gazette 4825); fourth governorate of the Kurdistan Region. Not in ISO 3166-2: internal identifier, replace if an official code is assigned."
   }
 ]

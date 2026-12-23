@@ -21,13 +21,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GOV = ROOT / "siraj_research/setup/reference_data/governorates.json"
 
-# Units whose ISO parent conflicts with the statutory Iraqi structure.
-# Left unresolved: Kurdistan membership is not yet confirmed from the KRG list.
-EXCEPTIONS = {
-	"IQ-AR": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved.",
-	"IQ-DA": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved.",
-	"IQ-SU": "ISO parent IQ-KR (Kurdistan Region); membership in the region not yet confirmed from the KRG official list. Unresolved.",
-}
+# Iraq: the Kurdistan Region governorates are resolved (see PARENT_OVERRIDES). No exceptions remain.
+EXCEPTIONS = {}
 # Constituent countries of the Kingdom (Statute Art. 1), not subdivisions of NL.
 NOT_A_SUBDIVISION = {
 	"NL-AW": "Constituent country of the Kingdom of the Netherlands (Statute Art. 1); ISO 3166-1 AW. Not an administrative tier of NL.",
@@ -48,6 +43,8 @@ GEOGRAPHICAL_GROUPINGS = {
 GROUPING_NOTE = "Non-administrative geographic grouping (ISO 3166-2 type 'Geographical unit'). Not an administrative parent; Indonesian provinces are first-tier (UU 23/2014 Art. 2(1))."
 # Explicit level overrides, each with its source. These replace the ISO-parent rule.
 LEVEL_OVERRIDES = {
+	# Philippines: Negros Island Region, a region (RA 12000 Sec. 3); PSA PSGC 1800000000, region code 18. Not in ISO 3166-2.
+	"PH-NIR": (1, "Region. RA 12000 Sec. 3; PSA PSGC 1800000000 (region code 18). Not in ISO 3166-2."),
 	# Indonesia: provinces are first-tier (UU 23/2014 Art. 2(1)); no parent.
 	**{
 		code: (1, "Indonesian province, first-tier (UU 23/2014 Art. 2(1)).")
@@ -114,7 +111,50 @@ _IT_AR = {
 	"IT-RC": "ريجو دي كالابريا",
 }
 _ADD = "Arabic is a transliteration pending translator review."
+# Explicit parent overrides where an official source supersedes the ISO parent.
+# Each row: (parent_pcode, note). ISO 3166-2 is corroboration only.
+PARENT_OVERRIDES = {
+	# Iraq: Kurdistan Region governorates, level 2 under IQ-KR (approved model). Membership: PUKmedia 5 May 2025
+	# (Halabja "the fourth in the Kurdistan Region"); Wikipedia; Constitution 2005 Art. 117. Official KRG list not retrieved.
+	"IQ-AR": ("IQ-KR", "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."),
+	"IQ-DA": ("IQ-KR", "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."),
+	"IQ-SU": ("IQ-KR", "Governorate of the Kurdistan Region (Constitution 2005 Art. 117). ISO parent IQ-KR retained; KRG official list not retrieved."),
+	"IQ-HLB": ("IQ-KR", "Halabja Governorate, created by Law No. 7 of 2025 (Iraqi Gazette 4824, 5 May 2025); Presidential Decree 21 of 2025 (Gazette 4825); fourth governorate of the Kurdistan Region. Not in ISO 3166-2: internal identifier, replace if an official code is assigned."),
+	"PH-NEC": ("PH-NIR", "Province of the Negros Island Region (RA 12000 Sec. 3(a); PSA PSGC 1804500000, region 18). ISO parent PH-06 superseded."),
+	"PH-NER": ("PH-NIR", "Province of the Negros Island Region (RA 12000 Sec. 3(b); PSA PSGC 1804600000, region 18). ISO parent PH-07 superseded."),
+	"PH-SIG": ("PH-NIR", "Province of the Negros Island Region (RA 12000 Sec. 3(c); PSA PSGC 1806100000, region 18). ISO parent PH-07 superseded."),
+	"PH-BAS": ("PH-14", "BARMM province (PSA, BARMM PSGC 1900000000, province 1900700000). ISO parent PH-09 superseded."),
+	"PH-SLU": ("PH-09", "Transferred to Region IX by EO 91 (30 Jul 2025) after the 2024 Supreme Court ruling; PSA PSGC 0906600000. Former BARMM parent PH-14 superseded."),
+}
+
 ADDITIONS = [
+	{
+		"code": "IQ-HLB",
+		"country": "IQ",
+		"label_en": "Halabja",
+		"label_ar": "حلبجة",
+		"sort": 185,
+		"type": "Governorate",
+		"aliases": ["Halabja Governorate"],
+		"_note": "Law No. 7 of 2025 (Iraqi Gazette 4824). Not in ISO 3166-2; internal namespaced identifier pending an official code. Arabic is a transliteration pending translator review.",
+	},
+	{
+		"code": "PH-NIR",
+		"country": "PH",
+		"label_en": "Negros Island Region",
+		"label_ar": "جزيرة نيغروس",
+		"sort": 75,
+		"type": "Region",
+		"aliases": [],
+		"_note": "RA 12000 (11 Jun 2024), PSA PSGC 1800000000, region code 18. Arabic is a transliteration pending translator review.",
+	},
+	{
+		# Descriptive correction of the existing record; the code PH-14 is kept (ISO 3166-2 still lists it).
+		"code": "PH-14",
+		"label_en": "Bangsamoro Autonomous Region in Muslim Mindanao (BARMM)",
+		"label_ar": "منطقة بانغسامورو ذات الحكم الذاتي في مينداناو الإسلامية",
+		"_note": "Code PH-14 kept (ISO 3166-2 entry); PSA BARMM PSGC 1900000000 (region code 19). Old label ARMM retired by RA 11054. Arabic is a translation pending translator review.",
+	},
 	{
 		"code": "ES-NC",
 		"country": "ES",
@@ -397,6 +437,9 @@ def derive(governorates, iso):
 			g["admin_level"] = None
 			g["type"] = "Geographical unit"
 			g["level_note"] = GROUPING_NOTE
+		elif code in PARENT_OVERRIDES:
+			g["admin_level"] = 2
+			g["parent_pcode"], g["level_note"] = PARENT_OVERRIDES[code]
 		elif "parent" not in iso_entry:
 			g["admin_level"] = 1 if iso_entry else None
 			if not iso_entry:

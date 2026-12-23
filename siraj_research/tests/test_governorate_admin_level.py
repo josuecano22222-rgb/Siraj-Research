@@ -16,9 +16,9 @@ from siraj_research.patches.v2_13.backfill_governorate_admin_level import execut
 
 REF = Path(__file__).resolve().parents[1] / "setup/reference_data/governorates.json"
 
-# Rows that ISO 3166-2 does not resolve, and which must stay unresolved until
-# reviewed (see docs/hierarchy/gate-levels-0-1.md).
-UNRESOLVED = {"IQ-AR", "IQ-DA", "IQ-SU"}
+# Rows with no level, each with a documented reason. Kurdistan governorates are resolved
+# (level 2 under IQ-KR); none remains unresolved.
+UNRESOLVED = set()
 # Constituent countries of the Kingdom (Statute Art. 1): country-level, not a tier of NL.
 CONSTITUENT_COUNTRIES = {"NL-AW", "NL-CW", "NL-SX"}
 # ISO 'Geographical unit' groupings: non-administrative, deliberately without a level.
@@ -250,3 +250,74 @@ class TestCoordinateAutoFillDepth(FrappeTestCase):
 		self.assertNotIn("GB-WSM", levels)
 		self.assertNotIn("IQ-AR", levels)  # unresolved codes are absent, never guessed
 		self.assertEqual(levels["ES-NC"], 1)
+
+
+# Philippines: RA 12000 (Negros Island Region) and the PSA release (BARMM membership, Sulu).
+PSA_BARMM_PROVINCES = {"PH-BAS", "PH-LAS", "PH-MGN", "PH-MGS", "PH-TAW"}
+NIR_PROVINCES = {"PH-NEC", "PH-NER", "PH-SIG"}
+
+
+class TestPhilippineRegions(FrappeTestCase):
+	"""Static checks of the shipped reference data (no database)."""
+
+	def setUp(self):
+		self.rows = json.loads(REF.read_text(encoding="utf-8"))
+		self.ph = [r for r in self.rows if r["country"] == "PH"]
+		self.by_code = {r["code"]: r for r in self.ph}
+
+	def test_eighteen_regions_as_psa(self):
+		# PSA 3Q-2026: 18 regions (incl. Negros Island Region).
+		self.assertEqual(sum(1 for r in self.ph if r["admin_level"] == 1), 18)
+
+	def test_eighty_two_provinces_as_psa(self):
+		# PSA 3Q-2026: 82 provinces.
+		self.assertEqual(sum(1 for r in self.ph if r["admin_level"] == 2), 82)
+
+	def test_negros_island_region_is_a_first_tier_region(self):
+		nir = self.by_code["PH-NIR"]
+		self.assertEqual((nir["admin_level"], nir["type"], nir.get("parent_pcode")), (1, "Region", None))
+		self.assertIn("1800000000", nir["level_note"])  # PSA PSGC code recorded as provenance
+
+	def test_negros_provinces_are_under_nir(self):
+		for code in NIR_PROVINCES:
+			self.assertEqual(self.by_code[code]["parent_pcode"], "PH-NIR", code)
+
+	def test_barmm_membership_matches_psa(self):
+		members = {r["code"] for r in self.ph if r.get("parent_pcode") == "PH-14"}
+		self.assertEqual(members, PSA_BARMM_PROVINCES)
+
+	def test_sulu_is_in_region_ix_not_barmm(self):
+		self.assertEqual(self.by_code["PH-SLU"]["parent_pcode"], "PH-09")
+
+	def test_barmm_keeps_its_iso_code_and_takes_the_new_label(self):
+		barmm = self.by_code["PH-14"]
+		self.assertEqual(barmm["admin_level"], 1)
+		self.assertIn("Bangsamoro", barmm["label_en"])
+		self.assertNotIn("ARMM", barmm["label_en"].replace("BARMM", ""))
+
+	def test_nir_parent_superseded_iso_is_recorded(self):
+		for code in NIR_PROVINCES:
+			self.assertIn("superseded", self.by_code[code]["level_note"], code)
+
+
+# Iraq: Kurdistan Region governorates (approved model: level 2 under IQ-KR).
+class TestIraqKurdistan(FrappeTestCase):
+	"""Static checks of the shipped reference data (no database)."""
+
+	def setUp(self):
+		self.rows = json.loads(REF.read_text(encoding="utf-8"))
+		self.by_code = {r["code"]: r for r in self.rows}
+
+	def test_kurdistan_governorates_are_level_2_under_kr(self):
+		for code in ("IQ-AR", "IQ-DA", "IQ-SU", "IQ-HLB"):
+			self.assertEqual(
+				(self.by_code[code]["admin_level"], self.by_code[code]["parent_pcode"]), (2, "IQ-KR"), code
+			)
+
+	def test_halabja_has_no_iso_code_and_is_not_ha(self):
+		halabja = self.by_code["IQ-HLB"]
+		self.assertNotIn("IQ-HA", self.by_code)
+		self.assertIn("Law No. 7 of 2025", halabja["level_note"])
+
+	def test_kr_is_first_tier(self):
+		self.assertEqual(self.by_code["IQ-KR"]["admin_level"], 1)

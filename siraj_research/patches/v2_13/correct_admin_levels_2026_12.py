@@ -58,13 +58,35 @@ def _is_corrected(row):
 def execute():
 	reference = _load("governorates.json")
 	targets = [row for row in reference if _is_corrected(row)]
+	report = sync_rows(targets)
+	print(
+		"correct_admin_levels_2026_12:",
+		{
+			"inserted": len(report["inserted"]),
+			"updated": len(report["updated"]),
+			"inbound_links": report["inbound_links"],
+		},
+	)
+	return report
+
+
+def _insert_rule(row):
+	return row["code"] in INSERT_CODES or row.get("type") in ("Prefecture", "Metropolitan city")
+
+
+def sync_rows(targets, relabel=frozenset(), insert_rule=_insert_rule):
+	"""Insert the missing reference rows in ``targets`` and bring the others in line.
+
+	Shared by the correction patches. ``relabel`` lists codes whose label_en and label_ar
+	are also set from the reference (used only for a reviewed rename).
+	"""
 	target_codes = {row["code"] for row in targets}
 
 	report = {"inserted": [], "updated": [], "inbound_links": {}}
 
 	# 1. Insert missing reference rows (parents must already exist).
 	for row in targets:
-		if row["code"] in INSERT_CODES or row.get("type") in ("Prefecture", "Metropolitan city"):
+		if insert_rule(row):
 			if not frappe.db.exists("Governorate", row["code"]):
 				if _insert_missing(row):
 					report["inserted"].append(row["code"])
@@ -74,7 +96,16 @@ def execute():
 		r.code: r
 		for r in frappe.get_all(
 			"Governorate",
-			fields=["name", "code", "admin_level", "parent_pcode", "admin_level_type", "level_note"],
+			fields=[
+				"name",
+				"code",
+				"admin_level",
+				"parent_pcode",
+				"admin_level_type",
+				"level_note",
+				"label_en",
+				"label_ar",
+			],
 			filters={"code": ["in", list(target_codes)]},
 			limit_page_length=0,
 		)
@@ -89,6 +120,9 @@ def execute():
 			"admin_level_type": row.get("type"),
 			"level_note": row.get("level_note"),
 		}
+		if row["code"] in relabel:
+			want["label_en"] = row.get("label_en")
+			want["label_ar"] = row.get("label_ar")
 		changes = {}
 		for field, value in want.items():
 			current = doc.get(field)
@@ -112,12 +146,4 @@ def execute():
 		)[0][0]
 		report["inbound_links"] = {"district_rows_under_changed_governorates": count}
 
-	print(
-		"correct_admin_levels_2026_12:",
-		{
-			"inserted": len(report["inserted"]),
-			"updated": len(report["updated"]),
-			"inbound_links": report["inbound_links"],
-		},
-	)
 	return report

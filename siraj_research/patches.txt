@@ -29,3 +29,5 @@ siraj_research.patches.v2_13.seed_relationship_allowed_pairs
 siraj_research.patches.v2_13.backfill_governorate_admin_level
 siraj_research.patches.v2_13.correct_admin_levels_2026_12
 siraj_research.patches.v2_13.correct_world_pack_liguria
+siraj_research.patches.v2_13.correct_philippines_2026_12
+siraj_research.patches.v2_13.correct_iraq_2026_12
