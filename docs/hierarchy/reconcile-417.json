@@ -2,9 +2,8 @@
   "summary": {
     "population_iso_second_tier": 417,
     "by_disposition": {
-      "assigned-level-2": 378,
-      "assigned-level-1": 36,
-      "unresolved": 3
+      "assigned-level-2": 381,
+      "assigned-level-1": 36
     },
     "by_country": {
       "BE": 10,
@@ -19,14 +18,14 @@
       "MA": 62,
       "PH": 82
     },
-    "added_after_baseline": 35,
+    "added_after_baseline": 37,
     "final_level_counts": {
-      "1": 3619,
-      "2": 409,
-      "None": 13
+      "1": 3620,
+      "2": 413,
+      "None": 10
     },
     "baseline_rows": 4006,
-    "current_rows": 4041,
+    "current_rows": 4043,
     "pycountry": "24.6.1"
   },
   "records": [
@@ -2888,10 +2887,10 @@
       "original_level": null,
       "original_derivation": "ISO parent IQ-KR (bundled, second tier)",
       "iso_parent": "IQ-KR",
-      "current_level": null,
-      "current_parent": null,
+      "current_level": 2,
+      "current_parent": "IQ-KR",
       "current_type": "Governorate",
-      "disposition": "unresolved",
+      "disposition": "assigned-level-2",
       "source_basis": "Constitution 2005 Arts. 116, 117, 124; KRG membership list not retrieved",
       "verification_status": "country-level instrument only; record not individually verified"
     },
@@ -2903,10 +2902,10 @@
       "original_level": null,
       "original_derivation": "ISO parent IQ-KR (bundled, second tier)",
       "iso_parent": "IQ-KR",
-      "current_level": null,
-      "current_parent": null,
+      "current_level": 2,
+      "current_parent": "IQ-KR",
       "current_type": "Governorate",
-      "disposition": "unresolved",
+      "disposition": "assigned-level-2",
       "source_basis": "Constitution 2005 Arts. 116, 117, 124; KRG membership list not retrieved",
       "verification_status": "country-level instrument only; record not individually verified"
     },
@@ -2918,10 +2917,10 @@
       "original_level": null,
       "original_derivation": "ISO parent IQ-KR (bundled, second tier)",
       "iso_parent": "IQ-KR",
-      "current_level": null,
-      "current_parent": null,
+      "current_level": 2,
+      "current_parent": "IQ-KR",
       "current_type": "Governorate",
-      "disposition": "unresolved",
+      "disposition": "assigned-level-2",
       "source_basis": "Constitution 2005 Arts. 116, 117, 124; KRG membership list not retrieved",
       "verification_status": "country-level instrument only; record not individually verified"
     },
@@ -5169,7 +5168,7 @@
       "original_derivation": "ISO parent PH-09 (bundled, second tier)",
       "iso_parent": "PH-09",
       "current_level": 2,
-      "current_parent": "PH-09",
+      "current_parent": "PH-14",
       "current_type": "Province",
       "disposition": "assigned-level-2",
       "source_basis": "RA 12000 (2024); PSA PSGC 3Q-2026",
@@ -5799,7 +5798,7 @@
       "original_derivation": "ISO parent PH-07 (bundled, second tier)",
       "iso_parent": "PH-07",
       "current_level": 2,
-      "current_parent": "PH-07",
+      "current_parent": "PH-NIR",
       "current_type": "Province",
       "disposition": "assigned-level-2",
       "source_basis": "RA 12000 (2024); PSA PSGC 3Q-2026",
@@ -5979,7 +5978,7 @@
       "original_derivation": "ISO parent PH-07 (bundled, second tier)",
       "iso_parent": "PH-07",
       "current_level": 2,
-      "current_parent": "PH-07",
+      "current_parent": "PH-NIR",
       "current_type": "Province",
       "disposition": "assigned-level-2",
       "source_basis": "RA 12000 (2024); PSA PSGC 3Q-2026",
@@ -6024,7 +6023,7 @@
       "original_derivation": "ISO parent PH-06 (bundled, second tier)",
       "iso_parent": "PH-06",
       "current_level": 2,
-      "current_parent": "PH-06",
+      "current_parent": "PH-NIR",
       "current_type": "Province",
       "disposition": "assigned-level-2",
       "source_basis": "RA 12000 (2024); PSA PSGC 3Q-2026",
@@ -6054,7 +6053,7 @@
       "original_derivation": "ISO parent PH-14 (bundled, second tier)",
       "iso_parent": "PH-14",
       "current_level": 2,
-      "current_parent": "PH-14",
+      "current_parent": "PH-09",
       "current_type": "Province",
       "disposition": "assigned-level-2",
       "source_basis": "RA 12000 (2024); PSA PSGC 3Q-2026",
@@ -6295,6 +6294,7 @@
     "ES-S",
     "ID-JK",
     "ID-YO",
+    "IQ-HLB",
     "IT-BA",
     "IT-BO",
     "IT-CA",
@@ -6321,6 +6321,7 @@
     "MA-RAB",
     "MA-SAL",
     "MA-SKH",
-    "MA-TNG"
+    "MA-TNG",
+    "PH-NIR"
   ]
 }

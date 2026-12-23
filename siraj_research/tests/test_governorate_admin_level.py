@@ -248,7 +248,8 @@ class TestCoordinateAutoFillDepth(FrappeTestCase):
 
 		levels = _reference_governorate_levels()
 		self.assertNotIn("GB-WSM", levels)
-		self.assertNotIn("IQ-AR", levels)  # unresolved codes are absent, never guessed
+		self.assertNotIn("NL-AW", levels)  # unresolved (constituent country) codes are absent, never guessed
+		self.assertEqual(levels["IQ-AR"], 2)  # resolved Kurdistan governorate
 		self.assertEqual(levels["ES-NC"], 1)
 
 
