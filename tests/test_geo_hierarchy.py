@@ -697,9 +697,10 @@ def test_blank_spatial_fields_are_filled_as_one_pair(monkeypatch, stored, expect
         def __init__(self):
             self.latitude, self.longitude = stored
             self.pcode = self.bbox = self.source_dataset = self.boundary = None
+            self.coordinate_origin_confirmed = 0
 
         def get(self, field):
-            return getattr(self, field)
+            return getattr(self, field, None)
 
         def set(self, field, value):
             setattr(self, field, value)

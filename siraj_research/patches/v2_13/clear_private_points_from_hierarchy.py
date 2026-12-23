@@ -76,10 +76,14 @@ def execute() -> dict[str, int]:
 			if point not in restricted:
 				to_review += row.boundary in centres
 				continue
+			values = {"latitude": latitude or 0, "longitude": longitude or 0}
+			if frappe.db.has_column(doctype, "coordinate_origin_confirmed"):
+				# A cleared pair must stay the unset sentinel, never a confirmed origin.
+				values["coordinate_origin_confirmed"] = 0
 			frappe.db.set_value(
 				doctype,
 				row.name,
-				{"latitude": latitude or 0, "longitude": longitude or 0},
+				values,
 				update_modified=False,
 			)
 			corrected[doctype] = corrected.get(doctype, 0) + 1

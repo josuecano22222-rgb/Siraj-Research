@@ -43,7 +43,7 @@ except Exception:  # pragma: no cover - pure-Python tests
 
 from siraj_research.countries import country_by_code, country_by_name, new_country
 from siraj_research.database import all_or_nothing
-from siraj_research.utils.coordinates import map_point
+from siraj_research.utils.coordinates import map_point, pair_state, usable_pair
 
 # Stable level contract. ``field`` is the Link field on the *next* level's
 # DocType as well as the key used in resolver payloads.
@@ -367,6 +367,13 @@ def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None
 	Return True when a save occurred, False when nothing needed filling, and
 	None when the caller lacks write permission. The regular ``save()`` check is
 	also retained as defense in depth after this preflight.
+
+	Coordinates follow the shared pair contract (``utils.coordinates.pair_state``):
+	a stored location that is ``usable`` is never overwritten, including a
+	confirmed ``(0, 0)`` origin; a ``partial`` or ``invalid`` stored pair is left
+	for a person to repair, never combined with an incoming value; the pair is
+	written only when the stored state is ``unset`` and the incoming pair is
+	usable (an unconfirmed zero is the sentinel, not a source value).
 	"""
 	values = {
 		"pcode": entry.get("pcode"),
@@ -374,16 +381,22 @@ def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None
 		"source_dataset": dataset,
 		"boundary": entry.get("boundary"),
 	}
-	# A coordinate is one value: filling only the zero half of (51.5, 0.0)
-	# would combine two different points.
-	if not any(doc.get(field) not in (None, "", 0) for field in ("latitude", "longitude")):
-		values.update(latitude=lat, longitude=lon)
+	stored = pair_state(
+		doc.get("latitude"), doc.get("longitude"),
+		origin_confirmed=bool(doc.get("coordinate_origin_confirmed")),
+	)
+	incoming = pair_state(lat, lon)
+	pair = None
+	if stored == "unset" and incoming == "usable":
+		pair = usable_pair(lat, lon)
 	updates = {
 		field: value for field, value in values.items()
 		if value not in (None, "")
 		and hasattr(doc, field)
 		and doc.get(field) in (None, "", 0)
 	}
+	if pair is not None:
+		updates["latitude"], updates["longitude"] = pair
 	if not updates:
 		return False
 	if not frappe.has_permission(doc.doctype, "write", doc=doc):
@@ -657,10 +670,10 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 		values[parent_field] = resolved_parent
 	if entry.get("pcode"):
 		values["pcode"] = entry["pcode"]
-	if lat is not None:
-		values["latitude"] = lat
-	if lon is not None:
-		values["longitude"] = lon
+	# Write the pair only when it is a usable location; never a half pair or a zero sentinel.
+	pair = usable_pair(lat, lon)
+	if pair is not None:
+		values["latitude"], values["longitude"] = pair
 	if dataset:
 		values["source_dataset"] = dataset
 	if entry.get("bbox"):

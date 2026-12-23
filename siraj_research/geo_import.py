@@ -949,8 +949,13 @@ def repair_dataset_countries(dataset: str) -> dict:
           if int(r.level or 0) == 0 and r.name in geom_by_name]
 
     def _point(row):
-        if row.centroid_lat is not None and row.centroid_lon is not None:
-            return shapely.geometry.Point(float(row.centroid_lon), float(row.centroid_lat))
+        from siraj_research.utils.coordinates import usable_pair
+
+        # A stored centroid counts only when it is a usable pair; the unset (0, 0) falls
+        # through to the polygon's own centroid, never to a null-island point.
+        pair = usable_pair(row.centroid_lat, row.centroid_lon)
+        if pair is not None:
+            return shapely.geometry.Point(pair[1], pair[0])
         geom = geom_by_name.get(row.name)
         return geom.centroid if geom is not None else None
 

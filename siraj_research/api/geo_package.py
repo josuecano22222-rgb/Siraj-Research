@@ -204,11 +204,17 @@ def _pack_places(dataset: str | None) -> list:
         (dataset,),
         as_dict=True,
     )
+    from siraj_research.utils.coordinates import usable_pair
+
     out = []
     for r in rows:
+        # The unset (0, 0) pair is not a place; a single zero is still a location.
+        pair = usable_pair(r.latitude, r.longitude)
+        if pair is None:
+            continue
         out.append([
-            round(float(r.latitude), 5),
-            round(float(r.longitude), 5),
+            round(pair[0], 5),
+            round(pair[1], 5),
             r.pcode or "",
             (r.name_en or "")[:80],
             (r.feature_code or "")[:8],

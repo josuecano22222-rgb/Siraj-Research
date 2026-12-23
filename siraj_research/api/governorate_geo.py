@@ -302,17 +302,25 @@ def coord_is_empty(value, zero_confirmed):
     return False
 
 
-def geo_field_empty(gov, field):
-    """True if a geo field is empty/placeholder for fill-only-empty purposes.
+def geo_pair_state(gov) -> str:
+    """The record's coordinate pair state under the shared contract (usable/unset/partial/invalid)."""
+    from siraj_research.utils.coordinates import pair_state
 
-    ``latitude``/``longitude`` honor the zero-pair convention (0 is unset
-    unless ``coordinate_origin_confirmed``); ``bbox`` uses plain emptiness.
+    return pair_state(
+        gov.get("latitude"), gov.get("longitude"),
+        origin_confirmed=bool(gov.get("coordinate_origin_confirmed")),
+    )
+
+
+def geo_field_empty(gov, field):
+    """True if a geo field is empty for fill-only-empty purposes.
+
+    ``latitude`` and ``longitude`` are one value: each is "empty" exactly when the
+    pair is not usable (see ``utils.coordinates.pair_state``). A real single zero
+    such as ``(0.0, 12.5)`` is therefore not empty. ``bbox`` uses plain emptiness.
     """
-    zero_confirmed = bool(gov.get("coordinate_origin_confirmed"))
-    if field == "latitude":
-        return coord_is_empty(gov.get("latitude"), zero_confirmed)
-    if field == "longitude":
-        return coord_is_empty(gov.get("longitude"), zero_confirmed)
+    if field in ("latitude", "longitude"):
+        return geo_pair_state(gov) != "usable"
     return is_empty(gov.get(field))  # bbox
 
 
@@ -338,12 +346,18 @@ def plan_fill(gov, geom, source_kind, source_dataset=None):
     malformed coord/bbox pair, so it is skipped, not guessed at. The zero-pair
     convention (0/0 unset unless ``coordinate_origin_confirmed``) is honored.
     """
-    if geo_field_empty(gov, "latitude") and geo_field_empty(gov, "longitude") \
-            and geo_field_empty(gov, "bbox"):
+    # Only an unset pair is filled, and only as a whole pair: a partial or invalid
+    # stored pair is left for a person to repair, never combined with a fresh point.
+    if geo_pair_state(gov) == "unset" and geo_field_empty(gov, "bbox"):
         try:
             lat, lon = representative_point(geom)
             bbox = compute_bbox(geom)
         except (ValueError, RuntimeError):
+            return None
+        from siraj_research.utils.coordinates import usable_pair
+
+        if usable_pair(lat, lon) is None:
+            # A representative point that is the sentinel or out of range is no location.
             return None
         updates = {
             "latitude": lat,

@@ -338,13 +338,31 @@ def _imported_rows() -> dict[str, dict]:
 
 
 def _correct_copies(old: dict, new: dict) -> None:
-    """Move a governorate that copied the old polygon's box and centre to the new one."""
-    for governorate in frappe.get_all("Governorate", filters={"pcode": old["pcode"], "bbox": old["bbox"]},
-                                      fields=["name", "latitude", "longitude"]):
+    """Move a governorate that copied the old polygon's box and centre to the new one.
+
+    The copied point moves only when it is exactly the old polygon's usable centre.
+    The replacement is the new usable centre; when the new polygon has no usable
+    centre, the copied point is cleared to the unset pair and the origin flag is
+    reset, so no zero is ever stored as a confirmed location. Nothing is invented.
+    """
+    from siraj_research.utils.coordinates import usable_pair
+
+    old_centre = usable_pair(old.get("centroid_lat"), old.get("centroid_lon"))
+    new_centre = usable_pair(new.get("centroid_lat"), new.get("centroid_lon"))
+    for governorate in frappe.get_all(
+        "Governorate", filters={"pcode": old["pcode"], "bbox": old["bbox"]},
+        fields=["name", "latitude", "longitude", "coordinate_origin_confirmed"],
+    ):
         values = {"bbox": new.get("bbox")}
-        if all(abs(governorate[field] - old[source]) < 1e-6
-               for field, source in (("latitude", "centroid_lat"), ("longitude", "centroid_lon"))):
-            values |= {"latitude": new.get("centroid_lat") or 0, "longitude": new.get("centroid_lon") or 0}
+        stored = usable_pair(governorate["latitude"], governorate["longitude"],
+                             origin_confirmed=bool(governorate.get("coordinate_origin_confirmed")))
+        if old_centre is not None and stored is not None and all(
+            abs(a - b) < 1e-6 for a, b in zip(stored, old_centre, strict=True)
+        ):
+            if new_centre is not None:
+                values |= {"latitude": new_centre[0], "longitude": new_centre[1]}
+            else:
+                values |= {"latitude": 0, "longitude": 0, "coordinate_origin_confirmed": 0}
         if not new:
             values["boundary"] = None
         frappe.db.set_value("Governorate", governorate["name"], values, update_modified=False)

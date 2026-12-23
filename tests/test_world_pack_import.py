@@ -61,6 +61,11 @@ class _DB:
     def exists(self, doctype, name=None, *args, **kwargs):
         return None
 
+    def get_column_type(self, doctype, fieldname):
+        # The import reads Admin Boundary.area_m2's capacity; a bigint column is the
+        # normal case (see offline_admin._capacity_from_column).
+        return "bigint(20)"
+
     def get_value(self, *args, **kwargs):
         return None
 
@@ -248,7 +253,8 @@ def test_a_unit_that_the_pack_no_longer_has_is_removed(bench):
 
     assert "MA-08" not in {row[2] for row in bench.db.rows}
     assert bench.db.governorates["MA-08"] == {
-        "pcode": "MA-08", "bbox": None, "latitude": 0, "longitude": 0, "boundary": None}
+        "pcode": "MA-08", "bbox": None, "latitude": 0, "longitude": 0,
+        "coordinate_origin_confirmed": 0, "boundary": None}
 
 
 @pytest.mark.parametrize("status, expected", [("Running", None), ("Failed", None),

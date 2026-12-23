@@ -65,6 +65,7 @@ from siraj_research import geo_depth
 from siraj_research.admin_level_names import level_label
 from siraj_research.geo_import import geometry_ok, shapely  # shapely is required for resolve
 from siraj_research.natural_earth_geography import on_land
+from siraj_research.utils.coordinates import usable_pair
 
 # One worker process serves every site of a bench, so each key names its site.
 _CACHE: dict[tuple, dict] = {}
@@ -188,7 +189,7 @@ def _load_trees(dataset: str) -> dict:
 			"name_ar": r.name_ar,
 			"country": r.country,
 			"parent_pcode": r.parent_pcode,
-			"centroid": (r.centroid_lat, r.centroid_lon),
+			"centroid": usable_pair(r.centroid_lat, r.centroid_lon),
 		}
 		rec, outcome = align(rec, references.get(str(r.pcode or "")))
 		alignment[outcome] = alignment.get(outcome, 0) + 1
