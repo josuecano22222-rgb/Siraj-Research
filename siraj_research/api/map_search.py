@@ -12,7 +12,7 @@ import frappe
 
 from siraj_research.admin_level_names import level_label
 from siraj_research.report_access import readable_rows
-from siraj_research.utils.coordinates import map_point
+from siraj_research.utils.coordinates import map_point, usable_pair
 from siraj_research.utils.map_search import (
 	HIERARCHY_CHILD_DOCTYPE,
 	HIERARCHY_DOCTYPES,
@@ -38,7 +38,8 @@ DEFAULT_LIMIT = 8
 MIN_QUERY_CHARS = 2
 
 # Hierarchy registry doctypes that carry label_en/label_ar + parent_pcode.
-LABEL_FIELDS = ("label_en", "label_ar", "pcode", "parent_pcode", "latitude", "longitude", "country")
+LABEL_FIELDS = ("label_en", "label_ar", "pcode", "parent_pcode", "latitude", "longitude", "country",
+                "coordinate_origin_confirmed")
 BBOX_FIELDS = ("bbox_min_lat", "bbox_min_lon", "bbox_max_lat", "bbox_max_lon")
 BOUNDARY_FIELDS = ("name_en", "name_ar", "local_name", "pcode", "level", "parent_pcode",
                    "centroid_lat", "centroid_lon", *BBOX_FIELDS, "dataset", "country")
@@ -64,21 +65,16 @@ def _coord_str(value):
 		return str(value)
 	return str(value).strip() or None
 
-def _centroid_str(value):
-	"""Centroid coordinate → exact string, treating the unset zero pair as None.
+def _centroid_pair(latitude, longitude, origin_confirmed=False):
+	"""Centroid as exact ``[lat, lon]`` strings, or ``[None, None]`` when no usable pair.
 
-	A Governorate with no derived geometry stores latitude/longitude as the
-	historic 0.0/0.0 unset pair. Returning ``"0.0"`` would make the map fly to
-	null island (0,0) -- out at sea -- so the zero pair is reported as absent.
+	Decided on the pair, never per value (utils.coordinates.usable_pair): the
+	unset (0, 0) pair is absent unless its origin is confirmed, while a single
+	zero such as (0, 31.5) is a real location and keeps both strings.
 	"""
-	if value is None or value == "":
-		return None
-	try:
-		if float(value) == 0.0:
-			return None
-	except (TypeError, ValueError):
-		return _coord_str(value)
-	return _coord_str(value)
+	if usable_pair(latitude, longitude, origin_confirmed=origin_confirmed) is None:
+		return [None, None]
+	return [_coord_str(latitude), _coord_str(longitude)]
 
 
 def _governorate_centroid(row):
@@ -98,32 +94,28 @@ def _governorate_centroid(row):
 	if not pcode:
 		return None
 	try:
-		filters = {
-			"admin1_pcode": pcode,
-			"latitude": ["!=", 0],
-			"longitude": ["!=", 0],
-		}
+		filters = {"admin1_pcode": pcode}
 		active_gazetteer = _settings().get("gazetteer")
 		if active_gazetteer:
 			filters["dataset"] = active_gazetteer
-		# Use the permission-aware list API rather than raw SQL. Besides the
-		# DocType role grant, get_list applies any query and User Permission
-		# filters on Gazetteer Place's linked Country/dataset fields.
+		# Permission-aware list read (role grant plus User Permission filters). No
+		# coordinate filter in the query: the first usable pair in population order
+		# is chosen below, so a single-zero or confirmed-origin place is not lost.
 		rows = _rows(
 			"Gazetteer Place",
-			("latitude", "longitude"),
-			page_size=1,
+			("latitude", "longitude", "coordinate_origin_confirmed"),
+			page_size=50,
 			filters=filters,
 			order_by="population desc, name asc",
 		)
 	except Exception:
 		return None
-	if not rows:
-		return None
-	g = rows[0]
-	lat = _centroid_str(g.get("latitude"))
-	lon = _centroid_str(g.get("longitude"))
-	return [lat, lon] if lat and lon else None
+	for g in rows or []:
+		centroid = _centroid_pair(g.get("latitude"), g.get("longitude"),
+		                          bool(g.get("coordinate_origin_confirmed")))
+		if centroid[0] is not None:
+			return centroid
+	return None
 
 
 def _rows(doctype, fields, page_size=20000, filters=None, or_filters=None, order_by="name asc"):
@@ -353,7 +345,8 @@ def _hierarchy_regions(query: str, levels: list[int], limit: int) -> list[dict]:
 	ranked.sort(key=lambda r: (-r["_score"], r["_level"], normalise_name(r["name_en"])))
 	ranked = ranked[:limit]
 	for row in ranked:
-		centroid = [_centroid_str(row.get("latitude")), _centroid_str(row.get("longitude"))]
+		centroid = _centroid_pair(row.get("latitude"), row.get("longitude"),
+		                          bool(row.get("coordinate_origin_confirmed")))
 		if row["_level"] == 1 and not all(centroid):
 			centroid = _governorate_centroid(row) or centroid
 		row["centroid_lat"], row["centroid_lon"] = centroid
@@ -710,7 +703,7 @@ def region_children(level, parent="", query="", limit=50, country=None, parent_l
 		filters = {"disabled": 0}
 		if parent:
 			filters[HIERARCHY_PARENT_FIELD[parent_level + 1]] = parent
-		fields = ("name", "label_en", "label_ar", "pcode", "latitude", "longitude")
+		fields = ("name", "label_en", "label_ar", "pcode", "latitude", "longitude", "coordinate_origin_confirmed")
 		rows = _rows(HIERARCHY_CHILD_DOCTYPE[level], fields, filters=filters)
 		while parent and not rows and level < 5:
 			level += 1
@@ -722,7 +715,8 @@ def region_children(level, parent="", query="", limit=50, country=None, parent_l
 		"name_en": row.get("label_en") or row["name"],
 		"name_ar": row.get("label_ar"),
 		"level": level,
-		"centroid": [_centroid_str(row.get("latitude")), _centroid_str(row.get("longitude"))],
+		"centroid": _centroid_pair(row.get("latitude"), row.get("longitude"),
+		                           bool(row.get("coordinate_origin_confirmed"))),
 	} for row in rows]
 	if query_norm := normalise_name(query):
 		children = [child for child in children

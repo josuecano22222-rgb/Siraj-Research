@@ -92,6 +92,17 @@ class TestPatches(FrappeTestCase):
 		points = {code: frappe.db.get_value("Governorate", code, ["latitude", "longitude"]) for code in rows}
 		self.assertEqual(points, {"ZZ-1": (0, 0), "ZZ-2": (33.5, 44.5), "ZZ-3": (1.5, 2.5)})
 
+	def test_clearing_a_private_point_also_clears_the_origin_confirmation(self):
+		"""A cleared row must not keep a confirmed origin: (0, 0) with the flag would be a real location."""
+		private = {"latitude": 33.123456, "longitude": 44.654321}
+		self.place().db_set(private)
+		make("Governorate", code="ZZ-ORIG", label_en="ZZ-ORIG", label_ar="ZZ-ORIG",
+		     country="Jordan", admin_level=1).db_set({**private, "coordinate_origin_confirmed": 1})
+		self.assertIn("'Governorate': 1", run_twice(clear_private_points_from_hierarchy))
+		latitude, longitude, origin = frappe.db.get_value(
+			"Governorate", "ZZ-ORIG", ["latitude", "longitude", "coordinate_origin_confirmed"])
+		self.assertEqual((latitude, longitude, origin), (0, 0, 0))
+
 	def test_records_without_a_section_go_to_the_only_one(self):
 		person = self.person()
 		person.db_set("data_group", None)

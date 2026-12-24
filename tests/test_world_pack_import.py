@@ -119,9 +119,13 @@ def bench(monkeypatch):
     frappe.has_permission = lambda *a, **k: True
     frappe.get_meta = lambda *a, **k: None
     monkeypatch.setitem(sys.modules, "frappe", frappe)
-    monkeypatch.setattr(world_pack, "frappe", frappe, raising=False)
+    # Bind the fake explicitly in every module that reads ``frappe`` at import time, and
+    # import those modules first. A lazy import under the fake would otherwise keep the fake
+    # bound for the rest of the session, which made the outcome depend on test order.
+    from siraj_research import geo_import, offline_admin
 
-    from siraj_research import geo_import
+    for module in (world_pack, geo_import, offline_admin):
+        monkeypatch.setattr(module, "frappe", frappe, raising=False)
 
     def _fake_upsert(dataset, level, record, store_geojson=True):
         written.append((dataset, level, record["pcode"], record.get("country")))

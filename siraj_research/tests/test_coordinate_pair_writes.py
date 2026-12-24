@@ -11,6 +11,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from siraj_research import geo_hierarchy, world_pack
+from siraj_research.api import geo_package
 from siraj_research.api.governorate_geo import geo_field_empty, geo_pair_state
 
 
@@ -90,3 +91,40 @@ class TestCoordinatePairWrites(FrappeTestCase):
 		world_pack._correct_copies(old, {"pcode": "ZZ-P3", "bbox": "2,2,3,3", "centroid_lat": 35.0, "centroid_lon": 36.0})
 		gov.reload()
 		self.assertEqual((gov.latitude, gov.longitude), (10.0, 20.0))
+
+
+class TestGazetteerPackFilter(FrappeTestCase):
+	"""The client package carries exactly the usable Gazetteer pairs."""
+
+	dataset = "ZZ-PACKPAIRS"
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		frappe.db.delete("Gazetteer Place", {"dataset": self.dataset})
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def _place(self, key, latitude, longitude, origin=0):
+		frappe.get_doc({
+			"doctype": "Gazetteer Place", "name": f"ZZ-PP-{key}", "dataset": self.dataset,
+			"name_en": key, "feature_code": "PPL", "pcode": f"PP-{key}",
+			"latitude": latitude, "longitude": longitude, "coordinate_origin_confirmed": origin,
+		}).db_insert()
+
+	def test_only_usable_pairs_are_packed(self):
+		self._place("ORDINARY", 33.3, 44.4)
+		self._place("SINGLEZERO", 0.0, 12.5)           # a real meridian point
+		self._place("CONFIRMED", 0.0, 0.0, origin=1)   # confirmed origin is a location
+		self._place("UNSET", 0.0, 0.0)                 # unconfirmed sentinel: not a place
+		self._place("INVALID", 95.0, 10.0)             # out of range: not a place
+		packed = {row[2]: (row[0], row[1]) for row in geo_package._pack_places(self.dataset)}
+		self.assertEqual(packed, {
+			"PP-ORDINARY": (33.3, 44.4),
+			"PP-SINGLEZERO": (0.0, 12.5),
+			"PP-CONFIRMED": (0.0, 0.0),
+		})
+
+	def test_no_dataset_packs_nothing(self):
+		self._place("ORDINARY", 33.3, 44.4)
+		self.assertEqual(geo_package._pack_places(None), [])

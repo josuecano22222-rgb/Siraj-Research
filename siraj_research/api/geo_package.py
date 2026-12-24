@@ -197,8 +197,8 @@ def _pack_places(dataset: str | None) -> list:
     if not dataset:
         return []
     rows = frappe.db.sql(
-        """SELECT latitude, longitude, pcode, name_en, feature_code,
-                  admin1_pcode, admin2_pcode
+        """SELECT latitude, longitude, coordinate_origin_confirmed, pcode, name_en,
+                  feature_code, admin1_pcode, admin2_pcode
            FROM `tabGazetteer Place`
            WHERE dataset=%s AND latitude IS NOT NULL AND longitude IS NOT NULL""",
         (dataset,),
@@ -208,8 +208,10 @@ def _pack_places(dataset: str | None) -> list:
 
     out = []
     for r in rows:
-        # The unset (0, 0) pair is not a place; a single zero is still a location.
-        pair = usable_pair(r.latitude, r.longitude)
+        # The unset (0, 0) pair is not a place unless its origin is confirmed;
+        # a single zero is still a location.
+        pair = usable_pair(r.latitude, r.longitude,
+                           origin_confirmed=bool(r.coordinate_origin_confirmed))
         if pair is None:
             continue
         out.append([

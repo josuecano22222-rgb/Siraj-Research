@@ -42,7 +42,41 @@ def _literals(path: Path) -> set[str]:
 	return {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
 
 
+PROBE_TABLE = "tabPerson Event"
+PROBE_PREFIX = "LEGACY-PROBE-%"
+
+
+def _probe_table_exists() -> bool:
+	return frappe.db.table_exists("Person Event", cached=False)
+
+
+def _drop_probe_table() -> None:
+	"""Remove the probe table, but only when it holds nothing except probe rows.
+
+	Runs on a clean transaction (an earlier failed statement aborts a PostgreSQL
+	transaction, and a DROP inside it would silently not happen), commits the
+	DROP, and verifies that the table is gone. Foreign rows are never dropped.
+	"""
+	frappe.db.rollback()
+	if not _probe_table_exists():
+		return
+	foreign = frappe.db.sql(
+		f"SELECT COUNT(*) FROM `{PROBE_TABLE}` WHERE `name` NOT LIKE %s", (PROBE_PREFIX,)
+	)[0][0]
+	if foreign:
+		raise AssertionError(f"{PROBE_TABLE} holds {foreign} non-probe row(s); refusing to drop it")
+	frappe.db.sql_ddl(f"DROP TABLE IF EXISTS `{PROBE_TABLE}`")
+	frappe.db.commit()
+	if _probe_table_exists():
+		raise AssertionError(f"{PROBE_TABLE} still exists after DROP")
+
+
 class TestLegacyPairRemoval(FrappeTestCase):
+	def setUp(self):
+		super().setUp()
+		# A probe table left by an interrupted run must not decide the absence tests.
+		_drop_probe_table()
+
 	def tearDown(self):
 		frappe.db.rollback()
 
@@ -108,24 +142,27 @@ class TestLegacyPairRemoval(FrappeTestCase):
 		assert_no_legacy_rows("test")
 
 	def test_guard_refuses_and_changes_nothing_when_legacy_rows_exist(self):
-		table = "tabPerson Event"
+		table = PROBE_TABLE
 		frappe.db.sql_ddl(f"CREATE TABLE IF NOT EXISTS `{table}` (`name` VARCHAR(140) PRIMARY KEY, `parenttype` VARCHAR(140))")
 		try:
-			frappe.db.sql(f"INSERT INTO `{table}` (`name`) VALUES ('LEGACY-PROBE-1')")
+			# Count from the site's own state: the expected number is what this test adds,
+			# never an absolute count that a pre-existing probe row would change.
+			before = frappe.db.sql(f"SELECT COUNT(*) FROM `{table}`")[0][0]
+			probe = f"LEGACY-PROBE-{frappe.generate_hash(length=8)}"
+			frappe.db.sql(f"INSERT INTO `{table}` (`name`) VALUES (%s)", (probe,))
 			relationships_before = frappe.db.count("Relationship")
 			with self.assertRaises(RuntimeError) as ctx:
 				retire_legacy_pair_doctypes.execute()
-			self.assertIn("Person Event=1", str(ctx.exception))
+			self.assertIn(f"Person Event={before + 1}", str(ctx.exception))
 			with self.assertRaises(RuntimeError):
 				drop_legacy_pair_tables.execute()
 			self.assertEqual(frappe.db.count("Relationship"), relationships_before)
 			still_there = frappe.db.sql(f"SELECT COUNT(*) FROM `{table}`")[0][0]
-			self.assertEqual(still_there, 1)
+			self.assertEqual(still_there, before + 1)
 		finally:
-			# sql_ddl commits first, so the probe table is committed. On PostgreSQL DROP is
-			# transactional: commit it explicitly, or tearDown's rollback would restore the table.
-			frappe.db.sql_ddl(f"DROP TABLE IF EXISTS `{table}`")
-			frappe.db.commit()
+			# On PostgreSQL an earlier failed statement aborts the transaction: roll back
+			# first, or the DROP below silently does nothing. _drop_probe_table commits it.
+			_drop_probe_table()
 
 	def test_child_rows_block_the_guard_too(self):
 		# Child rows (Evidence / External Identifier) carry parenttype and must block as well.

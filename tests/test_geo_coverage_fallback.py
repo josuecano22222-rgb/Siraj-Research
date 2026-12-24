@@ -85,14 +85,14 @@ def test_governorate_centroid_uses_permission_filtered_gazetteer_rows(map_search
     assert len(calls) == 1
     doctype, query = calls[0]
     assert doctype == "Gazetteer Place"
+    # No coordinate filter: a single-zero or confirmed-origin place is a location
+    # and must not be dropped by a per-value "!= 0" query (see TestCentroidPair).
     assert query["filters"] == {
         "admin1_pcode": "PS-GZA",
-        "latitude": ["!=", 0],
-        "longitude": ["!=", 0],
         "dataset": "active-gazetteer",
     }
     assert query["order_by"] == "population desc, name asc"
-    assert query["limit_page_length"] == 1
+    assert query["limit_page_length"] == 50
 
 
 class TestIsoPrefix:
@@ -223,18 +223,30 @@ class TestCoverageHoleChain:
         assert chain is None and place is None and prov == []
 
 
-class TestCentroidStr:
-    def test_zero_pair_is_none(self, map_search):
-        assert map_search._centroid_str(0.0) is None
-        assert map_search._centroid_str("0.0") is None
+class TestCentroidPair:
+	"""Centroids are decided on the pair (utils.coordinates.usable_pair)."""
 
-    def test_empty_is_none(self, map_search):
-        assert map_search._centroid_str(None) is None
-        assert map_search._centroid_str("") is None
+	def test_unset_zero_pair_is_absent(self, map_search):
+		assert map_search._centroid_pair(0.0, 0.0) == [None, None]
+		assert map_search._centroid_pair("0.0", "0") == [None, None]
 
-    def test_valid_passes_through(self, map_search):
-        assert map_search._centroid_str(31.5) == "31.5"
-        assert map_search._centroid_str("34.47") == "34.47"
+	def test_confirmed_origin_is_a_location(self, map_search):
+		assert map_search._centroid_pair(0.0, 0.0, origin_confirmed=True) == ["0.0", "0.0"]
+
+	def test_single_zero_is_a_real_location(self, map_search):
+		assert map_search._centroid_pair(0.0, 31.5) == ["0.0", "31.5"]
+		assert map_search._centroid_pair(31.5, 0.0) == ["31.5", "0.0"]
+
+	def test_empty_and_partial_are_absent(self, map_search):
+		assert map_search._centroid_pair(None, None) == [None, None]
+		assert map_search._centroid_pair("", 31.5) == [None, None]
+
+	def test_invalid_is_absent(self, map_search):
+		assert map_search._centroid_pair(95, 10) == [None, None]
+		assert map_search._centroid_pair("abc", 10) == [None, None]
+
+	def test_valid_passes_through_exactly(self, map_search):
+		assert map_search._centroid_pair(31.5, "34.47") == ["31.5", "34.47"]
 
 
 class TestGovernorateCentroid:
