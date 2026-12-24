@@ -94,13 +94,13 @@ KI-25/KI-26 in `V16_KNOWN_ISSUES.md`.
 Run `python3 -m unittest discover -s tests -v`, `node tests/test_explorer_assets.js`, and `node --check` on both `siraj_research/public/js/structure_deck.js` and `siraj_research/siraj_research/page/siraj_explorer/siraj_explorer.js`. The DOM and Chromium smoke tests use synthetic data and can run without modifying app dependencies:
 
 ```bash
-npm install --prefix /tmp/siraj-ui-test --no-save jsdom@24.1.3 jquery@3.7.1
-NODE_PATH=/tmp/siraj-ui-test/node_modules node tests/test_explorer_ui.js
-npm install --prefix /tmp/siraj-browser --no-save puppeteer-core@24.2.0 @sparticuz/chromium@133.0.0 jquery@3.7.1
-NODE_PATH=/tmp/siraj-browser/node_modules node tests/test_explorer_browser.js
+npm ci
+npm run test:js
+npm install --no-save puppeteer-core@24.2.0
+CHROME_PATH=/usr/bin/google-chrome npm run test:browser
 ```
 
-Alternatively point `CHROME_PATH` at an installed Chromium. These tests do not replace a Frappe bench test, role/field-permission checks against the real database, scale testing, or a side-by-side visual and behavioral comparison with the original in Arabic and English.
+These tests do not replace a Frappe bench test, role/field-permission checks against the real database, scale testing, or a side-by-side visual and behavioral comparison with the original in Arabic and English.
 
 ## Migration and patch caution
 

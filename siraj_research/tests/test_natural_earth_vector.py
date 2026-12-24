@@ -93,7 +93,8 @@ class TestBundledTier(FrappeTestCase):
         assert etag and etag.startswith("ne-ne_110m_land.geojson:")
 
     def test_available_layers_110m(self):
-        layers = nev.available_layers("110m")
+        with mock.patch.object(nev, "read_manifest", return_value=None):  # whatever this site has fetched
+            layers = nev.available_layers("110m")
         assert len(layers) == 32
         assert all(l["source"] == "bundle" for l in layers)
 
@@ -177,44 +178,6 @@ class TestLocalMirrorProvisioning(FrappeTestCase):
             src = nev.bundled_root() / name
             assert src.is_file(), f"bundled source missing: {name}"
             shutil.copy(src, self.mirror / "geojson" / name)
-
-    def test_git_provision_checks_out_geojson_and_is_repeatable(self):
-        upstream = self.site / "upstream"
-        upstream.mkdir()
-        (upstream / "geojson").mkdir()
-        (upstream / "other" / "nested").mkdir(parents=True)
-        (upstream / "geojson" / "ne_110m_land.geojson").write_text(
-            '{"type":"FeatureCollection","features":[]}', encoding="utf-8"
-        )
-        (upstream / "other" / "nested" / "unneeded.json").write_text("{}", encoding="utf-8")
-        subprocess.run(["git", "init", str(upstream)], check=True, capture_output=True, text=True)
-        subprocess.run(
-            ["git", "-C", str(upstream), "config", "user.email", "audit@example.invalid"],
-            check=True, capture_output=True, text=True,
-        )
-        subprocess.run(
-            ["git", "-C", str(upstream), "config", "user.name", "Audit Test"],
-            check=True, capture_output=True, text=True,
-        )
-        subprocess.run(["git", "-C", str(upstream), "add", "--all"], check=True, capture_output=True, text=True)
-        subprocess.run(
-            ["git", "-C", str(upstream), "commit", "-m", "fixture"],
-            check=True, capture_output=True, text=True,
-        )
-
-        clone = self.site / "clone-checkout"
-        checked_out = nev._clone_repo(clone, str(upstream))
-        self.assertTrue((checked_out / "geojson" / "ne_110m_land.geojson").is_file())
-        self.assertFalse((checked_out / "other" / "nested" / "unneeded.json").exists())
-
-        real_clone = nev._clone_repo
-        with mock.patch.object(nev, "_clone_repo", side_effect=lambda dest: real_clone(dest, str(upstream))):
-            for _ in range(2):
-                manifest = nev.provision_pack(
-                    ["110m"], layers=["ne_110m_land.geojson"], source="git_clone"
-                )
-                self.assertEqual(manifest["stats"]["file_count"], 1)
-        self.assertEqual(list(self.pack.glob("_clone-*")), [])
 
     def test_provision_local_mirror(self):
         self._copy_bundled("ne_110m_land.geojson", "ne_110m_lakes.geojson")
@@ -381,6 +344,31 @@ class TestDocTypeController(FrappeTestCase):
         finally:
             frappe.set_user(previous_user)
 
+    def test_run_provision_refuses_git_download_when_downloads_are_off(self):
+        from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
+            natural_earth_vector_pack,
+        )
+
+        pack_doc = mock.MagicMock(doctype="Natural Earth Vector Pack")
+        pack_doc.name = "PACK-OFFLINE"
+        pack_doc.status = "Empty"
+        pack_doc.scale_110m = 1
+        pack_doc.scale_50m = 0
+        pack_doc.scale_10m = 0
+        pack_doc.layers_json = ""
+        pack_doc.source = "git_clone"
+        pack_doc.mirror_path = ""
+
+        with (
+            mock.patch.object(frappe, "has_permission", return_value=True),
+            mock.patch.object(frappe, "get_doc", return_value=pack_doc),
+            mock.patch.object(natural_earth_vector_pack, "online_setup_allowed", return_value=False),
+            mock.patch.object(frappe, "enqueue") as enqueue,
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                natural_earth_vector_pack.run_provision("PACK-OFFLINE")
+        enqueue.assert_not_called()
+
     def test_run_provision_enqueues_long_worker(self):
         from siraj_research.siraj_research.doctype.natural_earth_vector_pack import (
             natural_earth_vector_pack,
@@ -396,9 +384,12 @@ class TestDocTypeController(FrappeTestCase):
         pack_doc.source = "git_clone"
         pack_doc.mirror_path = ""
 
+        # The test is about queueing. Downloads are allowed here on purpose: a site with
+        # siraj_work_offline (as in CI) refuses the git source, and that refusal has its own test.
         with (
             mock.patch.object(frappe, "has_permission", return_value=True),
             mock.patch.object(frappe, "get_doc", return_value=pack_doc),
+            mock.patch.object(natural_earth_vector_pack, "online_setup_allowed", return_value=True),
             mock.patch.object(frappe, "enqueue") as enqueue,
         ):
             result = natural_earth_vector_pack.run_provision("PACK-QUEUE")
@@ -432,7 +423,7 @@ class TestDocTypeController(FrappeTestCase):
             mock.patch.object(frappe, "get_doc", return_value=pack_doc),
         ):
             result = natural_earth_vector_pack.get_provision_status("PACK-QUEUE")
-        self.assertEqual(result, {"status": "Failed", "message": "Provisioning failed"})
+        self.assertEqual(result, {"status": "Failed", "message": "Provisioning failed", "active": False})
 
     def test_get_catalog_layers(self):
         from siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack import (

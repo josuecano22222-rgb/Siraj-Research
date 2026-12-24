@@ -114,7 +114,7 @@ check('invalid coordinates are rejected, not resolved to 0,0', () => {
 	w.send({ type: 'query', id: 4, lat: 999, lon: 999 });
 	const [result] = w.drain();
 	assert.strictEqual(result.result.on_land, false);
-	assert.ok(result.result.warnings.includes('bad_coords'));
+	assert.ok(result.result.warnings.includes('invalid_coordinates'));
 });
 
 console.log('\nGeo worker index: ' + pass + '/' + pass + ' checks passed');

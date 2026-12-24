@@ -88,20 +88,9 @@ Every raster tile in Standard, Satellite/Aerial and Hybrid now comes from:
 Hybrid labels use `layer=hybrid_labels`. No browser talks directly to OSM or
 Esri. The server fetches a missing tile once, writes it atomically to
 `site/private/siraj_tile_cache/`, and serves subsequent requests from disk with
-long-lived browser caching headers. If the upstream provider is offline, a
-cached tile is still served (stale-while-revalidate), so any user of the same
-site sees previously viewed areas.
-
-Enable the three shared layers once:
-
-```bash
-cd ~/frappe-bench
-bench --site frappe.com execute siraj_research.tile_cache.enable_shared_basemaps
-```
-
-This enables Standard, Aerial and Hybrid, allows upstream fetches and keeps
-tiles for at least 90 days. Optional layers that need Stadia/NASA credentials
-are not enabled by that helper.
+long-lived browser caching headers. Without the provider it sends an older or a
+larger tile, or draws the map itself; [offline-first.md](offline-first.md) has
+the details. *Geo Settings → Map tile layers* chooses the layers.
 
 ## Why `0,0` used to show a pin
 
@@ -121,25 +110,6 @@ The zero pair is now treated as **unset until confirmed**:
 
 This preserves genuine origin points without inventing a location for blank
 legacy records.
-
-## Deployment
-
-Because this commit adds DocType fields, deployment needs a migration:
-
-```bash
-cd ~/frappe-bench/apps/siraj_research
-git fetch origin arena/55527e79-siraj-research
-git merge --no-ff FETCH_HEAD
-
-cd ~/frappe-bench
-bench --site frappe.com migrate
-bench build --app siraj_research
-bench --site frappe.com clear-cache
-sudo supervisorctl restart frappe-bench-web:frappe-bench-frappe-web
-```
-
-The Float-to-Data conversion is **not** part of this merge. It needs its own
-approved maintenance window, independent typed-value backup and rehearsal.
 
 ## One Location section on every form
 

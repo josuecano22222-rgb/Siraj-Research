@@ -1,5 +1,7 @@
 # Baseline Test & Environment Audit (`ed88934` / `v2.1.0`)
 
+> **Historical record (not current).** This is the v2.1.0 baseline audit, kept as evidence. It describes the code at `ed88934`. The current data model is in `docs/decisions.md` and `docs/decisions/legacy-pair-removal.md` (v2.13.0). Pair DocType names mentioned below no longer exist.
+
 Recorded during **PHASE 0** (read-only code state; zero source files modified).
 Requested scratch site name: `frappe.com`.
 

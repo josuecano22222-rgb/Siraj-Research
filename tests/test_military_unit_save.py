@@ -24,7 +24,9 @@ class FakeFrappe(types.ModuleType):
 		self.ValidationError = ValueError
 		self.rows = {}
 		self.denied = set()
-		self.db = types.SimpleNamespace(get_value=self.get_value, set_value=self.set_value)
+		self.db = types.SimpleNamespace(
+			get_value=self.get_value, set_value=self.set_value, exists=lambda doctype, name: name in self.rows
+		)
 		self.qb = types.SimpleNamespace(sum=self.sum)
 
 	def sum(self, doctype, fieldname, filters=None, **kwargs):
@@ -97,6 +99,11 @@ class MilitaryUnitTest(unittest.TestCase):
 		with patch.dict(sys.modules, modules):
 			self.helpers = load("test_military_helpers", "siraj_research/utils/military.py")
 			modules["siraj_research.utils.military"] = self.helpers
+			# Loaded here so it binds this fake, not whichever stub another
+			# test file happened to import it with first.
+			modules["siraj_research.utils.tree_group"] = load(
+				"test_tree_group", "siraj_research/utils/tree_group.py"
+			)
 			modules["siraj_research.report_access"] = types.SimpleNamespace(
 				readable_rows=lambda dt, fields, filters: (
 					{"name": n} for n in filters["name"][1] if n not in self.f.denied

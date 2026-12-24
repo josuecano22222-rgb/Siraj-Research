@@ -127,7 +127,7 @@
 		wrap.appendChild(toggle);
 		wrap.appendChild(mini);
 		map.getContainer().appendChild(wrap);
-		let miniMap, miniRect, tileLayer;
+		let miniMap, miniRect;
 		function ensure() {
 			if (miniMap) return;
 			miniMap = L.map(mini, {
@@ -136,8 +136,8 @@
 				touchZoom: false, keyboard: false, boxZoom: false,
 				worldCopyJump: true,
 			});
-			const url = (opts && opts.tileUrl) || '/api/method/siraj_research.tile_cache.tile?layer=standard&z={z}&x={x}&y={y}';
-			tileLayer = L.tileLayer(url, { maxZoom: 22, maxNativeZoom: 19 }).addTo(miniMap);
+			const [name = 'local'] = (window.frappe && frappe.boot && frappe.boot.siraj_map_layers) || [];
+			window.SirajBasemap.tileLayer(name, { maxZoom: 22, maxNativeZoom: 19 }).addTo(miniMap);
 			miniRect = L.rectangle(map.getBounds(), {
 				color: '#126a68', weight: 2, fillOpacity: 0.10, interactive: false,
 			}).addTo(miniMap);

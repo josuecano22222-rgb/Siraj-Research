@@ -491,44 +491,8 @@
  ],
  "icon": "star",
  "image_field": "image",
- "links": [
-  {
-   "group": "Events",
-   "link_doctype": "Person Event",
-   "link_fieldname": "event"
-  },
-  {
-   "group": "Events",
-   "link_doctype": "Institution Event",
-   "link_fieldname": "event"
-  },
-  {
-   "group": "Events",
-   "link_doctype": "Military Unit Event",
-   "link_fieldname": "event"
-  },
-  {
-   "group": "People",
-   "link_doctype": "Siraj Event Person",
-   "link_fieldname": "event"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Siraj Event Institution",
-   "link_fieldname": "event"
-  },
-  {
-   "group": "Military units",
-   "link_doctype": "Siraj Event Military Unit",
-   "link_fieldname": "event"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Siraj Event Location",
-   "link_fieldname": "event"
-  }
- ],
- "modified": "2026-12-03 12:29:56.717125",
+ "links": [],
+ "modified": "2026-12-21 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Siraj Event",
@@ -585,7 +549,6 @@
    "report": 1,
    "role": "SIRAJ Administrator",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -597,7 +560,6 @@
    "read": 1,
    "report": 1,
    "role": "SIRAJ Administrator",
-   "share": 1,
    "write": 1
   },
   {
@@ -611,7 +573,6 @@
    "report": 1,
    "role": "System Manager",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -623,7 +584,6 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
-   "share": 1,
    "write": 1
   }
  ],

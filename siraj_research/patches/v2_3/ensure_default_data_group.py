@@ -13,7 +13,10 @@ This patch (post-model-sync, after ``set_default_data_group``):
 1. flags the oldest group when rows exist but none is flagged;
 2. inserts the group ``Default`` (flagged) when the site has none;
 3. adopts every blank scoped row into that default, so HD-4 link
-   validation and the dialog's subject lookup both resolve.
+   validation and the dialog's subject lookup both resolve — but only while
+   that is the site's only group. With several groups the owner of a blank
+   row is unknown, and adopting it would show it to one section by guesswork:
+   it stays Administrator-only until Administrator assigns a group.
 
 The backfill iterates the ``SCOPED_DOCTYPES`` registry (never a hardcoded
 list) and skips any DocType without the column. HD-4 itself is untouched:
@@ -25,36 +28,21 @@ from __future__ import annotations
 import frappe
 
 from siraj_research.hooks import SCOPED_DOCTYPES
+from siraj_research.setup.install import ensure_default_data_group
 
 DATA_GROUP = "Data Group"
 
 
 def execute() -> None:
-	default = frappe.db.get_value(DATA_GROUP, {"is_default": 1}, "name")
-	if not default:
-		oldest = frappe.get_all(
-			DATA_GROUP, pluck="name", order_by="creation asc", limit=1
-		)
-		if oldest:
-			default = oldest[0]
-			frappe.db.set_value(
-				DATA_GROUP, default, "is_default", 1, update_modified=False
-			)
-		else:
-			doc = frappe.get_doc(
-				{
-					"doctype": DATA_GROUP,
-					"group_name": "Default",
-					"is_default": 1,
-				}
-			)
-			doc.insert(ignore_permissions=True)
-			default = doc.name
+	default = ensure_default_data_group()
+	frappe.db.set_value(DATA_GROUP, default, "is_default", 1, update_modified=False)
+	only_group = frappe.db.count(DATA_GROUP) == 1
 
 	for doctype in SCOPED_DOCTYPES:
-		if doctype == DATA_GROUP or not frappe.db.has_column(doctype, "data_group"):
+		if not frappe.db.has_column(doctype, "data_group"):
 			continue
-		frappe.db.sql(
-			f"UPDATE `tab{doctype}` SET data_group=%s WHERE IFNULL(data_group, '')=''",
-			(default,),
-		)
+		blank = "COALESCE(data_group, '') = ''"
+		if only_group:
+			frappe.db.sql(f"UPDATE `tab{doctype}` SET data_group=%s WHERE {blank}", (default,))
+		elif count := frappe.db.sql(f"SELECT COUNT(*) FROM `tab{doctype}` WHERE {blank}")[0][0]:
+			print(f"SIRAJ: {count} {doctype} rows have no Data Group; Administrator must assign one")

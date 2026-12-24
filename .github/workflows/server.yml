@@ -1,9 +1,16 @@
-# Frappe v16 integration: install and test against the target runtime.
+# Frappe v16 integration: install, upgrade, test, back up and restore on every
+# supported database. docs/databases.md says why these four.
 name: Frappe v16 Integration
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: server-${{ github.event.pull_request.number || github.ref }}
@@ -12,7 +19,21 @@ concurrency:
 jobs:
   server-tests:
     runs-on: ubuntu-latest
-    name: Frappe v16
+    name: ${{ matrix.database }} ${{ matrix.version }}
+    strategy:
+      fail-fast: false  # a fault of one engine must not hide one of another
+      matrix:
+        include:
+          - {database: mariadb, version: '10.11', port: 3306, root: root, ready: healthcheck.sh --connect --innodb_initialized}
+          - {database: mariadb, version: '11.8', port: 3306, root: root, ready: healthcheck.sh --connect --innodb_initialized}
+          - {database: postgres, version: '15', port: 5432, root: postgres, ready: pg_isready -U postgres}
+          - {database: postgres, version: '18', port: 5432, root: postgres, ready: pg_isready -U postgres}
+    env:
+      DB_ROOT: --db-root-username ${{ matrix.root }} --db-root-password root
+      NEW_SITE: >-
+        bench new-site --admin-password admin --db-type ${{ matrix.database }}
+        --db-host 127.0.0.1 --db-port ${{ matrix.port }}
+        --db-root-username ${{ matrix.root }} --db-root-password root
     services:
       redis-cache:
         image: redis:alpine
@@ -22,17 +43,20 @@ jobs:
         image: redis:alpine
         ports:
           - 11000:6379
-      mariadb:
-        image: mariadb:10.11
-        env:
-          MYSQL_ROOT_PASSWORD: root
+      database:
+        image: ${{ matrix.database }}:${{ matrix.version }}
+        env:  # each image reads the one it knows
+          MARIADB_ROOT_PASSWORD: root
+          POSTGRES_PASSWORD: root
         ports:
-          - 3306:3306
-        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: --health-cmd="${{ matrix.ready }}" --health-interval=5s --health-timeout=2s --health-retries=20
 
     steps:
       - name: Clone
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the upgrade test needs the last release
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -53,11 +77,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pip-
 
-      - name: Install MariaDB Client
+      - name: Install the MariaDB client
+        if: matrix.database == 'mariadb'
         run: |
           sudo apt-get update -y
           sudo apt-get install -y mariadb-client
           printf "[client]\nskip-ssl\n" > ~/.my.cnf
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+
+      - name: Install the PostgreSQL client
+        if: matrix.database == 'postgres'
+        run: |
+          # pg_dump refuses a server that is newer than itself.
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
 
       - name: Setup bench
         run: |
@@ -67,8 +102,6 @@ jobs:
           bench init --skip-redis-config-generation --skip-assets --frappe-branch v16.65.0 --python "$(which python)" ~/frappe-bench
           actual_frappe_sha="$(git -C ~/frappe-bench/apps/frappe rev-parse HEAD)"
           test "$actual_frappe_sha" = "314dec450f578db4f4cd1987b152563648b32010"
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install app and site
         working-directory: /home/runner/frappe-bench
@@ -81,18 +114,21 @@ jobs:
           # retrievable from outside the job). Capture the real exit code via
           # PIPESTATUS so a failing bench command does not get masked by tee.
           set +e
-          {
+          (
+            set -e  # or only the last command would decide the result
             echo "=== install start $(date -u) ==="
             bench get-app siraj_research $GITHUB_WORKSPACE
             bench setup requirements --dev
-            bench new-site --db-root-password root --admin-password admin test_site
+            $NEW_SITE test_site
             bench --site test_site install-app siraj_research
             # Only this app's bundle is needed for run-tests; skipping the
             # full multi-app build keeps the job fast and avoids the
             # historical full-build failure mode.
             bench build --app siraj_research
+            # Every update of a site runs this. It must work right after an install.
+            bench --site test_site migrate
             echo "=== install end $(date -u) ==="
-          } 2>&1 | tee "$LOG"
+          ) 2>&1 | tee "$LOG"
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -ne 0 ]; then
@@ -108,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: server-install-log
+          name: server-install-log-${{ matrix.database }}-${{ matrix.version }}
           path: /tmp/server-install.log
           if-no-files-found: ignore
 
@@ -117,43 +153,24 @@ jobs:
         run: |
           echo "::notice title=server tests::step started (head ${GITHUB_SHA::8})"
           bench --site test_site set-config allow_tests true
-          # Each module's exit code is captured via PIPESTATUS so the loop keeps
-          # going on failure. This curated 17-module list is the CI release gate,
-          # not the exhaustive app/DocType test suite. The broader --app sweep is
-          # documented in V16_LOCAL_VALIDATION.md and remains separate. Run
+          # No test may ask a server on the internet. Those about the connection
+          # bring their own server.
+          bench --site test_site set-config --parse siraj_work_offline 1
+          # Every test module of the app, one process each, so that a module
+          # cannot depend on what another one left behind. The exit code is
+          # captured via PIPESTATUS so the loop keeps going on failure. Run
           # logs are sign-in gated for API readers, so per-module results and the
           # failing tail are re-emitted as annotations (%0A = newline) and the
           # full log is uploaded as an artifact.
           status=0
           : > /tmp/server-tests.log
-          for module in \
-            test_api_data_group_isolation \
-            test_api_static \
-            test_audit_api \
-            test_auto_fill_defaults \
-            test_location_cascade_api \
-            test_role_visibility \
-            test_quality_scoring \
-            test_demo_data \
-            test_map_search_api \
-            test_person_family \
-            test_person_phone_name \
-            test_person_name_decompose \
-            test_natural_earth_vector \
-            siraj_research.siraj_research.doctype.shared_record.test_shared_record \
-            siraj_research.siraj_research.doctype.siraj_event.test_siraj_event \
-            siraj_research.siraj_research.doctype.relationship.test_relationship \
-            siraj_research.siraj_research.doctype.relationship.test_relationship_enforcement
-          do
-            if [[ "$module" == siraj_research.* ]]; then
-              target_module="$module"
-            else
-              target_module="siraj_research.tests.$module"
-            fi
+          mapfile -t modules < <(cd apps/siraj_research && find siraj_research/tests siraj_research/siraj_research -name 'test_*.py' | sort | sed 's#/#.#g; s#\.py$##')
+          test "${#modules[@]}" -gt 30
+          for module in "${modules[@]}"; do
             # tee run-tests output to the log so it is visible in the job output
             # and uploadable as an artifact; capture the real exit code via
             # PIPESTATUS so a failing module is not masked by tee.
-            { echo "=== $module ==="; bench --site test_site run-tests --module "$target_module"; } 2>&1 | tee -a /tmp/server-tests.log
+            { echo "=== $module ==="; bench --site test_site run-tests --module "$module"; } 2>&1 | tee -a /tmp/server-tests.log
             rc=${PIPESTATUS[0]}
             if [ "$rc" -ne 0 ]; then
               status=1
@@ -185,10 +202,63 @@ jobs:
         env:
           TYPE: server
 
+      - name: Upgrade a site from the last release and from V2.0.0
+        working-directory: /home/runner/frappe-bench
+        run: |
+          set -Eeuo pipefail
+          APP=apps/siraj_research
+          NEW="$(git -C "$APP" rev-parse HEAD)"
+          # The newest release tag that is not this commit: once the release is tagged
+          # on HEAD, "newest merged tag" would upgrade the release from itself.
+          LAST=""
+          for T in $(git -C "$GITHUB_WORKSPACE" tag --list 'v*' --merged HEAD --sort=-v:refname); do
+            if [ "$(git -C "$GITHUB_WORKSPACE" rev-list -n 1 "$T")" != "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" ]; then
+              LAST="$T"; break
+            fi
+          done
+          test -n "$LAST"
+          # From V2.0.0, an update runs every patch and changes the most columns.
+          for RELEASE in "$LAST" V2.0.0; do
+            echo "::notice title=upgrade test::from $RELEASE"
+            SITE="upgrade_${RELEASE//./_}"
+            git -C "$APP" fetch --quiet "$GITHUB_WORKSPACE" "refs/tags/$RELEASE:refs/tags/$RELEASE"
+            git -C "$APP" checkout --quiet "$RELEASE"
+            $NEW_SITE "$SITE"
+            bench --site "$SITE" install-app siraj_research
+            git -C "$APP" checkout --quiet "$NEW"
+            bench --site "$SITE" clear-cache
+            bench --site "$SITE" migrate
+            bench --site "$SITE" set-config allow_tests true
+            for module in test_meta_loads test_record_rules test_database test_patches; do
+              bench --site "$SITE" run-tests --module "siraj_research.tests.$module"
+            done
+          done
+
+      - name: Back up, restore, uninstall and install again
+        working-directory: /home/runner/frappe-bench
+        run: |
+          set -Eeuo pipefail
+          bench --site test_site backup --with-files
+          $NEW_SITE restored_site
+          bench --site restored_site restore --force $DB_ROOT "$(ls "$PWD"/sites/test_site/private/backups/*-database.sql.gz | tail -1)"
+          (cd sites && ../env/bin/python ../apps/siraj_research/tools/compare_sites.py test_site restored_site)
+          bench --site restored_site migrate
+          bench --site restored_site uninstall-app siraj_research --yes --no-backup
+          bench --site restored_site install-app siraj_research
+
       - name: Upload server tests log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: server-tests-log
+          name: server-tests-log-${{ matrix.database }}-${{ matrix.version }}
           path: /tmp/server-tests.log
           if-no-files-found: ignore
+
+  # Require this one check in the branch protection of main: it fails if any database does.
+  every-database:
+    name: Frappe v16 on every database
+    if: always()
+    needs: server-tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.server-tests.result }}" = success

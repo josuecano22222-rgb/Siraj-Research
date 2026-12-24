@@ -71,12 +71,12 @@
    "label": "Identity"
   },
   {
-   "default": "MIL-DEP-.YYYY-.####",
+   "default": "MIL-DEP-.YYYY.-.####",
    "description": "Year-partitioned by default (`MIL-DEP-.YYYY.-`), so each year starts its own sequence \u2014 the source's `year_token` behaviour, which is the `.YYYY.` token in a native Naming Series. The unpartitioned option is available per record.",
    "fieldname": "naming_series",
    "fieldtype": "Select",
    "label": "Series",
-   "options": "MIL-DEP-.YYYY-.####\nMIL-DEP-.####",
+   "options": "MIL-DEP-.YYYY.-.####\nMIL-DEP-.####",
    "reqd": 1
   },
   {
@@ -94,7 +94,8 @@
    "in_standard_filter": 1,
    "label": "Unit",
    "options": "Military Unit",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "cb_deployment_type",
@@ -398,7 +399,7 @@
    "link_fieldname": "current_deployment"
   }
  ],
- "modified": "2026-12-03 13:27:16.014758",
+ "modified": "2026-12-21 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Operational Deployment",
@@ -423,7 +424,6 @@
    "report": 1,
    "role": "SIRAJ Researcher",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -436,7 +436,6 @@
    "report": 1,
    "role": "SIRAJ Reviewer",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -452,7 +451,12 @@
    "export": 1,
    "read": 1,
    "role": "SIRAJ Administrator",
-   "write": 1
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1,
+   "import": 1
   },
   {
    "delete": 1,
@@ -463,7 +467,6 @@
    "read": 1,
    "report": 1,
    "role": "SIRAJ Administrator",
-   "share": 1,
    "write": 1
   },
   {
@@ -477,7 +480,6 @@
    "report": 1,
    "role": "System Manager",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -489,7 +491,6 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
-   "share": 1,
    "write": 1
   }
  ],

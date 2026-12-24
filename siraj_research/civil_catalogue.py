@@ -54,10 +54,12 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure tests
     frappe = None  # type: ignore[assignment]
 
+from siraj_research.countries import country_by_code, new_country
 from siraj_research.country_admin_config import (
     get_country_config,
     is_country_configured,
 )
+from siraj_research.database import all_or_nothing, insert_rows
 from siraj_research.geo_hierarchy import slug
 
 PACK_DIR = Path(__file__).with_name("offline_data") / "civil_catalogue_v1"
@@ -82,7 +84,6 @@ ANCESTOR_FIELDS = {1: ("country",), 2: ("country", "governorate"),
 ARABIC = re.compile(r"[\u0600-\u06FF]")
 NOT_WORD = re.compile(r"[^0-9a-z\u0600-\u06FF]+")
 MAX_CODE_LENGTH = 64
-CHUNK = 100
 
 
 # ---------------------------------------------------------------------------
@@ -246,20 +247,102 @@ def _country_docname(code: str, create: bool = False) -> str | None:
     if frappe is None:  # pragma: no cover - pure tests
         return None
     code = str(code).upper()
-    name = frappe.db.get_value("Country", {"code": code}, "name")
+    name = country_by_code(code)
     if name:
         return name
     if not create:
         return None
     meta = countries().get(code) or {}
     label = meta.get("name_en") or code
-    doc = frappe.get_doc({"doctype": "Country", "name": label, "code": code,
-                          "country_name": label})
-    doc.insert(ignore_permissions=True)
-    return doc.name
+    return new_country(label, code).insert(ignore_permissions=True).name
 
 
 REFERENCE_FILES = ("governorates.json", "districts.json", "admin_units.json")
+
+
+@lru_cache(maxsize=1)
+def reference_current_labels() -> dict[str, tuple[str, ...]]:
+    """``{code: (label_en, label_ar)}`` from the reference data: the current official names.
+
+    These are ordinary names. A current label is not restricted to a parent, so the index
+    files it without the ``via_alias`` marking.
+    """
+    labels: dict[str, tuple[str, ...]] = {}
+    for code, names in _reference_names().items():
+        labels[code] = names[0]
+    return labels
+
+
+@lru_cache(maxsize=1)
+def reference_alias_only() -> dict[str, tuple[str, ...]]:
+    """``{code: aliases…}``: only the alternate or historical names in the reference data.
+
+    Current labels are deliberately absent. A historical name is a weaker claim than a
+    current one, so it is filed as ``via_alias`` and only answers for its own parent
+    (``_admissible``). Without that, a name that the reorganisation moved to another unit
+    (Burkina Faso "Soum") could resolve silently to the wrong unit.
+    """
+    return {code: names[1] for code, names in _reference_names().items() if names[1]}
+
+
+@lru_cache(maxsize=1)
+def _reference_names() -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
+    """``{code: ((label_en, label_ar), (aliases…))}`` read once from the shipped reference data."""
+    data_dir = Path(__file__).with_name("setup") / "reference_data"
+    found: dict[str, tuple[list[str], list[str]]] = {}
+    for name in REFERENCE_FILES:
+        try:
+            rows = json.loads((data_dir / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            code = str(row.get("code") or "").strip()
+            if not code:
+                continue
+            labels, aliases = found.setdefault(code, ([], []))
+            labels.extend(str(v) for v in (row.get("label_en"), row.get("label_ar")) if v)
+            aliases.extend(str(a) for a in row.get("aliases") or [] if a)
+    return {
+        code: (tuple(dict.fromkeys(labels)), tuple(dict.fromkeys(aliases)))
+        for code, (labels, aliases) in found.items()
+    }
+
+
+def index_names(by_name: dict[str, list[dict]], record: dict, labels: Iterable[Any],
+                aliases: Iterable[Any]) -> None:
+    """File ``record`` under its current labels and, marked, under its historical aliases."""
+    for label in labels:
+        key = norm_name(label)
+        if key:
+            by_name[key].append(record)
+    for alias in aliases:
+        key = norm_name(alias)
+        if key:
+            by_name[key].append({**record, "via_alias": True})
+
+
+def _admissible(candidate: dict, parent_pcode: str | None) -> bool:
+    """A historical alias answers only under the parent it was recorded for.
+
+    Level-1 aliases are already scoped to their country by the index, and a level-1
+    row carries no stored parent, so they are not compared here.
+    """
+    if not candidate.get("via_alias") or candidate.get("level") == 1:
+        return True
+    return (candidate.get("parent_pcode") or "") == (parent_pcode or "")
+
+
+def _exact_match(keys: Iterable[str], by_name: dict[str, list[dict]], target: int,
+                 parent_pcode: str | None) -> dict | None:
+    """Exact-name step: the same parent outranks a stranger; ambiguity is never a match."""
+    pool: list[dict] = []
+    for key in keys:
+        pool.extend(by_name.get(key, []))
+    pool = [c for c in pool if _admissible(c, parent_pcode)]
+    same_parent = [c for c in pool if (c.get("parent_pcode") or "") == (parent_pcode or "")]
+    return _unique_at(same_parent, target) or _unique_at(pool, target)
 
 
 @lru_cache(maxsize=1)
@@ -427,23 +510,7 @@ def _write(
     for row in rows:
         merged = {**stamp, **row}
         values.append([merged.get(column) for column in columns])
-    inserted, failures = 0, []
-    for start in range(0, len(values), CHUNK):
-        chunk = values[start:start + CHUNK]
-        try:
-            frappe.db.bulk_insert(doctype, columns, chunk, ignore_duplicates=True)
-            inserted += len(chunk)
-        except Exception:
-            for value in chunk:
-                try:
-                    frappe.db.bulk_insert(doctype, columns, [value], ignore_duplicates=True)
-                    inserted += 1
-                except Exception as exc:
-                    if len(failures) < 10:
-                        failures.append(str(exc)[:160])
-        if commit_chunks:
-            frappe.db.commit()
-    return inserted, failures
+    return insert_rows(doctype, columns, values, commit=commit_chunks)
 
 
 # ---------------------------------------------------------------------------
@@ -577,7 +644,8 @@ def import_country(code: str, *, country_docname: str | None = None,
         if doctype in indexed:
             continue
         indexed.add(doctype)
-        aliases = reference_aliases()
+        historic = reference_alias_only()
+        current = reference_current_labels()
         for row in _existing(doctype, docname):
             used.add(row.get("name"))
             if row.get("pcode"):
@@ -587,12 +655,11 @@ def import_country(code: str, *, country_docname: str | None = None,
             record = {**row, "doctype": doctype, "level": target}
             if row.get("source_feature_id"):
                 by_source[str(row["source_feature_id"])] = record
-            keyed = [row.get("label_en"), row.get("label_ar")]
-            keyed.extend(aliases.get(str(row.get("pcode") or row.get("name") or ""), ()))
-            for label in keyed:
-                key = norm_name(label)
-                if key:
-                    by_name[key].append(record)
+            code_key = str(row.get("pcode") or row.get("name") or "")
+            index_names(by_name, record,
+                        [row.get("label_en"), row.get("label_ar"),
+                         *current.get(code_key, ())],
+                        historic.get(code_key, ()))
 
     pending: dict[str, list[dict]] = defaultdict(list)
     resolved: dict[str, dict] = {}
@@ -660,12 +727,7 @@ def import_country(code: str, *, country_docname: str | None = None,
         # A twin found above is the answer already; do not look for a second one.
         # 1. the same name, at the same level; the same parent outranks a stranger.
         if match is None:
-            pool: list[dict] = []
-            for key in keys:
-                pool.extend(by_name.get(key, []))
-            same_parent = [c for c in pool
-                           if (c.get("parent_pcode") or "") == (parent_pcode or "")]
-            match = _unique_at(same_parent, target) or _unique_at(pool, target)
+            match = _exact_match(keys, by_name, target, parent_pcode)
             if match is not None:
                 how = "exact"
 
@@ -693,6 +755,7 @@ def import_country(code: str, *, country_docname: str | None = None,
             for key in keys:
                 near.extend(_starts_with(by_name, names_sorted, key, target))
                 near.extend(_contained_in(by_name, key, target))
+            near = [c for c in near if _admissible(c, parent_pcode)]
             match = _unique_at(near, target)
             if match is not None:
                 how = "contained"
@@ -715,8 +778,9 @@ def import_country(code: str, *, country_docname: str | None = None,
                 report["updated"] += 1
                 if not dry_run and frappe is not None:
                     try:
-                        frappe.db.set_value(match["doctype"], match["name"], fill,
-                                            update_modified=False)
+                        with all_or_nothing():
+                            frappe.db.set_value(match["doctype"], match["name"], fill,
+                                                update_modified=False)
                         by_source[source_id] = {**match, **fill}
                     except Exception as exc:  # pragma: no cover - defensive
                         report["failures"].append(str(exc)[:160])
@@ -735,6 +799,8 @@ def import_country(code: str, *, country_docname: str | None = None,
             "label_ar": arabic_label(name_local),
             "admin_level_type": level_name,
             "latitude": lat, "longitude": lon,
+            # Written by bulk insert, which skips validation: set the depth here.
+            **({"admin_level": target} if doctype == "Governorate" else {}),
             "sort_order": 10 * sequence[parent_pcode],
             "disabled": 0, "is_system": 0, "docstatus": 0,
             "source_kind": "Imported",
@@ -758,9 +824,10 @@ def import_country(code: str, *, country_docname: str | None = None,
     for doctype, rows in pending.items():
         inserted, failures = _write(doctype, rows, commit_chunks=commit_chunks)
         report["failures"].extend(failures)
-        if inserted != len(rows):
-            report["failures"].append(
-                f"{doctype}: {len(rows) - inserted} rows were not stored")
+        if missing := len(rows) - inserted:
+            report["failures"].append(f"{doctype}: {missing} rows were not stored")
+            report["created"] -= missing
+            next(b for b in report["by_level"].values() if b["doctype"] == doctype)["created"] -= missing
     return report
 
 
@@ -778,38 +845,29 @@ def _deeper_references(level: int, name: str, pcode: str) -> int:
         fields = [field for field in ANCESTOR_FIELDS.get(other_level, ())
                   if field != "country"]
         for field in _columns(other_doctype, [*fields, "parent_pcode"]):
-            try:
-                count += frappe.db.count(other_doctype, {field: name if field != "parent_pcode"
-                                                         else pcode})
-            except Exception:  # pragma: no cover - defensive
-                continue
+            count += frappe.db.count(other_doctype, {field: name if field != "parent_pcode"
+                                                     else pcode})
     return count
 
 
 def _has_geometry(doctype: str, name: str) -> bool:
     """A row someone drew on a map outranks a catalogue duplicate."""
     for field in ("boundary", "geojson"):
-        if field not in _columns(doctype, [field]):
-            continue
-        try:
-            if frappe.db.get_value(doctype, name, field):
-                return True
-        except Exception:  # pragma: no cover - defensive
-            continue
+        if _columns(doctype, [field]) and frappe.db.get_value(doctype, name, field):
+            return True
     return False
 
 
 def _name_index(rows: list[dict], doctype: str, level: int) -> tuple[dict, list[str]]:
-    aliases = reference_aliases()
+    historic = reference_alias_only()
+    current = reference_current_labels()
     by_name: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
         record = {**row, "doctype": doctype, "level": level}
-        keyed = [row.get("label_en"), row.get("label_ar")]
-        keyed.extend(aliases.get(str(row.get("pcode") or row.get("name") or ""), ()))
-        for label in keyed:
-            key = norm_name(label)
-            if key:
-                by_name[key].append(record)
+        code_key = str(row.get("pcode") or row.get("name") or "")
+        index_names(by_name, record,
+                    [row.get("label_en"), row.get("label_ar"), *current.get(code_key, ())],
+                    historic.get(code_key, ()))
     return by_name, sorted(by_name)
 
 
@@ -970,8 +1028,9 @@ def merge_duplicates(country_codes: Iterable[str] | None = None,
             continue
         if apply and frappe is not None:
             try:
-                frappe.delete_doc(row["doctype"], row["remove"],
-                                  ignore_permissions=True, force=True)
+                with all_or_nothing():
+                    frappe.delete_doc(row["doctype"], row["remove"],
+                                      ignore_permissions=True, force=True)
             except Exception as exc:  # pragma: no cover - defensive
                 row["error"] = str(exc)[:160]
                 continue
@@ -1108,21 +1167,14 @@ def import_catalogue(countries_list: Iterable[str] | None = None, *,
 
 
 def _grouped_counts() -> dict[str, dict[str, int]] | None:
-    """One ``GROUP BY`` per DocType instead of one count per country.
-
-    194 countries x 5 DocTypes is 970 COUNTs; this is 5. ``None`` means the site
-    could not answer that way, and the caller falls back to counting.
-    """
+    """One ``GROUP BY`` per DocType: 5 queries instead of 970 for 194 countries."""
     if frappe is None:  # pragma: no cover - pure tests
         return None
     grouped: dict[str, dict[str, int]] = {}
     for doctype in dict.fromkeys(LEVEL_DOCTYPE.values()):
-        try:
-            rows = frappe.db.sql(
-                f"select country, count(*) from `tab{doctype}` "
-                "where country is not null group by country", as_list=True)
-        except Exception:  # pragma: no cover - defensive
-            return None
+        rows = frappe.db.sql(
+            f"select country, count(*) from `tab{doctype}` "
+            "where country is not null group by country", as_list=True)
         grouped[doctype] = {str(row[0]): int(row[1]) for row in rows}
     return grouped
 
@@ -1160,16 +1212,7 @@ def status(countries_list: Iterable[str] | None = None) -> dict:
         docname = _country_docname(code) if frappe is not None else None
         stored: dict[str, int] = {}
         for level, doctype in LEVEL_DOCTYPE.items():
-            if not docname:
-                stored[str(level)] = 0
-                continue
-            if grouped is not None:
-                stored[str(level)] = grouped[doctype].get(str(docname), 0)
-                continue
-            try:
-                stored[str(level)] = frappe.db.count(doctype, {"country": docname})
-            except Exception:  # pragma: no cover - defensive
-                stored[str(level)] = 0
+            stored[str(level)] = grouped[doctype].get(str(docname), 0) if docname else 0
         mapping, unmapped = level_map(code, meta.get("levels") or {})
         bundle: dict[str, int] = defaultdict(int)
         for level, count in (meta.get("counts") or {}).items():

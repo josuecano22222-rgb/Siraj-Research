@@ -1,0 +1,153 @@
+{
+  "record": "docs/hierarchy/tier-verification-level1.md",
+  "status": "corrections applied in code (see tier-verification-level1.md section \"Applied in this change\"); gate open",
+  "per_record_verified": 0,
+  "countries": [
+    {
+      "country": "ID",
+      "level2_records": 36,
+      "level1_rows": 7,
+      "outcome": "CONFLICT",
+      "primary": "UU 23/2014 Art. 2(1) (search excerpt; PDF not fetched)",
+      "proposed": "provinces to level 1; 7 groupings flagged non-administrative"
+    },
+    {
+      "country": "DO",
+      "level2_records": 31,
+      "level1_rows": 10,
+      "outcome": "UNRESOLVED",
+      "primary": "Constitution 2024 Art. 12",
+      "proposed": "none until enabling law retrieved"
+    },
+    {
+      "country": "GQ",
+      "level2_records": 8,
+      "level1_rows": 2,
+      "outcome": "CONSISTENT (provisional)",
+      "primary": "INEGE 2022 (search excerpt)",
+      "proposed": "none"
+    },
+    {
+      "country": "FJ",
+      "level2_records": 14,
+      "level1_rows": 5,
+      "outcome": "CONSISTENT (secondary only)",
+      "primary": "Wikipedia",
+      "proposed": "none"
+    },
+    {
+      "country": "BF",
+      "level2_records": 45,
+      "level1_rows": 13,
+      "outcome": "OUTDATED",
+      "primary": "Decree 2025-1012 (fetched)",
+      "proposed": "add 2 provinces (PDMG, PKPL) and 4 regions (Sirba, Soum, Sourou, Tapoa)"
+    },
+    {
+      "country": "MA",
+      "level2_records": 62,
+      "level1_rows": 12,
+      "outcome": "CONSISTENT-PARTIAL",
+      "primary": "Decrees 2-15-40 (2015) and 2-21-509 (2021)",
+      "proposed": "add 13 prefectures"
+    },
+    {
+      "country": "PH",
+      "level2_records": 82,
+      "level1_rows": 17,
+      "outcome": "CONSISTENT-PARTIAL",
+      "primary": "PSA PSGC 3Q-2026 (fetched); RA 12000",
+      "proposed": "add NIR region 18; reparent PH-NEC, PH-NER, PH-SIG; relabel PH-14 to BARMM"
+    },
+    {
+      "country": "IT",
+      "level2_records": 80,
+      "level1_rows": 20,
+      "outcome": "CONSISTENT-PARTIAL",
+      "primary": "Constitution Art. 114",
+      "proposed": "modelling decision for 14 metropolitan cities"
+    },
+    {
+      "country": "ES",
+      "level2_records": 46,
+      "level1_rows": 19,
+      "outcome": "CONSISTENT-PARTIAL",
+      "primary": "Constitution Art. 141, 143",
+      "proposed": "modelling decision for coextensive provinces (ES-LO, ES-MU, ES-O, ES-S absent)"
+    },
+    {
+      "country": "BE",
+      "level2_records": 10,
+      "level1_rows": 3,
+      "outcome": "CONSISTENT",
+      "primary": "Constitution Art. 3, 5 (fetched)",
+      "proposed": "none"
+    },
+    {
+      "country": "IQ",
+      "level2_records": 3,
+      "level1_rows": 0,
+      "outcome": "UNRESOLVED",
+      "primary": "Constitution 2005 Art. 116-117; Law 7/2025 (Halabja)",
+      "proposed": "IQ-AR, IQ-DA, IQ-SU level 2 under IQ-KR; add IQ-HA"
+    },
+    {
+      "country": "NL",
+      "level2_records": 0,
+      "level1_rows": 0,
+      "outcome": "RESOLVED (non-subdivision)",
+      "primary": "Statute for the Kingdom Art. 1",
+      "proposed": "NL-AW, NL-CW, NL-SX stay country-level; exclude from admin_level validation"
+    }
+  ],
+  "corrections": [
+    "MA decree is 2-15-40 (2015), not 2.15.10",
+    "GQ withdrawn as conflict (INEGE supports derivation)",
+    "DO withdrawn as conflict (Constitution Art. 12 supports derivation; tier unresolved)"
+  ],
+  "applied": [
+    {
+      "country": "ID",
+      "change": "36 provinces to level 1; ID-JK, ID-YO added; 7 groupings non-administrative"
+    },
+    {
+      "country": "DO",
+      "change": "DO-01 added at level 1; regions still open"
+    },
+    {
+      "country": "ES",
+      "change": "ES-LO, ES-MU, ES-O, ES-S added at level 2"
+    },
+    {
+      "country": "MA",
+      "change": "13 prefectures added at level 2"
+    },
+    {
+      "country": "IT",
+      "change": "14 metropolitan cities added at level 2; 12 units still open"
+    },
+    {
+      "country": "NL",
+      "change": "NL-AW, NL-CW, NL-SX typed constituent country, no level"
+    }
+  ],
+  "blocked": [
+    {
+      "country": "BF",
+      "reason": "new units have no ISO code; code system decision needed"
+    },
+    {
+      "country": "PH",
+      "reason": "NIR has no ISO code; PH-14 ARMM/BARMM needs PSA roster"
+    },
+    {
+      "country": "IQ",
+      "reason": "KRG membership list; IQ-HA not in ISO"
+    }
+  ],
+  "pack_fix": {
+    "pcode": "IT-GE->IT-42",
+    "feature": "Liguria",
+    "manifest_sha256_prefix": "b3af9347cd5d7da9"
+  }
+}

@@ -161,7 +161,7 @@
 			              ambiguous:false, candidates:[], nearest_place:null,
 			              warnings:[], source:'offline-worker' };
 			if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) {
-				res.warnings.push('bad_coords');
+				res.warnings.push('invalid_coordinates');
 				self.postMessage({ type:'result', id:id, result:res });
 				return;
 			}
@@ -191,6 +191,7 @@
 				res.nearest_boundary_m = containing.length ? 0 : null;
 			}
 			if (!containing.length) {
+				res.warnings.push('outside_package');
 				self.postMessage({ type:'result', id:id, result:res });
 				return;
 			}

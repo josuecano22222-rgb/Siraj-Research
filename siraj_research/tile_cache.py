@@ -1,32 +1,41 @@
-"""Server-side cached tile proxy.
+"""Map tiles: stored on the bench, fetched once, and never missing.
 
-Proxies raster tiles for every supported basemap (OSM standard, Esri aerial
-& hybrid, NASA GIBS MODIS true-color, Stadia/Stamen Toner/Terrain/Watercolor,
-USGS Topo), caching them to disk so subsequent requests never re-hit the
-external provider. Once a tile has been fetched, the server can keep
-serving it even when offline from the internet (stale-while-revalidate).
+The browser asks only this endpoint. A tile comes from the first of these that
+has it:
 
-Clients never contact tile providers directly — all traffic routes through
-``/api/method/siraj_research.tile_cache.tile``. End users do not see a
-basemap switcher; the administrator picks the default layer in Geo Settings,
-where each layer can be enabled/disabled independently and API keys are
-stored.
+1. a map pack that an administrator installed (``local_maps``);
+2. the tiles that were fetched before, on the disk of the site;
+3. the provider of the layer, unless Geo Settings or the connection forbids it.
+   The request waits only a moment: an answer that comes later is stored for the
+   next time;
+4. a larger tile of the same area from the pack or the disk, enlarged;
+5. a map that the bench draws from its own boundaries (``local_map``).
+
+The last two are substitutes. The map in the browser recognises them by a width
+that no provider uses and asks again when the provider is back
+(``public/js/siraj-basemap.js``).
+``prune_cache`` keeps the disk use within the limit of Geo Settings.
 """
 
 from __future__ import annotations
 
 import datetime as _dt
-import hashlib
+import io
 import json
+import os
 import re
+import tempfile
 import time
+from functools import partial
 from pathlib import Path
-from urllib.parse import quote
-from urllib.request import Request, urlopen
+from urllib.parse import quote, urlsplit
 
 import frappe
 from frappe.rate_limiter import rate_limit
+from PIL import Image, UnidentifiedImageError
 from werkzeug.wrappers import Response
+
+from siraj_research import connectivity, local_map, local_maps
 
 # ---- Layer catalog ---------------------------------------------------------
 # Each layer declares its URL template, attribution, format, max zoom, and
@@ -38,6 +47,11 @@ from werkzeug.wrappers import Response
 # for MODIS True Color = z 0..9, ~500 m/pixel) and requires a date.
 # Stadia layers require an API key from https://client.stadiamaps.com/.
 # USGS is US-only; no key required.
+# "download" is set where the provider allows to fetch an area in advance.
+# OpenStreetMap, Esri and Stadia forbid it: their tiles are stored only when
+# somebody looks at them. ``siraj_tile_servers`` in site_config.json replaces
+# parts of an entry, for example by a tile server in the own network:
+# {"standard": {"url": "https://tiles.example.org/{z}/{x}/{y}.png", "download": true}}
 LAYERS = {
     "standard": {
         "label": "Standard (OpenStreetMap)",
@@ -46,7 +60,6 @@ LAYERS = {
         "content_type": "image/png",
         "ext": "png",
         "min_zoom": 0, "max_zoom": 19,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": False,
     },
     "aerial": {
@@ -56,7 +69,6 @@ LAYERS = {
         "content_type": "image/jpeg",
         "ext": "jpg",
         "min_zoom": 0, "max_zoom": 19,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": False,
     },
     "hybrid": {
@@ -67,7 +79,6 @@ LAYERS = {
         "content_type": "image/jpeg",
         "ext": "jpg",
         "min_zoom": 0, "max_zoom": 19,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": False,
     },
     "toner": {
@@ -77,7 +88,6 @@ LAYERS = {
         "content_type": "image/png",
         "ext": "png",
         "min_zoom": 0, "max_zoom": 20,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": True, "key_field": "stadia_api_key",
         "retina_support": True,
     },
@@ -88,7 +98,6 @@ LAYERS = {
         "content_type": "image/png",
         "ext": "png",
         "min_zoom": 0, "max_zoom": 18,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": True, "key_field": "stadia_api_key",
         "retina_support": True,
     },
@@ -99,7 +108,6 @@ LAYERS = {
         "content_type": "image/jpeg",
         "ext": "jpg",
         "min_zoom": 1, "max_zoom": 16,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": True, "key_field": "stadia_api_key",
     },
     "usgs_topo": {
@@ -109,8 +117,8 @@ LAYERS = {
         "content_type": "image/png",
         "ext": "png",
         "min_zoom": 0, "max_zoom": 16,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": False,
+        "download": True,
     },
     "nasa_modis": {
         "label": "NASA MODIS True-Color (satellite, daily)",
@@ -119,19 +127,30 @@ LAYERS = {
         "content_type": "image/jpeg",
         "ext": "jpg",
         "min_zoom": 0, "max_zoom": 9,
-        "user_agent": "SIRAJ-Research/1.0",
         "needs_key": False,
         "needs_date": True, "date_field": "nasa_gibs_date",
+        "download": True,
     },
 }
+#: The map that the bench draws itself. It needs no provider and is always there.
+LOCAL = "local"
+#: The map pack that can hold the tiles of a layer.
+PACKS = {"standard": "standard", "aerial": "aerial", "hybrid": "aerial"}
 
 _COORD = re.compile(r"^[0-9]{1,10}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DEFAULT_CACHE_DAYS = 90
-_HTTP_TIMEOUT = 4
+_DEFAULT_CACHE_MB = 5120
+_TIMEOUT = 5.0
+#: How long a web worker waits for the provider. The answer is stored either way.
+_PATIENCE = 0.8
+#: Width of an enlarged tile. A tile that the bench draws is ``local_map.SIZE`` wide.
+ENLARGED = 508
+#: Largest enlargement of a stored tile, in zoom levels.
+_ENLARGE = 4
 _MAX_TILE_BYTES = 2 * 1024 * 1024  # 2 MiB (some Esri tiles are slightly larger than 256KB)
-# 1x1 transparent PNG used when an upstream tile is unreachable. Serving a
-# valid image keeps Leaflet from retry storms and returns immediately.
+_IMAGE_TYPES = ((b"\x89PNG", "image/png"), (b"\xff\xd8", "image/jpeg"), (b"GIF8", "image/gif"), (b"RIFF", "image/webp"))
+# 1x1 transparent PNG where labels are not available.
 _EMPTY_PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000b49444154789c6360000200000500017a5eab3f0000"
@@ -139,8 +158,14 @@ _EMPTY_PNG = bytes.fromhex(
 )
 
 
+def layers() -> dict[str, dict]:
+    """The catalog, with the tile servers that this site names itself."""
+    own = frappe.conf.get("siraj_tile_servers") or {}
+    return {name: {**spec, **own.get(name, {})} for name, spec in LAYERS.items()}
+
+
 def _settings():
-    s = frappe.get_single("Geo Settings")
+    s = frappe.get_cached_doc("Geo Settings")
     return frappe._dict({
         "default_layer":   (getattr(s, "default_tile_layer", None) or "standard").strip(),
         "enable_standard": bool(getattr(s, "enable_standard_layer", 1)),
@@ -153,9 +178,16 @@ def _settings():
         "enable_nasa_modis": bool(getattr(s, "enable_nasa_modis_layer", 0)),
         "allow_fetch":     bool(getattr(s, "allow_tile_fetch", 1)),
         "cache_days":      int(getattr(s, "tile_cache_days", _DEFAULT_CACHE_DAYS) or _DEFAULT_CACHE_DAYS),
-        "stadia_api_key":  (getattr(s, "stadia_api_key", "") or "").strip(),
+        "cache_mb":        int(getattr(s, "tile_cache_max_mb", _DEFAULT_CACHE_MB) or _DEFAULT_CACHE_MB),
+        # Masked by Frappe: tells that a key is set. _provider_key reads it.
+        "stadia_api_key":  getattr(s, "stadia_api_key", "") or "",
         "nasa_gibs_date":  (getattr(s, "nasa_gibs_date", "") or "").strip(),
     })
+
+
+def _provider_key(field: str) -> str:
+    settings = frappe.get_cached_doc("Geo Settings")
+    return (settings.get_password(field, raise_exception=False) or "").strip()
 
 
 _ENABLE_FLAG = {
@@ -171,10 +203,8 @@ _ENABLE_FLAG = {
 
 
 def _authz():
-    if frappe.session.user == "Guest":
-        frappe.throw("Login required to access map tiles", frappe.PermissionError)
-    if not frappe.has_permission("Place", "read"):
-        frappe.throw("No permission to access map tiles", frappe.PermissionError)
+    if frappe.session.user == "Guest" or not frappe.has_permission("Place", "read"):
+        frappe.throw(frappe._("No permission to access map tiles"), frappe.PermissionError)
 
 
 def _cache_root():
@@ -190,38 +220,12 @@ def _cache_path(layer: str, z: int, x: int, y: int, ext: str, variant: str = "")
     return _cache_root() / layer / safe_variant / str(z) / str(x) / f"{y}.{ext}"
 
 
-def cached_max_zoom(layer: str, variant: str = "") -> int | None:
-    """Highest zoom level actually present on disk for a layer variant.
-
-    The offline pack is bounded (offline bootstrap caps at 14) while the
-    catalog's own ``max_zoom`` is much higher (19). Clients must be told the
-    cached ceiling so Leaflet can set ``maxNativeZoom``: without it the map
-    keeps requesting tiles that were never downloaded and paints blank squares
-    from the cached depth upward — the difference between "the region is
-    loaded" and "the region is loaded and stays usable when the user zooms in".
-    """
-    try:
-        safe_variant = re.sub(r"[^A-Za-z0-9_.-]", "_", variant) if variant else "_"
-        layer_dir = _cache_root() / layer / safe_variant
-        zooms = [int(child.name) for child in layer_dir.iterdir()
-                 if child.is_dir() and _COORD.match(child.name)]
-    except (OSError, ValueError):
-        return None
-    return max(zooms) if zooms else None
-
-
 def _manifest_path() -> Path:
     return Path(frappe.get_site_path("private")).resolve() / "offline-cache" / "pack-manifest.json"
 
 
 def pack_manifest() -> dict:
-    """What the offline bootstrap actually packed, written after each pass.
-
-    A tile directory's existence says nothing about coverage: browsing the map
-    online leaves single tiles at zoom 16, and treating that as "packed to 16"
-    is how the map ends up requesting tiles that were never downloaded. The
-    manifest is the honest record — written by the bootstrap, read here.
-    """
+    """What was downloaded in advance, written by ``offline_bootstrap``."""
     try:
         data = json.loads(_manifest_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -229,109 +233,130 @@ def pack_manifest() -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _tiles_on_disk(layer: str, variant: str, z: int) -> int:
-    try:
-        safe_variant = re.sub(r"[^A-Za-z0-9_.-]", "_", variant) if variant else "_"
-        zoom_dir = _cache_root() / layer / safe_variant / str(z)
-        if not zoom_dir.is_dir():
-            return 0
-        return sum(1 for x_dir in zoom_dir.iterdir() if x_dir.is_dir()
-                   for _ in x_dir.iterdir())
-    except OSError:
-        return 0
-
-
-def _measured_depth(layer: str, s, threshold: float = 0.9) -> int | None:
-    """Deepest zoom whose tiles cover the active dataset's bbox.
-
-    Fallback for a locked site with no manifest: sample the cache instead of
-    trusting the highest directory name. A zoom counts only when at least
-    ``threshold`` of the bbox's tiles are present, so the sporadic tiles left by
-    online browsing can never pass for a pack.
-    """
-    spec = LAYERS.get(layer)
-    if not spec:
-        return None
-    highest = cached_max_zoom(layer, "base")
-    if highest is None:
-        return None
-    try:
-        from siraj_research.offline_bootstrap import dataset_bbox, tile_range
-        bbox = dataset_bbox(getattr(s, "active_boundary_dataset", None))
-        for z in range(highest, -1, -1):
-            xs, ys = tile_range(bbox, z)
-            expected = len(xs) * len(ys)
-            if expected and _tiles_on_disk(layer, "base", z) >= threshold * expected:
-                return z
-    except Exception:
-        # No bbox to measure against: report nothing rather than the highest
-        # directory, which is exactly the sparse-browsing trap.
-        return None
-    return 0
-
-
-def packed_depth(layer: str, s) -> int | None:
-    """Zoom ceiling for a locked (offline) site: manifest first, then a survey."""
+def _manifest_depth(layer: str) -> int | None:
     entry = (pack_manifest().get("layers") or {}).get(layer)
-    if isinstance(entry, dict) and isinstance(entry.get("max_zoom"), int):
-        return entry["max_zoom"]
-    if isinstance(entry, int):
-        return entry
-    return _measured_depth(layer, s)
+    depth = entry.get("max_zoom") if isinstance(entry, dict) else entry
+    return depth if isinstance(depth, int) else None
 
 
 def _valid_coord(z, x, y):
     if not (_COORD.match(str(z)) and _COORD.match(str(x)) and _COORD.match(str(y))):
         return False
     z, x, y = int(z), int(x), int(y)
-    if z < 0 or z > 22:
+    if z > 22:
         return False
     max_xy = 2 ** z
     return 0 <= x < max_xy and 0 <= y < max_xy
 
 
-def _resolve_url(spec: dict, s: frappe._dict, variant: str, z: int) -> str:
+def _imagery_date(spec: dict, s: frappe._dict) -> str:
+    """The configured date of a dated layer (NASA GIBS), or today's in UTC."""
+    configured = s.get(spec.get("date_field", ""), "") or ""
+    return configured if _DATE.match(configured) else _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%d")
+
+
+def cache_variant(spec: dict, s: frappe._dict, variant: str) -> str:
+    """Directory of a layer variant: ``base``, ``overlay`` or the imagery date."""
+    return _imagery_date(spec, s) if spec.get("needs_date") and variant == "base" else variant
+
+
+def tile_url(spec: dict, s: frappe._dict, variant: str, z: int, x: int, y: int) -> str:
+    """The address of a tile at its provider. It can contain a key: never log it."""
     url = spec["overlay_url"] if variant == "overlay" else spec["url"]
-    url = url.replace("{z}", str(z)).replace("{x}", "{x}").replace("{y}", "{y}")  # x/y filled per-request
-    key = s.get(spec.get("key_field", ""), "") if spec.get("needs_key") else ""
-    if spec.get("needs_key") and not key:
-        raise frappe.ValidationError(f"Layer requires an API key ({spec.get('key_field')})")
-    url = url.replace("{k}", quote(key, safe=""))
-    # Retina: @2x for high-DPI tiles where supported. We opt-out globally to
-    # keep the cache footprint small; clients request non-retina only.
-    url = url.replace("{r}", "")
-    # Date parameter for NASA GIBS: use configured date, or fall back to
-    # today's UTC date if none set.
-    date_val = ""
-    if spec.get("needs_date"):
-        date_val = s.get(spec.get("date_field", ""), "") or ""
-        if not date_val or not _DATE.match(date_val):
-            date_val = _dt.datetime.utcnow().strftime("%Y-%m-%d")
-    url = url.replace("{t}", date_val)
+    # Tiles for high-density screens ({r}) would quadruple the disk use.
+    values = {"z": z, "x": x, "y": y, "r": "",
+              "k": quote(_provider_key(spec["key_field"]), safe="") if spec.get("needs_key") else "",
+              "t": _imagery_date(spec, s) if spec.get("needs_date") else ""}
+    for name, value in values.items():
+        url = url.replace("{" + name + "}", str(value))
     return url
 
 
-def _fetch(url: str, ua: str) -> bytes:
-    req = Request(url, headers={"User-Agent": ua, "Accept": "image/*"})
-    with urlopen(req, timeout=_HTTP_TIMEOUT) as resp:
-        if resp.status != 200:
-            raise frappe.ValidationError(f"Upstream HTTP {resp.status}")
-        data = resp.read(_MAX_TILE_BYTES + 1)
-        if len(data) > _MAX_TILE_BYTES:
-            raise frappe.ValidationError("Tile too large")
-        return data
+def fetch_options() -> dict:
+    """How to ask a provider for a tile."""
+    return {"headers": {"Accept": "image/*"}, "timeout": _TIMEOUT, "max_bytes": _MAX_TILE_BYTES,
+            "usable": _image_type}
 
 
-def _serve(data: bytes, ctype: str, hit: bool):
+def _image_type(data: bytes) -> str | None:
+    return next((mime for magic, mime in _IMAGE_TYPES if data.startswith(magic)), None)
+
+
+def store_tile(path: Path, data: bytes) -> None:
+    """Write a tile so that no reader or concurrent writer sees half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as handle:
+        handle.write(data)
+    os.replace(handle.name, path)
+
+
+def _keep(path: Path, logger, data: bytes | None) -> None:
+    """Store an answer. An empty file records that the provider has no such tile."""
+    try:
+        store_tile(path, data or b"")
+    except OSError as problem:  # a full disk must not hide a tile that is here
+        logger.warning("Tile not stored: %s", problem)
+
+
+def _stored(path: Path) -> tuple[bytes | None, float]:
+    """A stored tile and its age in days."""
+    try:
+        return path.read_bytes(), (time.time() - path.stat().st_mtime) / 86400
+    except OSError:
+        return None, 0.0
+
+
+def _serve(data: bytes, source: str, max_age: int) -> Response:
+    # ``private``: a shared proxy must not hand tiles to users without access.
     return Response(
-        data, content_type=ctype,
+        data, content_type=_image_type(data),
         headers={
-            "Cache-Control": f"public, max-age={7*86400}, immutable",
-            "X-Siraj-Cache": "HIT" if hit else "MISS",
+            "Cache-Control": f"private, max-age={max_age}",
+            "X-Siraj-Cache": source,
             "X-Content-Type-Options": "nosniff",
         },
         direct_passthrough=True,
     )
+
+
+def _enlarge(data: bytes, levels: int, x: int, y: int) -> bytes | None:
+    """The part of a larger tile that covers tile ``x``, ``y`` this many levels deeper."""
+    parts = 1 << levels
+    buffer = io.BytesIO()
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            side = image.width / parts
+            left, top = x % parts * side, y % parts * side
+            photo = image.format == "JPEG"
+            image.convert("RGB" if photo else "RGBA").resize(
+                (ENLARGED, ENLARGED), Image.Resampling.BICUBIC, box=(left, top, left + side, top + side),
+            ).save(buffer, "JPEG" if photo else "PNG")
+    except (OSError, ValueError, UnidentifiedImageError):
+        return None  # a damaged file on disk
+    return buffer.getvalue()
+
+
+def _packed(layer: str, variant: str, z: int, x: int, y: int) -> bytes | None:
+    if variant != "base" or layer not in PACKS:
+        return None
+    return local_maps.packed_tile(PACKS[layer], z, x, y)
+
+
+def _substitute(layer: str, variant: str, folder: Path, z: int, x: int, y: int) -> bytes:
+    """The best that the bench can show without the provider."""
+    spec, folders = layers()[layer], [folder]
+    if spec.get("needs_date"):  # an older picture of the same place
+        folders += sorted((other for other in folder.parent.glob("*")
+                           if _DATE.match(other.name) and other != folder), reverse=True)
+    for levels in range(min(_ENLARGE, z) + 1):
+        tile = (z - levels, x >> levels, y >> levels)
+        found = [_packed(layer, variant, *tile)]
+        found += [_stored(place / str(tile[0]) / str(tile[1]) / f"{tile[2]}.{spec['ext']}")[0] for place in folders]
+        for data in filter(None, found):
+            larger = _enlarge(data, levels, x, y)
+            if larger:
+                return larger
+    return _EMPTY_PNG if variant == "overlay" else local_map.draw(z, x, y)
 
 
 def _resolve_layer(name: str, s: frappe._dict):
@@ -343,125 +368,76 @@ def _resolve_layer(name: str, s: frappe._dict):
         variant = "overlay"
     if base not in LAYERS:
         frappe.throw("Unknown layer", frappe.DoesNotExistError)
-    flag = _ENABLE_FLAG.get(base)
-    if flag and not getattr(s, flag, False):
+    if not s[_ENABLE_FLAG[base]]:
         frappe.throw("Layer disabled", frappe.PermissionError)
     if variant == "overlay" and "overlay_url" not in LAYERS[base]:
         frappe.throw("Layer has no overlay", frappe.DoesNotExistError)
     return base, variant
 
 
+def _provider(name: str, s: frappe._dict) -> dict:
+    """Whether new tiles of a layer can come in; if not, why and for how long."""
+    if name == LOCAL:
+        return {"state": "ready"}
+    spec = layers()[name]
+    if not s.allow_fetch:
+        return {"state": "disabled", "text": frappe._("Geo Settings do not allow new map tiles.")}
+    if spec.get("needs_key") and not s.get(spec["key_field"]):
+        return {"state": "disabled", "text": frappe._("This map needs a key in Geo Settings.")}
+    known = connectivity.state(urlsplit(spec["url"]).hostname)
+    if known["state"] in ("ready", "unknown"):
+        return {"state": "ready"}
+    text = connectivity.reason_text(known["reason"])
+    if known["state"] == "disabled":
+        return {"state": "disabled", "text": text}
+    wait = known["retry_at"] - time.time()  # after that, one request finds out whether the provider is back
+    return {"state": "paused" if wait > 0 else "trying", "text": text, "retry_in": max(1, round(wait))}
+
+
+def _attribution(name: str, spec: dict) -> str:
+    """The provider, and the source of the map pack if there is one."""
+    pack = local_maps.pack(PACKS[name]) if name in PACKS else None
+    source = frappe.utils.sanitize_html(pack["attribution"], always_sanitize=True) if pack else ""
+    return " · ".join(filter(None, (spec["attribution"], source)))
+
+
+def _choice(s: frappe._dict) -> list[dict]:
+    """The layers that the maps of this site offer, the default one first."""
+    offered = [{
+        "key": name, "label": spec["label"], "attribution": _attribution(name, spec),
+        "minZoom": spec["min_zoom"], "maxZoom": spec["max_zoom"], "overlay": "overlay_url" in spec,
+    } for name, spec in _enabled_layers(s).items()]
+    offered.append({"key": LOCAL, "label": frappe._("Local map"), "attribution": local_map.attribution(),
+                    "minZoom": 0, "maxZoom": 19, "overlay": False})
+    first = next((name for name in (s.default_layer, "standard") if name in {row["key"] for row in offered}), LOCAL)
+    return sorted(offered, key=lambda row: row["key"] != first)
+
+
+def boot() -> list[str]:
+    """The names of the layers, for the address of Frappe's own map controls."""
+    return [row["key"] for row in _choice(_settings())]
+
+
 @frappe.whitelist(methods=["GET"])
-@rate_limit(limit=1200, seconds=60)
+@rate_limit(limit=600, seconds=60, ip_based=False, user_based=True)
 def active_layer():
-    """Return the single layer the client should render."""
+    """The layers that a map offers. The first one is the choice of Geo Settings."""
+    _authz()
+    return {"layers": _choice(_settings())}
+
+
+@frappe.whitelist(methods=["GET"])
+@rate_limit(limit=600, seconds=60, ip_based=False, user_based=True)
+def provider(layer):
+    """The state of a layer's provider, for a map that shows substitutes."""
     _authz()
     s = _settings()
-    name = s.default_layer if s.default_layer in LAYERS else "standard"
-    flag = _ENABLE_FLAG.get(name)
-    if flag and not getattr(s, flag, False):
-        # Fall back to standard if configured layer is disabled.
-        name = "standard" if s.enable_standard else None
-    if not name:
-        return {"layer": None, "attribution": "", "layers": _enabled_layers(s)}
-    spec = LAYERS[name]
-    # Build a variant suffix for cache path + URL date/key resolution.
-    variant_key = ""
-    serve_variant = "base"
-    if spec.get("needs_date"):
-        date_val = s.get(spec.get("date_field", ""), "") or _dt.datetime.utcnow().strftime("%Y-%m-%d")
-        variant_key = serve_variant = date_val
-    max_zoom = int(spec["max_zoom"])
-    cached = cached_max_zoom(name, serve_variant)
-    # maxNativeZoom only has to describe the pack when the site cannot fetch
-    # missing tiles. While fetching is allowed the server fills any gap on
-    # request, so the catalog depth stands and the map stays sharp.
-    locked = not bool(getattr(s, "allow_fetch", True))
-    depth = packed_depth(name, s) if locked else None
-    if not locked:
-        native = max_zoom
-    elif depth is not None:
-        native = min(max_zoom, depth)
-    else:
-        native = min(max_zoom, cached if cached is not None else max_zoom,
-                     _offline_ceiling())
-    overlay_native = None
-    if "overlay_url" in spec:
-        overlay_cached = cached_max_zoom(name, "overlay")
-        overlay_native = (min(max_zoom, overlay_cached) if overlay_cached is not None
-                          else max_zoom)
-    return {
-        "layer": name,
-        "url": f"/api/method/siraj_research.tile_cache.tile?layer={name}&z={{z}}&x={{x}}&y={{y}}",
-        "overlayUrl": (f"/api/method/siraj_research.tile_cache.tile?layer={name}_labels&z={{z}}&x={{x}}&y={{y}}"
-                       if name == "hybrid" else None),
-        "attribution": spec["attribution"],
-        "maxZoom": max_zoom,
-        # The deepest zoom the pack actually holds. Clients use this as
-        # maxNativeZoom so deeper zooms overzoom the cached tiles instead of
-        # asking for tiles that were never downloaded.
-        "maxNativeZoom": native,
-        "cachedMaxZoom": cached,
-        "packedMaxZoom": depth,
-        "offline": locked,
-        "overlayMaxNativeZoom": overlay_native,
-        "minZoom": spec["min_zoom"],
-        "variant": variant_key,
-        "caps": _layer_caps(s, locked),
-        # Offer the list of enabled layers so a future admin UI can build a
-        # dropdown; clients don't render a switcher today.
-        "layers": _enabled_layers(s),
-    }
+    return _provider(layer if layer == LOCAL else _resolve_layer(layer, s)[0], s)
 
 
-def _offline_ceiling() -> int:
-    """Highest zoom an offline pack can legitimately contain.
-
-    A locked site has no way to fetch a missing tile, so the only pack that can
-    exist was built by the bootstrap, which caps at MAX_BOOTSTRAP_ZOOM. Without
-    a manifest this is the safe ceiling: never above what a real pack can hold,
-    never below it.
-    """
-    try:
-        from siraj_research.offline_bootstrap import MAX_BOOTSTRAP_ZOOM
-        return int(MAX_BOOTSTRAP_ZOOM)
-    except Exception:
-        return 14
-
-
-def _layer_caps(s, locked: bool = False) -> dict:
-    """Per-layer zoom ceilings for client overzoom (see active_layer)."""
-    caps = {}
-    for entry in _enabled_layers(s):
-        key = entry["key"]
-        spec = LAYERS.get(key)
-        if not spec:
-            continue
-        max_zoom = int(spec["max_zoom"])
-        depth = packed_depth(key, s) if locked else None
-        if not locked:
-            native = max_zoom
-        elif depth is not None:
-            native = min(max_zoom, depth)
-        else:
-            cached = cached_max_zoom(key, "base")
-            native = min(max_zoom, cached if cached is not None else max_zoom,
-                         _offline_ceiling())
-        cap = {"maxZoom": max_zoom, "maxNativeZoom": native}
-        if "overlay_url" in spec:
-            cap["overlayMaxNativeZoom"] = native
-        caps[key] = cap
-    return caps
-
-
-def _enabled_layers(s):
-    return [
-        {"key": k, "label": LAYERS[k]["label"]}
-        for k in LAYERS
-        if k + "_labels" not in LAYERS  # skip synthetic overlays
-        and getattr(s, _ENABLE_FLAG.get(k, "enable_standard"), True)
-        and (not LAYERS[k].get("needs_key") or s.get(LAYERS[k].get("key_field", ""), ""))
-    ]
+def _enabled_layers(s) -> dict[str, dict]:
+    return {name: spec for name, spec in layers().items()
+            if s[_ENABLE_FLAG[name]] and (not spec.get("needs_key") or s.get(spec["key_field"]))}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -471,13 +447,10 @@ def cache_stats():
     _authz()
     if not frappe.has_permission("Geo Settings", "write"):
         frappe.throw("Admin only", frappe.PermissionError)
-    root = _cache_root()
-    count = 0
-    size = 0
-    for p in root.rglob("*"):
-        if p.is_file():
-            count += 1
-            size += p.stat().st_size
+    count = size = 0
+    for _directory, tiles in _walk():
+        count += len(tiles)
+        size += sum(stat.st_size for _path, stat in tiles)
     return {"count": count, "size_mb": round(size / (1024 * 1024), 2)}
 
 
@@ -501,91 +474,86 @@ def cache_purge():
 
 
 @frappe.whitelist(methods=["GET"])
-@rate_limit(limit=1200, seconds=60)
+@rate_limit(limit=2400, seconds=60, ip_based=False, user_based=True)
 def tile(layer, z, x, y):
-    """Serve a tile from disk cache, fetching from upstream once if needed."""
+    """One map tile. The module text tells where it comes from."""
     _authz()
     s = _settings()
-    base, variant = _resolve_layer(layer, s)
-    spec = LAYERS[base]
-    z_int, x_int, y_int = int(z), int(x), int(y)
-    if not _valid_coord(z_int, x_int, y_int):
+    base, variant = (LOCAL, "base") if layer == LOCAL else _resolve_layer(layer, s)
+    if not _valid_coord(z, x, y):
         frappe.throw("Invalid tile coordinate", frappe.ValidationError)
-    if z_int < spec.get("min_zoom", 0) or z_int > spec.get("max_zoom", 22):
-        frappe.response["http_status_code"] = 404
-        return _serve(b"", "image/png", hit=False)
-    # Resolve variant-specific key for cache (date for NASA, "overlay" for hybrid).
-    variant_key = "base" if variant == "base" else "overlay"
-    if spec.get("needs_date") and variant == "base":
-        d = s.get(spec.get("date_field", ""), "") or _dt.datetime.utcnow().strftime("%Y-%m-%d")
-        if not _DATE.match(d):
-            d = _dt.datetime.utcnow().strftime("%Y-%m-%d")
-        variant_key = d
-    # x/y filled here, z is fixed for clamping (NASA uses GoogleMapsCompatible_Level9).
-    url = _resolve_url(spec, s, variant, z_int).replace("{x}", str(x_int)).replace("{y}", str(y_int))
-    ext = spec["ext"]
-    ctype = spec["content_type"]
-    # Retina disabled (see _resolve_url) but keep subdir just in case.
-    path = _cache_path(base, z_int, x_int, y_int, ext, variant_key)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # 1) Serve from disk if fresh.
-    try:
-        if path.is_file():
-            if time.time() - path.stat().st_mtime < s.cache_days * 86400:
-                return _serve(path.read_bytes(), ctype, hit=True)
-    except OSError:
-        pass
-    # 2) Fetch upstream if allowed.
-    if not s.allow_fetch:
-        frappe.response["http_status_code"] = 503
-        return _serve(b"", "image/png", hit=False)
-    try:
-        data = _fetch(url, spec["user_agent"])
-    except Exception as e:
+    z, x, y = int(z), int(x), int(y)
+    if base == LOCAL:
+        return _serve(local_map.draw(z, x, y), "LOCAL", 300)
+    packed = _packed(base, variant, z, x, y)
+    if packed:
+        return _serve(packed, "PACK", 3600)
+    spec = layers()[base]
+    path = _cache_path(base, z, x, y, spec["ext"], cache_variant(spec, s, variant))
+    stored, age = _stored(path)
+    if stored and age < s.cache_days:
+        return _serve(stored, "HIT", 7 * 86400)
+    max_age = 60
+    known_missing = stored == b"" and age < s.cache_days
+    in_range = spec["min_zoom"] <= z <= spec["max_zoom"]
+    if in_range and not known_missing and _provider(base, s)["state"] in ("ready", "trying"):
         try:
-            if path.is_file():
-                return _serve(path.read_bytes(), ctype, hit=True)  # stale-while-revalidate
+            data = connectivity.fetch_and_keep(
+                tile_url(spec, s, variant, z, x, y), partial(_keep, path, frappe.logger("siraj.tile_cache")),
+                patience=_PATIENCE, **fetch_options())
+            if data:
+                return _serve(data, "MISS", 7 * 86400)
+        except connectivity.Pending:
+            max_age = 1  # the tile is on its way: the map asks again in a moment
+        except connectivity.Unavailable:
+            pass
+    if stored:
+        return _serve(stored, "HIT", 3600)  # better an old tile than none
+    return _serve(_substitute(base, variant, path.parents[2], z, x, y), "LOCAL", max_age)
+
+
+def _walk():
+    """The folders of the cache and the files in each."""
+    root = _cache_root()
+    for directory, _folders, names in os.walk(root):
+        files = []
+        for name in names:
+            path = os.path.join(directory, name)
+            try:
+                files.append((path, os.stat(path)))
+            except OSError:
+                continue
+        yield Path(directory).relative_to(root).parts, files
+
+
+def prune_cache() -> int:
+    """Daily job: delete the oldest tiles beyond the size limit of Geo Settings.
+
+    Areas that were downloaded in advance are kept, and nothing is deleted while
+    fetching is off, because such a site cannot download a tile again.
+    """
+    s = _settings()
+    limit = s.cache_mb * 1024 * 1024
+    packed = {layer: _manifest_depth(layer) for layer in LAYERS}
+    count, total, tiles = 0, 0, []
+    for parts, files in _walk():
+        depth = packed.get(parts[0]) if len(parts) == 4 else None
+        for path, stat in files:
+            count += 1
+            total += stat.st_size
+            if depth is None or int(parts[2]) > depth:
+                tiles.append((stat.st_mtime, stat.st_size, path))
+    removed = 0
+    for _mtime, size, path in sorted(tiles) if s.allow_fetch and connectivity.enabled() else []:
+        if total <= limit:
+            break
+        try:
+            os.unlink(path)
         except OSError:
-            pass
-        # A missing upstream tile must never hold a Desk request hostage.
-        # Return a valid empty PNG immediately and log cheaply (log_error
-        # creates an Error Log document per tile, which stalled saves).
-        try:
-            frappe.logger("siraj.tile_cache").warning(
-                f"Tile fetch failed {layer} {z}/{x}/{y}: {e}"
-            )
-        except Exception:
-            pass
-        return _serve(_EMPTY_PNG, "image/png", hit=False)
-    # 3) Persist atomically + serve.
-    try:
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_bytes(data)
-        tmp.replace(path)
-    except OSError as e:
-        frappe.log_error(f"Tile cache write failed: {e}", "siraj.tile_cache")
-    return _serve(data, ctype, hit=False)
-
-
-def enable_shared_basemaps():
-	"""Enable standard, aerial and hybrid layers for shared server caching.
-
-	Bench-only helper (no web endpoint): every viewed tile is written once to
-	the site's private disk cache and can then be served to any user, even if
-	the upstream provider is unreachable. Optional keyed layers are untouched.
-	"""
-	settings = frappe.get_single("Geo Settings")
-	settings.enable_standard_layer = 1
-	settings.enable_aerial_layer = 1
-	settings.enable_hybrid_layer = 1
-	settings.allow_tile_fetch = 1
-	if int(settings.tile_cache_days or 0) < 90:
-		settings.tile_cache_days = 90
-	settings.save(ignore_permissions=True)
-	return {
-		"standard": 1,
-		"aerial": 1,
-		"hybrid": 1,
-		"allow_tile_fetch": 1,
-		"tile_cache_days": int(settings.tile_cache_days),
-	}
+            continue
+        total -= size
+        removed += 1
+    frappe.db.set_single_value("Geo Settings", {
+        "tile_cache_count": count - removed, "tile_cache_size_mb": round(total / (1024 * 1024), 2),
+    }, update_modified=False)
+    return removed

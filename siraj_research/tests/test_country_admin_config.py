@@ -250,12 +250,11 @@ class TestBoundaryLevels(unittest.TestCase):
             self.assertGreaterEqual(len(boundary), len(resolvable),
                                     f"{code} boundary levels >= resolvable count")
 
-    def test_boundary_levels_are_sequential(self):
-        """Boundary level numbers start at 0 and increase by 1."""
-        for code in COUNTRY_ADMIN_CONFIG:
-            boundary = get_boundary_levels(code)
-            self.assertEqual(boundary, list(range(len(boundary))),
-                             f"{code} boundary levels must be sequential from 0")
+    def test_a_country_may_skip_a_level(self):
+        """The number is that of the DocType, so a skipped tier leaves a gap."""
+        self.assertEqual(get_boundary_levels("NL"), [0, 1, 3])
+        self.assertEqual(get_boundary_levels("PS"), [0, 1, 3, 4])
+        self.assertEqual(get_boundary_levels("IQ"), [0, 1, 2, 3, 4])
 
 
 class TestLevelDoctype(unittest.TestCase):

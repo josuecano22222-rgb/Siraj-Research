@@ -1,0 +1,3867 @@
+{
+  "reference": "siraj_research/setup/reference_data/governorates.json",
+  "packs": {
+    "admin_pack_v1": {
+      "features": 91,
+      "counts": {
+        "compatible": 85,
+        "conflict": 3,
+        "reference_level_null": 3
+      },
+      "conflicts_by_country": {
+        "IQ": 3
+      },
+      "conflicts": [
+        {
+          "pcode": "IQ-AR",
+          "country": "IQ",
+          "pack_level": 1,
+          "pack_parent": "IQ",
+          "reference_level": 2,
+          "reference_parent": "IQ-KR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IQ-DA",
+          "country": "IQ",
+          "pack_level": 1,
+          "pack_parent": "IQ",
+          "reference_level": 2,
+          "reference_parent": "IQ-KR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IQ-SU",
+          "country": "IQ",
+          "pack_level": 1,
+          "pack_parent": "IQ",
+          "reference_level": 2,
+          "reference_parent": "IQ-KR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        }
+      ]
+    },
+    "world_pack_v1": {
+      "features": 4476,
+      "counts": {
+        "compatible": 2998,
+        "conflict": 316,
+        "not_in_reference": 1161,
+        "reference_level_null": 1
+      },
+      "conflicts_by_country": {
+        "BE": 10,
+        "BF": 45,
+        "DO": 31,
+        "ES": 50,
+        "GQ": 7,
+        "IQ": 3,
+        "IT": 92,
+        "PH": 78
+      },
+      "conflicts": [
+        {
+          "pcode": "BE-VAN",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-VLG",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-VBR",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-VLG",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-VLI",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-VLG",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-VOV",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-VLG",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-VWV",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-VLG",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-WBR",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-WAL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-WHT",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-WAL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-WLG",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-WAL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-WLX",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-WAL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BE-WNA",
+          "country": "BE",
+          "pack_level": 1,
+          "pack_parent": "BE",
+          "reference_level": 2,
+          "reference_parent": "BE-WAL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BAL",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BAM",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BAN",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BAZ",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-07",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BGR",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BLG",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-04",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-BLK",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-COM",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-GAN",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-GNA",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RSRB",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-GOU",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-HOU",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-IOB",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KAD",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KEN",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KMD",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RSRB",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KMP",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KOP",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-04",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KOS",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RSRU",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KOT",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-04",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-KOW",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-LER",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-LOR",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-MOU",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-NAM",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-NAO",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-07",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-NAY",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RSRU",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-NOU",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-OUB",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-OUD",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-12",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-PAS",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-PON",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-SEN",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-12",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-SIS",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-SMT",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-SNG",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-SOM",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RSUM",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-SOR",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RSRU",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-TAP",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-RTPA",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-TUI",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-YAG",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-12",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-YAT",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-ZIR",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-ZON",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "BF-ZOU",
+          "country": "BF",
+          "pack_level": 1,
+          "pack_parent": "BF",
+          "reference_level": 2,
+          "reference_parent": "BF-07",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-02",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-03",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-38",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-04",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-38",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-05",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-06",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-33",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-07",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-37",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-08",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-42",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-09",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-35",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-10",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-38",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-11",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-42",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-12",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-42",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-13",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-36",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-14",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-33",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-15",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-16",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-38",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-17",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-18",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-35",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-19",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-33",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-20",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-33",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-21",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-22",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-37",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-23",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-39",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-24",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-36",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-25",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-35",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-26",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-27",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-28",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-36",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-29",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-39",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-30",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-39",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-31",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "DO-32",
+          "country": "DO",
+          "pack_level": 1,
+          "pack_parent": "DO",
+          "reference_level": 2,
+          "reference_parent": "DO-40",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-A",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-VC",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-AB",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CM",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-AL",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-AV",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-B",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CT",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-BA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-EX",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-BI",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-PV",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-BU",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-C",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-GA",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-CA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-CC",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-EX",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-CO",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-CR",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CM",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-CS",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-VC",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-CU",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CM",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-GC",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-GI",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CT",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-GR",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-GU",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CM",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-H",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-HU",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-J",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-L",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CT",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-LE",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-LO",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-RI",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-LU",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-GA",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-M",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-MD",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-MA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-MU",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-MC",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-NA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-NC",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-O",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AS",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-OR",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-GA",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-P",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-PM",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-IB",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-PO",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-GA",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-S",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CB",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-SA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-SE",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-SG",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-SO",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-SS",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-PV",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-T",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CT",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-TE",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-TF",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CN",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-TO",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CM",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-V",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-VC",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-VA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-VI",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-PV",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-Z",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-AR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "ES-ZA",
+          "country": "ES",
+          "pack_level": 1,
+          "pack_parent": "ES",
+          "reference_level": 2,
+          "reference_parent": "ES-CL",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-AN",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-I",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-BN",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-I",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-BS",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-I",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-CS",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-C",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-KN",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-C",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-LI",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-C",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "GQ-WN",
+          "country": "GQ",
+          "pack_level": 1,
+          "pack_parent": "GQ",
+          "reference_level": 2,
+          "reference_parent": "GQ-C",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IQ-AR",
+          "country": "IQ",
+          "pack_level": 1,
+          "pack_parent": "IQ",
+          "reference_level": 2,
+          "reference_parent": "IQ-KR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IQ-DA",
+          "country": "IQ",
+          "pack_level": 1,
+          "pack_parent": "IQ",
+          "reference_level": 2,
+          "reference_parent": "IQ-KR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IQ-SU",
+          "country": "IQ",
+          "pack_level": 1,
+          "pack_parent": "IQ",
+          "reference_level": 2,
+          "reference_parent": "IQ-KR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AL",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AN",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-57",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AP",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-57",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AQ",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-65",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-AV",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-72",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-75",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BG",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BL",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BN",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-72",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-75",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BS",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-BT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-75",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-88",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CB",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-67",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-72",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CH",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-65",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CN",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CS",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-78",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-82",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-CZ",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-78",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-FC",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-FE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-FG",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-75",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-FI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-FM",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-57",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-FR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-62",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-GR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-IM",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-42",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-IS",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-67",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-KR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-78",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-LC",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-LE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-75",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-LI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-LO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-LT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-62",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-LU",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MB",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MC",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-57",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-ME",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-82",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MN",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MS",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-MT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-77",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-NA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-72",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-NO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-NU",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-88",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-OR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-88",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-82",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PC",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PD",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-65",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PG",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-55",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PU",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-57",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PV",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-PZ",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-77",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RC",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-78",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-62",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RM",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-62",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RN",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-45",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-RO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-SA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-72",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-SI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-52",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-SO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-SP",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-42",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-SS",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-88",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-SV",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-42",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-TA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-75",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-TE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-65",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-TO",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-TR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-55",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-TV",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VA",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-25",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VB",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VC",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-21",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VE",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VI",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VR",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-34",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VT",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-62",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "IT-VV",
+          "country": "IT",
+          "pack_level": 1,
+          "pack_parent": "IT",
+          "reference_level": 2,
+          "reference_parent": "IT-78",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ABR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-15",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-AGN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-AGS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-AKL",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ALB",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ANT",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-APA",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-15",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-AUR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BAN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-14",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BEN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-15",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BIL",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BOH",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-07",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BTG",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-40",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BTN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BUK",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-BUL",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAG",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAM",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAP",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAT",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CAV",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-40",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-CEB",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-07",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-COM",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-DAO",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-DAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-DAV",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-EAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-GUI",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-IFU",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-15",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ILI",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-06",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ILN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ILS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ISA",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-KAL",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-15",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-LAG",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-40",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-LAN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-12",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-LAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-14",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-LEY",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-LUN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MAD",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MDC",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MDR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MOU",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-15",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MSC",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-MSR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-10",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-NCO",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-12",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-NEC",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-NIR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-NER",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-NIR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-NSA",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-NUE",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-NUV",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-PAM",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-PAN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-01",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-PLW",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-QUE",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-40",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-QUI",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-02",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-RIZ",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-40",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ROM",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-41",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SAR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SCO",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-11",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SIG",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-NIR",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SLE",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SLU",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SOR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-05",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SUK",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-12",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SUN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-SUR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-13",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-TAR",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-TAW",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-14",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-WSA",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-08",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ZAN",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ZAS",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ZMB",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-03",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        },
+        {
+          "pcode": "PH-ZSI",
+          "country": "PH",
+          "pack_level": 1,
+          "pack_parent": "PH",
+          "reference_level": 2,
+          "reference_parent": "PH-09",
+          "problems": [
+            "level",
+            "parent"
+          ]
+        }
+      ]
+    }
+  }
+}

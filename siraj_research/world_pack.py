@@ -7,7 +7,7 @@ Two packs, two jobs:
 * ``admin_pack_v1`` — the detail pack for the six configured countries. It is
   the *active* dataset, it is what the browser syncs, and its polygons are
   fine enough to click a neighbourhood border.
-* ``world_pack_v1`` — this one. 239 countries and 4 488 first-level units from
+* ``world_pack_v1`` — this one. 239 countries and 4 476 first-level units from
   Natural Earth 1:10m, coarse on purpose, in the database and **never** in the
   browser package. It answers "where in the world is this click?" when the
   click lands outside the detail pack.
@@ -16,7 +16,7 @@ They are separate datasets so the detail layer always wins: importing the world
 pack must never overwrite a `PS-RBH` with the coarser `PS-WBK`, and it must
 never re-activate or re-export anything. `resolve_point` consults the world
 pack only for countries the active dataset has no polygon for, and then only
-the polygons of that one country — 4 488 geometries in one STRtree would cost
+the polygons of that one country — 4 476 geometries in one STRtree would cost
 hundreds of megabytes on a small bench, while a country's units cost
 kilobytes.
 """
@@ -182,8 +182,8 @@ def import_world_pack(force: int | bool = 0, limit: int = 0) -> dict:
     for with a world-wide one.
 
     ``limit`` writes at most that many polygons and stops, leaving the dataset
-    ``Running``: run it again to continue from the rows already written
-    (``pcode`` is the key, so the import resumes without redoing work). The
+    ``Running``: run it again to continue. Rows that already match the pack are
+    skipped, so a corrected pack replaces the rows of an older one. The
     resolver ignores a dataset that is not ``Complete``, so a half-imported
     world layer can never answer a click.
     """
@@ -224,24 +224,26 @@ def import_world_pack(force: int | bool = 0, limit: int = 0) -> dict:
     per_level: dict[int, int] = {}
     unresolved: list[str] = []
     countries = _country_names()
-    existing = set() if forced else _existing_pcodes()
+    imported = _imported_rows()
     stopped_early = False
     try:
         for feature in iter_features():
             props = feature.get("properties") or {}
             level = int(props.get("lvl") or 0)
             code = props.get("parent") if level else props.get("pcode")
-            pcode = str(props.get("pcode") or "")
-            if pcode and pcode in existing:
-                skipped += 1  # already imported by an earlier, interrupted run
-                continue
-            if limit and written >= int(limit):
-                stopped_early = True
-                break
             record = feature_record(feature, countries.get(str(code or "").upper()))
             if record.get("geom_full") is None:
                 unresolved.append(str(props.get("pcode")))
                 continue
+            row = imported.pop(record["pcode"], None)
+            if row and not forced and all(row[field] == record[field] for field in _ROW_IDENTITY):
+                skipped += 1
+                continue
+            if limit and written >= int(limit):
+                stopped_early = True
+                break
+            if row:
+                _correct_copies(row, record)
             record["area_m2"] = _area_value(record.get("area_m2"), capacity)
             if _upsert_admin_boundary(DATASET_CODE, level, record, store_geojson=False):
                 written += 1
@@ -272,6 +274,9 @@ def import_world_pack(force: int | bool = 0, limit: int = 0) -> dict:
                 "resume": "bench siraj-research install-world-pack --limit %s" % (limit or 1000),
                 "active_dataset": _active_dataset(),
             }
+        for row in imported.values():  # units that the pack no longer has
+            _correct_copies(row, {})
+            frappe.delete_doc("Admin Boundary", row["name"], force=True, ignore_permissions=True)
         total = written + skipped  # a resumed run must report the whole dataset
         doc.db_set("import_status", "Complete", update_modified=False)
         doc.db_set("feature_count", total, update_modified=False)
@@ -321,13 +326,46 @@ def import_world_pack(force: int | bool = 0, limit: int = 0) -> dict:
     }
 
 
-def _existing_pcodes() -> set[str]:
-    """P-codes already imported for this dataset, in one query (resume)."""
-    try:
-        return set(frappe.get_all("Admin Boundary", filters={"dataset": DATASET_CODE},
-                                  pluck="pcode", limit_page_length=0) or [])
-    except Exception:  # pragma: no cover - defensive
-        return set()
+#: What tells an imported polygon apart from another version of it.
+_ROW_IDENTITY = ("source_id", "name_en", "bbox")
+
+
+def _imported_rows() -> dict[str, dict]:
+    """The rows of this dataset by P-code, in one query."""
+    rows = frappe.get_all("Admin Boundary", filters={"dataset": DATASET_CODE}, limit_page_length=0,
+                          fields=["name", "pcode", "centroid_lat", "centroid_lon", *_ROW_IDENTITY])
+    return {row["pcode"]: row for row in rows}
+
+
+def _correct_copies(old: dict, new: dict) -> None:
+    """Move a governorate that copied the old polygon's box and centre to the new one.
+
+    The copied point moves only when it is exactly the old polygon's usable centre.
+    The replacement is the new usable centre; when the new polygon has no usable
+    centre, the copied point is cleared to the unset pair and the origin flag is
+    reset, so no zero is ever stored as a confirmed location. Nothing is invented.
+    """
+    from siraj_research.utils.coordinates import usable_pair
+
+    old_centre = usable_pair(old.get("centroid_lat"), old.get("centroid_lon"))
+    new_centre = usable_pair(new.get("centroid_lat"), new.get("centroid_lon"))
+    for governorate in frappe.get_all(
+        "Governorate", filters={"pcode": old["pcode"], "bbox": old["bbox"]},
+        fields=["name", "latitude", "longitude", "coordinate_origin_confirmed"],
+    ):
+        values = {"bbox": new.get("bbox")}
+        stored = usable_pair(governorate["latitude"], governorate["longitude"],
+                             origin_confirmed=bool(governorate.get("coordinate_origin_confirmed")))
+        if old_centre is not None and stored is not None and all(
+            abs(a - b) < 1e-6 for a, b in zip(stored, old_centre, strict=True)
+        ):
+            if new_centre is not None:
+                values |= {"latitude": new_centre[0], "longitude": new_centre[1]}
+            else:
+                values |= {"latitude": 0, "longitude": 0, "coordinate_origin_confirmed": 0}
+        if not new:
+            values["boundary"] = None
+        frappe.db.set_value("Governorate", governorate["name"], values, update_modified=False)
 
 
 def _country_names() -> dict[str, str]:

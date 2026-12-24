@@ -11,7 +11,6 @@ stays empty instead of inheriting a global default).
 """
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -20,7 +19,9 @@ try:  # pragma: no cover - pure tests run without a bench
 except Exception:  # pragma: no cover
 	frappe = None  # type: ignore[assignment]
 
+from siraj_research.country_admin_config import configured_country_code, get_applicable_fields
 from siraj_research.record_icons import COORDINATE_DOCS
+from siraj_research.utils.coordinates import map_point
 
 
 def defaulted_level_fields(values: Mapping[str, Any],
@@ -159,42 +160,29 @@ def auto_fill_hierarchy(doc, method=None):
 		return
 	# Detect the selected country to filter admin_fields and restrict
 	# resolution/linking to only country-configured levels.
-	country_code = None
+	# The field holds a Country name, not an ISO code.
 	country_field = (cfg.get("admin_fields") or {}).get("country")
-	if country_field:
-		country_code = getattr(doc, country_field, None)
-	if country_code and not re.fullmatch(r"[A-Za-z]{2,3}", str(country_code)):
-		# Skip non-ISO values (e.g. full country names) — they can't be
-		# used as a config key.
-		country_code = None
+	country_code = configured_country_code(getattr(doc, country_field, None)) if country_field else None
 	# Filter level_fields to only country-configured levels.
 	level_fields = [
 		fieldname for key, fieldname in (cfg.get("admin_fields") or {}).items()
 		if key != "place_name" and fieldname
 	]
 	if country_code:
-		from siraj_research.country_admin_config import get_applicable_fields
 		applicable = get_applicable_fields(country_code, cfg.get("admin_fields") or {})
 		level_fields = [fieldname for key, fieldname in applicable.items()
 		               if key != "place_name" and fieldname]
-	lat = getattr(doc, cfg.get("lat_field") or "latitude", None)
-	lon = getattr(doc, cfg.get("lon_field") or "longitude", None)
-	# Place-selection cascade: a linked Place was selected but its coordinates
-	# have not been copied onto the record yet. Resolve from the Place itself.
-	linked_place_field = cfg.get("linked_place_field")
-	if (lat in (None, "") or lon in (None, "")) and linked_place_field:
-		lat, lon = _coords_from_linked_place(doc, cfg)
-	if lat in (None, "") or lon in (None, ""):
-		return
-	try:
-		latitude, longitude = float(lat), float(lon)
-	except (TypeError, ValueError):
-		return
-	# A legacy (0,0) pair often means "unset". Do not resolve a misleading
-	# hierarchy for it unless the researcher explicitly confirmed the origin.
 	origin_field = cfg.get("origin_confirmed_field") or "coordinate_origin_confirmed"
-	confirmed = getattr(doc, origin_field, None) in (1, True, "1")
-	if latitude == 0 and longitude == 0 and not confirmed:
+	point = map_point(
+		getattr(doc, cfg.get("lat_field") or "latitude", None),
+		getattr(doc, cfg.get("lon_field") or "longitude", None),
+		origin_confirmed=getattr(doc, origin_field, None) in (1, True, "1"),
+	)
+	# Place-selection cascade: without a location of its own, the record is
+	# placed by the Place it links to.
+	if point is None:
+		point = map_point(*_coords_from_linked_place(doc, cfg))
+	if point is None:
 		return
 	# Coordinates are supplied: a level value that only mirrors a live
 	# site/user default is not research input. Clear it before the
@@ -219,8 +207,8 @@ def auto_fill_hierarchy(doc, method=None):
 		from siraj_research.geo_hierarchy_ui import apply_to_doc
 
 		result = apply_to_doc(doc, create_missing=True, use_online=False,
-		                      country_code=country_code)
-		_apply_natural_earth_country_fallback(doc, cfg, latitude, longitude)
+		                      country_code=country_code, point=point)
+		_apply_natural_earth_country_fallback(doc, cfg, *point)
 		if result.get("updated"):
 			doc.flags.siraj_hierarchy_resolved = True
 	except Exception as exc:  # pragma: no cover - defensive in production

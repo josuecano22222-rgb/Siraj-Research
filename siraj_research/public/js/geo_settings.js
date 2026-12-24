@@ -1,254 +1,144 @@
-/* Geo Settings: online setup gate + cooperative bootstrap stop & status polling. */
+/* Geo Settings → Offline use: what this server holds, and the preparation of offline use.
+ *
+ * Everything comes from offline_resources.overview, which reads the state of the
+ * background job itself. A job whose worker died is therefore not shown as running.
+ */
 (() => {
 	'use strict';
-	const t = s => (typeof __ === 'function' ? __(s) : s);
-	const POLL_INTERVAL_MS = 2000;
-	const MAX_POLL_DURATION_MS = 30 * 60 * 1000; // 30 minutes max browser polling window
+	const POLL_MS = 3000;
+	const STATES = {
+		local: ['green', __('On this server')],
+		import: ['blue', __('Here, not in use yet')],
+		download: ['orange', __('To be downloaded')],
+		remote: ['yellow', __('Other server')],
+		off: ['gray', __('Off')],
+	};
+	const SERVERS = {
+		ready: ['green', __('Answers')],
+		unknown: ['gray', __('Not asked yet')],
+		paused: ['red', __('Does not answer')],
+		disabled: ['gray', __('Not contacted')],
+	};
+	const RESULTS = {
+		complete: ['green', __('The preparation is complete.')],
+		complete_with_failures: ['orange', __('The preparation ended, but some steps failed.')],
+		'stopped by user': ['orange', __('The preparation was stopped. Run it again to continue.')],
+		interrupted: ['orange', __('The preparation was interrupted. Run it again to continue.')],
+		failed: ['red', __('The preparation failed. See the Error Log.')],
+		'enqueue failed': ['red', __('The preparation could not be started. See the Error Log.')],
+	};
 
-	function isFormCurrent(frm) {
-		if (!frm || frm._siraj_unloaded) return false;
-		if (typeof cur_frm !== 'undefined' && cur_frm !== null && cur_frm !== frm) {
-			return false;
-		}
-		if (frm.$wrapper && typeof frm.$wrapper.is === 'function' && !frm.$wrapper.is(':visible')) {
-			return false;
-		}
-		return true;
+	const text = (value, tag = 'div') => $(`<${tag}>`).text(value);
+	const badge = ([colour, label]) => $('<span class="indicator-pill whitespace-nowrap">').addClass(colour).text(label);
+	const megabytes = size => (!size ? '' : size < 1048576 ? __('{0} KB', [Math.ceil(size / 1024)])
+		: __('{0} MB', [Math.round(size / 1048576)]));
+
+	function table(heads, rows) {
+		const $table = $('<table class="table table-condensed small">');
+		$('<tr>').append(heads.map(head => text(head, 'th'))).appendTo($('<thead>').appendTo($table));
+		$('<tbody>').append(rows).appendTo($table);
+		return $table;
 	}
 
-	function stopPolling(frm) {
-		if (frm && frm._siraj_bootstrap_poll) {
-			clearTimeout(frm._siraj_bootstrap_poll);
-			frm._siraj_bootstrap_poll = null;
+	function resourceTable(resources) {
+		let group = null;
+		const rows = [];
+		for (const row of resources) {
+			if (row.group !== group) {
+				group = row.group;
+				rows.push($('<tr>').append(text(group, 'th').attr('colspan', 4)));
+			}
+			rows.push($('<tr>').append(
+				text(row.name, 'td'), $('<td>').append(badge(STATES[row.state])),
+				text(megabytes(row.size), 'td').addClass('whitespace-nowrap'), text(row.text, 'td').addClass('text-muted')));
 		}
-		if (frm) {
-			frm._siraj_poll_started_at = null;
+		return table([__('Resource'), __('State'), __('Size'), ''], rows);
+	}
+
+	function serverTable(servers) {
+		return table([__('Server'), __('State'), __('Last answer'), ''], servers.map(server => $('<tr>').append(
+			text(server.host, 'td'), $('<td>').append(badge(SERVERS[server.state])),
+			text(server.answered_at ? frappe.datetime.prettyDate(server.answered_at) : '', 'td'),
+			text(server.text, 'td').addClass('text-muted'))));
+	}
+
+	function render(frm, data) {
+		const { preparation, servers, resources } = data;
+		const $box = $(frm.fields_dict.offline_resources.wrapper).empty();
+		if (preparation.active) {
+			$('<div class="alert alert-info">').append(
+				text(preparation.stopping ? __('The preparation stops at the next safe point.') : __('The preparation is running.')),
+				text(preparation.step).addClass('small')).appendTo($box);
+		} else if (preparation.problems.length) {
+			$('<div class="alert alert-warning">').append(text(__('Messages of the last preparation')),
+				preparation.problems.map(line => text(line).addClass('small'))).appendTo($box);
+		}
+		if (servers.length) {
+			serverTable(servers).appendTo($box);
+			$('<button type="button" class="btn btn-default btn-xs mb-4">').text(__('Check the connection now'))
+				.prop('disabled', data.works_offline)
+				.on('click', event => {
+					$(event.currentTarget).prop('disabled', true).text(__('Checking…'));
+					load(frm, frappe.xcall('siraj_research.offline_resources.check_connection'));
+				}).appendTo($box);
+		}
+		resourceTable(resources).appendTo($box);
+		frm.toggle_display('run_online_setup', !preparation.active);
+		frm.toggle_display('stop_bootstrap', preparation.active && !preparation.stopping);
+		frm.doc.bootstrap_last_status = preparation.status;
+		frm.refresh_field('bootstrap_last_status');
+	}
+
+	/** Show ``request`` or the current state, and follow a running job until it ends. */
+	async function load(frm, request) {
+		clearTimeout(frm.siraj_poll);
+		if (!frm.perm[0].write) return;
+		const wasActive = frm.siraj_overview && frm.siraj_overview.preparation.active;
+		try {
+			frm.siraj_overview = await (request || window.SirajServer.ask('siraj_research.offline_resources.overview', {}, { seconds: 30 }));
+			render(frm, frm.siraj_overview);
+		} catch (_) {
+			// The bench restarts or is out of reach: the next round tries again.
+			if (!frm.siraj_overview) return;
+		}
+		const { active, status } = frm.siraj_overview.preparation;
+		if (active) {
+			frm.siraj_poll = setTimeout(() => { if (frappe.get_route()[1] === frm.doctype) load(frm); }, POLL_MS);
+		} else if (wasActive && RESULTS[status]) {
+			frappe.show_alert({ message: RESULTS[status][1], indicator: RESULTS[status][0] }, 10);
 		}
 	}
 
-	function statusColor(status) {
-		if (status === 'stopped by user' || status === 'failed' || status === 'enqueue failed') {
-			return 'red';
-		}
-		if (status === 'complete_with_failures') {
-			return 'orange';
-		}
-		return 'green';
+	async function start(frm, maxZoom) {
+		if (frm.is_dirty()) await frm.save();
+		await frappe.xcall('siraj_research.offline_bootstrap.run_online_setup', { max_zoom: maxZoom });
+		load(frm);
 	}
 
-	function showTerminalAlert(status) {
-		if (status === 'failed' || status === 'enqueue failed') {
-			frappe.show_alert({
-				message: t('Offline bootstrap failed — check bootstrap_last_status and worker logs.'),
-				indicator: 'red',
-			});
-		} else if (status === 'stopped by user') {
-			frappe.show_alert({
-				message: t('Offline bootstrap stopped by administrator.'),
-				indicator: 'orange',
-			});
-		} else if (status === 'complete_with_failures') {
-			frappe.show_alert({
-				message: t('Offline bootstrap completed with download failures — offline lock skipped.'),
-				indicator: 'orange',
-			});
-		} else {
-			frappe.show_alert({
-				message: t('Offline bootstrap complete.'),
-				indicator: 'green',
-			});
-		}
-	}
-
-	function applyControls(frm) {
-		const running = !!frm.doc.bootstrap_running;
-		const status = frm.doc.bootstrap_last_status || '';
-		const onlineAllowed = frm.doc.online_setup_enabled !== 0;
-		if (running) {
-			frm.page.set_indicator(t('Bootstrap running'), 'orange');
-		} else if (status) {
-			frm.page.set_indicator(t(status), statusColor(status));
-		}
-		const stopButton = frm.fields_dict.stop_bootstrap;
-		if (stopButton && stopButton.$wrapper) {
-			stopButton.$wrapper.toggle(running && !frm.doc.bootstrap_stop_requested);
-		}
-		const runButton = frm.fields_dict.run_online_setup;
-		if (runButton && runButton.$wrapper) {
-			runButton.$wrapper.toggle(!running);
-			runButton.$wrapper.toggleClass('btn-default', !onlineAllowed);
-		}
-		const hint = frm.fields_dict.online_setup_enabled;
-		if (hint && hint.$wrapper) {
-			hint.$wrapper.attr(
-				'title',
-				onlineAllowed
-					? t('Online setup may download wheels, tiles and packages.')
-					: t('Online setup disabled: preparation will use local data only.')
-			);
-		}
-	}
-
-	function pollBootstrapStatus(frm) {
-		if (!isFormCurrent(frm)) {
-			stopPolling(frm);
+	function prepare(frm) {
+		const { downloads } = frm.siraj_overview;
+		const local = __('The boundaries of the app are imported, the hierarchy is completed and the package for the browsers is built.');
+		if (!downloads.allowed) {
+			frappe.confirm(`${local} ${__('Nothing is downloaded.')}`, () => start(frm));
 			return;
 		}
-		if (!frm._siraj_poll_started_at) {
-			frm._siraj_poll_started_at = Date.now();
-		}
-		if (frm._siraj_bootstrap_poll) {
-			clearTimeout(frm._siraj_bootstrap_poll);
-			frm._siraj_bootstrap_poll = null;
-		}
-		frm._siraj_bootstrap_poll = setTimeout(async () => {
-			frm._siraj_bootstrap_poll = null;
-			if (!isFormCurrent(frm)) {
-				stopPolling(frm);
-				return;
-			}
-			if (Date.now() - frm._siraj_poll_started_at > MAX_POLL_DURATION_MS) {
-				stopPolling(frm);
-				frm.page.set_indicator(t('Bootstrap status stale'), 'orange');
-				frappe.show_alert({
-					message: t('Bootstrap is still marked running after 30 minutes (possibly stale if the worker stopped). Run Online Setup again to recover or reload.'),
-					indicator: 'orange',
-				});
-				return;
-			}
-			const wasRunning = !!frm.doc.bootstrap_running;
-			try {
-				const latest = await frappe.db.get_doc('Geo Settings');
-				if (!isFormCurrent(frm)) {
-					stopPolling(frm);
-					return;
-				}
-				if (latest) {
-					frm.doc.bootstrap_running = latest.bootstrap_running ? 1 : 0;
-					frm.doc.bootstrap_last_status = latest.bootstrap_last_status || '';
-					frm.doc.bootstrap_stop_requested = latest.bootstrap_stop_requested ? 1 : 0;
-					frm.refresh_fields && frm.refresh_fields([
-						'bootstrap_running',
-						'bootstrap_last_status',
-						'bootstrap_stop_requested',
-					]);
-					applyControls(frm);
-				}
-				if (frm.doc.bootstrap_running) {
-					pollBootstrapStatus(frm);
-				} else {
-					stopPolling(frm);
-					if (wasRunning) {
-						showTerminalAlert(frm.doc.bootstrap_last_status || 'complete');
-					}
-				}
-			} catch (_) {
-				if (frm.doc.bootstrap_running && isFormCurrent(frm)) {
-					pollBootstrapStatus(frm);
-				} else {
-					stopPolling(frm);
-				}
-			}
-		}, POLL_INTERVAL_MS);
+		const zoom = Math.min(downloads.largest_zoom || 0, 9);
+		frappe.prompt([
+			{ fieldtype: 'HTML', options: `<p>${local} ${__('The program libraries are downloaded.')}</p>` },
+			downloads.layers.length
+				? { fieldname: 'max_zoom', fieldtype: 'Int', label: __('Download map tiles up to zoom'), default: zoom, reqd: 1,
+					description: __('For {0}, in the area of the active boundaries. At most zoom {1}.',
+						[downloads.layers.join(', '), downloads.largest_zoom]) }
+				: { fieldtype: 'HTML', options: `<p class="text-muted small">${__('No enabled map layer permits to download an area in advance.')}</p>` },
+		], values => start(frm, values.max_zoom), __('Prepare offline use'), __('Start'));
 	}
 
 	frappe.ui.form.on('Geo Settings', {
-		refresh(frm) {
-			frm._siraj_unloaded = false;
-			applyControls(frm);
-			if (frm.doc.bootstrap_running) {
-				pollBootstrapStatus(frm);
-			} else {
-				stopPolling(frm);
-			}
-		},
-
-		onload_post_render(frm) {
-			frm._siraj_unloaded = false;
-		},
-
-		online_setup_enabled(frm) {
-			frm.trigger('refresh');
-			if (!frm.doc.online_setup_enabled) {
-				frappe.show_alert({
-					message: t('Online setup disabled — Run Online Setup will only use local data.'),
-					indicator: 'orange',
-				});
-			}
-		},
-
-		run_online_setup(frm) {
-			const onlineAllowed = frm.doc.online_setup_enabled !== 0;
-			const confirmMsg = onlineAllowed
-				? t('Run the full online setup now? Wheels, tiles and packages will be downloaded while the bench has internet, then the site locks offline.')
-				: t('Online setup is disabled. Run a local-only preparation (no downloads)?');
-			frappe.confirm(confirmMsg, () => {
-				frm.save().then(() => {
-					frappe.xcall('siraj_research.offline_bootstrap.run_online_setup', {
-						dataset: frm.doc.active_boundary_dataset || null,
-						max_zoom: 11,
-					}).then(result => {
-						if (result && result.error) {
-							frappe.msgprint({
-								title: t('Online setup'),
-								message: result.message || result.error,
-								indicator: 'red',
-							});
-							return;
-						}
-						frm.doc.bootstrap_running = 1;
-						frm.doc.bootstrap_last_status = 'queued';
-						frm.doc.bootstrap_stop_requested = 0;
-						frm._siraj_poll_started_at = Date.now();
-						applyControls(frm);
-						frappe.show_alert({
-							message: result && result.online_setup_enabled === false
-								? t('Local-only preparation queued (online setup disabled).')
-								: t('Online setup queued — polling bootstrap_last_status.'),
-							indicator: result && result.online_setup_enabled === false ? 'orange' : 'blue',
-						});
-						pollBootstrapStatus(frm);
-					}).catch(err => {
-						// Frappe's request layer already showed any server
-						// message; only surface failures it did not explain —
-						// never raw objects ([object Object]).
-						const localMsg = err && typeof err.message === 'string' && err.message
-							? err.message
-							: (typeof err === 'string' ? err : '');
-						if (localMsg) frappe.msgprint({
-							title: t('Online setup failed'),
-							message: localMsg,
-							indicator: 'red',
-						});
-					});
-				});
-			});
-		},
-
-		stop_bootstrap(frm) {
-			frappe.confirm(
-				t('Stop the running offline bootstrap at the next safe point? Downloaded tiles already cached will be kept.'),
-				() => {
-					frappe.xcall('siraj_research.offline_bootstrap.request_stop')
-						.then(() => {
-							frappe.show_alert({
-								message: t('Stop requested. The bootstrap will pause after the current tile batch.'),
-								indicator: 'orange',
-							});
-							frm.reload_doc();
-						})
-						.catch(err => {
-							const localMsg = err && typeof err.message === 'string' && err.message
-								? err.message
-								: (typeof err === 'string' ? err : '');
-							if (localMsg) frappe.msgprint({
-								title: t('Could not stop bootstrap'),
-								message: localMsg,
-								indicator: 'red',
-							});
-						});
-				}
-			);
+		refresh: frm => load(frm),
+		run_online_setup: frm => frm.siraj_overview && prepare(frm),
+		async stop_bootstrap(frm) {
+			await frappe.xcall('siraj_research.offline_bootstrap.request_stop');
+			load(frm);
 		},
 	});
 })();

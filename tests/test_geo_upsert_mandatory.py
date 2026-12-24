@@ -4,6 +4,7 @@ import sys
 import types
 
 import pytest
+from _database import wire
 
 from siraj_research import geo_hierarchy as gh
 
@@ -38,6 +39,9 @@ class FakeDB:
             return "Iraq"
         return None
 
+    def get_value(self, *args, **kwargs):
+        return None
+
     def savepoint(self, name):
         self.savepoint_name = name
 
@@ -53,23 +57,26 @@ def test_upsert_level_supplies_arabic_fallback(monkeypatch):
     fake = types.ModuleType("frappe")
     fake.db = FakeDB()
     fake.has_permission = lambda *args, **kwargs: True
+    fake.get_all = lambda *args, **kwargs: []
     fake.get_doc = lambda values: created.append(FakeDoc(values)) or created[-1]
     monkeypatch.setitem(sys.modules, "frappe", fake)
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
+    wire(monkeypatch, fake)
 
     result = gh.upsert_level({
         "doctype": "Governorate",
         "level": 1,
         "field": "governorate",
-        "code": "IQ-18",
-        "pcode": "IQ.18",
-        "label_en": "Wasit",
+        "code": "IQ-BA",
+        "pcode": "IQ-BA",
+        "label_en": "Basra",
         "parent_field": "country",
         "admin_level_type": "GeoNames level 1",
     }, "Iraq", dataset="GEONAMES-ADMIN")
 
     assert result["status"] == "created"
     values = created[0].values
-    assert values["label_ar"] == "Wasit"
+    assert values["label_ar"] == "Basra"
     assert values["admin_level_type"] == "GeoNames level 1"
     assert values["country"] == "Iraq"

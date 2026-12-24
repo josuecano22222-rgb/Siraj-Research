@@ -1,7 +1,14 @@
 # Decision: Consolidate the 15 association DocTypes into `Relationship`
 
+> **Superseded by v2.13.0.** This proposal led to the implemented decision. The 14 pair DocTypes it lists are removed without data copy (`docs/decisions/legacy-pair-removal.md`), and `Relationship` is governed by the Allowed Pair registry (`docs/decisions/relationship-pairs.md`). Keep this file as design history only.
+
 **Status: PROPOSAL — read-only design. No code has been changed. The user
 decides before anything is built.**
+
+**Update 2026-12-21:** the removal path is implemented as described in
+[legacy-pair-removal.md](legacy-pair-removal.md). That path copies no rows. Rows are not
+moved into `Relationship`, so the row-copy gap noted below does not apply.
+The rest of this proposal is not implemented.
 
 **Proposal.** Reduce the SIRAJ association DocTypes to the existing generic
 `Relationship` DocType, with `Siraj Event` as the single event DocType (event
@@ -207,6 +214,10 @@ On `Relationship.validate()` (extending the existing
    they do not change pair enforcement.
 
 ### 3.3 Seed / migration of `Relationship Type` rows
+
+> **Superseded.** The seeding described here was never implemented, and the
+> "no pairs accepts anything" rule it relied on is removed. See
+> [relationship-pairs.md](relationship-pairs.md).
 
 The 15 association DocTypes imply a set of allowed pairs. Seed the new
 `Relationship Type Allowed Pair` child table on each `Relationship Type`

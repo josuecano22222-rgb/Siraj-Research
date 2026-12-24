@@ -29,6 +29,7 @@ from siraj_research.geo_hierarchy_ui import (
     field_values,
 )
 from siraj_research.natural_earth_geography import enrich_chain_country
+from siraj_research.utils.coordinates import map_point
 
 
 def _as_bool(value) -> bool:
@@ -107,7 +108,7 @@ def resolve_for_place(place_doctype: str, place_name: str, *,
         return not_found
     lat = place.get("latitude")
     lon = place.get("longitude")
-    if lat in (None, "") or lon in (None, ""):
+    if not map_point(lat, lon, origin_confirmed=bool(place.get("coordinate_origin_confirmed"))):
         return {"error": "Place has no coordinates", "levels": [],
                 "by_field": {}, "gaps": [], "warnings": ["place_no_coordinates"]}
     result = resolve_chain(lat, lon, create_missing=create_missing,

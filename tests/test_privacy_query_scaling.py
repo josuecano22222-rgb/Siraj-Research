@@ -49,17 +49,17 @@ class PrivacyQueryScalingTests(unittest.TestCase):
 				self.assertEqual((counts["person_links"], counts["place_links"]), (1, 1))
 				self.assertEqual(counts["relationship_pages"], count // 200 + 1)
 
-	def test_distinct_endpoints_require_distinct_checks(self):
+	def test_distinct_endpoints_are_looked_up_together(self):
 		counts, rows = self.run_report(500, 500)
 		self.assertEqual(len(rows), 500)
-		self.assertEqual((counts["person_links"], counts["place_links"]), (500, 1))
+		self.assertEqual((counts["person_links"], counts["place_links"]), (3, 1))
 		self.assertEqual(counts["relationship_pages"], 3)
 
 	def test_list_hidden_endpoint_is_never_exposed_even_if_doc_allows(self):
 		counts, rows = self.run_report(30, 3, excluded={("Person", "p1")})
 		self.assertEqual(len(rows), 20)
 		self.assertTrue(all(row["subject"] != "p1" for row in rows))
-		self.assertEqual(counts["person_links"], 3)
+		self.assertEqual(counts["person_links"], 1)
 
 
 if __name__ == "__main__":

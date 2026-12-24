@@ -108,7 +108,7 @@
 	const mounting = new Map(); // key → in-flight mount; prevents refresh races
 	const registered = new Set();
 	const boundaryReviews = new WeakMap(); // frm → latest unresolved comparison
-	const t = s => (typeof __ === 'function' ? __(s) : s);
+	const t = (text, values) => (typeof __ === 'function' ? __(text, values) : text);
 
 	// Fieldtypes we can read/write numbers from/into.
 	const writableFieldTypes = new Set(['Data','Small Text','Text','Long Text','Float','Int','Currency','Percent']);
@@ -287,6 +287,14 @@
 		});
 	}
 
+	/* A Place's own location, or null. Frappe stores an unset pair as 0, 0. */
+	function placePoint(doc) {
+		const lat = parseCoordinate(doc && doc.latitude, 90);
+		const lon = parseCoordinate(doc && doc.longitude, 180);
+		if (lat == null || lon == null) return null;
+		return lat === 0 && lon === 0 && !Number(doc.coordinate_origin_confirmed) ? null : { lat, lon };
+	}
+
 	function linkedPlaceCoordinates(state) {
 		// Returns {lat, lon, name} if the linked-place field points to a Place
 		// doc that is in the form's locals (i.e. fetched with its doc in the
@@ -302,12 +310,8 @@
 		// Look in frappe's model cache — populated by add_fetch / link field
 		// preload. If we can find a cached Place with lat/lon, use it.
 		try {
-			const placeDoc = (frappe.get_doc && frappe.get_doc('Place', linkDocname)) || null;
-			if (placeDoc && placeDoc.latitude != null && placeDoc.longitude != null) {
-				const lat = parseCoordinate(placeDoc.latitude, 90);
-				const lon = parseCoordinate(placeDoc.longitude, 180);
-				if (lat != null && lon != null) return { lat, lon, name: linkDocname };
-			}
+			const point = placePoint(frappe.get_doc && frappe.get_doc('Place', linkDocname));
+			if (point) return { ...point, name: linkDocname };
 		} catch (_) {}
 		// Last resort: if the Place is quick-entered inline, it may not be in
 		// the model cache. Return just the name so the UI can offer "fetch".
@@ -368,16 +372,12 @@
 			args: { doctype: 'Place', name },
 			silent: true,
 			callback: res => {
-				const d = res && res.message;
-				if (!d || d.latitude == null || d.longitude == null) {
+				const point = placePoint(res && res.message);
+				if (!point) {
 					state.status.text(t('Linked place has no coordinates saved.'));
 					return;
 				}
-				applyLinkedCoordinates(state, {
-					lat: parseCoordinate(d.latitude, 90),
-					lon: parseCoordinate(d.longitude, 180),
-					name,
-				});
+				applyLinkedCoordinates(state, { ...point, name });
 			},
 		});
 	}
@@ -495,101 +495,43 @@
 		return anyUpdated;
 	}
 
-	/* ------- Admin-chain auto-fill (debounced, abortable, diff-aware) ------- */
-	let resolveAbort = null;
+	/* ------- Admin-chain auto-fill (debounced, diff-aware) ------- */
+	const resolveTimers = new WeakMap(); // frm -> timer of the latest question
 	// ``delay`` coalesces bursts (typing, toolbar spam). A *map click* is an
 	// explicit "identify this point now" gesture, so it passes 0 and the
 	// chain is filled from the local index on the next tick.
-	function resolveAndApply(frm, cfg, lat, lon, options) {
-		const delay = options && Number.isFinite(options.delay) ? Math.max(0, options.delay) : 350;
-		if (resolveAbort) { try { resolveAbort.abort(); } catch(_){} resolveAbort = null; }
-		if (!cfg.admin_fields) return;
+	function resolveAndApply(frm, cfg, lat, lon, options = {}) {
+		clearTimeout(resolveTimers.get(frm));
 		if (!frm.fields_dict || !frm.fields_dict[cfg.lat_field]) return;
 		// An unconfirmed zero pair is legacy "unset" data, not a location.
 		if (lat === 0 && lon === 0 && !originConfirmed(frm, cfg)) return;
-		// Detect the selected country to filter admin_fields and pass to
-		// the resolver so only country-configured levels are resolved/linked.
+		// Only the levels of the selected country are resolved and linked.
 		const countryCode = detectCountryCode(frm);
-		const countryFilteredCfg = Object.assign({}, cfg, {
-			admin_fields: filteredAdminFields(cfg, countryCode),
-		});
-		const controller = new AbortController();
-		resolveAbort = controller;
-		setTimeout(async () => {
-			if (controller.signal.aborted) return;
-			try {
-				let r = null;
-				// Authoritative path first: hierarchy_for_point creates/reuses
-				// the linked hierarchy rows and returns their real DocType names.
-				// Writing raw P-Codes into Link fields causes a save-time
-				// LinkValidationError, so never auto-fill from the loose
-				// resolver payload unless no linked result is available.
-				if (window.SirajHierarchy && window.SirajHierarchy.resolve) {
-					try {
-						r = await window.SirajHierarchy.resolve(lat, lon, {
-							createMissing: true, useOnline: true,
-							countryCode: countryCode,
-						});
-					} catch (_) { r = null; }
-				}
-				if (!r || r.error) {
-					if (window.SirajHierarchy && window.SirajHierarchy.resolve) {
-						// Force the worker path but still use the shared
-						// normaliser, so offline rows carry real linked names.
-						try { r = await window.SirajHierarchy.resolve(lat, lon, { offlineOnly: true, countryCode: countryCode }); }
-						catch (_) { r = null; }
-					}
-				}
-				if ((!r || r.error) && !(window.SirajHierarchy && window.SirajHierarchy.resolve)) {
-					// Legacy fallback when the shared hierarchy module is not
-					// loaded: Data fields only, never Link fields.
-					if (window.SirajGeo && window.SirajGeo.resolve) {
-						try { r = await window.SirajGeo.resolve(lat, lon); } catch(_) { r = null; }
-					}
-					if (!r || !r.on_land) {
-						try {
-							r = await frappe.xcall('siraj_research.api.geo_resolve.resolve_point',
-								{ latitude: lat, longitude: lon, use_online: 1, country_code: countryCode });
-						} catch (_) { /* keep worker result or null */ }
-					}
-				}
-				if (controller.signal.aborted) return;
-				applyAdminChain(frm, countryFilteredCfg, r);
-				const note = hierarchyNote(r);
-				const currentState = () => [...states.values()].find(st => st.frm === frm && st.cfg === cfg);
-				if (note && !(window.SirajHierarchy && window.SirajHierarchy.refreshForm)) {
-					const st = currentState();
-					if (st) st.status.text(note);
-				}
-				if (window.SirajHierarchy && window.SirajHierarchy.refreshForm) {
-					window.SirajHierarchy.refreshForm(frm, cfg, lat, lon).then(h => {
-						if (!h || controller.signal.aborted) return;
-						const state = [...states.values()].find(st => st.frm === frm && st.cfg === cfg);
-						if (!state) return;
-						// The status line names the deepest resolved level: pick the
-						// record name in the active locale instead of always English.
-						const deepestRow = h.deepest_level >= 0 ? (h.levels[h.deepest_level] || {}) : null;
-						const lang = (window.SirajHierarchy && window.SirajHierarchy.uiLang)
-							? window.SirajHierarchy.uiLang()
-							: ((typeof frappe !== 'undefined' && frappe && frappe.boot && frappe.boot.lang) || 'en');
-						const deepest = deepestRow
-							? ((lang === 'ar'
-								? (deepestRow.label_ar_value || deepestRow.label_en)
-								: (deepestRow.label_en || deepestRow.label_ar_value)) || '')
-							: '';
-						const missing = (h.gaps || []).length;
-						if (deepest) state.status.text(
-							t('Resolved to {0}.', [deepest]) +
-							(missing ? ' ' + t('{0} levels not covered by the dataset.', [missing]) : '') +
-							(note ? ' ' + note : '')
-						);
-						else if (note) state.status.text(note);
-					}).catch(() => {});
-				}
-			} catch (e) {
-				try { console.warn('[SIRAJ coord] resolve failed:', e && e.message); } catch(_){}
-			}
-		}, delay);
+		const applicable = { ...cfg, admin_fields: filteredAdminFields(cfg, countryCode) };
+		// One question fills the fields and the panel below them. The answer names
+		// rows that exist, as Link fields need. The panel also passes on later
+		// answers: after "Refresh", or when the user asks the geocoder.
+		const apply = result => {
+			applyAdminChain(frm, applicable, result);
+			showResolved(frm, cfg, result);
+		};
+		resolveTimers.set(frm, setTimeout(() => {
+			window.SirajHierarchy.refreshForm(frm, cfg, lat, lon, { countryCode, apply, force: options.force })
+				.catch(error => console.warn('[SIRAJ coord] resolve failed:', error && error.message));
+		}, Number.isFinite(options.delay) ? options.delay : 350));
+	}
+
+	/** The line below the map: the deepest level that was found, and what limits it. */
+	function showResolved(frm, cfg, result) {
+		const state = [...states.values()].find(st => st.frm === frm && st.cfg.lat_field === cfg.lat_field);
+		const row = (result.levels || [])[result.deepest_level];
+		const missing = (result.gaps || []).length;
+		const line = [
+			row && t('Resolved to {0}.', [window.SirajHierarchy.levelValue(row)]),
+			row && missing && t('{0} levels not covered by the dataset.', [missing]),
+			hierarchyNote(result),
+		].filter(Boolean).join(' ');
+		if (state && line) state.status.text(line);
 	}
 
 	// Manually typed coordinates must resolve too, not only map picks. A
@@ -696,7 +638,9 @@
 		const resolved = Number(res.resolved_count || 0);
 		const deepest = Number(res.deepest_level);
 		const countryOnly = resolved <= 1 || !(deepest >= 1);
-		if (warnings.includes('no_active_dataset')) {
+		if (warnings.includes('no_active_dataset') && warnings.includes('world_pack_fallback')) {
+			parts.push(t('No boundary dataset is active. The answer comes from the world boundaries, which end at the first level.'));
+		} else if (warnings.includes('no_active_dataset')) {
 			parts.push(countryOnly
 				? t('No boundary dataset is active, so only the country could be resolved. Import or activate one under Geography.')
 				: t('No boundary dataset is active; the country and the top administrative level come from configured bounding boxes. Import or activate a dataset under Geography for the deeper levels.'));
@@ -1167,7 +1111,7 @@
 
 		const state = {
 			key, cfg, lat: fields.lat, lon: fields.lon, docname, box, group, map, status,
-			marker: null, tileLayer: null, offlineLayer: null, packLayer: null, editable: current.editable,
+			marker: null, packLayer: null, editable: current.editable,
 			uncertaintyCircle: null, ghostMarker: null, frm,
 			tabObserver: null, sectionObserver: null, resizeObserver: null,
 		};
@@ -1258,12 +1202,7 @@
 							state.status.text(t('Enter or pick valid coordinates first.'));
 							return;
 						}
-						resolveAndApply(frm, cfg, lat, lon);
-						try {
-							if (window.SirajHierarchy) window.SirajHierarchy.refreshForm(frm, cfg, lat, lon, { force: true });
-						} catch (hierr) {
-							console.warn('[SIRAJ coord] hierarchy refresh failed:', hierr && hierr.message);
-						}
+						resolveAndApply(frm, cfg, lat, lon, { force: true, delay: 0 });
 					} });
 			toolbar.group(t('Geography'))
 				.add({ icon: 'my_location', label: t('Zoom to unit'), tooltip: t('Fit the map to the selected administrative unit'),
@@ -1272,10 +1211,8 @@
 			console.warn('[SIRAJ coord] hierarchy tool unavailable:', err && err.message);
 		}
 
-		// Basemap switcher (Standard / Satellite / Hybrid / Offline) — shared
-		// Leaflet controller that adds a toolbar group and persists the choice.
-		const basemap = window.SirajBasemap.attach(map, { offlineLayer: null });
-		basemap.toolbarGroup(toolbar);
+		// The map below the pin, with its switcher.
+		window.SirajBasemap.attach(map).toolbarGroup(toolbar);
 		toolbar.separator();
 
 		toolbar.group(t('Measure'))
@@ -1328,53 +1265,6 @@
 		// frames and after a longer timeout to catch slow Frappe layouts.
 		requestAnimationFrame(() => { if (states.get(key) === state) map.invalidateSize(false); });
 		setTimeout(() => { if (states.get(key) === state) map.invalidateSize(false); }, 500);
-
-		// Natural Earth land polygons (offline basemap layer). The basemap
-		// switcher decides whether this or a tile layer is visible based on
-		// the user's last choice (persisted in localStorage).
-		try {
-			const response = await fetch('/assets/siraj_research/vendor/world-atlas/countries-110m.json');
-			if (response.ok) {
-				const world = await response.json();
-				if (states.get(key) === state) {
-					state.offlineLayer = L.geoJSON(topojson.feature(world, world.objects.countries), {
-						style: { color: '#7793a0', weight: 1, fillColor: '#eef3ed', fillOpacity: 1, interactive: false },
-					});
-					basemap.setOfflineLayer(state.offlineLayer);
-					if (state.marker && state.marker.bringToFront) state.marker.bringToFront();
-				}
-			}
-		} catch (err) { console.warn('[SIRAJ] coordinate map: Natural Earth failed:', err && err.message); }
-		// Server-managed cached tile layer — same endpoint as Explorer; this
-		// becomes the "standard" basemap. Don't addTo(map) yet — the basemap
-		// controller decides visibility based on persisted user choice.
-		if (states.get(key) === state) {
-			try {
-				const r = await frappe.call({ method: 'siraj_research.tile_cache.active_layer', type: 'GET' });
-				const cfg = (r && r.message) || {};
-				if (cfg.layer && cfg.url) {
-					const minZ = (cfg.minZoom != null) ? cfg.minZoom : 0;
-					const maxZ = cfg.maxZoom || 19;
-					// Cached depth, not catalog depth: overzoom past it.
-					const nativeZ = Math.min(maxZ, cfg.maxNativeZoom || maxZ);
-					const overlayNativeZ = Math.min(maxZ, cfg.overlayMaxNativeZoom || nativeZ);
-					map.options.minZoom = minZ;
-					state.tileLayer = L.tileLayer(cfg.url, {
-						minZoom: minZ, maxZoom: maxZ, maxNativeZoom: nativeZ,
-						attribution: cfg.attribution || '',
-					});
-					let overlay = null;
-					if (cfg.overlayUrl) {
-						overlay = L.tileLayer(cfg.overlayUrl, { minZoom:minZ, maxZoom:maxZ, maxNativeZoom:overlayNativeZ, pane:'overlayPane' });
-					}
-					if (cfg.caps) window.sirajTileCaps = cfg.caps;
-					if (cfg.attribution && map.attributionControl) map.attributionControl.addAttribution(cfg.attribution);
-					basemap.setStandardLayer(state.tileLayer, overlay);
-				} else {
-					basemap.setStandardLayer(null, null);
-				}
-			} catch (e) { console.warn('[SIRAJ] coordinate map: cached tile layer unavailable:', e); basemap.setStandardLayer(null, null); }
-		}
 
 		// Advanced overlays (coordinate readout + stats dock + minimap).
 		if (window.SirajMapAdvanced) {

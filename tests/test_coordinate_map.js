@@ -43,7 +43,8 @@ w.Element.prototype.getClientRects = function () { return [this.getBoundingClien
 global.window = w; global.document = w.document; global.navigator = w.navigator;
 
 const $ = require('jquery');
-w.$ = $; w.jQuery = $; w.__ = s => s;
+w.$ = $; w.jQuery = $;
+w.__ = (text, values) => (values || []).reduce((line, value, i) => line.replace(`{${i}}`, value), text);
 
 // ---- Mock Leaflet ----
 let network = 0, maps = [], tileCalls = [];
@@ -160,10 +161,18 @@ w.eval(fs.readFileSync('siraj_research/public/js/siraj-map-toolbar.js','utf8'));
 // After the real toolbar registered L.Control.SirajToolbar, replace the
 // factory with our mock control so tests don't build real DOM.
 w.L.control.sirajToolbar = () => new LControl();
-// coordinate_map's mount calls window.SirajBasemap.attach() between the
-// map-click wiring and the input wiring; without this file the mount dies
-// silently (jsdom swallows the timer error) and no inputs ever bind.
-w.eval(fs.readFileSync('siraj_research/public/js/siraj-basemap.js','utf8'));
+// The map below the pin has its own test (test_basemap.js) with the real Leaflet.
+const basemaps = [];
+w.SirajBasemap = { attach: map => { basemaps.push(map); return { toolbarGroup(){} }; } };
+// The hierarchy below the map has its own test (test_hierarchy_lookup.js).
+const lookups = [];
+w.SirajHierarchy = {
+  levelValue: row => row.label_en,
+  refreshForm: async (frm, cfg, lat, lon, opts) => {
+    lookups.push({ lat, lon, opts });
+    opts.apply({ levels: [{ label_en: 'Iraq' }, { label_en: 'Baghdad' }], deepest_level: 1, gaps: [{}], warnings: [] });
+  },
+};
 w.eval(fs.readFileSync('siraj_research/public/js/siraj-list-icons.js','utf8'));
 w.eval(fs.readFileSync('siraj_research/public/js/siraj-compat.js','utf8'));
 w.eval(fs.readFileSync('siraj_research/public/js/coordinate_map.js','utf8'));
@@ -216,7 +225,7 @@ const wait = (ms=60) => new Promise(r => setTimeout(r, ms));
   const p = form('Person','Float');
   $(w.document).trigger('form-refresh', [p.frm]); await wait();
   check('person.map_created', maps.length >= 1, 'maps='+maps.length);
-  check('person.no_online_tiles_default', network === 0, 'network='+network);
+  check('person.basemap_attached', basemaps.includes(maps[0]) && network === 0, 'network='+network);
   check('person.wrapper_present', p.container.find('.siraj-coordinate-map').length === 1);
   check('person.frappe_control_row', p.container.find('.frappe-control.siraj-coord-group').length === 1);
   check('person.data_build_attr', p.container.find('.siraj-coord-group[data-siraj-build]').length === 1);
@@ -238,6 +247,12 @@ const wait = (ms=60) => new Promise(r => setTimeout(r, ms));
   check('person.click_set_value_called', p.frm.calls.length > beforeCalls, 'calls before='+beforeCalls+' after='+p.frm.calls.length);
   check('person.geocoding_method_set', p.frm.calls.some(c => c.geocoding_method === 'map_pick'), 'calls='+JSON.stringify(p.frm.calls));
   check('person.geometry_source_set', p.frm.calls.some(c => c.geometry_source === 'map_pick'));
+
+  check('person.click_asks_once_and_at_once', lookups.length === 1 && lookups[0].lat === 33.3, JSON.stringify(lookups));
+  check('person.click_leaves_the_geocoder_alone', !lookups[0].opts.useOnline);
+  check('person.status_names_the_place',
+    p.container.find('.siraj-coord-status').text().startsWith('Resolved to Baghdad. 1 levels not covered'),
+    p.container.find('.siraj-coord-status').text());
 
   // ---- 4. Null-island (0,0) warning: treated as unset until confirmed ----
   personMap.events.click({ latlng: { lat: 0, lng: 0 } }); await wait();
@@ -351,6 +366,15 @@ const wait = (ms=60) => new Promise(r => setTimeout(r, ms));
   check('person.use_calls_set_value', person2.frm.calls.length > callsBefore, 'calls before/after='+callsBefore+'/'+person2.frm.calls.length);
   const inheritCall = person2.frm.calls.find(c => c.geocoding_method === 'inherited');
   check('person.use_sets_inherited', !!inheritCall, 'calls='+JSON.stringify(person2.frm.calls));
+
+  // ---- 15b. A linked place without a location (stored as 0, 0) has nothing to copy ----
+  const person3 = form('Person','Float',{
+    name: 'test-unmapped', birthplace: 'Unmapped', latitude: '', longitude: '',
+    _place: { doctype:'Place', name:'Unmapped', latitude: 0, longitude: 0, coordinate_origin_confirmed: 0 },
+  });
+  $(w.document).trigger('form-refresh', [person3.frm]); await wait();
+  check('person.no_use_btn_for_unset_place', person3.container.find('.siraj-coord-chip').length === 1
+    && person3.container.find('.siraj-coord-chip-use').filter((i,e) => /Use coordinates/.test($(e).text())).length === 0);
 
   // ---- 16. Old "Enable online street map" button is gone ----
   check('no_old_enable_btn', p.container.find('button').filter((i,e) => /Enable online/.test($(e).text())).length === 0);

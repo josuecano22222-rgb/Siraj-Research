@@ -24,6 +24,7 @@ successful batch and rerun with that offset.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import subprocess
@@ -37,6 +38,7 @@ try:  # pragma: no cover - bench only
 except Exception:  # pragma: no cover - pure-Python tests
     frappe = None  # type: ignore[assignment]
 
+from siraj_research.database import insert_rows
 from siraj_research.geo_hierarchy import (
     HIERARCHY_DOCTYPES,
     LEVELS,
@@ -55,14 +57,10 @@ def _ensure_dataset(code: str, *, label_en: str, source: str, level: int = 0,
         # Mirror _finish's boundary auto-activate: the first gazetteer
         # becomes the resolver's nearest-place source. Without this,
         # active_gazetteer_dataset stays empty and place fills never fire.
-        try:
-            s = frappe.get_single("Geo Settings")
-            if not getattr(s, "active_gazetteer_dataset", None):
-                frappe.db.set_value("Geo Settings", "Geo Settings",
-                                    "active_gazetteer_dataset", code,
-                                    update_modified=False)
-        except Exception:
-            pass
+        if not frappe.get_single("Geo Settings").active_gazetteer_dataset:
+            frappe.db.set_value("Geo Settings", "Geo Settings",
+                                "active_gazetteer_dataset", code,
+                                update_modified=False)
     if frappe.db.exists("Boundary Dataset", code):
         return code
     doc = frappe.get_doc({
@@ -113,13 +111,9 @@ def _finish(dataset: str, count: int, note: str) -> dict:
     # A first successful import becomes the active offline package so the
     # browser immediately has polygons to cache. Never override an operator's
     # explicit choice once one has been made.
-    try:
-        s = frappe.get_single("Geo Settings")
-        if not getattr(s, "active_boundary_dataset", None):
-            frappe.db.set_value("Geo Settings", "Geo Settings",
-                                "active_boundary_dataset", dataset, update_modified=False)
-    except Exception:
-        pass
+    if not frappe.get_single("Geo Settings").active_boundary_dataset:
+        frappe.db.set_value("Geo Settings", "Geo Settings",
+                            "active_boundary_dataset", dataset, update_modified=False)
     frappe.db.commit()
     return {"dataset": dataset, "count": count, "note": note, "complete": True}
 
@@ -243,20 +237,30 @@ def _iter_geonames_lines(source: Path, member_hint: str = "cities") -> Iterable[
 
 
 def _bulk_insert_gazetteer(dataset: str, rows: list[dict]) -> tuple[int, int, list[str]]:
-	"""Insert a gazetteer batch in small committed chunks.
+	"""Insert a gazetteer batch: how many rows are stored, how many are not, and why.
 
-	A single 1000-row multi-row INSERT died with MySQL error 2013 ("Lost
-	connection to MySQL server during query") — an oversized packet or one
-	poisoned row must not kill the whole import. Chunks of 100 keep every
-	statement small, a failed fragment falls back to row-by-row inserts,
-	and failures are counted and sampled for the report. Each chunk
-	commits so progress survives an interrupted run; the deterministic
-	GEO-* primary keys make a re-run skip what already landed.
+	Every chunk is committed, so progress survives an interrupted run; the
+	deterministic GEO-* primary keys make a re-run skip what already landed. A
+	place that another dataset already has gets a key of its own, or it would be
+	missing from this one.
 	"""
 	if not rows or frappe is None:
 		return (0, 0, [])
-	import hashlib
 
+	def primary_key(*parts) -> str:
+		text = ":".join(str(part or "") for part in parts)
+		return f"GEO-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:20]}"
+
+	identities = [[row.get(k) for k in ("source_id", "name_en", "latitude", "longitude")] for row in rows]
+	owners = {
+		place["name"]: place["dataset"]
+		for place in frappe.get_all(
+			"Gazetteer Place",
+			filters={"name": ["in", [primary_key(*identity) for identity in identities]]},
+			fields=["name", "dataset"],
+			limit_page_length=0,
+		)
+	}
 	now = frappe.utils.now()
 	user = frappe.session.user or "Administrator"
 	columns = [
@@ -266,36 +270,17 @@ def _bulk_insert_gazetteer(dataset: str, rows: list[dict]) -> tuple[int, int, li
 		"timezone", "modification_date", "country", "admin1_pcode", "admin2_pcode",
 	]
 	values = []
-	for row in rows:
-		key = ":".join(str(row.get(k) or "") for k in
-	               ("source_id", "name_en", "latitude", "longitude"))
+	for row, identity in zip(rows, identities, strict=True):
+		name = primary_key(*identity)
+		if owners.get(name, dataset) != dataset:
+			name = primary_key(dataset, *identity)
 		values.append([
-			f"GEO-{hashlib.sha1(key.encode('utf-8')).hexdigest()[:20]}",
+			name,
 			user, now, now, user, 0, 0,
 			*[row.get(col) for col in columns[7:]],
 		])
-	inserted = 0
-	failed = 0
-	failed_sample: list[str] = []
-	chunk_size = 100
-	for start in range(0, len(values), chunk_size):
-		chunk = values[start:start + chunk_size]
-		try:
-			frappe.db.bulk_insert("Gazetteer Place", columns, chunk,
-			                      ignore_duplicates=True)
-			inserted += len(chunk)
-		except Exception:
-			for value in chunk:
-				try:
-					frappe.db.bulk_insert("Gazetteer Place", columns, [value],
-					                      ignore_duplicates=True)
-					inserted += 1
-				except Exception as exc:
-					failed += 1
-					if len(failed_sample) < 10:
-						failed_sample.append(str(exc))
-		frappe.db.commit()
-	return (inserted, failed, failed_sample)
+	inserted, failed_sample = insert_rows("Gazetteer Place", columns, values)
+	return (inserted, len(values) - inserted, failed_sample)
 
 
 def import_geonames(zip_path: str, dataset_code: str = "GEONAMES-CITIES", *,
@@ -352,6 +337,8 @@ def import_geonames(zip_path: str, dataset_code: str = "GEONAMES-CITIES", *,
         count += added
         failed += bad
         failed_sample.extend(s for s in sample if len(failed_sample) < 10)
+    if frappe is not None:
+        count = frappe.db.count("Gazetteer Place", {"dataset": dataset_code})
     return {**_finish(dataset_code, count,
                       f"GeoNames {path.name} (members: {member_hint})"),
             "failed": failed, "failed_sample": failed_sample}
@@ -659,17 +646,14 @@ def import_and_sync_boundary_job(dataset_name: str, file_path_str: str, level: i
     result = sync_hierarchy_from_boundaries(
         dataset_name, levels=_normalise_sync_levels(levels), create_missing=True)
     if frappe is not None:
-        try:
-            existing = frappe.db.get_value("Boundary Dataset", dataset_name, "import_log") or ""
-            summary = " | Hierarchy sync: " + ", ".join(
-                f"L{key}={value.get('created', 0)} created"
-                for key, value in sorted(result.get("by_level", {}).items())
-            )
-            frappe.db.set_value("Boundary Dataset", dataset_name,
-                                "import_log", existing + summary, update_modified=False)
-            frappe.db.commit()
-        except Exception:
-            pass
+        existing = frappe.db.get_value("Boundary Dataset", dataset_name, "import_log") or ""
+        summary = " | Hierarchy sync: " + ", ".join(
+            f"L{key}={value.get('created', 0)} created"
+            for key, value in sorted(result.get("by_level", {}).items())
+        )
+        frappe.db.set_value("Boundary Dataset", dataset_name,
+                            "import_log", existing + summary, update_modified=False)
+        frappe.db.commit()
     return result
 
 

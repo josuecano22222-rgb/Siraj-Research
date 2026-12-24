@@ -10,7 +10,7 @@ anyone possessing the shared key can forge snapshots
 import hashlib
 import hmac
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import frappe
 
@@ -142,7 +142,7 @@ def _key(key):
 def _now(now):
 	if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() != timedelta(0):
 		raise SnapshotError("An explicit UTC time is required")
-	return now.astimezone(timezone.utc).replace(microsecond=0)
+	return now.astimezone(UTC).replace(microsecond=0)
 
 
 def seal(payload, *, site, user, secret, now, lifetime):

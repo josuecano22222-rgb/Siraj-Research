@@ -41,6 +41,9 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure-Python tests
     frappe = None  # type: ignore[assignment]
 
+from siraj_research.countries import country_by_code, country_by_name, new_country
+from siraj_research.database import all_or_nothing
+from siraj_research.utils.coordinates import map_point, pair_state, usable_pair
 
 # Stable level contract. ``field`` is the Link field on the *next* level's
 # DocType as well as the key used in resolver payloads.
@@ -275,26 +278,12 @@ def chain_rows(entries: dict[str, dict],
 	return rows
 
 
-def _savepoint_name(prefix: str, *keys: Any) -> str:
-	"""Return a deterministic SQL-safe savepoint name for a hierarchy insert."""
-	digest = hashlib.sha1(": ".join(str(key) for key in keys).encode("utf-8")).hexdigest()[:12]
-	return f"siraj_{prefix}_{digest}"
-
-
-def _release_savepoint(savepoint: str) -> None:
-	"""Release a savepoint when the database backend exposes that operation."""
-	release = getattr(getattr(frappe, "db", None), "release_savepoint", None)
-	if callable(release):
-		release(savepoint)
-
-
 def _find_country_after_duplicate(country_code: str, country_name: str) -> str | None:
 	"""Read the row committed by a concurrent creator without committing our transaction."""
-	for filters in ({"code": country_code}, {"name": country_name}, {"country_name": country_name}):
-		found = frappe.db.get_value("Country", filters, "name", for_update=True)
-		if found:
-			return found
-	return None
+	return (
+		country_by_code(country_code, for_update=True)
+		or frappe.db.get_value("Country", {"country_name": country_name}, "name", for_update=True)
+	)
 
 
 def _resolve_country(name_or_code: Any) -> str | None:
@@ -310,14 +299,8 @@ def _resolve_country(name_or_code: Any) -> str | None:
 	# two characters; an unrecognized three-letter token is not a country name.
 	ref_code = _reference_country_code(value)
 	country_code = ref_code or (value.upper() if re.fullmatch(r"[A-Za-z]{2}", value) else None)
-	candidates = []
-	if country_code:
-		candidates.append({"code": country_code})
-	candidates.extend(({"name": value}, {"name": value.title()}))
-	for filters in candidates:
-		found = frappe.db.exists("Country", filters)
-		if found:
-			return found
+	if found := country_by_code(country_code) or country_by_name(value):
+		return found
 	if not country_code and re.fullmatch(r"[A-Za-z]{3}", value):
 		return None
 	if not country_code or not frappe.has_permission("Country", "create"):
@@ -333,30 +316,12 @@ def _resolve_country(name_or_code: Any) -> str | None:
 		# recognizes its alpha-2 code; never turn arbitrary two-letter tokens
 		# into failed or malformed Country inserts.
 		return None
-	values = {"doctype": "Country", "country_name": country_name, "code": country_code}
-	savepoint = _savepoint_name("country", country_code, country_name)
-	frappe.db.savepoint(savepoint)
 	try:
-		doc = frappe.get_doc(values).insert(ignore_permissions=True)
+		with all_or_nothing():
+			return new_country(country_name, country_code).insert(ignore_permissions=True).name
 	except Exception as exc:
-		# A duplicate can race another resolver. Roll back only this failed
-		# insert, then use a current/locking read so PostgreSQL transactions and
-		# MariaDB repeatable-read snapshots both remain usable.
-		frappe.db.rollback(save_point=savepoint)
-		_release_savepoint(savepoint)
-		duplicate = getattr(frappe, "DuplicateEntryError", ())
-		is_duplicate = bool(duplicate and isinstance(exc, duplicate)) or any(
-			marker in str(exc).casefold() for marker in ("duplicate entry", "duplicate key")
-		)
-		if is_duplicate:
-			try:
-				return _find_country_after_duplicate(country_code, country_name)
-			except Exception:
-				return None
-		return None
-	else:
-		_release_savepoint(savepoint)
-		return doc.name
+		# Another resolver can have created it meanwhile.
+		return _find_country_after_duplicate(country_code, country_name) if _is_duplicate_error(exc) else None
 
 
 @lru_cache(maxsize=4)
@@ -402,21 +367,36 @@ def _write_spatial_fields(doc, entry: dict, lat: float | None, lon: float | None
 	Return True when a save occurred, False when nothing needed filling, and
 	None when the caller lacks write permission. The regular ``save()`` check is
 	also retained as defense in depth after this preflight.
+
+	Coordinates follow the shared pair contract (``utils.coordinates.pair_state``):
+	a stored location that is ``usable`` is never overwritten, including a
+	confirmed ``(0, 0)`` origin; a ``partial`` or ``invalid`` stored pair is left
+	for a person to repair, never combined with an incoming value; the pair is
+	written only when the stored state is ``unset`` and the incoming pair is
+	usable (an unconfirmed zero is the sentinel, not a source value).
 	"""
 	values = {
-		"latitude": lat,
-		"longitude": lon,
 		"pcode": entry.get("pcode"),
 		"bbox": entry.get("bbox"),
 		"source_dataset": dataset,
 		"boundary": entry.get("boundary"),
 	}
+	stored = pair_state(
+		doc.get("latitude"), doc.get("longitude"),
+		origin_confirmed=bool(doc.get("coordinate_origin_confirmed")),
+	)
+	incoming = pair_state(lat, lon)
+	pair = None
+	if stored == "unset" and incoming == "usable":
+		pair = usable_pair(lat, lon)
 	updates = {
 		field: value for field, value in values.items()
 		if value not in (None, "")
 		and hasattr(doc, field)
 		and doc.get(field) in (None, "", 0)
 	}
+	if pair is not None:
+		updates["latitude"], updates["longitude"] = pair
 	if not updates:
 		return False
 	if not frappe.has_permission(doc.doctype, "write", doc=doc):
@@ -442,6 +422,22 @@ def _link_boundary(boundary_name: str | None, doctype: str, docname: str) -> Non
 		boundary.linked_hierarchy_doctype = doctype
 		boundary.linked_hierarchy = docname
 		boundary.save()
+
+
+@lru_cache(maxsize=1)
+def _reference_governorate_levels() -> dict[str, int]:
+	"""Verified ``admin_level`` per Governorate code (unresolved codes are absent)."""
+	rows = json.loads((Path(__file__).parent / "setup" / "reference_data"
+	                   / "governorates.json").read_text(encoding="utf-8"))
+	return {row["code"]: row["admin_level"] for row in rows
+	        if row.get("admin_level") not in (None, 0)}
+
+
+def _verified_governorate_level(code: Any) -> int | None:
+	"""The reference ``admin_level`` of a Governorate code, or None if not verified."""
+	if not code:
+		return None
+	return _reference_governorate_levels().get(str(code).strip())
 
 
 def _is_duplicate_error(exc: Exception) -> bool:
@@ -479,11 +475,45 @@ def _find_existing_level(entry: dict, parent_name: str | None, doctype: str,
 
 	Codes differ between datasets (GeoNames uses dots, GADM uses dashes, OSM
 	uses numeric relations), so we try several safe matches: exact code,
-	normalised P-Code, indexed ``pcode`` + parent, and bilingual label + parent.
+	normalised P-Code, indexed ``pcode`` + parent, and the name + parent.
+	A source can also have an outdated code that now belongs to another unit, so
+	the name decides when it is the name of exactly one other row.
 	Only existing rows are returned; nothing is modified here.
 	"""
 	if frappe is None:
 		return None
+	return _find_by_name(entry, parent_name, doctype) or _find_by_code(entry, parent_name, doctype, code)
+
+
+def _find_by_name(entry: dict, parent_name: str | None, doctype: str) -> str | None:
+	"""The one child of ``parent_name`` that has this name, in any known spelling.
+
+	OCHA writes "Al-Anbar" (IQG01) and Natural Earth "Al Anbar" (IQ-AN). The
+	reference data lists such spellings as aliases.
+	"""
+	from siraj_research.civil_catalogue import norm_name, reference_aliases
+
+	parent_field = entry.get("parent_field")
+	names = {norm_name(entry.get(field)) for field in ("label_en", "label_ar")} - {""}
+	if not (names and parent_field and parent_name):
+		return None
+	aliases = reference_aliases()
+	matches = [
+		row["name"]
+		for row in frappe.get_all(
+			doctype,
+			filters={parent_field: parent_name},
+			fields=["name", "pcode", "label_en", "label_ar"],
+			limit_page_length=0,
+		)
+		if not names.isdisjoint(
+			map(norm_name, (row["label_en"], row["label_ar"], *aliases.get(row["pcode"] or row["name"], ())))
+		)
+	]
+	return matches[0] if len(matches) == 1 else None
+
+
+def _find_by_code(entry: dict, parent_name: str | None, doctype: str, code: str) -> str | None:
 	pcode = normalize_code(entry.get("pcode"))
 	candidates = [code]
 	if pcode and pcode != code:
@@ -532,9 +562,32 @@ def _resolve_link_name(doctype: str, value: Any) -> str | None:
 	return None
 
 
+def set_ancestors(doc, _event=None) -> None:
+	"""Copy the units above a hierarchy record from its parent.
+
+	Frappe's ``fetch_from`` climbs one level per save: a new village would know its
+	municipality, but not its governorate and country. The forms filter by those, so
+	they would refuse the village.
+	"""
+	for spec in reversed(LEVELS[1:]):
+		parent = doc.get(spec["field"])
+		if not parent or spec["doctype"] == doc.doctype:
+			continue
+		meta = frappe.get_meta(spec["doctype"])
+		above = [level["field"] for level in LEVELS[:spec["level"]]
+		         if meta.has_field(level["field"]) and doc.meta.has_field(level["field"])]
+		values = (frappe.db.get_value(spec["doctype"], parent, above, as_dict=True) if above else None) or {}
+		doc.update({field: value for field, value in values.items() if value})
+		return
+
+
 def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
                  dataset: str | None = None, create_missing: bool = True) -> dict:
 	"""Create or reuse one administrative DocType row.
+
+	``lat``/``lon`` must describe the unit itself (polygon or gazetteer point).
+	The row is readable by every Data Group, so passing a record's own
+	coordinates here would publish them.
 
 	Existing rows are treated as researcher-owned: only empty spatial fields
 	are back-filled after checking write access to that exact document. If the
@@ -577,6 +630,18 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	if not create_missing or not frappe.has_permission(doctype, "create"):
 		return {"code": code, "name": None, "status": "missing", "reason": "no_create_permission"}
 
+	gov_level = None
+	if doctype == "Governorate":
+		# The depth of a Governorate is never taken from the resolver's slot: a
+		# pack's second-tier unit (Westminster) lands in the governorate slot of an
+		# unconfigured country and would be written as a first-level record. Only a
+		# code the verified reference data names, with a resolved level, may be
+		# created; anything else is reported and left out, not guessed.
+		gov_level = _verified_governorate_level(entry.get("pcode") or code)
+		if gov_level is None:
+			return {"code": code, "name": None, "status": "missing",
+			        "reason": "level_not_verified"}
+
 	label_en = entry.get("label_en") or code
 	values: dict[str, Any] = {
 		"doctype": doctype,
@@ -592,20 +657,23 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	}
 	if entry.get("admin_level_type"):
 		values["admin_level_type"] = entry["admin_level_type"]
+	if doctype == "Governorate":
+		# Depth from the verified reference data (see above), never from the entry.
+		values["admin_level"] = gov_level
 	if entry.get("source_kind"):
 		values["source_kind"] = entry["source_kind"]
-	# Only the immediate parent Link is required. Resolver ancestor_codes are
-	# deterministic *document names* for hierarchy DocTypes but not for the
-	# built-in Country DocType, so writing them verbatim used to produce
-	# "Could not find Country: PS". Ancestors are walked via parent Links.
+	# Only the immediate parent Link is required (``set_ancestors``). Resolver
+	# ancestor_codes are deterministic *document names* for hierarchy DocTypes but
+	# not for the built-in Country DocType, so writing them verbatim used to
+	# produce "Could not find Country: PS".
 	if parent_field and resolved_parent:
 		values[parent_field] = resolved_parent
 	if entry.get("pcode"):
 		values["pcode"] = entry["pcode"]
-	if lat is not None:
-		values["latitude"] = lat
-	if lon is not None:
-		values["longitude"] = lon
+	# Write the pair only when it is a usable location; never a half pair or a zero sentinel.
+	pair = usable_pair(lat, lon)
+	if pair is not None:
+		values["latitude"], values["longitude"] = pair
 	if dataset:
 		values["source_dataset"] = dataset
 	if entry.get("bbox"):
@@ -613,15 +681,10 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 	if entry.get("boundary"):
 		values["boundary"] = entry["boundary"]
 	doc = frappe.get_doc(values)
-	savepoint = _savepoint_name("hierarchy", doctype, code)
-	frappe.db.savepoint(savepoint)
 	try:
-		doc.insert(ignore_permissions=True)
+		with all_or_nothing():
+			doc.insert(ignore_permissions=True)
 	except Exception as exc:
-		# A failed insert can abort the PostgreSQL transaction. Roll back only
-		# this insert, preserving the caller's surrounding document transaction.
-		frappe.db.rollback(save_point=savepoint)
-		_release_savepoint(savepoint)
 		if _is_duplicate_error(exc):
 			reused = _find_existing_level_after_duplicate(
 				entry, resolved_parent, doctype, code
@@ -630,8 +693,6 @@ def upsert_level(entry: dict, parent_name: str | None, *, lat=None, lon=None,
 				_link_boundary(entry.get("boundary"), doctype, reused)
 				return {"code": code, "name": reused, "status": "existing"}
 		raise
-	else:
-		_release_savepoint(savepoint)
 	_link_boundary(entry.get("boundary"), doctype, doc.name)
 	return {"code": code, "name": doc.name, "status": "created"}
 
@@ -651,6 +712,38 @@ def hierarchy_settings() -> dict:
 		return defaults
 
 
+def _reference_point(*candidates: Any) -> tuple[float, float] | tuple[None, None]:
+	"""First usable ``(lat, lon)`` pair of the given candidates."""
+	return next((point for point in (map_point(*pair) for pair in candidates) if point), (None, None))
+
+
+def _attach_reference_data(entry: dict, dataset: str | None, nearest_place: Any) -> None:
+	"""Attach the unit's *own* boundary, bbox and anchor point to a chain entry.
+
+	Hierarchy rows are shared by every Data Group, while the point being
+	resolved is usually the exact location of a restricted record. The anchor
+	therefore comes from public reference data only: the imported polygon, or
+	the gazetteer place a village was matched to. Without either, the entry
+	stays without coordinates. It never falls back to the queried point.
+	"""
+	polygon = None
+	if frappe is not None and dataset and entry.get("pcode"):
+		polygon = frappe.db.get_value("Admin Boundary", {
+			"dataset": dataset, "pcode": entry["pcode"], "level": entry["level"],
+		}, ["name", "bbox", "centroid_lat", "centroid_lon"], as_dict=True)
+	if polygon:
+		entry["boundary"] = polygon.get("name")
+		if polygon.get("bbox") and not entry.get("bbox"):
+			entry["bbox"] = polygon.get("bbox")
+	place = nearest_place if (
+		entry.get("source") == "gazetteer_nearest" and isinstance(nearest_place, dict)
+	) else {}
+	entry["anchor_lat"], entry["anchor_lon"] = _reference_point(
+		((polygon or {}).get("centroid_lat"), (polygon or {}).get("centroid_lon")),
+		(place.get("latitude"), place.get("longitude")),
+	)
+
+
 def link_resolved_chain(resolution: dict, *, create_missing: bool = True,
                         country_code: str | None = None) -> dict:
 	"""Turn a resolver result into linked DocType rows.
@@ -662,17 +755,24 @@ def link_resolved_chain(resolution: dict, *, create_missing: bool = True,
 	``country_code`` (optional, e.g. ``"IL"``, ``"EG"``) restricts linking
 	to only the administrative levels configured for that country. Levels
 	not in the country's config are neither linked nor reported as gaps.
+	Without it, the country found at the point decides: its levels say
+	whether a municipality hangs under a district or under the governorate.
 	"""
+	from siraj_research.country_admin_config import (
+		configured_country_code,
+		get_country_levels,
+		is_country_configured,
+	)
+
 	cfg = hierarchy_settings()
 	create_missing = create_missing and cfg["auto_create_missing"]
 	raw_chain = resolution.get("admin_chain") or {}
+	if not country_code:
+		label, pcode, _name_ar, _source = _entry_value(raw_chain.get("country"))
+		country_code = configured_country_code(pcode) or configured_country_code(label)
 	# Gazetteer place is only used when the country has a village level.
 	place = None
 	if cfg["link_gazetteer_as_village"]:
-		from siraj_research.country_admin_config import (
-			get_country_levels,
-			is_country_configured,
-		)
 		if country_code and is_country_configured(country_code):
 			configured_ids = {l["id"] for l in get_country_levels(country_code)}
 			if "village" in configured_ids:
@@ -680,24 +780,10 @@ def link_resolved_chain(resolution: dict, *, create_missing: bool = True,
 		else:
 			place = resolution.get("nearest_place")
 	entries, gaps = normalise_chain(raw_chain, place, country_code=country_code)
-	if frappe and resolution.get("dataset"):
-		for entry in entries.values():
-			if not entry.get("pcode"):
-				continue
-			boundary = frappe.db.get_value("Admin Boundary", {
-				"dataset": resolution["dataset"],
-				"pcode": entry["pcode"],
-				"level": entry["level"],
-			}, "name")
-			if boundary:
-				entry["boundary"] = boundary
-				geo = frappe.db.get_value("Admin Boundary", boundary, "bbox")
-				if geo and not entry.get("bbox"):
-					entry["bbox"] = geo
-	rows = chain_rows(entries, country_code=country_code)
 	dataset = resolution.get("dataset")
-	lat = resolution.get("lat")
-	lon = resolution.get("lon")
+	for entry in entries.values():
+		_attach_reference_data(entry, dataset, resolution.get("nearest_place"))
+	rows = chain_rows(entries, country_code=country_code)
 
 	country_entry = entries.get("country") or {}
 	country_code = str(country_entry.get("pcode") or "").strip() or None
@@ -718,7 +804,8 @@ def link_resolved_chain(resolution: dict, *, create_missing: bool = True,
 		if row["parent_field"] == "country" and not parent_name:
 			unlinked.append({**row, "reason": "country_not_resolved"})
 			continue
-		result = upsert_level(row, parent_name, lat=lat, lon=lon, dataset=dataset,
+		result = upsert_level(row, parent_name, lat=row.get("anchor_lat"),
+		                      lon=row.get("anchor_lon"), dataset=dataset,
 		                      create_missing=create_missing)
 		hierarchy.append({**row, **result})
 		if result.get("name"):
@@ -767,36 +854,6 @@ if frappe is not None:  # pragma: no cover - bench only
 		return resolve_and_link(latitude, longitude, create_missing=can_create,
 		                        use_online=str(use_online) in ("1", "true", "True"),
 		                        country_code=country_code)
-
-
-def ancestors(doctype: str, name: str) -> list[dict]:
-	"""Walk ``parent_*`` Link fields upward from any hierarchy record."""
-	if frappe is None:
-		return []
-	doc = frappe.get_doc(doctype, name)
-	out = []
-	current = doc
-	seen = set()
-	while current:
-		for spec in LEVELS[1:]:
-			field = spec["parent"]
-			if current.doctype != spec["doctype"]:
-				continue
-			parent_name = current.get(field)
-			if not parent_name:
-				break
-			parent_doctype = "Country" if field == "country" else level_spec(spec["level"] - 1)["doctype"]
-			key = (parent_doctype, parent_name)
-			if key in seen:
-				break
-			seen.add(key)
-			out.append({"doctype": parent_doctype, "name": parent_name,
-			            "level": level_spec(spec["level"] - 1)["level"]})
-			current = frappe.get_doc(parent_doctype, parent_name)
-			break
-		else:
-			break
-	return list(reversed(out))
 
 
 def editable_fields(level: int) -> tuple[str, ...]:

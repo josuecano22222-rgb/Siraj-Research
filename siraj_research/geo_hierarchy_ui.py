@@ -16,6 +16,7 @@ except Exception:  # pragma: no cover
 	frappe = None  # type: ignore[assignment]
 
 from siraj_research.record_icons import COORDINATE_DOCS
+from siraj_research.utils.coordinates import map_point
 
 LEVEL_META: tuple[dict[str, str], ...] = (
 	{"field": "country", "doctype": "Country", "label": "Country", "label_ar": "الدولة"},
@@ -119,8 +120,10 @@ def display_resolution(latitude, longitude, *, create_missing: bool = True,
     """Resolve a point and return a display-ready hierarchical result.
 
     ``country_code`` (optional) restricts the resolved chain to only the
-    administrative levels configured for that country.
+    administrative levels configured for that country. ``online`` tells
+    whether the user can ask the geocoder for more (``geo_online.offer``).
     """
+    from siraj_research import geo_online
     from siraj_research.geo_hierarchy import resolve_and_link
 
     lat, lon = _as_number(latitude, 90), _as_number(longitude, 180)
@@ -148,7 +151,8 @@ def display_resolution(latitude, longitude, *, create_missing: bool = True,
         "ambiguous": bool(linked.get("ambiguous")),
         "on_land": bool(linked.get("on_land")),
         "dataset": raw.get("dataset"),
-        "source": "online" if use_online else "local",
+        "source": "online" if raw.get("online_provider") else "local",
+        "online": None if raw.get("online_provider") else geo_online.offer(raw, lat, lon),
         "resolved_count": sum(1 for row in levels if row["status"] != "gap"),
         "deepest_level": max([row["level"] for row in levels if row["status"] != "gap"],
                              default=-1),
@@ -256,9 +260,12 @@ def build_cfg_from_meta(doctype: str) -> dict:
 
 def apply_to_doc(doc, *, result: dict | None = None, create_missing: bool = True,
                  use_online: bool = False,
-                 country_code: str | None = None) -> dict:
+                 country_code: str | None = None,
+                 point: tuple[float, float] | None = None) -> dict:
     """Fill only empty hierarchy fields on ``doc``; never overwrite research.
 
+    ``point`` is the location to resolve when it is not the record's own, e.g.
+    that of a linked Place. It is used for the lookup only, never stored.
     ``country_code`` (optional) restricts both resolution and field mapping
     to only the administrative levels configured for that country.
     """
@@ -266,14 +273,12 @@ def apply_to_doc(doc, *, result: dict | None = None, create_missing: bool = True
         return {"updated": [], "result": result or {}}
     doctype = getattr(doc, "doctype", None)
     cfg = dict(COORDINATE_DOCS.get(doctype) or {})
-    lat_field = cfg.get("lat_field") or "latitude"
-    lon_field = cfg.get("lon_field") or "longitude"
-    lat = getattr(doc, lat_field, None)
-    lon = getattr(doc, lon_field, None)
     if result is None:
-        if lat in (None, "") or lon in (None, ""):
+        point = point or map_point(getattr(doc, cfg.get("lat_field") or "latitude", None),
+                                   getattr(doc, cfg.get("lon_field") or "longitude", None))
+        if point is None:
             return {"updated": [], "skipped": "no_coordinates"}
-        result = display_resolution(lat, lon, create_missing=create_missing,
+        result = display_resolution(*point, create_missing=create_missing,
                                     use_online=use_online,
                                     country_code=country_code)
     if result.get("error"):

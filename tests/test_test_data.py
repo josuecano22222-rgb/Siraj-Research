@@ -126,7 +126,10 @@ class FakeFrappe(types.ModuleType):
 			return None
 		return name if name in records else None
 
-	def get_doc(self, values):
+	def get_doc(self, values, name=None):
+		# Accept Frappe's two forms: get_doc(dict) and get_doc(doctype, name).
+		if name is not None:
+			values = {"doctype": values, "name": name}
 		return FakeDoc(self, values)
 
 	def rollback(self):
@@ -148,6 +151,12 @@ class FixtureTest(unittest.TestCase):
 	def setUp(self):
 		self.frappe = FakeFrappe()
 		self.module = load(self.frappe)
+		# The TEST Relationship Types get every endpoint pair through real child rows, which this
+		# hand-written fake does not model. That step is exercised on real sites by the
+		# integration suite (test_siraj_event, test_relationship_pairs), so it is a no-op here.
+		pairs = patch.object(self.module, "_allow_all_test_pairs", lambda *names: None)
+		pairs.start()
+		self.addCleanup(pairs.stop)
 		# The fixture construction is schema-tested independently, but cannot
 		# run on a real site until the Event collision is resolved.
 		self.real_event_guard = self.module._assert_event_safe

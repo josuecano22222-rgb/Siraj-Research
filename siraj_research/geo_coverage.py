@@ -14,6 +14,7 @@ try:  # pragma: no cover - bench only
 except Exception:  # pragma: no cover - pure-Python tests
     frappe = None  # type: ignore[assignment]
 
+from siraj_research.countries import country_by_code, country_by_name
 
 LEVEL_DOCTYPES = {
     0: "Country",
@@ -59,11 +60,7 @@ def summarise_counts(rows_by_level: dict[int, list[dict]]) -> dict[str, Any]:
 def _resolve_country(value: str) -> str | None:
     if frappe is None:
         return None
-    for filters in ({"name": value}, {"code": str(value).upper()}, {"country_name": value}):
-        found = frappe.db.exists("Country", filters)
-        if found:
-            return found if isinstance(found, str) else value
-    return None
+    return country_by_name(value) or country_by_code(value)
 
 
 def coverage_report(country: str | None = None) -> dict:

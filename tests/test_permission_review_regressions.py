@@ -32,6 +32,7 @@ def _frappe_stub(*, user="researcher@example.test"):
     frappe.ValidationError = type("ValidationError", (Exception,), {})
     frappe.exceptions = types.SimpleNamespace(DoesNotExistError=MissingDocument)
     frappe.session = types.SimpleNamespace(user=user)
+    frappe.get_hooks = lambda name, default=None: {"*": ["another_app.check"]}
     frappe.request = None
     frappe.form_dict = {}
     frappe._ = lambda text, *args: text
@@ -46,6 +47,11 @@ def _frappe_stub(*, user="researcher@example.test"):
 
 def _load(path: str, module_name: str, monkeypatch, frappe):
     monkeypatch.setitem(sys.modules, "frappe", frappe)
+    # Werkzeug ships with Frappe and is not installed in the pure-Python gate.
+    wrappers = types.ModuleType("werkzeug.wrappers")
+    wrappers.Response = type("Response", (), {})
+    monkeypatch.setitem(sys.modules, "werkzeug", types.ModuleType("werkzeug"))
+    monkeypatch.setitem(sys.modules, "werkzeug.wrappers", wrappers)
     spec = importlib.util.spec_from_file_location(module_name, ROOT / path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

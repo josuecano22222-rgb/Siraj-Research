@@ -1,0 +1,19 @@
+{
+ "rows": 4007,
+ "iso_subdivisions": 5046,
+ "summary": {
+  "match": 4001,
+  "unresolved": 6
+ },
+ "not_iso": [],
+ "unresolved": [
+  "IQ-DA",
+  "IQ-AR",
+  "IQ-SU",
+  "NL-AW",
+  "NL-CW",
+  "NL-SX"
+ ],
+ "mismatches": [],
+ "pycountry": "24.6.1"
+}

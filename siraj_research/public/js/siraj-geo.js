@@ -1,34 +1,23 @@
-/* SIRAJ offline reverse-geocoding client.
+/* The map package in the browser: hierarchy lookups without the bench.
  *
- * Responsibilities
- *   1. On page load, check the server's current spatial-package version
- *      (via geo_package.current, honouring ETag). If the cached version in
- *      IndexedDB matches the server ETag, use the cached copy; otherwise
- *      fetch the package, store it in IndexedDB, and load it into the
- *      Web Worker.
- *   2. Maintain one long-lived Web Worker (siraj-geo-worker.js) that
- *      holds the polygon R-tree and gazetteer points.
- *   3. Expose window.SirajGeo.resolve(lat, lon) → Promise<result>, which:
- *        - tries the SERVER first (fast network, authoritative, has full
- *          STRtree on shapely);
- *        - on any error / timeout (150 ms) / offline, falls back to the
- *          WORKER (returns the offline result immediately);
- *        - marks result.source = 'server' | 'offline-worker' so callers
- *          can show a subtle "offline" indicator if needed.
- *   4. Expose window.SirajGeo.status() → { online, offline_ready, version,
- *      polyCount, placeCount } for diagnostics in the map status bar.
+ * The bench builds a package with the boundaries and places of the site
+ * (geo_package.current). The browser keeps it in IndexedDB, loads it into a Web
+ * Worker (siraj-geo-worker.js) and asks the bench for a newer one at every visit
+ * and whenever the network returns.
+ *
+ * window.SirajGeo.resolve(lat, lon) answers from the package alone. The bench knows
+ * more, so siraj-hierarchy.js asks it first and comes here if it does not answer.
  *
  * IndexedDB schema (database: 'siraj-geo', version 1):
  *   store 'package': key = 'current', value = { version, etag, payload }
- *   store 'tiles':   key = '<layer>/<z>/<x>/<y>', value = { data, ctype, savedAt }
- *     (reserved for future offline tile caching; not used yet)
+ *   store 'tiles':   not used
  */
 (function () {
 	'use strict';
 	const DB_NAME = 'siraj-geo';
 	const DB_VERSION = 1;
 	const WORKER_URL = '/assets/siraj_research/js/siraj-geo-worker.js';
-	const SERVER_TIMEOUT_MS = 150;
+	const PACKAGE_WAIT_MS = 1500;
 
 	let db = null;
 	let worker = null;
@@ -36,8 +25,7 @@
 	let pending = {};     // pending query promises by id
 	let nextId = 1;
 	let currentPackage = null;
-	let status_ = { online: true, offline_ready: false, version: 0, polyCount: 0,
-		placeCount: 0, index_reason: '' };
+	let status_ = { offline_ready: false, version: 0, polyCount: 0, placeCount: 0, index_reason: '' };
 	let initPromise = null;
 
 	function openDB() {
@@ -138,47 +126,33 @@
 		currentPackage = pkg;
 	}
 
-	// Fetch package from the local static asset first when the site is
-	// configured for zero-internet operation; otherwise try the API and
-	// fall back to the same-origin static file. No remote host is contacted.
-	function unwrap(wrapped, etag) {
-		const body = (wrapped && wrapped.message !== undefined) ? wrapped.message : wrapped;
-		return { etag: (body && body.etag) || etag || '', body: body };
-	}
-	function fetchStaticPackage(etag) {
-		return fetch('/assets/siraj_research/data/geo-package.json',
-			{ headers: { 'Accept': 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
+	function fetchPackage(etag) {
+		const query = etag ? '?version=' + encodeURIComponent(etag) : '';
+		return fetch('/api/method/siraj_research.api.geo_package.current' + query,
+			{ headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
 			.then(res => {
-				if (!res.ok) throw new Error('static package HTTP ' + res.status);
+				if (res.status === 304) return null;
+				if (!res.ok) throw new Error('HTTP ' + res.status);
 				return res.json();
 			})
-			.then(body => unwrap(body, etag));
+			// Frappe wraps plain results in "message"; the saved package has no wrapper.
+			.then(body => (body && body.message !== undefined ? body.message : body));
 	}
-	function fetchApiPackage(etag) {
-		const headers = { 'Accept': 'application/json' };
-		if (etag) headers['If-None-Match'] = etag;
-		const query = etag ? ('?version=' + encodeURIComponent(etag)) : '';
-		const api = fetch('/api/method/siraj_research.api.geo_package.current' + query,
-			{ headers, credentials: 'same-origin' })
-			.then(res => {
-				if (res.status === 304) return { __notModified: true, etag };
-				if (!res.ok) throw new Error('HTTP ' + res.status);
-				return res.json().then(w => unwrap(w, etag));
-			});
-		// A short timeout keeps startup responsive when the API is absent.
-		const timed = new Promise((_, reject) => setTimeout(
-			() => reject(new Error('geo package API timeout')), 1500));
-		return Promise.race([api, timed]);
-	}
-	function fetchPackage(etag) {
-		// Bootstrap mode means "serve the index from this origin", not "fail
-		// when the static route is missing": a stale sites/assets symlink that
-		// 404s must not leave the map without an index while the same-origin
-		// API can still answer. Both branches end at the same-origin server.
-		if (window.SIRAJ_OFFLINE_BOOTSTRAP) {
-			return fetchStaticPackage(etag).catch(() => fetchApiPackage(etag));
+
+	// Ask the server for a newer package, then keep and load it.
+	async function refresh(etag) {
+		try {
+			const pkg = await fetchPackage(etag);
+			if (packageHasIndex(pkg)) {
+				await dbPut('package', 'current',
+					{ version: pkg.version | 0, etag: pkg.etag || '', payload: pkg, savedAt: Date.now() });
+				loadIntoWorker(pkg);
+			} else if (pkg && !currentPackage) {
+				explainEmptyIndex('empty_package');
+			}
+		} catch (e) {
+			console.warn('[SIRAJ] geo package fetch failed, using cache:', e && e.message);
 		}
-		return fetchApiPackage(etag).catch(() => fetchStaticPackage(etag));
 	}
 
 	async function sync() {
@@ -187,29 +161,14 @@
 			const cached = await dbGet('package', 'current');
 			// An empty cached payload is residue from an earlier empty export;
 			// ignore it rather than letting it mask a good package forever.
-			let pkg = packageHasIndex(cached && cached.payload) ? cached.payload : null;
-			let etag = pkg ? (cached && cached.etag) : null;
-			if (navigator.onLine !== false) {
-				try {
-					const res = await fetchPackage(etag);
-					if (res.__notModified) {
-						// cached copy still fresh; ensure loaded in worker
-					} else if (packageHasIndex(res.body)) {
-						pkg = res.body;
-						etag = res.etag;
-						await dbPut('package', 'current', { version: pkg.version|0, etag, payload: pkg, savedAt: Date.now() });
-					} else if (res.body) {
-						// Served, but empty. Keep whatever good copy we had and say why
-						// the index is not there.
-						explainEmptyIndex('empty_package');
-					}
-				} catch (e) {
-					console.warn('[SIRAJ] geo package fetch failed, using cache:', e && e.message);
-					status_.online = false;
-				}
-			}
-			if (pkg) loadIntoWorker(pkg);
-			else explainEmptyIndex(status_.index_reason || 'no_package');
+			const usable = packageHasIndex(cached && cached.payload);
+			if (usable) loadIntoWorker(cached.payload);
+			// resolve() waits for this function. Do not hold it up during a slow
+			// download, which finishes in the background. A browser without a network
+			// (navigator.onLine) can still reach a bench on the same computer.
+			await Promise.race([refresh(usable ? cached.etag : ''),
+				new Promise(done => setTimeout(done, PACKAGE_WAIT_MS))]);
+			if (!currentPackage) explainEmptyIndex(status_.index_reason || 'no_package');
 		} catch (e) {
 			console.warn('[SIRAJ] geo sync failed:', e);
 		}
@@ -226,45 +185,10 @@
 		});
 	}
 
-	function queryServer(lat, lon) {
-		return new Promise((resolve) => {
-			let done = false;
-			const t = setTimeout(() => { if (!done) { done = true; resolve(null); } }, SERVER_TIMEOUT_MS);
-			frappe.call({
-				method: 'siraj_research.api.geo_resolve.resolve_point',
-				args: { latitude: lat, longitude: lon },
-				type: 'GET',
-				callback: (r) => { if (done) return; done = true; clearTimeout(t); resolve(r && r.message); },
-				error: () => { if (done) return; done = true; clearTimeout(t); resolve(null); },
-			});
-		});
-	}
-
+	/** What the package knows about a point; null without a package. */
 	async function resolve(lat, lon) {
 		await initPromise;
-		if (navigator.onLine === false) {
-			status_.online = false;
-			const r = await queryWorker(lat, lon);
-			if (r) return r;
-			return { lat, lon, on_land: false, admin_chain: {}, warnings: ['offline_no_index'], source: 'offline-fail' };
-		}
-		// Race: prefer server, fall back to worker.
-		const serverPromise = queryServer(lat, lon);
-		const timer = new Promise(r => setTimeout(() => r('__timeout__'), SERVER_TIMEOUT_MS));
-		const first = await Promise.race([serverPromise, timer]);
-		if (first && first !== '__timeout__') {
-			status_.online = true;
-			first.source = 'server';
-			return first;
-		}
-		// Server timeout or error — try worker (and still wait for server
-		// in the background for next call's LRU cache; but don't block).
-		const workerRes = await queryWorker(lat, lon);
-		if (workerRes) return workerRes;
-		// Wait for server fully as a last resort.
-		const serverRes = await serverPromise;
-		if (serverRes) { serverRes.source = 'server'; return serverRes; }
-		return { lat, lon, on_land: false, admin_chain: {}, warnings: ['unreachable'], source: 'none' };
+		return queryWorker(lat, lon);
 	}
 
 	function status() {
@@ -273,7 +197,7 @@
 
 	// Expose the loaded package for pure client-side helpers (hierarchy
 	// cascading, option lists) without a second fetch. Resolves after the
-	// IndexedDB/static-package sync has completed.
+	// package sync has completed.
 	async function ready() {
 		await initPromise;
 		return currentPackage;

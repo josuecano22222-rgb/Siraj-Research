@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from frappe import _
 
-from siraj_research.report_access import can_read_link, readable_rows
+from siraj_research.report_access import readable_links, readable_rows
 
 
 def execute(filters=None):
@@ -31,7 +31,8 @@ def execute(filters=None):
 	data = list(readable_rows("Military Unit", ["unit_name", "parent_unit", "workflow_state"], conditions))
 	# Parent links are themselves potentially sensitive. Do not disclose an
 	# inaccessible parent merely because the child is readable.
+	parents = readable_links((("Military Unit", row.get("parent_unit")) for row in data), ("Military Unit",))
 	for row in data:
-		if not can_read_link("Military Unit", row.get("parent_unit"), ("Military Unit",)):
+		if ("Military Unit", row.get("parent_unit")) not in parents:
 			row["parent_unit"] = None
 	return columns, data

@@ -49,6 +49,9 @@ def _target_df(doc, fieldname: str):
 
 
 def _can_read_field(doc, fieldname: str) -> bool:
+	table = fieldname.partition("[")[0]
+	if table != fieldname and not _can_read_field(doc, table):
+		return False
 	df, _meta = _target_df(doc, fieldname)
 	if df is None:
 		# Field no longer exists on the DocType: never disclose its history.

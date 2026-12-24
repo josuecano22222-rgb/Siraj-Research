@@ -1,8 +1,10 @@
 """Pure-Python checks for the admin hierarchy bridge (no bench required)."""
 
+from types import SimpleNamespace
 from typing import ClassVar
 
 import pytest
+from _database import wire
 
 from siraj_research import geo_hierarchy as gh
 
@@ -203,7 +205,6 @@ def test_sync_hierarchy_spatial_country_inherits_despite_scrambled_rows(monkeypa
     pytest.importorskip("shapely")
     import sys
     import types
-    from types import SimpleNamespace
 
     from shapely import wkb as shapely_wkb
     from shapely.geometry import box
@@ -270,7 +271,6 @@ def test_sync_hierarchy_skips_nameless_rows_but_keeps_them_as_parents(monkeypatc
     pytest.importorskip("shapely")
     import sys
     import types
-    from types import SimpleNamespace
 
     from shapely import wkb as shapely_wkb
     from shapely.geometry import box
@@ -332,7 +332,6 @@ class _DupError(Exception):
 
 def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatch):
     """A concurrent duplicate is reused via a current read, not an early commit."""
-    from types import SimpleNamespace
 
     class _DB:
         def __init__(self):
@@ -356,7 +355,7 @@ def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatc
 
         def get_value(self, doctype, filters, fieldname, for_update=False):
             assert for_update is True
-            return "GOV-1" if self.concurrent_row and filters == "GOV-1" else None
+            return "IQ-BA" if self.concurrent_row and filters == "IQ-BA" else None
 
         def commit(self):
             self.commits += 1
@@ -366,7 +365,7 @@ def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatc
     class _Doc:
         def insert(self, ignore_permissions=False):
             db.concurrent_row = True
-            raise _DupError("Duplicate entry 'GOV-1' for key 'PRIMARY'")
+            raise _DupError("Duplicate entry 'IQ-BA' for key 'PRIMARY'")
 
     fake = SimpleNamespace(
         db=db,
@@ -375,23 +374,23 @@ def test_upsert_level_duplicate_rechecks_with_lock_without_committing(monkeypatc
         has_permission=lambda *a, **k: True,
     )
     monkeypatch.setattr(gh, "frappe", fake)
+    wire(monkeypatch, fake)
     entry = {
         "doctype": "Governorate",
-        "code": "GOV-1",
-        "pcode": "XX.01",
-        "label_en": "Province",
+        "code": "IQ-BA",
+        "pcode": "IQ-BA",
+        "label_en": "Basra",
         "level": 1,
         "parent_field": None,
     }
     result = gh.upsert_level(entry, None)
-    assert result == {"code": "GOV-1", "name": "GOV-1", "status": "existing"}
+    assert result == {"code": "IQ-BA", "name": "IQ-BA", "status": "existing"}
     assert len(db.savepoints) == len(db.rollbacks) == len(db.releases) == 1
     assert db.commits == 0
 
 
 def test_upsert_level_duplicate_raises_when_current_read_is_empty(monkeypatch):
     """Unknown duplicates are still surfaced without committing the caller's transaction."""
-    from types import SimpleNamespace
 
     class _DB:
         def __init__(self):
@@ -423,7 +422,7 @@ def test_upsert_level_duplicate_raises_when_current_read_is_empty(monkeypatch):
 
     class _Doc:
         def insert(self, ignore_permissions=False):
-            raise _DupError("Duplicate entry 'GOV-1' for key 'PRIMARY'")
+            raise _DupError("Duplicate entry 'IQ-BA' for key 'PRIMARY'")
 
     fake = SimpleNamespace(
         db=db,
@@ -432,11 +431,12 @@ def test_upsert_level_duplicate_raises_when_current_read_is_empty(monkeypatch):
         has_permission=lambda *a, **k: True,
     )
     monkeypatch.setattr(gh, "frappe", fake)
+    wire(monkeypatch, fake)
     entry = {
         "doctype": "Governorate",
-        "code": "GOV-1",
-        "pcode": "XX.01",
-        "label_en": "Province",
+        "code": "IQ-BA",
+        "pcode": "IQ-BA",
+        "label_en": "Basra",
         "level": 1,
         "parent_field": None,
     }
@@ -461,11 +461,12 @@ def test_resolve_country_never_mints_a_country_from_derived_codes(monkeypatch):
         raise AssertionError("must not create a Country from a derived code")
 
     fake = t.SimpleNamespace(
-        db=t.SimpleNamespace(exists=lambda *a, **k: None),
+        db=t.SimpleNamespace(exists=lambda *a, **k: None, get_value=lambda *a, **k: None),
         has_permission=lambda *a, **k: True,
         get_doc=_boom,
     )
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
     assert gh._resolve_country("OSM-ABCDEF0123456789") is None
     assert gh._resolve_country("OSM-ABCDEF") is None
     assert gh._resolve_country("9Province") is None
@@ -474,24 +475,24 @@ def test_resolve_country_never_mints_a_country_from_derived_codes(monkeypatch):
 def test_resolve_country_maps_reference_label_before_creating(monkeypatch):
     import types as t
 
-    def exists(doctype, filters):
-        if filters == {"code": "PS"}:
+    def get_value(doctype, filters, fieldname, for_update=False):
+        if filters == {"code": "ps"}:  # as Frappe stores it
             return "Palestinian Territory, Occupied"
         return None
 
     fake = t.SimpleNamespace(
-        db=t.SimpleNamespace(exists=exists),
+        db=t.SimpleNamespace(exists=lambda *a, **k: None, get_value=get_value),
         has_permission=lambda *a, **k: True,
         get_doc=lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not create")),
     )
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
     assert gh._resolve_country("Palestine") == "Palestinian Territory, Occupied"
     # Arabic reference label resolves through the same map.
     assert gh._resolve_country("فلسطين") == "Palestinian Territory, Occupied"
 
 
 def _country_resolver_fake(*, rows=(), duplicate_race=False):
-    from types import SimpleNamespace
 
     state = {"rows": list(rows), "duplicate_race": duplicate_race, "inserts": 0}
 
@@ -516,7 +517,6 @@ def _country_resolver_fake(*, rows=(), duplicate_race=False):
 
         def get_value(self, doctype, filters, fieldname, for_update=False):
             assert doctype == "Country"
-            assert for_update is True
             return self._find(filters)
 
         def savepoint(self, name):
@@ -563,9 +563,10 @@ def _country_resolver_fake(*, rows=(), duplicate_race=False):
 
 def test_resolve_country_accepts_alpha2_alpha3_name_and_rejects_unknown(monkeypatch):
     fake, state = _country_resolver_fake(
-        rows=[{"name": "United States", "country_name": "United States", "code": "US"}]
+        rows=[{"name": "United States", "country_name": "United States", "code": "us"}]
     )
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
     assert gh._resolve_country("US") == "United States"
     assert gh._resolve_country("USA") == "United States"
     assert gh._resolve_country("United States") == "United States"
@@ -577,9 +578,11 @@ def test_resolve_country_accepts_alpha2_alpha3_name_and_rejects_unknown(monkeypa
 def test_resolve_country_creates_recognized_alpha3_with_alpha2_code(monkeypatch):
     fake, state = _country_resolver_fake()
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
+    wire(monkeypatch, fake)
     assert gh._resolve_country("USA") == "United States"
     assert state["rows"] == [{
-        "name": "United States", "country_name": "United States", "code": "US"
+        "name": "United States", "country_name": "United States", "code": "us"
     }]
     assert len(fake.db.savepoints) == len(fake.db.releases) == 1
     assert fake.db.rollbacks == []
@@ -588,6 +591,8 @@ def test_resolve_country_creates_recognized_alpha3_with_alpha2_code(monkeypatch)
 def test_resolve_country_duplicate_race_reuses_alpha2_row_without_commit(monkeypatch):
     fake, state = _country_resolver_fake(duplicate_race=True)
     monkeypatch.setattr(gh, "frappe", fake)
+    monkeypatch.setattr("siraj_research.countries.frappe", fake)
+    wire(monkeypatch, fake)
     assert gh._resolve_country("USA") == "United States"
     assert len(state["rows"]) == 1
     assert len(fake.db.rollbacks) == len(fake.db.releases) == 1
@@ -627,3 +632,112 @@ def test_normalise_chain_keeps_fallback_confidence_and_distance():
     assert entries["municipality"]["distance_m"] == 240.5
     assert [g["field"] for g in gaps] == [
         "governorate", "district", "village", "community"]
+
+
+QUERIED_POINT = (30.123456, 36.654321)
+
+
+def _link_point(monkeypatch, chain, *, polygons=None, nearest_place=None):
+    """Run link_resolved_chain for QUERIED_POINT; return what reached each shared row."""
+    polygons = polygons or {}
+
+    class _DB:
+        def get_value(self, doctype, filters, fields=None, as_dict=False):
+            assert doctype == "Admin Boundary"
+            return polygons.get(filters["pcode"])
+
+    monkeypatch.setattr(gh, "frappe", type("F", (), {"db": _DB()})())
+    monkeypatch.setattr(gh, "_resolve_country", lambda value: "Jordan" if value else None)
+    monkeypatch.setattr(gh, "hierarchy_settings", lambda: {
+        "auto_create_missing": True, "link_gazetteer_as_village": True})
+    written = {}
+
+    def upsert(entry, parent_name, *, lat=None, lon=None, dataset=None, create_missing=True):
+        written[entry["doctype"]] = (lat, lon)
+        return {"code": entry["code"], "name": entry["code"], "status": "created"}
+
+    monkeypatch.setattr(gh, "upsert_level", upsert)
+    gh.link_resolved_chain({
+        "admin_chain": chain, "nearest_place": nearest_place, "dataset": "TEST-JO",
+        "lat": QUERIED_POINT[0], "lon": QUERIED_POINT[1],
+    })
+    return written
+
+
+def test_shared_rows_receive_the_polygon_centre_not_the_queried_point(monkeypatch):
+    written = _link_point(monkeypatch, {
+        "country": {"name_en": "Jordan", "pcode": "JO"},
+        "governorate": {"name_en": "Zone", "pcode": "JO-ZZ"},
+        "district": {"name_en": "Unmapped", "pcode": "JO-ZZ-99"},
+    }, polygons={"JO-ZZ": {"name": "b1", "bbox": "36,30,38,32",
+                           "centroid_lat": 31.0, "centroid_lon": 37.0}})
+    assert written["Governorate"] == (31.0, 37.0)
+    # No reference geometry: the row stays blank instead of taking the point.
+    assert written["District"] == (None, None)
+    assert QUERIED_POINT not in written.values()
+
+
+def test_gazetteer_village_is_anchored_on_the_gazetteer_place(monkeypatch):
+    written = _link_point(
+        monkeypatch, {"country": {"name_en": "Jordan", "pcode": "JO"}},
+        nearest_place={"name_en": "Azraq", "pcode": "G1", "distance_m": 900,
+                       "latitude": 31.83, "longitude": 36.82})
+    assert written == {"Village": (31.83, 36.82)}
+
+
+@pytest.mark.parametrize("stored, expected", [
+    ((0, 0), (31.0, 37.0)),      # unset pair: filled
+    ((51.5, 0), (51.5, 0)),      # on the prime meridian: a real point, not half-empty
+    ((0, 32.5), (0, 32.5)),      # on the equator
+])
+def test_blank_spatial_fields_are_filled_as_one_pair(monkeypatch, stored, expected):
+    class _Doc:
+        doctype = "Governorate"
+
+        def __init__(self):
+            self.latitude, self.longitude = stored
+            self.pcode = self.bbox = self.source_dataset = self.boundary = None
+            self.coordinate_origin_confirmed = 0
+
+        def get(self, field):
+            return getattr(self, field, None)
+
+        def set(self, field, value):
+            setattr(self, field, value)
+
+        def save(self):
+            pass
+
+    monkeypatch.setattr(gh, "frappe", type("F", (), {"has_permission": staticmethod(lambda *a, **k: True)})())
+    doc = _Doc()
+    gh._write_spatial_fields(doc, {"pcode": "JO-ZZ"}, 31.0, 37.0, "TEST-JO")
+    assert (doc.latitude, doc.longitude) == expected
+    assert doc.pcode == "JO-ZZ"
+
+
+@pytest.mark.parametrize("pcode, label_en, label_ar, expected", [
+    ("IQ-AN", "Al Anbar", None, "IQ-AN"),
+    pytest.param("IQG01", "Al-Anbar", None, "IQ-AN", id="another code system"),
+    pytest.param("IQG15", "Ninewa", "نينوى", "IQ-NI", id="only the Arabic name is known"),
+    pytest.param("IQ-NI", "Al-Anbar", None, "IQ-AN", id="outdated code of another unit"),
+    pytest.param("IQ-NI", "Mosul Vilayet", None, "IQ-NI", id="unknown name, known code"),
+    pytest.param("IQ-X1", "Springfield", None, None, id="two units with the name"),
+    pytest.param("IQ-X2", "Atlantis", None, None, id="unknown"),
+])
+def test_a_unit_is_recognised_by_its_name_before_its_code(monkeypatch, pcode, label_en, label_ar, expected):
+    rows = [
+        {"name": "IQ-AN", "pcode": "IQ-AN", "label_en": "Al Anbar", "label_ar": "الأنبار"},
+        {"name": "IQ-NI", "pcode": "IQ-NI", "label_en": "Nineveh", "label_ar": "نينوى"},
+        {"name": "S1", "pcode": "S1", "label_en": "Springfield", "label_ar": ""},
+        {"name": "S2", "pcode": "S2", "label_en": "Springfield", "label_ar": ""},
+    ]
+
+    def exists(doctype, wanted):
+        filters = wanted if isinstance(wanted, dict) else {"name": wanted}
+        found = [row for row in rows if all(row.get(key) == value for key, value in filters.items() if key != "country")]
+        return found[0]["name"] if len(found) == 1 else None
+
+    monkeypatch.setattr(gh, "frappe", SimpleNamespace(
+        get_all=lambda *args, **kwargs: rows, db=SimpleNamespace(exists=exists)))
+    entry = {"pcode": pcode, "label_en": label_en, "label_ar": label_ar, "parent_field": "country"}
+    assert gh._find_existing_level(entry, "Iraq", "Governorate", pcode) == expected

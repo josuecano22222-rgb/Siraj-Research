@@ -1,0 +1,757 @@
+{
+ "_comment": "Allowed (subject, object) DocType pairs per Relationship Type code. Reviewed registry; see docs/decisions/relationship-pairs.md.",
+ "pairs": {
+  "student_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "teacher_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "supervised_by": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "supervised": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "colleague_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "collaborator_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "co_author_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "corresponded_with": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "relative_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "rival_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "partner_of": [
+   [
+    "Person",
+    "Person"
+   ],
+   [
+    "Institution",
+    "Institution"
+   ]
+  ],
+  "succeeded_by": [
+   [
+    "Person",
+    "Person"
+   ],
+   [
+    "Institution",
+    "Institution"
+   ],
+   [
+    "Military Unit",
+    "Military Unit"
+   ]
+  ],
+  "succeeded": [
+   [
+    "Person",
+    "Person"
+   ],
+   [
+    "Institution",
+    "Institution"
+   ],
+   [
+    "Military Unit",
+    "Military Unit"
+   ]
+  ],
+  "father_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "child_of": [
+   [
+    "Person",
+    "Person"
+   ]
+  ],
+  "member_of": [
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Person",
+    "Military Unit"
+   ]
+  ],
+  "has_member": [
+   [
+    "Institution",
+    "Person"
+   ],
+   [
+    "Military Unit",
+    "Person"
+   ]
+  ],
+  "board_member_of": [
+   [
+    "Person",
+    "Institution"
+   ]
+  ],
+  "director_of": [
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Person",
+    "Military Unit"
+   ]
+  ],
+  "directed_by": [
+   [
+    "Institution",
+    "Person"
+   ],
+   [
+    "Military Unit",
+    "Person"
+   ]
+  ],
+  "employed_by": [
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Person",
+    "Military Unit"
+   ]
+  ],
+  "employs": [
+   [
+    "Institution",
+    "Person"
+   ],
+   [
+    "Military Unit",
+    "Person"
+   ]
+  ],
+  "affiliated_with": [
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Person",
+    "Military Unit"
+   ],
+   [
+    "Institution",
+    "Institution"
+   ],
+   [
+    "Institution",
+    "Military Unit"
+   ],
+   [
+    "Military Unit",
+    "Institution"
+   ],
+   [
+    "Military Unit",
+    "Military Unit"
+   ]
+  ],
+  "founder_of": [
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Person",
+    "Military Unit"
+   ]
+  ],
+  "founded_by": [
+   [
+    "Institution",
+    "Person"
+   ],
+   [
+    "Military Unit",
+    "Person"
+   ]
+  ],
+  "graduated_from": [
+   [
+    "Person",
+    "Institution"
+   ]
+  ],
+  "endowed": [
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Institution",
+    "Institution"
+   ]
+  ],
+  "located_in": [
+   [
+    "Person",
+    "Place"
+   ],
+   [
+    "Institution",
+    "Place"
+   ],
+   [
+    "Military Unit",
+    "Place"
+   ],
+   [
+    "Siraj Event",
+    "Place"
+   ],
+   [
+    "Place",
+    "Place"
+   ]
+  ],
+  "contains": [
+   [
+    "Place",
+    "Person"
+   ],
+   [
+    "Place",
+    "Institution"
+   ],
+   [
+    "Place",
+    "Military Unit"
+   ],
+   [
+    "Place",
+    "Siraj Event"
+   ],
+   [
+    "Place",
+    "Place"
+   ]
+  ],
+  "participated_in": [
+   [
+    "Person",
+    "Siraj Event"
+   ],
+   [
+    "Institution",
+    "Siraj Event"
+   ],
+   [
+    "Military Unit",
+    "Siraj Event"
+   ],
+   [
+    "Person",
+    "Operational Deployment"
+   ],
+   [
+    "Military Unit",
+    "Operational Deployment"
+   ],
+   [
+    "Person",
+    "Training Exercise"
+   ],
+   [
+    "Military Unit",
+    "Training Exercise"
+   ],
+   [
+    "Person",
+    "Mission"
+   ],
+   [
+    "Military Unit",
+    "Mission"
+   ]
+  ],
+  "had_participant": [
+   [
+    "Siraj Event",
+    "Person"
+   ],
+   [
+    "Siraj Event",
+    "Institution"
+   ],
+   [
+    "Siraj Event",
+    "Military Unit"
+   ],
+   [
+    "Operational Deployment",
+    "Person"
+   ],
+   [
+    "Operational Deployment",
+    "Military Unit"
+   ],
+   [
+    "Training Exercise",
+    "Person"
+   ],
+   [
+    "Training Exercise",
+    "Military Unit"
+   ],
+   [
+    "Mission",
+    "Person"
+   ],
+   [
+    "Mission",
+    "Military Unit"
+   ]
+  ],
+  "cites": [
+   [
+    "Person",
+    "Source"
+   ],
+   [
+    "Institution",
+    "Source"
+   ],
+   [
+    "Place",
+    "Source"
+   ],
+   [
+    "Siraj Event",
+    "Source"
+   ],
+   [
+    "Military Unit",
+    "Source"
+   ],
+   [
+    "Operational Deployment",
+    "Source"
+   ],
+   [
+    "Training Exercise",
+    "Source"
+   ],
+   [
+    "Mission",
+    "Source"
+   ]
+  ],
+  "cited_by": [
+   [
+    "Source",
+    "Person"
+   ],
+   [
+    "Source",
+    "Institution"
+   ],
+   [
+    "Source",
+    "Place"
+   ],
+   [
+    "Source",
+    "Siraj Event"
+   ],
+   [
+    "Source",
+    "Military Unit"
+   ],
+   [
+    "Source",
+    "Operational Deployment"
+   ],
+   [
+    "Source",
+    "Training Exercise"
+   ],
+   [
+    "Source",
+    "Mission"
+   ]
+  ],
+  "other": [
+   [
+    "Person",
+    "Person"
+   ],
+   [
+    "Person",
+    "Institution"
+   ],
+   [
+    "Person",
+    "Place"
+   ],
+   [
+    "Person",
+    "Siraj Event"
+   ],
+   [
+    "Person",
+    "Military Unit"
+   ],
+   [
+    "Person",
+    "Source"
+   ],
+   [
+    "Person",
+    "Operational Deployment"
+   ],
+   [
+    "Person",
+    "Training Exercise"
+   ],
+   [
+    "Person",
+    "Mission"
+   ],
+   [
+    "Institution",
+    "Person"
+   ],
+   [
+    "Institution",
+    "Institution"
+   ],
+   [
+    "Institution",
+    "Place"
+   ],
+   [
+    "Institution",
+    "Siraj Event"
+   ],
+   [
+    "Institution",
+    "Military Unit"
+   ],
+   [
+    "Institution",
+    "Source"
+   ],
+   [
+    "Institution",
+    "Operational Deployment"
+   ],
+   [
+    "Institution",
+    "Training Exercise"
+   ],
+   [
+    "Institution",
+    "Mission"
+   ],
+   [
+    "Place",
+    "Person"
+   ],
+   [
+    "Place",
+    "Institution"
+   ],
+   [
+    "Place",
+    "Place"
+   ],
+   [
+    "Place",
+    "Siraj Event"
+   ],
+   [
+    "Place",
+    "Military Unit"
+   ],
+   [
+    "Place",
+    "Source"
+   ],
+   [
+    "Place",
+    "Operational Deployment"
+   ],
+   [
+    "Place",
+    "Training Exercise"
+   ],
+   [
+    "Place",
+    "Mission"
+   ],
+   [
+    "Siraj Event",
+    "Person"
+   ],
+   [
+    "Siraj Event",
+    "Institution"
+   ],
+   [
+    "Siraj Event",
+    "Place"
+   ],
+   [
+    "Siraj Event",
+    "Siraj Event"
+   ],
+   [
+    "Siraj Event",
+    "Military Unit"
+   ],
+   [
+    "Siraj Event",
+    "Source"
+   ],
+   [
+    "Siraj Event",
+    "Operational Deployment"
+   ],
+   [
+    "Siraj Event",
+    "Training Exercise"
+   ],
+   [
+    "Siraj Event",
+    "Mission"
+   ],
+   [
+    "Military Unit",
+    "Person"
+   ],
+   [
+    "Military Unit",
+    "Institution"
+   ],
+   [
+    "Military Unit",
+    "Place"
+   ],
+   [
+    "Military Unit",
+    "Siraj Event"
+   ],
+   [
+    "Military Unit",
+    "Military Unit"
+   ],
+   [
+    "Military Unit",
+    "Source"
+   ],
+   [
+    "Military Unit",
+    "Operational Deployment"
+   ],
+   [
+    "Military Unit",
+    "Training Exercise"
+   ],
+   [
+    "Military Unit",
+    "Mission"
+   ],
+   [
+    "Source",
+    "Person"
+   ],
+   [
+    "Source",
+    "Institution"
+   ],
+   [
+    "Source",
+    "Place"
+   ],
+   [
+    "Source",
+    "Siraj Event"
+   ],
+   [
+    "Source",
+    "Military Unit"
+   ],
+   [
+    "Source",
+    "Source"
+   ],
+   [
+    "Source",
+    "Operational Deployment"
+   ],
+   [
+    "Source",
+    "Training Exercise"
+   ],
+   [
+    "Source",
+    "Mission"
+   ],
+   [
+    "Operational Deployment",
+    "Person"
+   ],
+   [
+    "Operational Deployment",
+    "Institution"
+   ],
+   [
+    "Operational Deployment",
+    "Place"
+   ],
+   [
+    "Operational Deployment",
+    "Siraj Event"
+   ],
+   [
+    "Operational Deployment",
+    "Military Unit"
+   ],
+   [
+    "Operational Deployment",
+    "Source"
+   ],
+   [
+    "Operational Deployment",
+    "Operational Deployment"
+   ],
+   [
+    "Operational Deployment",
+    "Training Exercise"
+   ],
+   [
+    "Operational Deployment",
+    "Mission"
+   ],
+   [
+    "Training Exercise",
+    "Person"
+   ],
+   [
+    "Training Exercise",
+    "Institution"
+   ],
+   [
+    "Training Exercise",
+    "Place"
+   ],
+   [
+    "Training Exercise",
+    "Siraj Event"
+   ],
+   [
+    "Training Exercise",
+    "Military Unit"
+   ],
+   [
+    "Training Exercise",
+    "Source"
+   ],
+   [
+    "Training Exercise",
+    "Operational Deployment"
+   ],
+   [
+    "Training Exercise",
+    "Training Exercise"
+   ],
+   [
+    "Training Exercise",
+    "Mission"
+   ],
+   [
+    "Mission",
+    "Person"
+   ],
+   [
+    "Mission",
+    "Institution"
+   ],
+   [
+    "Mission",
+    "Place"
+   ],
+   [
+    "Mission",
+    "Siraj Event"
+   ],
+   [
+    "Mission",
+    "Military Unit"
+   ],
+   [
+    "Mission",
+    "Source"
+   ],
+   [
+    "Mission",
+    "Operational Deployment"
+   ],
+   [
+    "Mission",
+    "Training Exercise"
+   ],
+   [
+    "Mission",
+    "Mission"
+   ]
+  ]
+ }
+}

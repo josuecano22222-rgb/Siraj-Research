@@ -4,21 +4,22 @@
 # it name a region (admin boundary / hierarchy registry), does it name a
 # gazetteer place, or does it match a mapped research record. Results are
 # ranked deterministically and every coordinate leaves the server as an
-# exact string — see utils/map_search.py for the precision contract and
-# docs/map-search.md for the user-facing rules.
+# exact string — see utils/map_search.py for the precision contract.
 
 from __future__ import annotations
 
 import frappe
 
+from siraj_research.admin_level_names import level_label
 from siraj_research.report_access import readable_rows
+from siraj_research.utils.coordinates import map_point, usable_pair
 from siraj_research.utils.map_search import (
 	HIERARCHY_CHILD_DOCTYPE,
 	HIERARCHY_DOCTYPES,
 	HIERARCHY_PARENT_FIELD,
 	LEVEL_LABELS,
-	bboxes_intersect,
 	haversine_m,
+	like_patterns,
 	missing_chain_levels,
 	normalise_name,
 	parse_coordinate_query,
@@ -32,12 +33,16 @@ from siraj_research.utils.map_search import (
 from siraj_research.visualization import ENTITIES, GEO_TYPES
 
 MAX_LIMIT = 25
+MAX_CHILDREN = 1000  # of one unit; the world has about 250 countries
 DEFAULT_LIMIT = 8
 MIN_QUERY_CHARS = 2
 
 # Hierarchy registry doctypes that carry label_en/label_ar + parent_pcode.
-LABEL_FIELDS = ("label_en", "label_ar", "pcode", "parent_pcode",
-                "latitude", "longitude", "disabled")
+LABEL_FIELDS = ("label_en", "label_ar", "pcode", "parent_pcode", "latitude", "longitude", "country",
+                "coordinate_origin_confirmed")
+BBOX_FIELDS = ("bbox_min_lat", "bbox_min_lon", "bbox_max_lat", "bbox_max_lon")
+BOUNDARY_FIELDS = ("name_en", "name_ar", "local_name", "pcode", "level", "parent_pcode",
+                   "centroid_lat", "centroid_lon", *BBOX_FIELDS, "dataset", "country")
 
 
 def _settings() -> dict:
@@ -60,21 +65,16 @@ def _coord_str(value):
 		return str(value)
 	return str(value).strip() or None
 
-def _centroid_str(value):
-	"""Centroid coordinate → exact string, treating the unset zero pair as None.
+def _centroid_pair(latitude, longitude, origin_confirmed=False):
+	"""Centroid as exact ``[lat, lon]`` strings, or ``[None, None]`` when no usable pair.
 
-	A Governorate with no derived geometry stores latitude/longitude as the
-	historic 0.0/0.0 unset pair. Returning ``"0.0"`` would make the map fly to
-	null island (0,0) -- out at sea -- so the zero pair is reported as absent.
+	Decided on the pair, never per value (utils.coordinates.usable_pair): the
+	unset (0, 0) pair is absent unless its origin is confirmed, while a single
+	zero such as (0, 31.5) is a real location and keeps both strings.
 	"""
-	if value is None or value == "":
-		return None
-	try:
-		if float(value) == 0.0:
-			return None
-	except (TypeError, ValueError):
-		return _coord_str(value)
-	return _coord_str(value)
+	if usable_pair(latitude, longitude, origin_confirmed=origin_confirmed) is None:
+		return [None, None]
+	return [_coord_str(latitude), _coord_str(longitude)]
 
 
 def _governorate_centroid(row):
@@ -94,42 +94,32 @@ def _governorate_centroid(row):
 	if not pcode:
 		return None
 	try:
-		filters = {
-			"admin1_pcode": pcode,
-			"latitude": ["!=", 0],
-			"longitude": ["!=", 0],
-		}
+		filters = {"admin1_pcode": pcode}
 		active_gazetteer = _settings().get("gazetteer")
 		if active_gazetteer:
 			filters["dataset"] = active_gazetteer
-		# Use the permission-aware list API rather than raw SQL. Besides the
-		# DocType role grant, get_list applies any query and User Permission
-		# filters on Gazetteer Place's linked Country/dataset fields.
+		# Permission-aware list read (role grant plus User Permission filters). No
+		# coordinate filter in the query: the first usable pair in population order
+		# is chosen below, so a single-zero or confirmed-origin place is not lost.
 		rows = _rows(
 			"Gazetteer Place",
-			("latitude", "longitude"),
-			page_size=1,
+			("latitude", "longitude", "coordinate_origin_confirmed"),
+			page_size=50,
 			filters=filters,
 			order_by="population desc, name asc",
 		)
 	except Exception:
 		return None
-	if not rows:
-		return None
-	g = rows[0]
-	lat = _centroid_str(g.get("latitude"))
-	lon = _centroid_str(g.get("longitude"))
-	return [lat, lon] if lat and lon else None
+	for g in rows or []:
+		centroid = _centroid_pair(g.get("latitude"), g.get("longitude"),
+		                          bool(g.get("coordinate_origin_confirmed")))
+		if centroid[0] is not None:
+			return centroid
+	return None
 
 
-def _rows(doctype, fields, page_size=20000, filters=None, order_by="name asc"):
-	"""One-shot role-permitted list read for the geo tables.
-
-	Gazetteer/boundary/hierarchy ship no custom has_permission hooks
-	(hooks.py keeps them commented), so the role check applied by
-	``get_list`` is the full contract — and a single query keeps a
-	16k-row gazetteer scan cheap enough for a debounced keystroke.
-	"""
+def _rows(doctype, fields, page_size=20000, filters=None, or_filters=None, order_by="name asc"):
+	"""One role-permitted list read of a shared reference table."""
 	if not frappe.has_permission(doctype, "read"):
 		return []
 	fields = list(dict.fromkeys(["name", *fields]))
@@ -137,9 +127,42 @@ def _rows(doctype, fields, page_size=20000, filters=None, order_by="name asc"):
 		doctype,
 		fields=fields,
 		filters=filters or {},
+		or_filters=or_filters,
 		limit_page_length=page_size,
 		order_by=order_by,
 	)
+
+
+def _find(doctype, fields, query, limit, labels, pcodes=(), *, filters=None, active=None, tie_break=None) -> list[dict]:
+	"""The best ``limit`` rows whose label contains, or whose code equals, the query.
+
+	Names that start with the query are read first. A registry of any size then
+	gives its best matches, even where the row limit of ``_rows`` cuts a wider
+	pattern short.
+	"""
+	ranked = []
+	for pattern in like_patterns(query):
+		rows = _rows(
+			doctype, fields, filters=filters, order_by=f"{labels[0]} asc, name asc",
+			or_filters=[[doctype, label, "like", pattern] for label in labels]
+			+ [[doctype, code, "=", query] for code in pcodes],
+		)
+		ranked = rank_candidates(
+			query, _active_first(rows, active), label_keys=labels, pcode_keys=pcodes, tie_break=tie_break
+		)
+		if len(ranked) >= limit:
+			break
+	return ranked[:limit]
+
+
+def _with_ancestors(rows: list[dict], load) -> dict[str, dict]:
+	"""``rows`` and all their ancestors by pcode. ``load(codes)`` reads one level."""
+	found = {row["pcode"]: row for row in rows if row.get("pcode")}
+	level = rows
+	while wanted := {row["parent_pcode"] for row in level if row.get("parent_pcode")} - found.keys():
+		level = [row for row in load(sorted(wanted)) if row["pcode"] in wanted]
+		found.update((row["pcode"], row) for row in level)
+	return found
 
 
 def _record_rows(doctype, fields):
@@ -177,7 +200,7 @@ def _resolve_coordinate(result: dict, use_online: bool = False) -> dict:
 		lat, lon = float(result["lat"]), float(result["lon"])
 		resolved = _resolve_one(lat, lon)
 		if use_online:
-			resolved = _with_fallback(resolved, lat, lon, True)
+			resolved = _with_fallback(resolved, lat, lon)
 		chain = resolved.get("admin_chain") or {}
 		return {
 			"admin_chain": chain,
@@ -205,10 +228,10 @@ def _nearby(lat: float, lon: float, radius_m: float, types: list[str], limit: in
 	out = []
 
 	def keep(point_lat, point_lon):
-		try:
-			plat, plon = float(point_lat), float(point_lon)
-		except (TypeError, ValueError):
+		point = map_point(point_lat, point_lon)
+		if point is None:
 			return None
+		plat, plon = point
 		if not any(point_in_bbox(plat, plon, (min_lat, b0, max_lat, b1))
 		           for b0, b1 in boxes):
 			return None
@@ -294,96 +317,45 @@ def _coordinate_branch(query: str, use_online: bool = False, radius=5000,
 # ---------------------------------------------------------------------------
 
 def _boundary_regions(query: str, levels: list[int], active, limit: int) -> list[dict]:
-	fields = ("name_en", "name_ar", "local_name", "pcode", "level", "parent_pcode",
-	          "centroid_lat", "centroid_lon", "bbox_min_lat", "bbox_min_lon",
-	          "bbox_max_lat", "bbox_max_lon", "dataset", "linked_hierarchy_doctype",
-	          "linked_hierarchy")
-	rows = _rows("Admin Boundary", fields)
-	by_pcode = {}
-	# Active dataset wins pcode collisions (iterate others first, active last).
-	for row in reversed(_active_first(rows, active)):
-		if row.get("pcode"):
-			by_pcode[row["pcode"]] = row
-	candidates = []
-	for row in rows:
-		level = row.get("level")
-		if not isinstance(level, int):
-			try:
-				level = int(level)
-			except (TypeError, ValueError):
-				continue
-		if levels and level not in levels:
-			continue
-		candidates.append({**row, "_level": level, "_source": "boundary"})
-	ranked = rank_candidates(
-		query, candidates,
-		label_keys=("name_en", "name_ar", "local_name"),
-		pcode_keys=("pcode", "parent_pcode"),
-		tie_break=lambda r: r.get("_level", 99),
+	ranked = _find(
+		"Admin Boundary", BOUNDARY_FIELDS, query, limit,
+		("name_en", "name_ar", "local_name"), ("pcode", "parent_pcode"),
+		filters={"level": ["in", levels]} if levels else None,
+		active=active, tie_break=lambda r: r["level"],
 	)
-	out = []
-	for row in ranked[:limit]:
-		out.append(_region_payload(row, by_pcode))
-	return out
+	by_pcode = _with_ancestors(ranked, lambda codes: reversed(  # the active dataset wins a shared pcode
+		_active_first(_rows("Admin Boundary", BOUNDARY_FIELDS, filters={"pcode": ["in", codes]}), active)
+	))
+	return [_region_payload(row, by_pcode) for row in ranked]
 
 
 def _hierarchy_regions(query: str, levels: list[int], limit: int) -> list[dict]:
 	"""Search the hierarchy registry (Country → Community) by label/pcode."""
-	by_pcode: dict[str, dict] = {}
-	candidates: list[dict] = []
+	ranked: list[dict] = []
 	for level, doctype in HIERARCHY_DOCTYPES.items():
 		if levels and level not in levels:
 			continue
 		if doctype == "Country":
-			# Country lives in ERPNext: plain `name`, no label_en columns.
-			try:
-				rows = _rows("Country", ("name",), page_size=5000)
-			except Exception:
-				rows = []
-			for row in rows:
-				item = {"_level": 0, "_source": "hierarchy", "doctype": "Country",
-				        "name": row.get("name"), "name_en": row.get("name"),
-				        "pcode": None, "label_en": row.get("name"), "label_ar": None}
-				candidates.append(item)
-				if row.get("name"):
-					by_pcode[row["name"]] = item
-			continue
-		fields = (*LABEL_FIELDS, "name")
-		try:
-			rows = _rows(doctype, fields)
-		except Exception:
-			rows = []
-		for row in rows:
-			if row.get("disabled"):
-				continue
-			centroid_lat = _centroid_str(row.get("latitude"))
-			centroid_lon = _centroid_str(row.get("longitude"))
-			# A governorate with no geometry (e.g. Gaza, unmatched by Natural
-			# Earth) has no representative point. Derive an on-land anchor from
-			# the gazetteer so selecting the region does not fall back to 0/0.
-			if level == 1 and not (centroid_lat and centroid_lon):
-				derived = _governorate_centroid(row)
-				if derived:
-					centroid_lat, centroid_lon = derived[0], derived[1]
-			item = {"_level": level, "_source": "hierarchy", "doctype": doctype,
-			        "name": row.get("name"),
-			        "name_en": row.get("label_en"), "name_ar": row.get("label_ar"),
-			        "pcode": row.get("pcode"), "parent_pcode": row.get("parent_pcode"),
-			        "label_en": row.get("label_en"), "label_ar": row.get("label_ar"),
-			        "centroid_lat": centroid_lat,
-			        "centroid_lon": centroid_lon}
-			candidates.append(item)
-			if row.get("pcode"):
-				by_pcode[row["pcode"]] = item
-	ranked = rank_candidates(
-		query, candidates,
-		label_keys=("label_en", "label_ar", "name_en", "name_ar"),
-		pcode_keys=("pcode",),
-		tie_break=lambda r: r.get("_level", 99),
-	)
-	# Hierarchy rows are the fallback: boundary results already carry the
-	# same pcode → drop duplicates, prefer the geometry-bearing row.
-	return [_region_payload(row, by_pcode) for row in ranked[:limit]]
+			rows = _find("Country", ("name",), query, limit, ("name",))
+		else:
+			rows = _find(doctype, LABEL_FIELDS, query, limit, ("label_en", "label_ar"), ("pcode",),
+			             filters={"disabled": 0})
+		ranked += [{**row, "_level": level, "_source": "hierarchy",
+		            "name_en": row.get("label_en") or row["name"], "name_ar": row.get("label_ar")} for row in rows]
+	ranked.sort(key=lambda r: (-r["_score"], r["_level"], normalise_name(r["name_en"])))
+	ranked = ranked[:limit]
+	for row in ranked:
+		centroid = _centroid_pair(row.get("latitude"), row.get("longitude"),
+		                          bool(row.get("coordinate_origin_confirmed")))
+		if row["_level"] == 1 and not all(centroid):
+			centroid = _governorate_centroid(row) or centroid
+		row["centroid_lat"], row["centroid_lon"] = centroid
+	by_pcode = _with_ancestors(ranked, lambda codes: [
+		{**row, "_level": level}
+		for level, doctype in HIERARCHY_CHILD_DOCTYPE.items()
+		for row in _rows(doctype, LABEL_FIELDS, filters={"pcode": ["in", codes]})
+	])
+	return [_region_payload(row, by_pcode) for row in ranked]
 
 
 def _region_payload(row: dict, by_pcode: dict) -> dict:
@@ -405,6 +377,9 @@ def _region_payload(row: dict, by_pcode: dict) -> dict:
 		parent = cursor.get("parent_pcode")
 		cursor = by_pcode.get(parent) if parent else None
 	level = row.get("_level", row.get("level"))
+	if row.get("country") and level != 0 and all(link["level"] != 0 for link in chain):
+		# The countries have no row in the registry and not in every boundary dataset.
+		chain.append({"level": 0, "name_en": row["country"], "name_ar": None, "pcode": None})
 	bbox = [row.get("bbox_min_lat"), row.get("bbox_min_lon"),
 	        row.get("bbox_max_lat"), row.get("bbox_max_lon")]
 	bbox = [ _coord_str(v) for v in bbox ]
@@ -445,15 +420,10 @@ def _search_regions(query: str, levels: list[int], active, limit: int) -> list[d
 def _search_places(query: str, active, limit: int) -> list[dict]:
 	fields = ("name_en", "name_ar", "asciiname", "pcode", "feature_code",
 	          "latitude", "longitude", "admin1_pcode", "admin2_pcode", "dataset")
-	rows = _rows("Gazetteer Place", fields)
-	candidates = _active_first(rows, active)
-	ranked = rank_candidates(
-		query, candidates,
-		label_keys=("name_en", "name_ar", "asciiname"),
-		pcode_keys=("pcode",),
-	)
+	ranked = _find("Gazetteer Place", fields, query, limit, ("name_en", "name_ar", "asciiname"), ("pcode",),
+	               active=active)
 	out = []
-	for row in ranked[:limit]:
+	for row in ranked:
 		out.append({
 			"kind": "place",
 			"name_en": row.get("name_en"),
@@ -486,17 +456,7 @@ def _search_records(query: str, types: list[str], limit: int) -> list[dict]:
 			continue
 		candidates = []
 		for row in rows:
-			lat = _coord_str(row.get("latitude"))
-			lon = _coord_str(row.get("longitude"))
-			if lat is None or lon is None:
-				continue
-			try:
-				lat_f, lon_f = float(lat), float(lon)
-			except ValueError:
-				continue
-			if not (-90 <= lat_f <= 90 and -180 <= lon_f <= 180):
-				continue
-			if lat_f == 0 and lon_f == 0:  # historic unset pair (see visualization)
+			if map_point(row.get("latitude"), row.get("longitude")) is None:
 				continue
 			candidates.append({**row, "_label": row.get(title) or row.get("name")})
 		ranked = rank_candidates(query, candidates, label_keys=("_label",), pcode_keys=())
@@ -635,14 +595,8 @@ def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 		except Exception:
 			continue
 		for row in rows:
-			try:
-				plat = float(row.get("latitude"))
-				plon = float(row.get("longitude"))
-			except (TypeError, ValueError):
-				continue
-			if not point_in_bbox(plat, plon, bbox):
-				continue
-			if plat == 0 and plon == 0:
+			point = map_point(row.get("latitude"), row.get("longitude"))
+			if point is None or not point_in_bbox(*point, bbox):
 				continue
 			records.append({
 				"kind": "record", "doctype": doctype, "name": row.get("name"),
@@ -668,11 +622,8 @@ def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 			if row.get("name") in seen:
 				continue
 			seen.add(row.get("name"))
-			try:
-				plat, plon = float(row.get("latitude")), float(row.get("longitude"))
-			except (TypeError, ValueError):
-				continue
-			if not point_in_bbox(plat, plon, bbox):
+			point = map_point(row.get("latitude"), row.get("longitude"))
+			if point is None or not point_in_bbox(*point, bbox):
 				continue
 			places.append({
 				"kind": "place",
@@ -681,50 +632,30 @@ def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 				"point": [_coord_str(row.get("latitude")), _coord_str(row.get("longitude"))],
 			})
 
+	boundaries = {}
+	for west, east in boxes:
+		overlapping = [["bbox_min_lat", "<=", max_lat], ["bbox_max_lat", ">=", min_lat],
+		               ["bbox_min_lon", "<=", east], ["bbox_max_lon", ">=", west]]
+		without_box = [["bbox_min_lat", "=", 0], ["bbox_max_lat", "=", 0],
+		               ["centroid_lat", ">=", min_lat], ["centroid_lat", "<=", max_lat],
+		               ["centroid_lon", ">=", west], ["centroid_lon", "<=", east]]
+		for filters in (overlapping, without_box):
+			boundaries.update((row["name"], row) for row in _rows("Admin Boundary", BOUNDARY_FIELDS, filters=filters))
 	regions = []
-	try:
-		boundary_rows = _rows(
-			"Admin Boundary",
-			("name_en", "name_ar", "level", "pcode", "centroid_lat", "centroid_lon",
-			 "bbox_min_lat", "bbox_min_lon", "bbox_max_lat", "bbox_max_lon", "dataset"),
-		)
-	except Exception:
-		boundary_rows = []
-	active = _settings()["boundary"]
-	for row in _active_first(boundary_rows, active):
-		row_bbox = [_coord_str(row.get(k)) for k in
-		            ("bbox_min_lat", "bbox_min_lon", "bbox_max_lat", "bbox_max_lon")]
-		region_bbox = None
-		if all(row_bbox):
-			try:
-				region_bbox = tuple(float(v) for v in row_bbox)
-			except (TypeError, ValueError):
-				region_bbox = None
-		centroid = (_coord_str(row.get("centroid_lat")), _coord_str(row.get("centroid_lon")))
-		hit = False
-		if region_bbox and bboxes_intersect(region_bbox, bbox):
-			hit = True
-		elif all(centroid):
-			try:
-				hit = point_in_bbox(float(centroid[0]), float(centroid[1]), bbox)
-			except (TypeError, ValueError):
-				hit = False
-		if not hit:
-			continue
-		level = row.get("level")
-		try:
-			level = int(level)
-		except (TypeError, ValueError):
-			level = None
+	for row in _active_first(list(boundaries.values()), _settings()["boundary"]):
+		row_bbox = [_coord_str(row.get(k)) for k in BBOX_FIELDS] if any(row.get(k) for k in BBOX_FIELDS) else None
+		centroid = [_coord_str(row.get("centroid_lat")), _coord_str(row.get("centroid_lon"))]
+		if row_bbox is None and map_point(*centroid) is None:
+			continue  # neither a box nor a point: only its zeroes lie in view
 		regions.append({
 			"kind": "region",
-			"level": level,
-			"level_name": LEVEL_LABELS.get(level if level is not None else -1),
+			"level": row.get("level"),
+			"level_name": LEVEL_LABELS.get(row.get("level")),
 			"name_en": row.get("name_en"), "name_ar": row.get("name_ar"),
 			"pcode": row.get("pcode"),
 			"source": "boundary", "dataset": row.get("dataset"),
-			"centroid": list(centroid),
-			"bbox": row_bbox if region_bbox else None,
+			"centroid": centroid,
+			"bbox": row_bbox,
 			"chain": [],
 		})
 
@@ -743,104 +674,74 @@ def search_bbox(min_lat, min_lon, max_lat, max_lon, types="", limit=20):
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist(methods=["GET", "POST"])
-def region_children(level, parent="", query="", limit=50, country=None):
+def region_children(level, parent="", query="", limit=50, country=None, parent_level=None):
 	"""Children of one hierarchy selection — the cascade behind the picker.
 
-	``level`` 0 = countries (ERPNext Country registry, ISO code as pcode);
-	1..5 = Governorate…Community filtered by the previous selection's
-	DocType name through the registry's Link fields. Each child carries
-	its exact centroid strings and, when the active boundary dataset has
-	its pcode, the polygon bbox for a precise fly-to.
+	``level`` 0 = countries (Country registry, ISO code as pcode); 1..5 =
+	Governorate…Community. With a ``parent`` of ``parent_level`` (by default the
+	level above), the answer is the first level at or below ``level`` where that
+	parent has children: a Dutch province has municipalities but no districts.
+	``level`` in the answer says which one it is. Each child carries its exact
+	centroid strings and, when a boundary dataset has its pcode, the polygon bbox
+	for a precise fly-to.
 	"""
 	try:
 		level = int(level)
+		parent_level = level - 1 if parent_level in (None, "") else int(parent_level)
 	except (TypeError, ValueError):
 		return {"error": "invalid_level", "level": None, "children": []}
-	if level not in range(0, 6):
+	if level not in range(0, 6) or parent_level not in range(-1, 5):
 		return {"error": "invalid_level", "level": None, "children": []}
 	try:
-		limit = max(1, min(int(limit), 200))
+		limit = max(1, min(int(limit), MAX_CHILDREN))
 	except (TypeError, ValueError):
 		limit = 50
 	parent = (parent or "").strip()
-	query_norm = normalise_name(query)
-	# What this level is called is a per-country fact (Japan: Prefecture,
-	# Algeria: Wilaya). The caller knows the country; without it, fall back to
-	# the app's own taxonomy rather than guessing.
-	level_name = LEVEL_LABELS[level]
-	if level and country:
-		try:
-			from siraj_research.admin_level_names import level_label
-			level_name = level_label(country, level)[0]
-		except Exception:  # pragma: no cover - never fail a picker over a label
-			level_name = LEVEL_LABELS[level]
-
-	children = []
 	if level == 0:
-		try:
-			rows = _rows("Country", ("name", "code"), page_size=5000)
-		except Exception:
-			rows = []
-		for row in rows:
-			children.append({
-				"name": row.get("name"),
-				"pcode": row.get("code"),
-				"name_en": row.get("name"), "name_ar": None,
-				"level": 0, "level_name": LEVEL_LABELS[0],
-				"centroid": [None, None], "bbox": None,
-			})
+		rows = _rows("Country", ("name", "code"))
 	else:
-		doctype = HIERARCHY_CHILD_DOCTYPE[level]
-		parent_field = HIERARCHY_PARENT_FIELD[level]
 		filters = {"disabled": 0}
 		if parent:
-			filters[parent_field] = parent
-		try:
-			rows = _rows(doctype, ("name", "label_en", "label_ar", "pcode",
-			                       "latitude", "longitude"), filters=filters)
-		except Exception:
-			rows = []
-		pcodes = [r.get("pcode") for r in rows if r.get("pcode")]
-		bbox_by_pcode = {}
-		if pcodes:
-			try:
-				for b in _rows("Admin Boundary",
-				               ("pcode", "bbox_min_lat", "bbox_min_lon",
-				                "bbox_max_lat", "bbox_max_lon"),
-				               filters={"pcode": ["in", pcodes]}):
-					vals = [_coord_str(b.get(k)) for k in
-					        ("bbox_min_lat", "bbox_min_lon", "bbox_max_lat", "bbox_max_lon")]
-					if all(vals) and b.get("pcode"):
-						bbox_by_pcode[b["pcode"]] = vals
-			except Exception:
-				bbox_by_pcode = {}
-		for row in rows:
-			centroid_lat = _centroid_str(row.get("latitude"))
-			centroid_lon = _centroid_str(row.get("longitude"))
-			if level == 1 and not (centroid_lat and centroid_lon):
-				derived = _governorate_centroid(row)
-				if derived:
-					centroid_lat, centroid_lon = derived[0], derived[1]
-			bbox = bbox_by_pcode.get(row.get("pcode"))
-			children.append({
-				"name": row.get("name"),
-				"pcode": row.get("pcode"),
-				"name_en": row.get("label_en"), "name_ar": row.get("label_ar"),
-				"level": level, "level_name": level_name,
-				"centroid": [centroid_lat, centroid_lon],
-				"bbox": bbox,
-				# Whether picking this child can move the map at all. A unit
-				# with a boundary flies to it; one without has only a centroid,
-				# and the picker should say so instead of doing nothing quietly.
-				"has_geometry": bool(bbox),
-			})
+			filters[HIERARCHY_PARENT_FIELD[parent_level + 1]] = parent
+		fields = ("name", "label_en", "label_ar", "pcode", "latitude", "longitude", "coordinate_origin_confirmed")
+		rows = _rows(HIERARCHY_CHILD_DOCTYPE[level], fields, filters=filters)
+		while parent and not rows and level < 5:
+			level += 1
+			rows = _rows(HIERARCHY_CHILD_DOCTYPE[level], fields, filters=filters)
 
-	if query_norm:
-		children = [c for c in children
-		            if query_norm in normalise_name(c.get("name_en"))
-		            or query_norm in normalise_name(c.get("name_ar"))
-		            or query_norm in normalise_name(c.get("pcode"))]
-	children.sort(key=lambda c: (normalise_name(c.get("name_en") or ""),
-	                             normalise_name(c.get("name_ar") or "")))
-	return {"level": level, "parent": parent,
-	        "children": children[:limit], "counts": {"children": len(children)}}
+	children = [{
+		"name": row["name"],
+		"pcode": row.get("pcode") or row.get("code"),
+		"name_en": row.get("label_en") or row["name"],
+		"name_ar": row.get("label_ar"),
+		"level": level,
+		"centroid": _centroid_pair(row.get("latitude"), row.get("longitude"),
+		                           bool(row.get("coordinate_origin_confirmed"))),
+	} for row in rows]
+	if query_norm := normalise_name(query):
+		children = [child for child in children
+		            if any(query_norm in normalise_name(child[key]) for key in ("name_en", "name_ar", "pcode"))]
+	children.sort(key=lambda child: (normalise_name(child["name_en"]), normalise_name(child["name_ar"])))
+	shown = children[:limit]
+
+	# What this level is called is a per-country fact (Japan: Prefecture,
+	# Algeria: Wilaya). Without the country, use the app's own word.
+	level_name = level_label(country, level)[0] if level and country else LEVEL_LABELS[level]
+	boxes = _boxes([child["pcode"] for child in shown if child["pcode"]]) if level else {}
+	for child in shown:
+		child["level_name"] = level_name
+		child["bbox"] = boxes.get(child["pcode"])
+		# Whether picking this child can move the map to its area. Without a
+		# boundary it only has a centre, and the picker should say so.
+		child["has_geometry"] = bool(child["bbox"])
+		if level == 1 and not all(child["centroid"]):
+			child["centroid"] = _governorate_centroid(child) or child["centroid"]
+	return {"level": level, "level_name": level_name, "parent": parent,
+	        "children": shown, "counts": {"children": len(children)}}
+
+
+def _boxes(pcodes: list[str]) -> dict[str, list[str]]:
+	"""Polygon bounds by pcode, for the units that have a boundary."""
+	rows = _rows("Admin Boundary", ("pcode", *BBOX_FIELDS), filters={"pcode": ["in", pcodes]}) if pcodes else []
+	return {row["pcode"]: [_coord_str(row[field]) for field in BBOX_FIELDS]
+	        for row in rows if any(row[field] for field in BBOX_FIELDS)}

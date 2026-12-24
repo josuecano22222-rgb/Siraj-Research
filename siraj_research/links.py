@@ -50,7 +50,7 @@ def link_fields() -> list[tuple[str, str, str]]:
         except Exception:  # pragma: no cover - unreadable JSON is not a finding
             continue
         doctype = payload.get("name")
-        if not doctype:
+        if not doctype or payload.get("issingle"):
             continue
         for field in payload.get("fields") or []:
             target = field.get("options")
@@ -60,16 +60,8 @@ def link_fields() -> list[tuple[str, str, str]]:
 
 
 def _names(doctype: str) -> set[str]:
-    """Every docname in a table. ``pluck`` where available, dicts otherwise."""
-    try:
-        raw = frappe.get_all(doctype, pluck="name", limit_page_length=0)
-    except Exception:  # pragma: no cover - older call shapes
-        raw = frappe.get_all(doctype, fields=["name"], limit_page_length=0)
-    names: set[str] = set()
-    for item in raw or []:
-        names.add(item if isinstance(item, str) else str((item or {}).get("name") or ""))
-    names.discard("")
-    return names
+    """Every docname in a table."""
+    return set(frappe.get_all(doctype, pluck="name", limit_page_length=0))
 
 
 def _codes(doctype: str, values: set[str]) -> dict[str, str]:
@@ -78,12 +70,10 @@ def _codes(doctype: str, values: set[str]) -> dict[str, str]:
         return {}
     resolved: dict[str, str] = {}
     for column in ("pcode", "code"):
-        try:
-            rows = frappe.get_all(doctype, filters={column: ["in", sorted(values)]},
-                                  fields=["name", column], limit_page_length=0)
-        except Exception:  # pragma: no cover - a DocType without the column
+        if not frappe.db.has_column(doctype, column):  # Country has no pcode
             continue
-        for row in rows or []:
+        for row in frappe.get_all(doctype, filters={column: ["in", sorted(values)]},
+                                  fields=["name", column], limit_page_length=0):
             value = row.get(column)
             if value and row.get("name"):
                 resolved.setdefault(str(value), str(row["name"]))
@@ -103,14 +93,11 @@ def _scan(doctypes: list[str] | None = None) -> list[dict]:
 
     findings: list[dict] = []
     for doctype, fields in by_doctype.items():
-        try:
-            rows = frappe.get_all(doctype, fields=["name", *(field for field, _ in fields)],
-                                  limit_page_length=0)
-        except Exception:  # pragma: no cover - a table that cannot be read
-            continue
+        rows = frappe.get_all(doctype, fields=["name", *(field for field, _ in fields)],
+                              limit_page_length=0)
         for fieldname, target in fields:
             offending = [(str(row.get("name")), str(row.get(fieldname)))
-                         for row in rows or []
+                         for row in rows
                          if row.get(fieldname) and str(row.get(fieldname)) not in targets[target]]
             if not offending:
                 continue
@@ -179,8 +166,5 @@ def repair(doctypes: list[str] | None = None, *, apply: bool = False,
                 frappe.db.set_value(doctype, row_name, {fieldname: None},
                                     update_modified=False)
                 report["cleared"] += 1
-    try:
-        frappe.db.commit()
-    except Exception:  # pragma: no cover - defensive
-        pass
+    frappe.db.commit()
     return report

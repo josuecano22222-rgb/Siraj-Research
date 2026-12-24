@@ -5,7 +5,7 @@ import importlib.util
 import sys
 import types
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -75,7 +75,7 @@ class SnapshotTests(unittest.TestCase):
 		self.f = FakeFrappe()
 		self.m = load(self.f)
 		self.key = b"x" * 32
-		self.now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+		self.now = datetime(2026, 1, 1, tzinfo=UTC)
 
 	def issue(self):
 		return self.m.issue_current_user(secret=self.key, now=self.now, lifetime=timedelta(hours=1))

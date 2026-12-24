@@ -10,7 +10,7 @@ it in bench arguments, logs, code, site exports, or client packages.
 import base64
 import json
 import secrets
-from datetime import timedelta, timezone
+from datetime import UTC, timedelta, timezone
 
 import frappe
 
@@ -63,8 +63,8 @@ def issue_current_user(*, private_key_pem, key_id, now, lifetime):
 		"subject": subject,
 		"key_id": key_id,
 		"snapshot_id": secrets.token_hex(16),
-		"created_at": issued.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-		"expires_at": (issued + lifetime).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+		"created_at": issued.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+		"expires_at": (issued + lifetime).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
 		"payload": payload,
 	}
 	data = core._canonical(body)

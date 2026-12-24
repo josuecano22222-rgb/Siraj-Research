@@ -1,0 +1,84 @@
+region_psgc,region_name,province_psgc,province_name
+1300000000,National Capital Region (NCR),,
+1400000000,Cordillera Administrative Region (CAR),1400100000,Abra
+1400000000,Cordillera Administrative Region (CAR),1408100000,Apayao
+1400000000,Cordillera Administrative Region (CAR),1401100000,Benguet
+1400000000,Cordillera Administrative Region (CAR),1402700000,Ifugao
+1400000000,Cordillera Administrative Region (CAR),1403200000,Kalinga
+1400000000,Cordillera Administrative Region (CAR),1404400000,Mountain Province
+0100000000,Region I (Ilocos Region),0102800000,Ilocos Norte
+0100000000,Region I (Ilocos Region),0102900000,Ilocos Sur
+0100000000,Region I (Ilocos Region),0103300000,La Union
+0100000000,Region I (Ilocos Region),0105500000,Pangasinan
+0200000000,Region II (Cagayan Valley),0200900000,Batanes
+0200000000,Region II (Cagayan Valley),0201500000,Cagayan
+0200000000,Region II (Cagayan Valley),0203100000,Isabela
+0200000000,Region II (Cagayan Valley),0205000000,Nueva Vizcaya
+0200000000,Region II (Cagayan Valley),0205700000,Quirino
+0300000000,Region III (Central Luzon),0307700000,Aurora
+0300000000,Region III (Central Luzon),0300800000,Bataan
+0300000000,Region III (Central Luzon),0301400000,Bulacan
+0300000000,Region III (Central Luzon),0304900000,Nueva Ecija
+0300000000,Region III (Central Luzon),0305400000,Pampanga
+0300000000,Region III (Central Luzon),0306900000,Tarlac
+0300000000,Region III (Central Luzon),0307100000,Zambales
+0400000000,Region IV-A (CALABARZON),0401000000,Batangas
+0400000000,Region IV-A (CALABARZON),0402100000,Cavite
+0400000000,Region IV-A (CALABARZON),0403400000,Laguna
+0400000000,Region IV-A (CALABARZON),0405600000,Quezon
+0400000000,Region IV-A (CALABARZON),0405800000,Rizal
+1700000000,MIMAROPA Region,1704000000,Marinduque
+1700000000,MIMAROPA Region,1705100000,Occidental Mindoro
+1700000000,MIMAROPA Region,1705200000,Oriental Mindoro
+1700000000,MIMAROPA Region,1705300000,Palawan
+1700000000,MIMAROPA Region,1705900000,Romblon
+0500000000,Region V (Bicol Region),0500500000,Albay
+0500000000,Region V (Bicol Region),0501600000,Camarines Norte
+0500000000,Region V (Bicol Region),0501700000,Camarines Sur
+0500000000,Region V (Bicol Region),0502000000,Catanduanes
+0500000000,Region V (Bicol Region),0504100000,Masbate
+0500000000,Region V (Bicol Region),0506200000,Sorsogon
+0600000000,Region VI (Western Visayas),0600400000,Aklan
+0600000000,Region VI (Western Visayas),0600600000,Antique
+0600000000,Region VI (Western Visayas),0601900000,Capiz
+0600000000,Region VI (Western Visayas),0607900000,Guimaras
+0600000000,Region VI (Western Visayas),0603000000,Iloilo
+1800000000,Negros Island Region (NIR),1804500000,Negros Occidental
+1800000000,Negros Island Region (NIR),1804600000,Negros Oriental
+1800000000,Negros Island Region (NIR),1806100000,Siquijor
+0700000000,Region VII (Central Visayas),0701200000,Bohol
+0700000000,Region VII (Central Visayas),0702200000,Cebu
+0800000000,Region VIII (Eastern Visayas),0807800000,Biliran
+0800000000,Region VIII (Eastern Visayas),0802600000,Eastern Samar
+0800000000,Region VIII (Eastern Visayas),0803700000,Leyte
+0800000000,Region VIII (Eastern Visayas),0804800000,Northern Samar
+0800000000,Region VIII (Eastern Visayas),0806000000,Samar
+0800000000,Region VIII (Eastern Visayas),0806400000,Southern Leyte
+0900000000,Region IX (Zamboanga Peninsula),0906600000,Sulu
+0900000000,Region IX (Zamboanga Peninsula),0907200000,Zamboanga del Norte
+0900000000,Region IX (Zamboanga Peninsula),0907300000,Zamboanga del Sur
+0900000000,Region IX (Zamboanga Peninsula),0908300000,Zamboanga Sibugay
+1000000000,Region X (Northern Mindanao),1001300000,Bukidnon
+1000000000,Region X (Northern Mindanao),1001800000,Camiguin
+1000000000,Region X (Northern Mindanao),1003500000,Lanao del Norte
+1000000000,Region X (Northern Mindanao),1004200000,Misamis Occidental
+1000000000,Region X (Northern Mindanao),1004300000,Misamis Oriental
+1100000000,Region XI (Davao Region),1108200000,Davao de Oro
+1100000000,Region XI (Davao Region),1102300000,Davao del Norte
+1100000000,Region XI (Davao Region),1102400000,Davao del Sur
+1100000000,Region XI (Davao Region),1108600000,Davao Occidental
+1100000000,Region XI (Davao Region),1102500000,Davao Oriental
+1200000000,Region XII (SOCCSKSARGEN),1204700000,Cotabato
+1200000000,Region XII (SOCCSKSARGEN),1208000000,Sarangani
+1200000000,Region XII (SOCCSKSARGEN),1206300000,South Cotabato
+1200000000,Region XII (SOCCSKSARGEN),1206500000,Sultan Kudarat
+1600000000,Region XIII (Caraga),1600200000,Agusan del Norte
+1600000000,Region XIII (Caraga),1600300000,Agusan del Sur
+1600000000,Region XIII (Caraga),1608500000,Dinagat Islands
+1600000000,Region XIII (Caraga),1606700000,Surigao del Norte
+1600000000,Region XIII (Caraga),1606800000,Surigao del Sur
+1900000000,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),1900700000,Basilan
+1900000000,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),1903600000,Lanao del Sur
+1900000000,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),1908700000,Maguindanao del Norte
+1900000000,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),1908800000,Maguindanao del Sur
+1900000000,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),1907000000,Tawi-Tawi

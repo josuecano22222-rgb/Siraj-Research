@@ -422,27 +422,25 @@ class TestRelationshipEnforcement(FrappeTestCase):
     # Migration-window tolerance: a type with NO pairs skips enforcement
     # ------------------------------------------------------------------
 
-    def test_no_pairs_type_skips_enforcement(self):
-        """A Relationship Type with no allowed-pair rows is unconstrained (§3.2
-        migration window): any pair saves and duplicates are not rejected.
+    def test_type_without_pairs_refuses_every_link(self):
+        """A type with no allowed-pair rows is not unrestricted: it refuses links.
 
-        This documents the kept tolerance. Step 3 seeds pairs for every type,
-        so in production no type reaches this state; the test proves the
-        documented behaviour rather than relying on it silently.
+        Fail-closed policy (see siraj_research/relationship_pairs.py). Before the
+        registry was applied, such types accepted any endpoints.
         """
         rt = self._make_type("PR_ENF_NOPAIRS", pairs=None)
         person = self._make_endpoint("Person", "PR Enf NoPairs Person")
         institution = self._make_endpoint("Institution", "PR Enf NoPairs Inst")
         try:
-            first = self._make_relationship(
-                rt.name, "Person", person.name, "Institution", institution.name
-            ).insert(ignore_permissions=True)
-            # Pair (Person, Institution) is NOT seeded, yet it saves (no pairs => skipped).
-            self.assertEqual(first.subject, person.name)
-            # The same ordered pair again is also accepted (duplicate skipped).
-            second = self._make_relationship(
-                rt.name, "Person", person.name, "Institution", institution.name
-            ).insert(ignore_permissions=True)
-            self.assertNotEqual(first.name, second.name)
+            with self.assertRaises(frappe.ValidationError):
+                self._make_relationship(
+                    rt.name, "Person", person.name, "Institution", institution.name
+                ).insert(ignore_permissions=True)
+            self.assertFalse(
+                frappe.db.exists(
+                    "Relationship",
+                    {"relationship_type": rt.name, "subject": person.name},
+                )
+            )
         finally:
             self._cleanup(person, institution)

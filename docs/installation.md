@@ -34,10 +34,10 @@ Three layers arrive in order, and each one depends on the last:
 | --- | --- |
 | **Bench** | Frappe + ERPNext skeleton, MariaDB, Redis, worker |
 | **Apps** | `siraj_research` only (research core, hierarchy, maps, offline) |
-| **Geography** | OSM boundary imports, offline tile packs, geo package, permanent network lock |
+| **Geography** | boundary imports, package for the browsers, optional map packs |
 
-The site runs **fully offline** once Act IV finishes. Online access is only
-required during preparation.
+The site never needs the internet. A connection only adds map tiles, a geocoder
+and larger datasets ([`offline-first.md`](offline-first.md)).
 
 ---
 
@@ -46,8 +46,9 @@ required during preparation.
 ### 1. Runtime prerequisites and system packages
 
 Frappe v16 requires Python `>=3.14,<3.15`, Node.js `>=24`, Redis `>=6`, and
-MariaDB `>=10.6`. The Frappe v16.65.0 source baseline declares Python
-`>=3.14,<3.15` and Node `>=24`; the CI integration job uses MariaDB 10.11.
+MariaDB `>=10.6` or PostgreSQL (tested: 15 and 18; see [databases.md](databases.md)). The Frappe v16.65.0 source baseline declares Python
+`>=3.14,<3.15` and Node `>=24`; the CI integration job runs MariaDB 10.11 and 11.8 and
+PostgreSQL 15 and 18. The database rules are in [databases.md](databases.md).
 Some OS repositories still provide older Python/Node versions, so install the
 required runtimes from an approved package source. Install system packages:
 
@@ -173,10 +174,11 @@ legacy demo-data cleanup or a code reset based on this historical narrative.
 
 ---
 
-## Act IV — Geography awakens (online preparation)
+## Act IV — Geography awakens
 
-This act needs **internet**. After it completes, the site never calls an
-external host again.
+Only the download of new boundary files (step 9) needs the internet. *Geo Settings →
+Offline use → Prepare offline use* does steps 8, 10 and 11 with the boundaries
+that the app contains.
 
 ### 8. Activate a boundary dataset
 
@@ -253,7 +255,7 @@ Expected JSON:
  "polygons": 1128, "etag": "OSM-IL-PS:2.2"}
 ```
 
-### 11. Bootstrap wheels, tiles, hierarchy — then lock offline
+### 11. Prepare offline use
 
 ```bash
 bench --site siraj-v16-test.local execute \
@@ -261,18 +263,9 @@ bench --site siraj-v16-test.local execute \
   --kwargs '{"dataset": "OSM-IL-PS", "max_zoom": 11}'
 ```
 
-Watch progress from another terminal:
-
-```bash
-tail -f ~/frappe-bench/logs/web.log | grep -i bootstrap
-```
-
-If it runs long, open **Geo Settings → Offline Bootstrap** and press
-**Stop Offline Bootstrap**. Cached tiles are kept; the offline lock is not
-applied on a stopped run.
-
-A run is complete when the summary shows `failed: 0`. Incomplete runs skip
-the lock (`skipped: incomplete_downloads`) — rerun while online to finish.
+Or press **Prepare offline use** in Geo Settings, which shows the progress. What
+the job does, what it may download and how to continue an interrupted run is in
+[`offline-first.md`](offline-first.md).
 
 ### 10e. How deep the geography goes (v2.8.0)
 
@@ -462,7 +455,7 @@ data-governance question, not a bug: nothing is invented.
 layer identifies the country and the first-level unit, and the map status line
 says exactly what was detected (`Detected Japan (JP) / Tokyo (JP-13) — Prefecture
 · SIRAJ-OFFLINE-WORLD`; the label comes from §10d, not from the Palestinian
-taxonomy). No `Governorate` documents are created for 4 488 foreign units; the
+taxonomy). No `Governorate` documents are created for 4 476 foreign units; the
 Link fields stay empty by design, because a Link to a record that does not exist
 is not a reference.
 
@@ -530,25 +523,19 @@ done
 bench --site site1.local siraj-research world-pack-status
 ```
 
-4 727 polygons in chunks of 1 000; every chunk resumes from what is already
+4 715 polygons in chunks of 1 000; every chunk resumes from what is already
 written, and the layer answers no clicks until the last chunk marks it
-`Complete`. Pass: `dataset.import_status: "Complete"`, `rows: 4727`,
+`Complete`. Pass: `dataset.import_status: "Complete"`, `rows: 4715`,
 `countries: 239`, `active_is_world: false`.
 
 What it does **not** do: it never becomes the active dataset, never rebuilds the
-browser package (`geo-package.json` stays the small detail pack), and never
+browser package (which stays the small detail pack), and never
 overwrites a detail boundary — a Ramallah click still returns `PS-RBH`, not the
 world layer's coarser `PS-WBK`. Data: Natural Earth 1:10m, public domain,
 "Made with Natural Earth.".
 
-**What the lock does** (`lock_offline_mode`):
-
-```text
-allow_tile_fetch = 0
-online_geocoder_enabled = 0
-```
-
-From that moment the live site uses only local bench / same-origin assets.
+To forbid every request to other servers, switch on *Geo Settings → Work offline*
+(`offline_bootstrap.lock_offline_mode`).
 
 ---
 
@@ -593,14 +580,8 @@ cd ~/frappe-bench
 # 1. build stamp
 grep -n SIRAJ_BUILD apps/siraj_research/siraj_research/record_icons.py
 
-# 2. package on disk
-python3 -c "import json; p=json.load(open('apps/siraj_research/siraj_research/public/data/geo-package.json')); print(p['dataset'], p['etag'], len(p['rows']))"
-
-# 3. stop control present
-grep -n stop_bootstrap apps/siraj_research/siraj_research/doctype/geo_settings/geo_settings.json
-
-# 4. cascade helper wired
-grep -n siraj-cascade apps/siraj_research/siraj_research/public/js/siraj.bundle.js
+# 2. package for the browsers
+python3 -c "import json; p=json.load(open('sites/<site>/private/siraj_geo_package.json')); print(p['dataset'], p['etag'], len(p['polygons']))"
 ```
 
 Browser smoke test:
@@ -611,9 +592,8 @@ Browser smoke test:
 4. Select **Country** → move to the next field → options are that country’s
    Governorates only.
 5. Select a **Village** → District / Governorate / Country backfill upward.
-6. Map → **Offline basemap** renders; DevTools Network shows no requests to
-   `tile.openstreetmap.org`, `server.arcgisonline.com`, or geocoders.
-7. Geo Settings shows **Stop Offline Bootstrap**.
+6. A map renders; DevTools Network shows requests to this server only.
+7. *Geo Settings → Offline use* lists the resources and where they are.
 
 ---
 
@@ -690,6 +670,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.13.0` | Offline-first, MariaDB and PostgreSQL, relationships consolidated (14 legacy pair DocTypes removed; `migrate` stops while they hold rows), security and data fixes (2026-12-21) |
 | `v2.12.7` | Relationship-dialog Data Group prefill race fix (A-33) (2026-12-18) |
 | `v2.12.6` | Group-less-site heal (ensure+adopt Data Group patch) + repaired/wired coordinate-map tests (2026-12-15) |
 | `v2.12.5` | Data Group list-sort fix: single bare `sort_field` for the v16 SortSelector (2026-12-15) |

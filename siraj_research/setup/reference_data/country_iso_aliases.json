@@ -1,0 +1,601 @@
+{
+ "source": "pycountry 26.2.16 (ISO 3166-1 name, official_name, common_name)",
+ "codes_in_countries_json": 249,
+ "codes_with_aliases": 191,
+ "alias_count": 210,
+ "rejected": [],
+ "aliases": {
+  "AD": [
+   "Principality of Andorra"
+  ],
+  "AF": [
+   "Islamic Republic of Afghanistan"
+  ],
+  "AG": [
+   "Antigua and Barbuda"
+  ],
+  "AL": [
+   "Republic of Albania"
+  ],
+  "AM": [
+   "Republic of Armenia"
+  ],
+  "AO": [
+   "Republic of Angola"
+  ],
+  "AR": [
+   "Argentine Republic"
+  ],
+  "AT": [
+   "Republic of Austria"
+  ],
+  "AZ": [
+   "Republic of Azerbaijan"
+  ],
+  "BA": [
+   "Bosnia and Herzegovina",
+   "Republic of Bosnia and Herzegovina"
+  ],
+  "BD": [
+   "People's Republic of Bangladesh"
+  ],
+  "BE": [
+   "Kingdom of Belgium"
+  ],
+  "BG": [
+   "Republic of Bulgaria"
+  ],
+  "BH": [
+   "Kingdom of Bahrain"
+  ],
+  "BI": [
+   "Republic of Burundi"
+  ],
+  "BJ": [
+   "Republic of Benin"
+  ],
+  "BL": [
+   "Saint Barthélemy"
+  ],
+  "BN": [
+   "Brunei Darussalam"
+  ],
+  "BO": [
+   "Bolivia, Plurinational State of",
+   "Plurinational State of Bolivia"
+  ],
+  "BQ": [
+   "Bonaire, Sint Eustatius and Saba"
+  ],
+  "BR": [
+   "Federative Republic of Brazil"
+  ],
+  "BS": [
+   "Commonwealth of the Bahamas"
+  ],
+  "BT": [
+   "Kingdom of Bhutan"
+  ],
+  "BW": [
+   "Republic of Botswana"
+  ],
+  "BY": [
+   "Republic of Belarus"
+  ],
+  "CD": [
+   "Congo, The Democratic Republic of the"
+  ],
+  "CG": [
+   "Congo",
+   "Republic of the Congo"
+  ],
+  "CH": [
+   "Swiss Confederation"
+  ],
+  "CI": [
+   "Republic of Côte d'Ivoire"
+  ],
+  "CL": [
+   "Republic of Chile"
+  ],
+  "CM": [
+   "Republic of Cameroon"
+  ],
+  "CN": [
+   "People's Republic of China"
+  ],
+  "CO": [
+   "Republic of Colombia"
+  ],
+  "CR": [
+   "Republic of Costa Rica"
+  ],
+  "CU": [
+   "Republic of Cuba"
+  ],
+  "CV": [
+   "Cabo Verde",
+   "Republic of Cabo Verde"
+  ],
+  "CY": [
+   "Republic of Cyprus"
+  ],
+  "CZ": [
+   "Czech Republic"
+  ],
+  "DE": [
+   "Federal Republic of Germany"
+  ],
+  "DJ": [
+   "Republic of Djibouti"
+  ],
+  "DK": [
+   "Kingdom of Denmark"
+  ],
+  "DM": [
+   "Commonwealth of Dominica"
+  ],
+  "DZ": [
+   "People's Democratic Republic of Algeria"
+  ],
+  "EC": [
+   "Republic of Ecuador"
+  ],
+  "EE": [
+   "Republic of Estonia"
+  ],
+  "EG": [
+   "Arab Republic of Egypt"
+  ],
+  "ER": [
+   "the State of Eritrea"
+  ],
+  "ES": [
+   "Kingdom of Spain"
+  ],
+  "ET": [
+   "Federal Democratic Republic of Ethiopia"
+  ],
+  "FI": [
+   "Republic of Finland"
+  ],
+  "FJ": [
+   "Republic of Fiji"
+  ],
+  "FK": [
+   "Falkland Islands (Malvinas)"
+  ],
+  "FM": [
+   "Federated States of Micronesia",
+   "Micronesia, Federated States of"
+  ],
+  "FR": [
+   "French Republic"
+  ],
+  "GA": [
+   "Gabonese Republic"
+  ],
+  "GB": [
+   "United Kingdom of Great Britain and Northern Ireland"
+  ],
+  "GH": [
+   "Republic of Ghana"
+  ],
+  "GM": [
+   "Republic of the Gambia"
+  ],
+  "GN": [
+   "Republic of Guinea"
+  ],
+  "GQ": [
+   "Republic of Equatorial Guinea"
+  ],
+  "GR": [
+   "Hellenic Republic"
+  ],
+  "GS": [
+   "South Georgia and the South Sandwich Islands"
+  ],
+  "GT": [
+   "Republic of Guatemala"
+  ],
+  "GW": [
+   "Republic of Guinea-Bissau"
+  ],
+  "GY": [
+   "Republic of Guyana"
+  ],
+  "HK": [
+   "Hong Kong",
+   "Hong Kong Special Administrative Region of China"
+  ],
+  "HM": [
+   "Heard Island and McDonald Islands"
+  ],
+  "HN": [
+   "Republic of Honduras"
+  ],
+  "HR": [
+   "Republic of Croatia"
+  ],
+  "HT": [
+   "Republic of Haiti"
+  ],
+  "ID": [
+   "Republic of Indonesia"
+  ],
+  "IL": [
+   "State of Israel"
+  ],
+  "IN": [
+   "Republic of India"
+  ],
+  "IQ": [
+   "Republic of Iraq"
+  ],
+  "IR": [
+   "Iran, Islamic Republic of",
+   "Islamic Republic of Iran"
+  ],
+  "IS": [
+   "Republic of Iceland"
+  ],
+  "IT": [
+   "Italian Republic"
+  ],
+  "JO": [
+   "Hashemite Kingdom of Jordan"
+  ],
+  "KE": [
+   "Republic of Kenya"
+  ],
+  "KG": [
+   "Kyrgyz Republic"
+  ],
+  "KH": [
+   "Kingdom of Cambodia"
+  ],
+  "KI": [
+   "Republic of Kiribati"
+  ],
+  "KM": [
+   "Union of the Comoros"
+  ],
+  "KN": [
+   "Saint Kitts and Nevis"
+  ],
+  "KP": [
+   "Democratic People's Republic of Korea",
+   "Korea, Democratic People's Republic of"
+  ],
+  "KR": [
+   "Korea, Republic of"
+  ],
+  "KW": [
+   "State of Kuwait"
+  ],
+  "KZ": [
+   "Republic of Kazakhstan"
+  ],
+  "LA": [
+   "Lao People's Democratic Republic"
+  ],
+  "LB": [
+   "Lebanese Republic"
+  ],
+  "LC": [
+   "Saint Lucia"
+  ],
+  "LI": [
+   "Principality of Liechtenstein"
+  ],
+  "LK": [
+   "Democratic Socialist Republic of Sri Lanka"
+  ],
+  "LR": [
+   "Republic of Liberia"
+  ],
+  "LS": [
+   "Kingdom of Lesotho"
+  ],
+  "LT": [
+   "Republic of Lithuania"
+  ],
+  "LU": [
+   "Grand Duchy of Luxembourg"
+  ],
+  "LV": [
+   "Republic of Latvia"
+  ],
+  "MA": [
+   "Kingdom of Morocco"
+  ],
+  "MC": [
+   "Principality of Monaco"
+  ],
+  "MD": [
+   "Moldova, Republic of",
+   "Republic of Moldova"
+  ],
+  "MF": [
+   "Saint Martin (French part)"
+  ],
+  "MG": [
+   "Republic of Madagascar"
+  ],
+  "MH": [
+   "Republic of the Marshall Islands"
+  ],
+  "MK": [
+   "Republic of North Macedonia"
+  ],
+  "ML": [
+   "Republic of Mali"
+  ],
+  "MM": [
+   "Myanmar",
+   "Republic of Myanmar"
+  ],
+  "MO": [
+   "Macao",
+   "Macao Special Administrative Region of China"
+  ],
+  "MP": [
+   "Commonwealth of the Northern Mariana Islands"
+  ],
+  "MR": [
+   "Islamic Republic of Mauritania"
+  ],
+  "MT": [
+   "Republic of Malta"
+  ],
+  "MU": [
+   "Republic of Mauritius"
+  ],
+  "MV": [
+   "Republic of Maldives"
+  ],
+  "MW": [
+   "Republic of Malawi"
+  ],
+  "MX": [
+   "United Mexican States"
+  ],
+  "MZ": [
+   "Republic of Mozambique"
+  ],
+  "NA": [
+   "Republic of Namibia"
+  ],
+  "NE": [
+   "Republic of the Niger"
+  ],
+  "NG": [
+   "Federal Republic of Nigeria"
+  ],
+  "NI": [
+   "Republic of Nicaragua"
+  ],
+  "NL": [
+   "Kingdom of the Netherlands"
+  ],
+  "NO": [
+   "Kingdom of Norway"
+  ],
+  "NP": [
+   "Federal Democratic Republic of Nepal"
+  ],
+  "NR": [
+   "Republic of Nauru"
+  ],
+  "OM": [
+   "Sultanate of Oman"
+  ],
+  "PA": [
+   "Republic of Panama"
+  ],
+  "PE": [
+   "Republic of Peru"
+  ],
+  "PG": [
+   "Independent State of Papua New Guinea"
+  ],
+  "PH": [
+   "Republic of the Philippines"
+  ],
+  "PK": [
+   "Islamic Republic of Pakistan"
+  ],
+  "PL": [
+   "Republic of Poland"
+  ],
+  "PM": [
+   "Saint Pierre and Miquelon"
+  ],
+  "PN": [
+   "Pitcairn"
+  ],
+  "PS": [
+   "Palestine, State of",
+   "the State of Palestine"
+  ],
+  "PT": [
+   "Portuguese Republic"
+  ],
+  "PW": [
+   "Republic of Palau"
+  ],
+  "PY": [
+   "Republic of Paraguay"
+  ],
+  "QA": [
+   "State of Qatar"
+  ],
+  "RS": [
+   "Republic of Serbia"
+  ],
+  "RU": [
+   "Russian Federation"
+  ],
+  "RW": [
+   "Rwandese Republic"
+  ],
+  "SA": [
+   "Kingdom of Saudi Arabia"
+  ],
+  "SC": [
+   "Republic of Seychelles"
+  ],
+  "SD": [
+   "Republic of the Sudan"
+  ],
+  "SE": [
+   "Kingdom of Sweden"
+  ],
+  "SG": [
+   "Republic of Singapore"
+  ],
+  "SH": [
+   "Saint Helena, Ascension and Tristan da Cunha"
+  ],
+  "SI": [
+   "Republic of Slovenia"
+  ],
+  "SJ": [
+   "Svalbard and Jan Mayen"
+  ],
+  "SK": [
+   "Slovak Republic"
+  ],
+  "SL": [
+   "Republic of Sierra Leone"
+  ],
+  "SM": [
+   "Republic of San Marino"
+  ],
+  "SN": [
+   "Republic of Senegal"
+  ],
+  "SO": [
+   "Federal Republic of Somalia"
+  ],
+  "SR": [
+   "Republic of Suriname"
+  ],
+  "SS": [
+   "Republic of South Sudan"
+  ],
+  "ST": [
+   "Democratic Republic of Sao Tome and Principe",
+   "Sao Tome and Principe"
+  ],
+  "SV": [
+   "Republic of El Salvador"
+  ],
+  "SX": [
+   "Sint Maarten (Dutch part)"
+  ],
+  "SY": [
+   "Syrian Arab Republic"
+  ],
+  "SZ": [
+   "Kingdom of Eswatini"
+  ],
+  "TC": [
+   "Turks and Caicos Islands"
+  ],
+  "TD": [
+   "Republic of Chad"
+  ],
+  "TG": [
+   "Togolese Republic"
+  ],
+  "TH": [
+   "Kingdom of Thailand"
+  ],
+  "TJ": [
+   "Republic of Tajikistan"
+  ],
+  "TL": [
+   "Democratic Republic of Timor-Leste"
+  ],
+  "TN": [
+   "Republic of Tunisia"
+  ],
+  "TO": [
+   "Kingdom of Tonga"
+  ],
+  "TR": [
+   "Republic of Türkiye",
+   "Türkiye"
+  ],
+  "TT": [
+   "Republic of Trinidad and Tobago",
+   "Trinidad and Tobago"
+  ],
+  "TW": [
+   "Taiwan, Province of China"
+  ],
+  "TZ": [
+   "Tanzania, United Republic of",
+   "United Republic of Tanzania"
+  ],
+  "UG": [
+   "Republic of Uganda"
+  ],
+  "UM": [
+   "United States Minor Outlying Islands"
+  ],
+  "US": [
+   "United States of America"
+  ],
+  "UY": [
+   "Eastern Republic of Uruguay"
+  ],
+  "UZ": [
+   "Republic of Uzbekistan"
+  ],
+  "VA": [
+   "Holy See (Vatican City State)"
+  ],
+  "VC": [
+   "Saint Vincent and the Grenadines"
+  ],
+  "VE": [
+   "Bolivarian Republic of Venezuela",
+   "Venezuela, Bolivarian Republic of"
+  ],
+  "VG": [
+   "Virgin Islands, British"
+  ],
+  "VI": [
+   "Virgin Islands of the United States",
+   "Virgin Islands, U.S."
+  ],
+  "VN": [
+   "Socialist Republic of Viet Nam",
+   "Viet Nam"
+  ],
+  "VU": [
+   "Republic of Vanuatu"
+  ],
+  "WF": [
+   "Wallis and Futuna"
+  ],
+  "WS": [
+   "Independent State of Samoa"
+  ],
+  "YE": [
+   "Republic of Yemen"
+  ],
+  "ZA": [
+   "Republic of South Africa"
+  ],
+  "ZM": [
+   "Republic of Zambia"
+  ],
+  "ZW": [
+   "Republic of Zimbabwe"
+  ]
+ }
+}

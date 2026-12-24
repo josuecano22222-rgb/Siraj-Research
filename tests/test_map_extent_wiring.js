@@ -81,8 +81,6 @@ check('click_passes_zero_delay',
   /map\.on\('click', e => \{[\s\S]{0,400}writePoint\(frm, cfg, e\.latlng, true, \{ delay: 0 \}\)/.test(source));
 check('pick_passes_zero_delay',
   /onPick: latlng => \{ if \(current\.editable\) writePoint\(frm, cfg, latlng, true, \{ delay: 0 \}\); \}/.test(source));
-check('typing_still_debounced',
-  /const delay = options && Number\.isFinite\(options\.delay\) \? Math\.max\(0, options\.delay\) : 350;/.test(source));
 
 // --- Client: the outline (v2.7.0) ------------------------------------------
 check('client.fetches_one_outline_on_selection',

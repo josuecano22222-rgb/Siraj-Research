@@ -15,6 +15,7 @@ from pathlib import Path
 
 import frappe
 
+from siraj_research.database import all_or_nothing
 
 SIRAJ_MODULE = "Siraj Research"
 DOCTYPES_ROOT = Path(__file__).resolve().parents[2] / "siraj_research" / "doctype"
@@ -53,9 +54,9 @@ def execute():
     ):
         if cf.fieldname and cf.fieldname in std_fields.get(cf.dt, set()):
             try:
-                doc = frappe.get_doc("Custom Field", cf.name)
                 backups.append({"doctype": "Custom Field", "name": cf.name, "dt": cf.dt, "fieldname": cf.fieldname})
-                frappe.delete_doc("Custom Field", cf.name, force=True, ignore_permissions=True)
+                with all_or_nothing():
+                    frappe.delete_doc("Custom Field", cf.name, force=True, ignore_permissions=True)
             except Exception as e:
                 frappe.log_error(f"[siraj] failed to remove CF {cf.name}: {e}", "SIRAJ cleanup")
 
@@ -67,7 +68,8 @@ def execute():
         fields=["name", "doc_type"],
     ):
         try:
-            frappe.delete_doc("Property Setter", ps.name, force=True, ignore_permissions=True)
+            with all_or_nothing():
+                frappe.delete_doc("Property Setter", ps.name, force=True, ignore_permissions=True)
         except Exception:
             pass
 

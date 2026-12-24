@@ -186,184 +186,69 @@
 	 * setIcon-on-prototype approach wins before _initIcon runs. If the old
 	 * override is present from a stale bundle, this is a no-op. */
 
-	/* ---------- 3) Frappe MapView markers: use the SIRAJ pin registry ----------
-	 * When Frappe renders its list Map view it uses L.marker(...) with the
-	 * default blue icon. We intercept those markers the moment the map is
-	 * created and replace their icons with doctype-coloured glyph pins drawn
-	 * from window.sirajIcons. This keeps the native Map view visually
-	 * consistent with the Explorer and form maps without reimplementing it.
+	/* ---------- 3) Frappe's own maps ask the bench, not the internet ----------
+	 * The list Map view and every Geolocation field load their tiles from
+	 * OpenStreetMap, Esri and Stadia, straight from the browser: they are blank
+	 * without internet, and with it they tell three companies which area somebody
+	 * looks at. Frappe reads the addresses from one table when it makes a map.
 	 */
-	function sirajStylizeMapViewMarkers() {
-		if (!window.L || !window.frappe || !frappe.views || !frappe.views.MapView) return;
-		const MV = frappe.views.MapView;
-		if (MV.prototype._sirajStyled) return;
-		MV.prototype._sirajStyled = true;
-		const origSetup = MV.prototype.setup_view || function () {};
-		MV.prototype.setup_view = function () {
-			const mv = this;
-			// Remove any pre-existing OSM tile layers Frappe adds during setup by
-			// hooking tilelayer creation BEFORE calling the original. The default
-			// must be zero external requests (offline Natural Earth basemap), with
-			// OSM an explicit opt-in per user.
-			const nativeTileLayer = L.tileLayer;
-			let offlineLayer = null, onlineLayer = null;
-			L.tileLayer = function (url, opts) {
-				// Intercept the OSM tile URL Frappe uses and swap it for a placeholder;
-				// we add the real (offline/online) layers below.
-				if (typeof url === 'string' && /openstreetmap|osm|tile\.openstreetmap/i.test(url)) {
-					const layer = new L.LayerGroup();
-					layer._sirajPlaceholder = true;
-					return layer;
-				}
-				return nativeTileLayer.call(this, url, opts);
-			};
-			const result = origSetup.apply(mv, arguments);
-			L.tileLayer = nativeTileLayer;        // restore
-			try {
-				const map = mv.map;
-				if (!map) return result;
-				// Add the offline Natural Earth basemap (same topojson the Explorer
-				// uses). We fetch it once per page load and cache on the window.
-				const addOffline = () => {
-					if (offlineLayer) { offlineLayer.addTo(map); return; }
-					offlineLayer = new L.LayerGroup();
-					// If the world-atlas topojson is already cached, draw it now.
-					if (window._sirajOfflineLayer) {
-						window._sirajOfflineLayer.addTo(offlineLayer);
-						offlineLayer.addTo(map);
-					} else {
-						fetch('/assets/siraj_research/vendor/world-atlas/countries-110m.json')
-							.then(r => r.json())
-							.then(world => {
-								if (!window.topojson) return;
-								const gj = topojson.feature(world, world.objects.countries);
-								window._sirajOfflineLayer = L.geoJSON(gj, { interactive:false, style:{color:'#a4b4a8',weight:0.7,fillColor:'#e8e4cf',fillOpacity:1} });
-								window._sirajOfflineLayer.addTo(offlineLayer);
-							}).catch(()=>{});
-						offlineLayer.addTo(map);
-					}
-				};
-				// Ensure the shared basemap controller is loaded (it's in the
-				// bundle but may not be present yet when MapView fires early).
-				const ensureBasemap = (done) => {
-					if (window.SirajBasemap) return done();
-					const tryNext = (attempts) => {
-						if (window.SirajBasemap) return done();
-						if (attempts > 20) return done();  // give up; leave offline-only
-						setTimeout(() => tryNext(attempts+1), 80);
-					};
-					tryNext(0);
-				};
-				ensureBasemap(() => {
-					try {
-						// Build standard (OSM) layer that MapView would have added.
-						let std = null;
-						try {
-							std = nativeTileLayer('/api/method/siraj_research.tile_cache.tile?layer=standard&z={z}&x={x}&y={y}', {
-								maxZoom:19, attribution:'&copy; OpenStreetMap contributors',
-							});
-						} catch(_) {}
-						const bm = window.SirajBasemap.attach(map, { standardLayer: std, offlineLayer: window._sirajOfflineLayer || offlineLayer });
-						// A compact 4-button basemap chooser for MapView (which lacks
-						// our toolbar infrastructure). Radio-style group in top-left.
-						const BMC = L.Control.extend({
-							onAdd: function (m) {
-								const c = L.DomUtil.create('div', 'leaflet-bar sx-listview-basemap');
-								L.DomEvent.disableClickPropagation(c);
-								L.DomEvent.disableScrollPropagation(c);
-								const modes = [
-									{ id:'standard',  label:__('Standard') },
-									{ id:'satellite', label:__('Satellite') },
-									{ id:'hybrid',    label:__('Hybrid') },
-									{ id:'offline',   label:__('Offline') },
-								];
-								modes.forEach(mode => {
-									const b = L.DomUtil.create('button', '', c);
-									b.type = 'button';
-									b.textContent = mode.label;
-									b.setAttribute('data-basemap', mode.id);
-									b.title = mode.label;
-									if (mode.id === bm.mode) b.classList.add('is-active');
-									L.DomEvent.on(b, 'click', e => {
-										L.DomEvent.stopPropagation(e); L.DomEvent.preventDefault(e);
-										bm.set(mode.id);
-										Array.from(c.querySelectorAll('button')).forEach(x => x.classList.toggle('is-active', x.getAttribute('data-basemap')===mode.id));
-									});
-								});
-								return c;
-							},
-						});
-						new BMC({ position:'topleft' }).addTo(map);
-					// If the offline (Natural Earth) topojson hasn't loaded yet,
-					// re-wire it into the basemap controller once it does.
-					const pick = () => window._sirajOfflineLayer;
-					if (pick()) bm.setOfflineLayer(pick());
-					else {
-						const iv = setInterval(() => {
-							if (pick()) { bm.setOfflineLayer(pick()); clearInterval(iv); }
-						}, 200);
-						setTimeout(()=>clearInterval(iv), 6000);
-					}
-					addOffline();  // kick off the topojson fetch
-					// If the user's persisted choice is not 'standard' and the
-					// standard layer was auto-added by setStandardLayer, that's
-					// handled by bm.attach (setStandardLayer applies the choice).
-				} catch(err) { console.warn('[SIRAJ] list basemap switcher failed:', err); addOffline(); }
-				});
-
-				// Restyle ANY non-SIRAJ marker (Frappe's default blue pin,
-				// other Leaflet defaults, or future marker-icon.png variants)
-				// so the list Map View always shows our teardrop pins.
-				const replaceDefaultMarker = layer => {
-					if (!layer || layer.options._sirajStyled) return;
-					if (!(layer instanceof L.Marker)) return;
-					const icon = layer.options.icon;
-					// Only replace stock Leaflet/Frappe image icons, never our divIcons.
-					if (icon && icon.options && icon.options.className === 'sx-pin-wrapper') return;
-					if (icon && icon.options && icon.options.html && !icon.options.iconUrl) return;  // already a divIcon
-					// Heuristics for default markers: any iconUrl pointing at marker-icon.png,
-					// or default-icon/leaflet-zoom/-blue class names.
-					const url = String((icon && icon.options && icon.options.iconUrl) || '');
-					const cls = String((icon && icon.options && icon.options.className) || '');
-					const looksDefault = /marker-icon|default-icon|leaflet-zoom|-blue/i.test(url + ' ' + cls)
-						|| (!icon && layer.options.icon instanceof L.Icon.Default)
-						|| (L.Icon && layer.options.icon instanceof L.Icon.Default);
-					if (!looksDefault && url && !/marker-icon\.png/i.test(url)) return;
-					const dt = mv.doctype || (frappe.get_route && frappe.get_route()[1]);
-					const color = (window.sirajColours && window.sirajColours[dt]) || '#3577c0';
-					if (window.sirajIcons && window.sirajIcons.pin) {
-						const s = 32, h = Math.round(s*1.15);
-						layer.setIcon(L.divIcon({
-							className:'sx-pin-wrapper', iconSize:[s,h], iconAnchor:[s/2,h],
-							popupAnchor:[0,-Math.round(s*0.8)], tooltipAnchor:[0,-Math.round(s*0.5)],
-							html: window.sirajIcons.pin(dt || 'Person', color, s),
-						}));
-						if (layer.getTooltip && layer._tooltipContent) {
-							layer.setTooltipContent(layer._tooltipContent);
-						}
-					}
-					layer.options._sirajStyled = true;
-				};
-				map.on('layeradd', ev => replaceDefaultMarker(ev.layer));
-				// Defensive: also sweep after a tick in case a plugin adds markers
-				// without firing layeradd synchronously.
-				setTimeout(() => {
-					try { map.eachLayer(l => replaceDefaultMarker(l)); } catch (_) {}
-				}, 200);
-				// Add a "Mapped N of total" status line so the pagination (20/100/500/2500) is obvious.
-				if (mv.$paging_area && mv.data && mv.data.length) {
-					const total = mv.total_count || mv.data.length;
-					const note = $('<div class="text-muted small" style="padding:4px 8px"></div>')
-						.text(__('Showing {0} of {1} records on the map.', [mv.data.length, total]));
-					mv.$wrapper.find('.map-container').after(note);
-				}
-			} catch (err) { console.warn('[SIRAJ] Map view styling failed:', err); }
-			return result;
-		};
+	function useTilesOfTheBench() {
+		const tiles = window.frappe && frappe.utils && frappe.utils.map_defaults && frappe.utils.map_defaults.tiles;
+		if (!tiles || !window.SirajBasemap || tiles._siraj) return;
+		tiles._siraj = true;
+		// Frappe begins every map in Mumbai at street level, whose tiles nobody needs.
+		Object.assign(frappe.utils.map_defaults, { center: [33.3152, 44.3661], zoom: 4 });
+		const layers = (frappe.boot && frappe.boot.siraj_map_layers) || ['local'];
+		const { tileUrl } = window.SirajBasemap;
+		const nothing = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+		const labels = layers.includes('hybrid') ? tileUrl('hybrid_labels') : nothing;
+		tiles.default_tile.url = tileUrl(layers[0]);
+		tiles.satellite_tile.url = tileUrl(layers.includes('aerial') ? 'aerial' : layers[0]);
+		tiles.labels_tail.url = labels;
+		tiles.terrain_lines_tail.url = labels;
+		Object.values(tiles).forEach(tile => {
+			if (tile.options) Object.assign(tile.options, { maxNativeZoom: 19, maxZoom: 22 });
+		});
 	}
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sirajStylizeMapViewMarkers, { once: true });
-	else sirajStylizeMapViewMarkers();
-	$(document).on('page_change list_view_rendered', () => setTimeout(sirajStylizeMapViewMarkers, 100));
+	useTilesOfTheBench();
+
+	/* The list Map view gets the pins and the basemap switcher of the other maps.
+	 * setup_map is the step in which Frappe makes the map; setup_view, the one
+	 * before it, only promises it. */
+	function sirajPin(doctype) {
+		const size = 32, height = Math.round(size * 1.15);
+		return L.divIcon({
+			className: 'sx-pin-wrapper', iconSize: [size, height], iconAnchor: [size / 2, height],
+			popupAnchor: [0, -Math.round(size * 0.8)], tooltipAnchor: [0, -Math.round(size * 0.5)],
+			html: window.sirajIcons.pin(doctype, (window.sirajColours || {})[doctype] || '#3577c0', size),
+		});
+	}
+	function extendMapView() {
+		useTilesOfTheBench();
+		const MapView = window.frappe && frappe.views && frappe.views.MapView;
+		if (!MapView || !window.SirajBasemap || MapView.prototype._siraj) return;
+		const { setup_map, render_map_data } = MapView.prototype;
+		Object.assign(MapView.prototype, {
+			_siraj: true,
+			setup_map() {
+				setup_map.apply(this, arguments);
+				this.map.removeLayer(this.streetLayer);
+				window.SirajBasemap.attach(this.map).control().addTo(this.map);
+			},
+			bind_leaflet_layers_control() { /* the switcher above replaces it */ },
+			render_map_data() {
+				render_map_data.apply(this, arguments);
+				if (!this.markerLayer || !window.sirajIcons) return;
+				const icon = sirajPin(this.doctype);
+				this.markerLayer.eachLayer(record => record.eachLayer(marker => {
+					if (marker.setIcon) marker.setIcon(icon);
+				}));
+			},
+		});
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', extendMapView, { once: true });
+	else extendMapView();
+	$(document).on('page-change page_change list_view_rendered', extendMapView);
 
 	/* ---------- 2) BaseChart ResizeObserver lifecycle fix ----------
 	 * Frappe's BaseChart (frappe-charts) registers a ResizeObserver on its

@@ -26,6 +26,8 @@ try:  # pragma: no cover - exercised inside a bench
 except Exception:  # pragma: no cover - pure tests
 	frappe = None
 
+from siraj_research.database import all_or_nothing
+
 #: How many records a rehearsal reads unless told otherwise.
 DEFAULT_LIMIT = 200
 
@@ -113,9 +115,10 @@ def backfill(limit: int = DEFAULT_LIMIT, apply: bool = False) -> dict:
 		if not apply:
 			continue
 		try:
-			person = frappe.get_doc("Person", row["name"])
-			person.append("marriages", planned)
-			person.save()
+			with all_or_nothing():
+				person = frappe.get_doc("Person", row["name"])
+				person.append("marriages", planned)
+				person.save()
 			report["created"] += 1
 		except Exception as exc:
 			report.setdefault("errors", []).append({"person": row["name"], "error": str(exc)[:200]})
@@ -127,8 +130,5 @@ def backfill(limit: int = DEFAULT_LIMIT, apply: bool = False) -> dict:
 			"new marriages are recorded in the Marriages table."
 		)
 	if apply:
-		try:
-			frappe.db.commit()
-		except Exception:  # pragma: no cover - defensive
-			pass
+		frappe.db.commit()
 	return report

@@ -84,14 +84,18 @@ def test_country_resolution_helpers(_fake_frappe):
     assert gi._country_candidates_from_dataset("GADM-ADM5", by_code) == []
 
 
-def test_source_country_value_uses_lowercased_osm_tags(_fake_frappe):
+def test_source_country_reads_codes_and_names(_fake_frappe):
     gi = _fake_frappe
-    props = {
-        "name": "Gaza",
-        "iso3166-1:alpha2": None,
-        "iso3166-2": "PS-GZ",
-    }
-    assert gi._source_country_value(props) == "PS-GZ"
+    by_code = {"PS": "Palestinian Territory, Occupied", "IQ": "Iraq"}
+    by_name = {name.upper(): name for name in by_code.values()}
+    for props, country in (
+        ({"iso3166-1:alpha2": None, "iso3166-2": "PS-GZ"}, "Palestinian Territory, Occupied"),
+        ({"gid_0": "IRQ"}, "Iraq"),
+        ({"adm0_en": "Iraq"}, "Iraq"),
+        ({"iso": "??", "country": "iraq"}, "Iraq"),
+        ({"name": "Iraq"}, None),
+    ):
+        assert gi._source_country(props, by_code, by_name) == country, props
 
 
 def test_wkb_hex_returns_text_with_shapely_two(_fake_frappe):

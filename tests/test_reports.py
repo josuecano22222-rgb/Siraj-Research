@@ -24,6 +24,13 @@ class _StubDoesNotExistError(Exception):
 
 
 class FrappeStub(types.SimpleNamespace):
+	# A document can be refused that the list shows: another app's hook did it.
+	session = types.SimpleNamespace(user="researcher")
+
+	@staticmethod
+	def get_hooks(name, default=None):
+		return {"*": ["another_app.check"]}
+
 	def __init__(self):
 		self.exceptions = types.SimpleNamespace(DoesNotExistError=_StubDoesNotExistError)
 		self._ = lambda s: s
@@ -69,7 +76,12 @@ class FrappeStub(types.SimpleNamespace):
 	def get_list(self, doctype, fields, filters, order_by, limit_start, limit_page_length):
 		assert set(fields) <= self.meta[doctype], (doctype, fields)
 		assert set(filters) <= self.meta[doctype], (doctype, filters)
-		rows = [r for r in self.rows.get(doctype, []) if all(r.get(k) == v for k, v in filters.items())]
+		def matches(row, field, wanted):
+			if isinstance(wanted, list) and wanted[0] == "in":
+				return row.get(field) in wanted[1]
+			return row.get(field) == wanted
+
+		rows = [r for r in self.rows.get(doctype, []) if all(matches(r, k, v) for k, v in filters.items())]
 		return [{f: r.get(f) for f in fields} for r in rows[limit_start : limit_start + limit_page_length]]
 
 
@@ -174,6 +186,25 @@ class ReportTest(unittest.TestCase):
 		# Non-located SIRAJ DocType ("Source") and non-located system DocType ("User") both return empty.
 		self.assertEqual(geo_quality.quality_report("Source"), {"totals": {}, "samples": {}})
 		self.assertEqual(geo_quality.quality_report("User"), {"totals": {}, "samples": {}})
+
+	def test_geo_quality_report_tells_an_unset_location_from_a_wrong_one(self):
+		geo_quality = load("siraj_research/geo_quality.py", "test_geo_quality_reasons", self.injected)
+		confirmed = {"coordinate_origin_confirmed": 1, "geo_precision": "exact"}
+		cases = {
+			"unset": (0.0, 0.0, {}, ["missing"]),
+			"blank": ("", None, {}, ["missing"]),
+			"confirmed origin": (0.0, 0.0, confirmed, ["null_island"]),
+			"equator": (0.0, 32.6, {"geo_precision": "exact"}, None),
+			"beyond the pole": (91, 10, {}, ["out_of_range"]),
+			"not a number": ("north", "10", {}, ["out_of_range"]),
+			"no precision": (31.5, 34.4, {}, ["no_precision"]),
+		}
+		self.frappe.rows["Person"] = [
+			{"name": name, "latitude": lat, "longitude": lon, **extra}
+			for name, (lat, lon, extra, _reasons) in cases.items()
+		]
+		found = {row["name"]: row["reasons"] for row in geo_quality.quality_report("Person")["samples"]["Person"]}
+		self.assertEqual(found, {name: case[3] for name, case in cases.items() if case[3]})
 
 	def test_geo_quality_report_marks_bounded_scan_truncation(self):
 		geo_quality = load("siraj_research/geo_quality.py", "test_geo_quality_truncation", self.injected)

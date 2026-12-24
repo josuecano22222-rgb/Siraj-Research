@@ -12,6 +12,8 @@ from pathlib import Path
 
 import frappe
 
+from siraj_research.countries import country_by_code, stored_code
+
 DATA = Path(__file__).parent / "reference_data"
 DOMAIN_TYPES = {
 	"authentication_level": "Authentication Level",
@@ -74,8 +76,10 @@ class SeedReport:
 		}
 
 
-def _insert(doctype, values, report):
+def _insert(doctype, values, report, flags=None):
 	doc = frappe.get_doc({"doctype": doctype, **values})
+	for key, value in (flags or {}).items():
+		doc.flags[key] = value
 	doc.insert(ignore_permissions=True)
 	report.created[doctype] += 1
 	return doc
@@ -140,15 +144,14 @@ def _seed_countries(report):
         label = row.get("label_en") or code
         if not code:
             continue
-        if frappe.db.exists("Country", {"code": code}):
+        if country_by_code(code):
             report.existing["Country"] += 1
             continue
         if frappe.db.exists("Country", label):
             # Keep a site-created country that happens to share the label.
             report.skip("Country", code, "label belongs to an existing Country")
             continue
-        values = {"doctype": "Country", "country_name": label, "code": code}
-        _insert("Country", values, report)
+        _insert("Country", {"country_name": label, "code": stored_code(code)}, report)
 
 
 def _ensure_reference_dataset():
@@ -223,10 +226,19 @@ def _seed_geo_level(doctype, parent_field, rows, parent_map, report):
 			}
 			if row.get("type"):
 				values["admin_level_type"] = row["type"]
+			flags = None
+			if doctype == "Governorate":
+				# Depth is machine-readable; unresolved rows carry no level, only a note.
+				values["admin_level"] = row.get("admin_level")
+				values["level_note"] = row.get("level_note")
+				if row.get("parent_pcode"):
+					values["parent_pcode"] = row["parent_pcode"]
+				if row.get("admin_level") is None:
+					flags = {"allow_unresolved_level": True}
 			# Fetch-from fields are normally populated by the form; populate
 			# them explicitly for server-side inserts without changing a parent.
 			values.update(parent.get("ancestors", {}))
-			doc = _insert(doctype, values, report)
+			doc = _insert(doctype, values, report, flags)
 			name = doc.name
 			existing[code.casefold()].append({"name": name, "code": code, parent_field: parent["name"]})
 		resolved[code] = {
@@ -240,7 +252,9 @@ def _seed_geography(data, report):
 	_seed_countries(report)
 	_ensure_reference_dataset()
 	country_map = {code: {"name": name, "ancestors": {}} for code, name in _country_index(report).items()}
-	governorates = [{**g, "parent": g["country"]} for g in _load("governorates.json")]
+	# Level 1 before level 2: a level-2 row validates against its level-1 parent.
+	governorates = sorted(_load("governorates.json"), key=lambda g: g.get("admin_level") or 0)
+	governorates = [{**g, "parent": g["country"]} for g in governorates]
 	gov_map = _seed_geo_level("Governorate", "country", governorates, country_map, report)
 	districts = [
 		{"code": code, "parent": parent, "label_en": en, "label_ar": ar, "sort": order}
@@ -252,7 +266,12 @@ def _seed_geography(data, report):
 	municipalities = [row for row in admin if row["level"] == "municipality"]
 	villages = [row for row in admin if row["level"] == "village"]
 	communities = [row for row in admin if row["level"] == "community"]
-	muni_map = _seed_geo_level("Municipality", "district", municipalities, dist_map, report)
+	# A municipality lies in a district or, where a country has none, directly in
+	# its governorate.
+	in_district = [row for row in municipalities if row["parent"] not in gov_map]
+	in_governorate = [row for row in municipalities if row["parent"] in gov_map]
+	muni_map = _seed_geo_level("Municipality", "district", in_district, dist_map, report)
+	muni_map |= _seed_geo_level("Municipality", "governorate", in_governorate, gov_map, report)
 	village_map = _seed_geo_level("Village", "municipality", villages, muni_map, report)
 	_seed_geo_level("Community", "village", communities, village_map, report)
 
@@ -282,7 +301,6 @@ def _seed_telecom_providers(report):
             report.skip("Telecom Provider", code, "name belongs to an existing provider")
             continue
         _insert("Telecom Provider", {
-            "name": name,
             "label_en": name,
             "label_ar": label_ar,
             "code": code,
@@ -292,6 +310,23 @@ def _seed_telecom_providers(report):
             "disabled": 0,
             "is_system": 1,
         }, report)
+
+
+def seed_geography():
+	"""Add missing countries and their divisions; existing records stay as they are."""
+	report = SeedReport()
+	_seed_geography(_load("lookups.json"), report)
+	return report.result()
+
+
+def _seed_relationship_policy(report):
+	"""Fill the endpoint policy of every Relationship Type that has none (see relationship_pairs)."""
+	from siraj_research.relationship_pairs import apply_registry
+
+	result = apply_registry(frappe_module=frappe)
+	report.created["Relationship Type (endpoint policy)"] += len(result["filled"])
+	for name in result["unregistered"]:
+		report.skip("Relationship Type", name, "no allowed-pair registry entry; type refuses links")
 
 
 def seed_master_data():
@@ -304,6 +339,7 @@ def seed_master_data():
 	report = SeedReport()
 	_seed_workflow_states(report)
 	_seed_lookups(data, report)
+	_seed_relationship_policy(report)
 	_seed_telecom_providers(report)
 	_seed_geography(data, report)
 	result = report.result()

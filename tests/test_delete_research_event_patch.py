@@ -117,8 +117,13 @@ class DeleteResearchEventPatchTest(unittest.TestCase):
 		)
 		self.assertFalse(any(event[0] in {"commit", "sql_ddl"} for event in harness.state["events"]))
 
-	def test_drop_patch_fails_closed_for_unverified_database_dialect(self):
+	def test_drop_patch_works_on_postgresql(self):
 		harness = _PatchHarness(database_type="postgres")
+		harness.load("v2_2/drop_research_event_table.py", "drop_research_event_postgres_test").execute()
+		self.assertFalse(harness.state["parent_table"])
+
+	def test_drop_patch_fails_closed_for_unverified_database_dialect(self):
+		harness = _PatchHarness(database_type="sqlite")
 		module = harness.load("v2_2/drop_research_event_table.py", "drop_research_event_dialect_test")
 		with self.assertRaisesRegex(RuntimeError, "validated only for MariaDB"):
 			module.execute()

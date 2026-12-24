@@ -37,21 +37,14 @@ from typing import Any
 
 from siraj_research.admin_level_names import level_label
 from siraj_research.country_admin_config import (
-    COUNTRY_ADMIN_CONFIG,
+    CATALOGUE_FILES,
+    REFERENCE_DIR,
+    UNIT_LEVELS,
+    catalogued,
+    configured_country_codes,
     get_country_config,
     is_country_configured,
 )
-
-REFERENCE_DIR = Path(__file__).with_name("setup") / "reference_data"
-
-#: Reference files → the level they populate.
-CATALOGUE_FILES: tuple[tuple[str, int], ...] = (
-    ("governorates.json", 1),
-    ("districts.json", 2),
-    ("admin_units.json", None),  # carries its own "level" key
-)
-
-UNIT_LEVELS = {"municipality": 3, "village": 4, "community": 5}
 
 #: Level → the DocType that stores it (the app's generic containers).
 LEVEL_DOCTYPE = {
@@ -74,32 +67,6 @@ LEVEL_PARENT_FIELD = {
 
 def _country_of(code: Any) -> str:
     return str(code or "").strip().upper()[:2]
-
-
-@lru_cache(maxsize=1)
-def catalogued() -> dict[str, dict[int, int]]:
-    """``{country: {level: count}}`` from the reference data that ships here."""
-    counts: dict[str, dict[int, int]] = {}
-    for filename, fixed_level in CATALOGUE_FILES:
-        path = REFERENCE_DIR / filename
-        try:
-            rows = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for row in rows:
-            if fixed_level is None:
-                level = UNIT_LEVELS.get(str(row.get("level") or "").lower())
-            else:
-                level = fixed_level
-            if not level:
-                continue
-            code = row.get("country") or row.get("code") or ""
-            country = str(code).strip().upper()[:2]
-            if not country:
-                continue
-            counts.setdefault(country, {})
-            counts[country][level] = counts[country].get(level, 0) + 1
-    return counts
 
 
 def declared_levels(country_code: Any) -> list[dict[str, Any]]:
@@ -134,7 +101,9 @@ def depth_row(country_code: Any, geometry_levels: Iterable[int] | None = None,
     cat = catalogued().get(code, {})
 
     proof_depth = max(geo) if geo else 0
-    frontier_level = proof_depth + 1
+    # A country can skip a level: below a Dutch province comes the municipality.
+    deeper = [level for level in declared_numeric if level > proof_depth]
+    frontier_level = min(deeper) if configured and deeper else proof_depth + 1
     frontier_label = level_label(code, frontier_level)[0] if configured else None
     frontier_cat = cat.get(frontier_level, 0)
     frontier_declared = frontier_level in declared_numeric
@@ -171,7 +140,7 @@ def matrix(countries: Iterable[str] | None = None,
     """The full table: configured countries first, then any others asked for."""
     geometry = geometry or {}
     reached = reached or {}
-    codes = list(countries) if countries else list(COUNTRY_ADMIN_CONFIG)
+    codes = list(countries) if countries else configured_country_codes()
     rows = [depth_row(code, geometry.get(_country_of(code)),
                       reached.get(_country_of(code))) for code in codes]
     rows.sort(key=lambda r: (not r["configured"], r["country"]))
@@ -207,7 +176,7 @@ def matrix(countries: Iterable[str] | None = None,
 # Site-backed helpers (optional at call time)
 # ---------------------------------------------------------------------------
 
-_LEVEL_CACHE: dict[str, list[int]] = {}
+_LEVEL_CACHE: dict[tuple, list[int]] = {}
 
 
 def geometry_levels_for(country_code: Any, fresh: bool = False) -> list[int]:
@@ -220,12 +189,15 @@ def geometry_levels_for(country_code: Any, fresh: bool = False) -> list[int]:
     code = _country_of(country_code)
     if not code:
         return []
-    if not fresh and code in _LEVEL_CACHE:
-        return list(_LEVEL_CACHE[code])
     levels: list[int] = []
     try:  # pragma: no cover - bench only
         import frappe
 
+        # Every import raises the version of its dataset.
+        versions = frappe.get_all("Boundary Dataset", pluck="index_version", order_by="name")
+        key = (code, frappe.local.site, *versions)
+        if not fresh and key in _LEVEL_CACHE:
+            return list(_LEVEL_CACHE[key])
         if frappe.db.exists("Admin Boundary", {"pcode": code}):
             levels.append(0)
         for level in range(1, 6):
@@ -234,7 +206,7 @@ def geometry_levels_for(country_code: Any, fresh: bool = False) -> list[int]:
                 levels.append(level)
     except Exception:
         return []
-    _LEVEL_CACHE[code] = levels
+    _LEVEL_CACHE[key] = levels
     return list(levels)
 
 

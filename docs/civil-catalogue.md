@@ -43,6 +43,7 @@ matched against the labels the app uses for that country:
 | Egypt | Governorate, Markaz, Shiyakha | Governorate ← 1, District ← 2 | Shiyakha (5 716) |
 | Lebanon | Governorate, District, … | Governorate ← 1, District ← 2 | level 3 (1 610) |
 | Israel | District, … | District ← level 1 | level 2 (17) |
+| Netherlands | Province, Municipality | Governorate ← 1, Municipality ← 2 | — |
 
 A level that has no home is **reported, never forced**. It appears in
 `unmapped` with its own name and record count, and the Country form shows it as

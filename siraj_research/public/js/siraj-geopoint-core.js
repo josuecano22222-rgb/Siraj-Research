@@ -40,6 +40,13 @@
 		return lat === 0 && lon === 0;
 	}
 
+	/* The location stored in a record. Frappe stores an unset pair as 0, 0. */
+	function recordPoint(doc) {
+		const lat = latitude(doc && doc.latitude), lon = longitude(doc && doc.longitude);
+		if (lat === null || lon === null || (isZero(lat, lon) && !Number(doc.coordinate_origin_confirmed))) return null;
+		return { lat, lon };
+	}
+
 	function point(lat, lon, properties) {
 		const a = latitude(lat), b = longitude(lon);
 		if (a === null || b === null) return null;
@@ -84,7 +91,7 @@
 		return null;
 	}
 
-	const api = { normalise, parse, latitude, longitude, isZero, point, featureCollection, encode, firstPoint };
+	const api = { normalise, parse, latitude, longitude, isZero, recordPoint, point, featureCollection, encode, firstPoint };
 	if (typeof module !== 'undefined' && module.exports) module.exports = api;
 	else root.SirajGeoPointCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

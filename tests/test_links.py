@@ -38,6 +38,9 @@ class _Db:
     def commit(self):
         self.commits += 1
 
+    def has_column(self, doctype, column):
+        return any(column in row for row in self.tables.get(doctype, []))
+
 
 def _install(monkeypatch, tables, app_path):
     frappe = types.ModuleType("frappe")

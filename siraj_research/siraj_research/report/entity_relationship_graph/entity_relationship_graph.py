@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from frappe import _
 
-from siraj_research.report_access import can_read_link, readable_rows
+from siraj_research.report_access import readable_links, readable_rows
 
 ENTITY_TYPES = (
 	"Person",
@@ -52,18 +52,8 @@ def execute(filters=None):
 		if filters.get(field)
 	}
 	fields = [column["fieldname"] for column in columns]
-	access = {}
-
-	def allowed(doctype, name):
-		key = (doctype, name)
-		if key not in access:
-			access[key] = can_read_link(doctype, name, ENTITY_TYPES)
-		return access[key]
-
-	data = []
-	for row in readable_rows("Relationship", fields, conditions):
-		if allowed(row.get("subject_type"), row.get("subject")) and allowed(
-			row.get("object_type"), row.get("object")
-		):
-			data.append(row)
-	return columns, data
+	rows = list(readable_rows("Relationship", fields, conditions))
+	ends = (("subject_type", "subject"), ("object_type", "object"))
+	links = [[(row.get(doctype), row.get(name)) for doctype, name in ends] for row in rows]
+	readable = readable_links((link for pair in links for link in pair), ENTITY_TYPES)
+	return columns, [row for row, pair in zip(rows, links, strict=True) if readable.issuperset(pair)]

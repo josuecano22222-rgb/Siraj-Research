@@ -19,6 +19,13 @@ def load(path, name, modules):
 
 
 class FrappeStub(types.SimpleNamespace):
+	# A document can be refused that the list shows: another app's hook did it.
+	session = types.SimpleNamespace(user="researcher")
+
+	@staticmethod
+	def get_hooks(name, default=None):
+		return {"*": ["another_app.check"]}
+
 	def __init__(self):
 		super().__init__()
 		self._ = lambda value: value
@@ -57,6 +64,9 @@ class FrappeStub(types.SimpleNamespace):
 				actual = row.get(field)
 				if val == ["is", "not set"]:
 					if actual not in ("", None):
+						return False
+				elif isinstance(val, list) and val[0] == "in":
+					if actual not in val[1]:
 						return False
 				elif val == ["<", 2]:
 					if (actual or 0) >= 2:

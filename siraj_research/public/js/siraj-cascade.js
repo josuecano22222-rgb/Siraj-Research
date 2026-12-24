@@ -13,7 +13,7 @@
 	'use strict';
 	const core = window.SirajCascadeCore || {};
 	const FIELDS = core.FIELDS || ['country', 'governorate', 'district', 'municipality', 'village', 'community'];
-	const t = s => (typeof __ === 'function' ? __(s) : s);
+	const t = (text, values) => (typeof __ === 'function' ? __(text, values) : text);
 	const registered = new Set();
 	const lastValue = new WeakMap();
 
@@ -55,26 +55,40 @@
 		}
 	}
 
+	/** The level below the deepest chosen one, among those that the country has. */
+	function nextField(chain) {
+		const chosen = FIELDS.filter(f => chain[f] && chain[f].value);
+		if (!chosen.length) return FIELDS[0];
+		const admin = window.sirajCountryAdmin, country = chain.country && chain.country.value;
+		const levels = country && admin && admin.isCountryConfigured && admin.isCountryConfigured(country)
+			? admin.getCountryLevels(country) : FIELDS;
+		return FIELDS.slice(level(chosen.at(-1)) + 1).find(f => levels.includes(f)) || null;
+	}
+
+	/** The same answer from the package in this browser. */
 	async function offlineCascade(field, value, doc) {
 		if (!window.SirajGeo || !window.SirajGeo.ready) return null;
 		try {
 			const pkg = await window.SirajGeo.ready();
 			if (!pkg || !core.buildIndex) return null;
 			const idx = core.buildIndex(pkg);
-			const chain = value && core.chainFromRecord
-				? core.chainFromRecord(field, value, idx)
-				: Object.fromEntries(FIELDS.map(f => [f, { value: doc[f] || '', label: doc[f] || '', label_en: doc[f] || '', label_ar: '', code: '', pcode: '', doctype: '' }]));
-			const options = core.optionsFor ? core.optionsFor(field, ancestorsFromDoc(doc), idx) : [];
+			const chain = Object.fromEntries(FIELDS.map(f => [f, { value: doc[f] || '', label: doc[f] || '', label_en: doc[f] || '', label_ar: '', code: '', pcode: '', doctype: '' }]));
+			if (value) {
+				Object.entries(core.chainFromRecord(field, value, idx)).forEach(([f, row]) => { if (row.value) chain[f] = row; });
+			}
+			const next = nextField(chain);
+			const chosen = Object.fromEntries(FIELDS.map(f => [f, chain[f].value]));
+			const options = next ? core.optionsFor(next, chosen, idx) : [];
 			return { field, value: value || '', chain, filters: filters(field, doc),
-				options, source: 'offline-package' };
+				next_field: next, options, total: options.length, source: 'offline-package' };
 		} catch (_) { return null; }
 	}
 
 	async function fetchCascade(frm, field, value) {
 		const doc = frm.doc || {};
 		try {
-			const args = Object.assign({ field, value: value || null }, ancestorsFromDoc(doc));
-			const result = await frappe.xcall('siraj_research.geo_cascade.cascade', args);
+			const args = Object.assign(ancestorsFromDoc(doc), { field, value: value || null });
+			const result = await window.SirajServer.ask('siraj_research.geo_cascade.cascade', args);
 			if (result && !result.error) return result;
 		} catch (_) { /* offline fallback below */ }
 		return offlineCascade(field, value, doc);
@@ -189,37 +203,31 @@
 			$('<div class="siraj-cascade-chain"></div>')
 				.text(labels.join(' › ')).appendTo($box);
 		}
-		const nextField = FIELDS[Math.min(level(result.field) + 1, FIELDS.length - 1)];
+		const next = result.next_field;
 		const options = result.options || [];
-		if (nextField && nextField !== result.field) {
-			const label = (controlFor(frm, nextField) || {}).df?.label || nextField;
-			const scoped = result.filters && Object.keys(result.filters).length > 0;
-			const scopeNote = scoped ? '' : ' ' + t('(all countries — pick a parent to narrow)');
+		if (labels.length && next) {
+			const label = (controlFor(frm, next) || {}).df?.label || next;
 			$('<div class="siraj-cascade-next"></div>')
-				.text(t('{0} available', [options.length]) + ': ' + t(label) + scopeNote)
+				.text(t('{0} available', [result.total]) + ': ' + t(label))
 				.appendTo($box);
 			if (options.length) {
 				const $chips = $('<div class="siraj-cascade-options"></div>').appendTo($box);
 				options.slice(0, 16).forEach(opt => {
 					$('<button type="button" class="siraj-cascade-option"></button>')
-						.text(opt.label || opt.value)
+						.text(core.pickChainLabel ? core.pickChainLabel(opt, lang) : (opt.label || opt.value))
 						.attr('title', opt.value)
 						.on('click', () => {
-							if (!writable(frm, nextField)) return;
-							setValues(frm, { [nextField]: opt.value });
+							if (writable(frm, next)) setValues(frm, { [next]: opt.value });
 						})
 						.appendTo($chips);
 				});
-				if (options.length > 16) {
+				if (result.total > 16) {
 					$('<span class="siraj-cascade-more"></span>')
-						.text(' +' + (options.length - 16) + ' …').appendTo($chips);
+						.text(' +' + (result.total - 16) + ' …').appendTo($chips);
 				}
 			} else {
 				$('<div class="siraj-cascade-gap"></div>')
-					.text(scoped
-						? t('No matching children in the offline dataset.')
-						: t('No rows at this level yet. Import a boundary dataset to populate the hierarchy.'))
-					.appendTo($box);
+					.text(t('No matching children in the offline dataset.')).appendTo($box);
 			}
 		}
 		if (result.source === 'offline-package') {

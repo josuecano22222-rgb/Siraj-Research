@@ -4,8 +4,12 @@
 import frappe
 from frappe.model.document import Document
 
+from siraj_research.doc_validation import lock_for_rule_check
 from siraj_research.utils.display_name import set_relationship_display_name
-from siraj_research.utils.relationship_rules import duplicate_key, pair_allowed
+from siraj_research.utils.relationship_rules import pair_allowed
+
+#: What makes two rows the same edge.
+EDGE_FIELDS = ("relationship_type", "subject_type", "subject", "object_type", "object")
 
 
 class Relationship(Document):
@@ -31,15 +35,36 @@ class Relationship(Document):
 				hierarchical = bool(rel_type.is_hierarchical)
 				self.direction = "Symmetric" if symmetric else "Directed"
 
-		self.validate_allowed_pair(symmetric, hierarchical)
-		self.validate_duplicate(symmetric)
+		# Fail closed: a type without allowed pairs must not accept any endpoints.
+		# Seeding and the v2_13 patch fill every registered type (see
+		# siraj_research/relationship_pairs.py).
+		if self.relationship_type:
+			allowed = self._allowed_pairs()
+			if not allowed:
+				frappe.throw(
+					frappe._("Relationship type '{0}' has no allowed endpoint pairs. Configure them before linking records.").format(
+						self.relationship_type
+					),
+					frappe.ValidationError,
+					title=frappe._("Pairs not configured"),
+				)
+			self.validate_allowed_pair(allowed, symmetric)
+		# These two rules need no pairs. They judge an edge when it is made or
+		# changed, so an older row that breaks them can still be edited.
+		if self._edge_changed():
+			if not hierarchical:
+				self.validate_self_link()
+			self.validate_duplicate(symmetric)
+
+	def _edge_changed(self) -> bool:
+		before = self.get_doc_before_save()
+		return not before or any(before.get(field) != self.get(field) for field in EDGE_FIELDS)
 
 	def _allowed_pairs(self) -> list[tuple[str, str]]:
 		"""Return the (subject_doctype, object_doctype) rows for this type.
 
-		Empty when the type has no `allowed_pairs` child rows yet — during the
-		consolidation migration (step 3 seeds them) such a type is unconstrained,
-		preserving the pre-consolidation behaviour so existing edges keep saving.
+		Empty when the type has no `allowed_pairs` rows; the caller refuses the
+		edge in that case (fail closed).
 		"""
 		if not self.relationship_type:
 			return []
@@ -52,103 +77,65 @@ class Relationship(Document):
 			)
 		]
 
-	def validate_allowed_pair(self, symmetric: bool, hierarchical: bool) -> None:
-		"""Enforce the Relationship Type's allowed (subject, object) pairs (§3.2).
+	def validate_allowed_pair(self, allowed: list[tuple[str, str]], symmetric: bool) -> None:
+		"""Require ``(subject_type, object_type)`` among the type's pairs (§3.2).
 
-		- Pair membership: the row ``(subject_type, object_type)`` must exist in
-		  the type's allowed-pairs child table. Symmetric types accept either
-		  orientation. Skipped when the type defines no pairs (migration window).
-		- Self-links: a non-hierarchical type cannot link a record to itself.
+		Symmetric types accept either orientation.
 		"""
-		allowed = self._allowed_pairs()
-		if allowed:
-			if not pair_allowed(
-				allowed, self.subject_type, self.object_type, symmetric=symmetric
-			):
-				frappe.throw(
-					frappe._(
-						"Relationship type '{0}' does not allow a {1} → {2} link."
-					).format(self.relationship_type, self.subject_type, self.object_type),
-					frappe.ValidationError,
-					title=frappe._("Pair not allowed"),
-				)
+		if not pair_allowed(allowed, self.subject_type, self.object_type, symmetric=symmetric):
+			frappe.throw(
+				frappe._("Relationship type '{0}' does not allow a {1} → {2} link.").format(
+					self.relationship_type, self.subject_type, self.object_type
+				),
+				frappe.ValidationError,
+				title=frappe._("Pair not allowed"),
+			)
 
-			# Self-links are rejected once the type is constrained (pairs
-			# seeded). During the migration window an unconstrained type keeps
-			# the pre-consolidation behaviour so existing edges keep saving.
-			if not hierarchical and self.subject_type == self.object_type and self.subject == self.object:
-				frappe.throw(
-					frappe._("A non-hierarchical relationship cannot link a record to itself."),
-					frappe.ValidationError,
-					title=frappe._("Self link"),
-				)
+	def validate_self_link(self) -> None:
+		if self.subject and self.subject_type == self.object_type and self.subject == self.object:
+			frappe.throw(
+				frappe._("A non-hierarchical relationship cannot link a record to itself."),
+				frappe.ValidationError,
+				title=frappe._("Self link"),
+			)
 
 	def validate_duplicate(self, symmetric: bool) -> None:
 		"""Reject a duplicate edge for the same Relationship Type (§8).
 
-		Directed types reject a repeat of the exact ordered pair; symmetric
-		types normalize the endpoints so ``(A→B)`` and ``(B→A)`` are one edge.
+		Directed types reject a repeat of the exact ordered pair; for symmetric
+		types ``(A→B)`` and ``(B→A)`` are one edge, so both are looked up.
 		"""
-		if not self.relationship_type or not self.subject or not self.object:
+		if not self.subject or not self.object:
 			return
-		allowed = self._allowed_pairs()
-		if not allowed:
-			return  # unconstrained type (migration window): no duplicate rule yet
-
-		key = duplicate_key(
-			self.relationship_type,
-			self.subject_type,
-			self.subject,
-			self.object_type,
-			self.object,
-			symmetric=symmetric,
+		lock_for_rule_check("Relationship Type", self.relationship_type)
+		subject, object_ = (self.subject_type, self.subject), (self.object_type, self.object)
+		if not (self._edge_exists(subject, object_) or (symmetric and self._edge_exists(object_, subject))):
+			return
+		message = (
+			frappe._("A symmetric relationship for '{0}' → '{1}' already exists.")
+			if symmetric
+			else frappe._("A relationship '{0}' → '{1}' already exists for this type.")
+		)
+		frappe.throw(
+			message.format(self.subject, self.object),
+			frappe.ValidationError,
+			title=frappe._("Duplicate relationship"),
 		)
 
-		if symmetric:
-			# Fetch by type + endpoint names, then compare normalized keys so
-			# both orientations of a symmetric edge are detected.
-			existing = frappe.get_all(
-				"Relationship",
-				filters={
-					"relationship_type": self.relationship_type,
-					"name": ["!=", self.name or ""],
-				},
-				fields=["name", "relationship_type", "subject_type", "subject", "object_type", "object"],
-				limit_page_length=0,
-			)
-			for row in existing:
-				if duplicate_key(
-					row.relationship_type,
-					row.subject_type,
-					row.subject,
-					row.object_type,
-					row.object,
-					symmetric=True,
-				) == key:
-					frappe.throw(
-						frappe._(
-							"A symmetric relationship for '{0}' → '{1}' already exists."
-						).format(self.subject, self.object),
-						frappe.ValidationError,
-						title=frappe._("Duplicate relationship"),
-					)
-		else:
-			exists = frappe.db.exists(
+	def _edge_exists(self, subject: tuple[str, str], object_: tuple[str, str]) -> bool:
+		"""Whether another row holds this exact ``subject → object`` edge."""
+		return bool(
+			frappe.db.get_value(
 				"Relationship",
 				{
 					"relationship_type": self.relationship_type,
-					"subject_type": self.subject_type,
-					"subject": self.subject,
-					"object_type": self.object_type,
-					"object": self.object,
+					"subject_type": subject[0],
+					"subject": subject[1],
+					"object_type": object_[0],
+					"object": object_[1],
 					"name": ["!=", self.name or ""],
 				},
+				"name",
+				for_update=True,
 			)
-			if exists:
-				frappe.throw(
-					frappe._(
-						"A relationship '{0}' → '{1}' already exists for this type."
-					).format(self.subject, self.object),
-					frappe.ValidationError,
-					title=frappe._("Duplicate relationship"),
-				)
+		)

@@ -56,7 +56,10 @@
                 if (role === 'places') {
                     cfg.pointToLayer = (feature, latlng) => L.circleMarker(latlng, {radius: 2, color: '#555', fillColor: '#555'});
                     cfg.onEachFeature = (feature, layer) => {
-                        if (feature.properties && feature.properties.name) layer.bindPopup('<b>' + feature.properties.name + '</b>');
+                        if (!feature.properties || !feature.properties.name) return;
+                        const label = document.createElement('b');
+                        label.textContent = feature.properties.name;
+                        layer.bindPopup(label);
                     };
                 }
                 neGroups[role] = L.geoJSON(gj, cfg).addTo(map);

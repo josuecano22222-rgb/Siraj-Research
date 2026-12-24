@@ -127,6 +127,8 @@ _TEARDOWN_SEQUENCE: tuple[str, ...] = (
 ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.audit", "document_history"),
 	("siraj_research.api.boundary_import", "dependencies"),
+	("siraj_research.api.charts", "get_chart"),
+	("siraj_research.api.listview", "get_group_by_count"),
 	("siraj_research.api.civil_catalogue", "coverage"),
 	("siraj_research.api.civil_catalogue", "levels"),
 	("siraj_research.api.civil_catalogue", "preview"),
@@ -135,6 +137,9 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.boundary_import", "start_import"),
 	("siraj_research.api.boundary_import", "status"),
 	("siraj_research.api.diagnostics", "build_info"),
+	# Read-only panel data. Left on the default GET+POST contract on purpose: the
+	# form calls it with frappe.call, which sends POST.
+	("siraj_research.api.entity_relationships", "get_entity_relationships"),
 	("siraj_research.api.diagnostics", "asset_hashes"),
 	("siraj_research.api.entity_profile", "get_entity_profile"),
 	("siraj_research.api.geo_package", "current"),
@@ -147,6 +152,7 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.geo_resolve", "invalidate_cache"),
 	("siraj_research.api.location_cascade", "resolve_location_chain"),
 	("siraj_research.api.map_relations", "get_entity_network"),
+	("siraj_research.api.tags", "get_tagged_docs"),
 	("siraj_research.api.map_search", "search"),
 	("siraj_research.api.map_search", "search_bbox"),
 	("siraj_research.api.map_search", "region_children"),
@@ -164,11 +170,14 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.geo_hierarchy", "resolve_and_link_point"),
 	("siraj_research.geo_hierarchy_ui", "hierarchy_for_point"),
 	("siraj_research.geo_quality", "quality_report"),
+	("siraj_research.local_map", "labels"),
 	("siraj_research.local_maps", "available_packs"),
 	("siraj_research.local_maps", "tile"),
 	("siraj_research.offline_bootstrap", "request_stop"),
 	("siraj_research.offline_bootstrap", "clear_stop"),
 	("siraj_research.offline_bootstrap", "run_online_setup"),
+	("siraj_research.offline_resources", "overview"),
+	("siraj_research.offline_resources", "check_connection"),
 	("siraj_research.siraj_research.doctype.military_unit.military_unit", "MilitaryUnit.get_descendants"),
 	("siraj_research.siraj_research.doctype.person.person", "Person.decompose_name_components"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "get_catalog_layers"),
@@ -176,6 +185,7 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "get_provision_status"),
 	("siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack", "run_provision"),
 	("siraj_research.tile_cache", "active_layer"),
+	("siraj_research.tile_cache", "provider"),
 	("siraj_research.tile_cache", "cache_stats"),
 	("siraj_research.tile_cache", "cache_purge"),
 	("siraj_research.tile_cache", "tile"),
@@ -200,9 +210,12 @@ GET_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.natural_earth_vector", "status"),
 	("siraj_research.api.natural_earth_vector", "country_profile"),
 	("siraj_research.api.natural_earth_vector", "country_choropleth"),
+	("siraj_research.local_map", "labels"),
 	("siraj_research.local_maps", "available_packs"),
 	("siraj_research.local_maps", "tile"),
+	("siraj_research.offline_resources", "overview"),
 	("siraj_research.tile_cache", "active_layer"),
+	("siraj_research.tile_cache", "provider"),
 	("siraj_research.tile_cache", "cache_stats"),
 	("siraj_research.tile_cache", "tile"),
 )
@@ -219,6 +232,7 @@ POST_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.offline_bootstrap", "request_stop"),
 	("siraj_research.offline_bootstrap", "clear_stop"),
 	("siraj_research.offline_bootstrap", "run_online_setup"),
+	("siraj_research.offline_resources", "check_connection"),
 	(
 		"siraj_research.siraj_research.doctype.natural_earth_vector_pack.natural_earth_vector_pack",
 		"refresh_status",
@@ -474,6 +488,16 @@ def build_isolation_world(state: dict | None = None) -> dict:
 	event_type = _ensure_vocab("Event Type", "ISO_INCIDENT")
 	source_type = _ensure_vocab("Source Type", "ISO_REPORT")
 	rel_type = _ensure_vocab("Relationship Type", "ISO_AFFILIATED", {"is_symmetric": 1})
+	# Test-only policy: every endpoint pair, so the isolation graph can link any
+	# record kinds. Reset on every run so a leftover site cannot keep stale rows.
+	from siraj_research.relationship_pairs import ENDPOINT_DOCTYPES
+
+	_rt_doc = frappe.get_doc("Relationship Type", rel_type)
+	_rt_doc.set("allowed_pairs", [])
+	for _s in ENDPOINT_DOCTYPES:
+		for _o in ENDPOINT_DOCTYPES:
+			_rt_doc.append("allowed_pairs", {"subject_doctype": _s, "object_doctype": _o})
+	_rt_doc.save(ignore_permissions=True)
 	unit_class = _ensure_unit_classification()
 	dep_type = "Operational"
 

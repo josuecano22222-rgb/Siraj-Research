@@ -109,7 +109,10 @@ def _guard():
 	# Fixed identifiers provide a conservative one-run guard, not ownership
 	# proof. Never overwrite an existing matching name OR unique code.
 	fixed = [(doctype, "TEST " + doctype, "TEST_" + doctype.upper().replace(" ", "_")) for doctype in LOOKUPS]
-	fixed += [("Relationship Type", "TEST Symmetric Relationship", "TEST_RELATIONSHIP_SYMMETRIC")]
+	fixed += [
+		("Relationship Type", "TEST Symmetric Relationship", "TEST_RELATIONSHIP_SYMMETRIC"),
+		("Relationship Type", "TEST Hierarchical Relationship", "TEST_RELATIONSHIP_HIERARCHICAL"),
+	]
 	fixed += [
 		("Person Classification", f"TEST Fold Class {i:02}", f"TEST_FOLD_CLASS_{i:02}")
 		for i in range(1, FOLD_CLASSIFICATIONS + 1)
@@ -136,6 +139,22 @@ def _guard():
 		raise RuntimeError(
 			"Sample identifier already exists in Unit Classification; no records were inserted."
 		)
+
+
+def _allow_all_test_pairs(*names):
+	"""Give test-only Relationship Types every endpoint pair (never production)."""
+	from siraj_research.relationship_pairs import ENDPOINT_DOCTYPES
+
+	for name in names:
+		# Two-argument form loads the stored row (with its modified timestamp); the dict form
+		# does not, and the later save then fails with TimestampMismatchError on a real site.
+		doc = frappe.get_doc("Relationship Type", name)
+		if doc.get("allowed_pairs"):
+			continue
+		for subject in ENDPOINT_DOCTYPES:
+			for obj in ENDPOINT_DOCTYPES:
+				doc.append("allowed_pairs", {"subject_doctype": subject, "object_doctype": obj})
+		doc.save(ignore_permissions=True)
 
 
 def seed_test_data():
@@ -193,6 +212,17 @@ def seed_test_data():
 			is_symmetric=1,
 			is_system=0,
 		)
+		hierarchical_type = add(
+			"Relationship Type",
+			label_en="TEST Hierarchical Relationship",
+			label_ar="اختبار علاقة هرمية",
+			code="TEST_RELATIONSHIP_HIERARCHICAL",
+			is_hierarchical=1,
+			is_system=0,
+		)
+		# Test-only vocabulary: these TEST types accept every endpoint pair so the
+		# fixture graph stays valid. Production types use the reviewed registry.
+		_allow_all_test_pairs(symmetric_type, hierarchical_type, lookup["Relationship Type"])
 		scheme = add("External ID Scheme", code="TEST_SCHEME", label_ar="اختبار معرف", label_en="TEST Scheme")
 		platform = add(
 			"Social Platform", code="TEST_PLATFORM", label_ar="اختبار منصة", label_en="TEST Platform"
@@ -203,6 +233,7 @@ def seed_test_data():
 			label_ar="اختبار محافظة",
 			label_en="TEST Governorate",
 			country="Iraq",
+			admin_level=1,
 		)
 		district = add(
 			"District",
@@ -476,7 +507,7 @@ def seed_test_data():
 		)
 		add(
 			"Relationship",
-			relationship_type=lookup["Relationship Type"],
+			relationship_type=hierarchical_type,  # only these may link a record to itself
 			subject_type="Person",
 			subject=mixed,
 			object_type="Person",

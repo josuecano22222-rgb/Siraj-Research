@@ -1,0 +1,51 @@
+# Known vulnerabilities in what the app uses. Weekly too: advisories appear
+# without any change here.
+name: Dependencies
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: 'Vulnerable Dependency Check'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Optional Python packages
+        # pyproject.toml declares none, because Bench installs Frappe itself.
+        run: |
+          pip install pip-audit
+          pip-audit --desc on -r siraj_research/requirements-offline.txt
+
+      - name: Node packages for the tests
+        run: npm audit --audit-level=high
+
+      - name: Browser libraries shipped with the app
+        run: |
+          cp siraj_research/public/vendor/package.json "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          npm install --package-lock-only --legacy-peer-deps --no-fund --no-audit
+          npm audit --audit-level=high

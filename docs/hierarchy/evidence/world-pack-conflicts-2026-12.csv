@@ -1,0 +1,416 @@
+country,pcode,pack_name_en,reference_label_en,pack_level,pack_parent,reference_level,reference_parent,problems,classification,note
+BE,BE-VAN,Antwerp,Antwerpen,1,BE,2,BE-VLG,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+BE,BE-VBR,Flemish Brabant,Vlaams-Brabant,1,BE,2,BE-VLG,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+BE,BE-VLI,Limburg,Limburg,1,BE,2,BE-VLG,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BE,BE-VOV,East Flanders,East Flanders,1,BE,2,BE-VLG,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BE,BE-VWV,West Flanders,West Flanders,1,BE,2,BE-VLG,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BE,BE-WBR,Walloon Brabant,Brabant wallon,1,BE,2,BE-WAL,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+BE,BE-WHT,Hainaut,Hainaut,1,BE,2,BE-WAL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BE,BE-WLG,Liège,Liège,1,BE,2,BE-WAL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BE,BE-WLX,Luxembourg,Luxembourg,1,BE,2,BE-WAL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BE,BE-WNA,Namur,Namur,1,BE,2,BE-WAL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+BF,BF-BAL,Balé,Balé,1,BF,2,BF-01,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-BAM,Bam,Bam,1,BF,2,BF-05,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-BAN,Banwa,Banwa,1,BF,2,BF-01,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-BAZ,Bazèga,Bazèga,1,BF,2,BF-07,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-BGR,Bougouriba,Bougouriba,1,BF,2,BF-13,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-BLG,Boulgou,Boulgou,1,BF,2,BF-04,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-BLK,Boulkiemdé,Boulkiemdé,1,BF,2,BF-06,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-COM,Comoé,Comoé,1,BF,2,BF-02,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-GAN,Ganzourgou,Ganzourgou,1,BF,2,BF-11,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-GNA,Gnagna,Gnagna,1,BF,2,BF-RSRB,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-GOU,Gourma,Gourma,1,BF,2,BF-08,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-HOU,Houet,Houet,1,BF,2,BF-09,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-IOB,Ioba,Ioba,1,BF,2,BF-13,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KAD,Kadiogo,Kadiogo,1,BF,2,BF-03,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KEN,Kénédougou,Kénédougou,1,BF,2,BF-09,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KMD,Komondjari,Komondjari,1,BF,2,BF-RSRB,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KMP,Kompienga,Kompienga,1,BF,2,BF-08,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KOP,Koulpélogo,Koulpélogo,1,BF,2,BF-04,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KOS,Kossi,Koosin,1,BF,2,BF-RSRU,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KOT,Kouritenga,Kourittenga,1,BF,2,BF-04,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-KOW,Kourwéogo,Kourwéogo,1,BF,2,BF-11,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-LER,Léraba,Léraba,1,BF,2,BF-02,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-LOR,Loroum,Loroum,1,BF,2,BF-10,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-MOU,Mouhoun,Mouhoun,1,BF,2,BF-01,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-NAM,Namentenga,Namentenga,1,BF,2,BF-05,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-NAO,Nahouri,Nahouri,1,BF,2,BF-07,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-NAY,Nayala,Nayala,1,BF,2,BF-RSRU,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-NOU,Noumbiel,Noumbiel,1,BF,2,BF-13,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-OUB,Oubritenga,Bassitenga,1,BF,2,BF-11,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-OUD,Oudalan,Oudalan,1,BF,2,BF-12,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-PAS,Passoré,Passoré,1,BF,2,BF-10,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-PON,Poni,Poni,1,BF,2,BF-13,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-SEN,Séno,Séno,1,BF,2,BF-12,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-SIS,Sissili,Sissili,1,BF,2,BF-06,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-SMT,Sanmatenga,Sandbondtenga,1,BF,2,BF-05,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-SNG,Sanguié,Sanguié,1,BF,2,BF-06,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-SOM,Soum,Djelgodji,1,BF,2,BF-RSUM,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-SOR,Sourou,Sourou,1,BF,2,BF-RSRU,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-TAP,Tapoa,Gobnangou,1,BF,2,BF-RTPA,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-TUI,Tuy,Tuy,1,BF,2,BF-09,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-YAG,Yagha,Yagha,1,BF,2,BF-12,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-YAT,Yatenga,Yatenga,1,BF,2,BF-10,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-ZIR,Ziro,Ziro,1,BF,2,BF-06,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-ZON,Zondoma,Zondoma,1,BF,2,BF-10,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+BF,BF-ZOU,Zoundwéogo,Zoundwéogo,1,BF,2,BF-07,level+parent,polygon_no_longer_reliable_for_current_unit,Pre-2025 polygon; Décret 2025-1012 reorganisation. Kept as historical_geometry; never answers as current.
+DO,DO-02,Azua,Azua,1,DO,2,DO-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-03,Baoruco,Baoruco,1,DO,2,DO-38,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-04,Barahona,Barahona,1,DO,2,DO-38,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-05,Dajabón,Dajabon,1,DO,2,DO-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-06,Duarte,Duarte,1,DO,2,DO-33,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-07,La Estrelleta,Elias Pina,1,DO,2,DO-37,level+parent,polygon_identity_unconfirmed,"Pack name ""La Estrelleta"" (a settlement name) against reference ""Elías Piña"" (province). Boundary check required before any correction."
+DO,DO-08,El Seibo,El Seibo,1,DO,2,DO-42,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-09,Espaillat,Espaillat,1,DO,2,DO-35,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-10,Independencia,Independencia,1,DO,2,DO-38,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-11,La Altagracia,La Altagracia,1,DO,2,DO-42,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-12,La Romana,La Romana,1,DO,2,DO-42,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-13,La Vega,La Vega,1,DO,2,DO-36,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-14,María Trinidad Sánchez,Maria Trinidad Sanchez,1,DO,2,DO-33,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-15,Monte Cristi,Monte Cristi,1,DO,2,DO-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-16,Pedernales,Pedernales,1,DO,2,DO-38,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-17,Peravia,Peravia,1,DO,2,DO-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-18,Puerto Plata,Puerto Plata,1,DO,2,DO-35,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-19,Hermanas Mirabal,Hermanas Mirabal,1,DO,2,DO-33,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-20,Samaná,Samana,1,DO,2,DO-33,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-21,San Cristóbal,San Cristóbal,1,DO,2,DO-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-22,San Juan,San Juan,1,DO,2,DO-37,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-23,San Pedro de Macorís,San Pedro de Macorís,1,DO,2,DO-39,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-24,Sánchez Ramírez,Sanchez Ramirez,1,DO,2,DO-36,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-25,Santiago,Santiago,1,DO,2,DO-35,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-26,Santiago Rodríguez,Santiago Rodriguez,1,DO,2,DO-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-27,Valverde,Valverde,1,DO,2,DO-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-28,Monseñor Nouel,Monseñor Nouel,1,DO,2,DO-36,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-29,Monte Plata,Monte Plata,1,DO,2,DO-39,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-30,Hato Mayor,Hato Mayor,1,DO,2,DO-39,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-31,San José de Ocoa,San José de Ocoa,1,DO,2,DO-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+DO,DO-32,Santo Domingo,Santo Domingo,1,DO,2,DO-40,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-A,Alicante,Alacant,1,ES,2,ES-VC,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-AB,Albacete,Albacete,1,ES,2,ES-CM,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-AL,Almería,Almería,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-AV,Ávila,Ávila,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-B,Barcelona,Barcelona [Barcelona],1,ES,2,ES-CT,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-BA,Badajoz,Badajoz,1,ES,2,ES-EX,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-BI,Biscay,Bizkaia,1,ES,2,ES-PV,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-BU,Burgos,Burgos,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-C,A Coruña,A Coruña [La Coruña],1,ES,2,ES-GA,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-CA,Cádiz,Cádiz,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-CC,Cáceres,Cáceres,1,ES,2,ES-EX,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-CO,Córdoba,Córdoba,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-CR,Ciudad Real,Ciudad Real,1,ES,2,ES-CM,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-CS,Castellón,Castelló,1,ES,2,ES-VC,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-CU,Cuenca,Cuenca,1,ES,2,ES-CM,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-GC,Las Palmas,Las Palmas,1,ES,2,ES-CN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-GI,Girona,Girona [Gerona],1,ES,2,ES-CT,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-GR,Granada,Granada,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-GU,Guadalajara,Guadalajara,1,ES,2,ES-CM,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-H,Huelva,Huelva,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-HU,Huesca,Huesca,1,ES,2,ES-AR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-J,Jaén,Jaén,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-L,Lleida,Lleida [Lérida],1,ES,2,ES-CT,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-LE,León,León,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-LO,La Rioja,La Rioja,1,ES,2,ES-RI,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-LU,Lugo,Lugo [Lugo],1,ES,2,ES-GA,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-M,Madrid,Madrid,1,ES,2,ES-MD,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-MA,Málaga,Málaga,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-MU,Murcia,Murcia,1,ES,2,ES-MC,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-NA,Navarre,Navarre,1,ES,2,ES-NC,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-O,Asturias,Asturias,1,ES,2,ES-AS,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-OR,Ourense,Ourense [Orense],1,ES,2,ES-GA,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-P,Palencia,Palencia,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-PM,Illes Balears,Illes Balears,1,ES,2,ES-IB,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-PO,Pontevedra,Pontevedra [Pontevedra],1,ES,2,ES-GA,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-S,Cantabria,Cantabria,1,ES,2,ES-CB,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-SA,Salamanca,Salamanca,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-SE,Seville,Seville,1,ES,2,ES-AN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-SG,Segovia,Segovia,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-SO,Soria,Soria,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-SS,Gipuzkoa,Gipuzkoa,1,ES,2,ES-PV,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-T,Tarragona,Tarragona [Tarragona],1,ES,2,ES-CT,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-TE,Teruel,Teruel,1,ES,2,ES-AR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-TF,Santa Cruz de Tenerife,Santa Cruz de Tenerife,1,ES,2,ES-CN,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-TO,Toledo,Toledo,1,ES,2,ES-CM,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-V,Valencia,Valencia,1,ES,2,ES-VC,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-VA,Valladolid,Valladolid,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-VI,Araba / Álava,Araba,1,ES,2,ES-PV,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+ES,ES-Z,Zaragoza,Zaragoza,1,ES,2,ES-AR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+ES,ES-ZA,Zamora,Zamora,1,ES,2,ES-CL,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-AN,Annobón,Annobon,1,GQ,2,GQ-I,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-BN,Bioko Norte,Bioko Norte,1,GQ,2,GQ-I,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-BS,Bioko Sur,Bioko Sur,1,GQ,2,GQ-I,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-CS,Centro Sur,Centro Sur,1,GQ,2,GQ-C,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-KN,Kié-Ntem,Kie-Ntem,1,GQ,2,GQ-C,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-LI,Litoral,Litoral,1,GQ,2,GQ-C,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+GQ,GQ-WN,Wele-Nzas,Wele-Nzas,1,GQ,2,GQ-C,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IQ,IQ-AR,Erbil,Erbil,1,IQ,2,IQ-KR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IQ,IQ-DA,Duhok,Duhok,1,IQ,2,IQ-KR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IQ,IQ-SU,Sulaymaniyah,Sulaymaniya,1,IQ,2,IQ-KR,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-AL,Alessandria,Alessandria,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-AN,Ancona,Ancona,1,IT,2,IT-57,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-AP,Ascoli Piceno,Ascoli Piceno,1,IT,2,IT-57,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-AQ,L'Aquila,L'Aquila,1,IT,2,IT-65,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-AR,Arezzo,Arezzo,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-AT,Asti,Asti,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-AV,Avellino,Avellino,1,IT,2,IT-72,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BA,Bari,Bari,1,IT,2,IT-75,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BG,Bergamo,Bergamo,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BI,Biella,Biella,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BL,Belluno,Belluno,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BN,Benevento,Benevento,1,IT,2,IT-72,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BO,Bologna,Bologna,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BR,Brindisi,Brindisi,1,IT,2,IT-75,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BS,Brescia,Brescia,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-BT,Barletta-Andria-Trani,Barletta-Andria-Trani,1,IT,2,IT-75,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CA,Cagliari,Cagliari,1,IT,2,IT-88,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CB,Campobasso,Campobasso,1,IT,2,IT-67,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CE,Caserta,Caserta,1,IT,2,IT-72,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CH,Chieti,Chieti,1,IT,2,IT-65,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CN,Cuneo,Cuneo,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CO,Como,Como,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CR,Cremona,Cremona,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CS,Cosenza,Cosenza,1,IT,2,IT-78,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CT,Catania,Catania,1,IT,2,IT-82,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-CZ,Catanzaro,Catanzaro,1,IT,2,IT-78,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-FC,Forlì-Cesena,Forlì-Cesena,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-FE,Ferrara,Ferrara,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-FG,Foggia,Foggia,1,IT,2,IT-75,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-FI,Florence,Firenze,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-FM,Fermo,Fermo,1,IT,2,IT-57,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-FR,Frosinone,Frosinone,1,IT,2,IT-62,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-GR,Grosseto,Grosseto,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-IM,Imperia,Imperia,1,IT,2,IT-42,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-IS,Isernia,Isernia,1,IT,2,IT-67,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-KR,Crotone,Crotone,1,IT,2,IT-78,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-LC,Lecco,Lecco,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-LE,Lecce,Lecce,1,IT,2,IT-75,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-LI,Livorno,Livorno,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-LO,Lodi,Lodi,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-LT,Latina,Latina,1,IT,2,IT-62,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-LU,Lucca,Lucca,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-MB,Monza and Brianza,Monza e Brianza,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-MC,Macerata,Macerata,1,IT,2,IT-57,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-ME,Messina,Messina,1,IT,2,IT-82,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-MI,Milan,Milano,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-MN,Mantua,Mantova,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-MO,Modena,Modena,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-MS,Massa-Carrara,Massa-Carrara,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-MT,Matera,Matera,1,IT,2,IT-77,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-NA,Naples,Napoli,1,IT,2,IT-72,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-NO,Novara,Novara,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-NU,Nuoro,Nuoro,1,IT,2,IT-88,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-OR,Oristano,Oristano,1,IT,2,IT-88,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PA,Palermo,Palermo,1,IT,2,IT-82,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PC,Piacenza,Piacenza,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PD,Padua,Padova,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-PE,Pescara,Pescara,1,IT,2,IT-65,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PG,Perugia,Perugia,1,IT,2,IT-55,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PI,Pisa,Pisa,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PO,Prato,Prato,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PR,Parma,Parma,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PT,Pistoia,Pistoia,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PU,Pesaro and Urbino,Pesaro e Urbino,1,IT,2,IT-57,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-PV,Pavia,Pavia,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-PZ,Potenza,Potenza,1,IT,2,IT-77,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-RA,Ravenna,Ravenna,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-RC,Reggio Calabria,Reggio Calabria,1,IT,2,IT-78,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-RE,Reggio Emilia,Reggio Emilia,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-RI,Rieti,Rieti,1,IT,2,IT-62,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-RM,Rome,Roma,1,IT,2,IT-62,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-RN,Rimini,Rimini,1,IT,2,IT-45,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-RO,Rovigo,Rovigo,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-SA,Salerno,Salerno,1,IT,2,IT-72,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-SI,Siena,Siena,1,IT,2,IT-52,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-SO,Sondrio,Sondrio,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-SP,La Spezia,La Spezia,1,IT,2,IT-42,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-SS,Sassari,Sassari,1,IT,2,IT-88,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-SV,Savona,Savona,1,IT,2,IT-42,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-TA,Taranto,Taranto,1,IT,2,IT-75,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-TE,Teramo,Teramo,1,IT,2,IT-65,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-TO,Turin,Torino,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-TR,Terni,Terni,1,IT,2,IT-55,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-TV,Treviso,Treviso,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VA,Varese,Varese,1,IT,2,IT-25,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VB,Verbano-Cusio-Ossola,Verbano-Cusio-Ossola,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VC,Vercelli,Vercelli,1,IT,2,IT-21,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VE,Venice,Venezia,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name differs only by language or spelling (endonym/exonym or transliteration). Boundary identity not verified.
+IT,IT-VI,Vicenza,Vicenza,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VR,Verona,Verona,1,IT,2,IT-34,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VT,Viterbo,Viterbo,1,IT,2,IT-62,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+IT,IT-VV,Vibo Valentia,Vibo Valentia,1,IT,2,IT-78,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ABR,Abra,Abra,1,PH,2,PH-15,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-AGN,Agusan del Norte,Agusan del Norte,1,PH,2,PH-13,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-AGS,Agusan del Sur,Agusan del Sur,1,PH,2,PH-13,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-AKL,Aklan,Aklan,1,PH,2,PH-06,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ALB,Albay,Albay,1,PH,2,PH-05,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ANT,Antique,Antique,1,PH,2,PH-06,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-APA,Apayao,Apayao,1,PH,2,PH-15,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-AUR,Aurora,Aurora,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BAN,Bataan,Bataan,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BAS,Basilan,Basilan,1,PH,2,PH-14,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BEN,Benguet,Benguet,1,PH,2,PH-15,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BIL,Biliran,Biliran,1,PH,2,PH-08,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BOH,Bohol,Bohol,1,PH,2,PH-07,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BTG,Batangas,Batangas,1,PH,2,PH-40,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BTN,Batanes,Batanes,1,PH,2,PH-02,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BUK,Bukidnon,Bukidnon,1,PH,2,PH-10,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-BUL,Bulacan,Bulacan,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAG,Cagayan,Cagayan,1,PH,2,PH-02,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAM,Camiguin,Camiguin,1,PH,2,PH-10,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAN,Camarines Norte,Camarines Norte,1,PH,2,PH-05,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAP,Capiz,Capiz,1,PH,2,PH-06,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAS,Camarines Sur,Camarines Sur,1,PH,2,PH-05,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAT,Catanduanes,Catanduanes,1,PH,2,PH-05,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CAV,Cavite,Cavite,1,PH,2,PH-40,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-CEB,Cebu,Cebu,1,PH,2,PH-07,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-COM,Davao de Oro,Davao de Oro,1,PH,2,PH-11,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-DAO,Davao Oriental,Davao Oriental,1,PH,2,PH-11,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-DAS,Davao del Sur,Davao del Sur,1,PH,2,PH-11,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-DAV,Davao del Norte,Davao del Norte,1,PH,2,PH-11,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-EAS,Eastern Samar,Eastern Samar,1,PH,2,PH-08,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-GUI,Guimaras,Guimaras,1,PH,2,PH-06,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-IFU,Ifugao,Ifugao,1,PH,2,PH-15,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ILI,Iloilo,Iloilo,1,PH,2,PH-06,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ILN,Ilocos Norte,Ilocos Norte,1,PH,2,PH-01,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ILS,Ilocos Sur,Ilocos Sur,1,PH,2,PH-01,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ISA,Isabela,Isabela,1,PH,2,PH-02,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-KAL,Kalinga,Kalinga,1,PH,2,PH-15,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-LAG,Laguna,Laguna,1,PH,2,PH-40,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-LAN,Lanao del Norte,Lanao del Norte,1,PH,2,PH-12,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-LAS,Lanao del Sur,Lanao del Sur,1,PH,2,PH-14,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-LEY,Leyte,Leyte,1,PH,2,PH-08,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-LUN,La Union,La Union,1,PH,2,PH-01,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-MAD,Marinduque,Marinduque,1,PH,2,PH-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-MAS,Masbate,Masbate,1,PH,2,PH-05,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-MDC,Occidental Mindoro,Occidental Mindoro,1,PH,2,PH-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-MDR,Oriental Mindoro,Oriental Mindoro,1,PH,2,PH-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-MOU,Mountain,Mountain Province,1,PH,2,PH-15,level+parent,valid_polygon_both_level_and_parent_stale,"Pack ""Mountain"" vs reference ""Mountain Province"" (PH-MOU, CAR). Same unit by code; boundary not verified."
+PH,PH-MSC,Misamis Occidental,Misamis Occidental,1,PH,2,PH-10,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-MSR,Misamis Oriental,Misamis Oriental,1,PH,2,PH-10,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-NCO,Cotabato,Cotabato,1,PH,2,PH-12,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-NEC,Negros Occidental,Negros Occidental,1,PH,2,PH-NIR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-NER,Negros Oriental,Negros Oriental,1,PH,2,PH-NIR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-NSA,Northern Samar,Northern Samar,1,PH,2,PH-08,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-NUE,Nueva Ecija,Nueva Ecija,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-NUV,Nueva Vizcaya,Nueva Vizcaya,1,PH,2,PH-02,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-PAM,Pampanga,Pampanga,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-PAN,Pangasinan,Pangasinan,1,PH,2,PH-01,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-PLW,Palawan,Palawan,1,PH,2,PH-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-QUE,Quezon,Quezon,1,PH,2,PH-40,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-QUI,Quirino,Quirino,1,PH,2,PH-02,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-RIZ,Rizal,Rizal,1,PH,2,PH-40,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ROM,Romblon,Romblon,1,PH,2,PH-41,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SAR,Sarangani,Sarangani,1,PH,2,PH-11,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SCO,South Cotabato,South Cotabato,1,PH,2,PH-11,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SIG,Siquijor,Siquijor,1,PH,2,PH-NIR,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SLE,Southern Leyte,Southern Leyte,1,PH,2,PH-08,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SLU,Sulu,Sulu,1,PH,2,PH-09,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SOR,Sorsogon,Sorsogon,1,PH,2,PH-05,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SUK,Sultan Kudarat,Sultan Kudarat,1,PH,2,PH-12,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SUN,Surigao del Norte,Surigao del Norte,1,PH,2,PH-13,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-SUR,Surigao del Sur,Surigao del Sur,1,PH,2,PH-13,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-TAR,Tarlac,Tarlac,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-TAW,Tawi-Tawi,Tawi-Tawi,1,PH,2,PH-14,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-WSA,Samar,Samar,1,PH,2,PH-08,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ZAN,Zamboanga del Norte,Zamboanga del Norte,1,PH,2,PH-09,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ZAS,Zamboanga del Sur,Zamboanga del Sur,1,PH,2,PH-09,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ZMB,Zambales,Zambales,1,PH,2,PH-03,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+PH,PH-ZSI,Zamboanga Sibugay,Zamboanga Sibugay,1,PH,2,PH-09,level+parent,valid_polygon_both_level_and_parent_stale,Name matches reference label or alias. Boundary identity not verified against an authoritative boundary.
+FJ,FJ-01,,Ba,,FJ-W,2,FJ-W,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-02,,Bua,,FJ-N,2,FJ-N,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-03,,Cakaudrove,,FJ-N,2,FJ-N,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-04,,Kadavu,,FJ-E,2,FJ-E,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-05,,Lau,,FJ-E,2,FJ-E,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-06,,Lomaiviti,,FJ-E,2,FJ-E,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-07,,Macuata,,FJ-N,2,FJ-N,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-08,,Nadroga and Navosa,,FJ-W,2,FJ-W,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-09,,Naitasiri,,FJ-C,2,FJ-C,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-10,,Namosi,,FJ-C,2,FJ-C,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-11,,Ra,,FJ-W,2,FJ-W,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-12,,Rewa,,FJ-C,2,FJ-C,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-13,,Serua,,FJ-C,2,FJ-C,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+FJ,FJ-14,,Tailevu,,FJ-C,2,FJ-C,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+GQ,GQ-DJ,,Djibloho,,GQ-C,2,GQ-C,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+IT,IT-SU,,Sud Sardegna,,IT-88,2,IT-88,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-HAO,,Al Haouz,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-HOC,,Al Hoceïma,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-AOU,,Aousserd (EH),,MA-12,2,MA-12,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-ASZ,,Assa-Zag (EH-partial),,MA-10,2,MA-10,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-AZI,,Azilal,,MA-05,2,MA-05,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-BES,,Benslimane,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-BER,,Berkane,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-BRR,,Berrechid,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-BOD,,Boujdour (EH),,MA-11,2,MA-11,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-BOM,,Boulemane,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-BEM,,Béni Mellal,,MA-05,2,MA-05,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-CHE,,Chefchaouen,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-CHI,,Chichaoua,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-CHT,,Chtouka-Ait Baha,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-DRI,,Driouch,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-HAJ,,El Hajeb,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-JDI,,El Jadida,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-ERR,,Errachidia,,MA-08,2,MA-08,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-ESM,,Es-Semara (EH-partial),,MA-11,2,MA-11,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-ESI,,Essaouira,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-FAH,,Fahs-Anjra,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-FIG,,Figuig,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-FQH,,Fquih Ben Salah,,MA-05,2,MA-05,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-GUE,,Guelmim,,MA-10,2,MA-10,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-GUF,,Guercif,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-IFR,,Ifrane,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-JRA,,Jerada,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-KES,,Kelaat Sraghna,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-KHO,,Khouribga,,MA-05,2,MA-05,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-KHE,,Khémisset,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-KHN,,Khénifra,,MA-05,2,MA-05,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-KEN,,Kénitra,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-LAR,,Larache,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-LAA,,Laâyoune (EH),,MA-11,2,MA-11,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MID,,Midelt,,MA-08,2,MA-08,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MOU,,Moulay Yacoub,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MED,,Médiouna,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-NAD,,Nador,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-NOU,,Nouaceur,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-OUA,,Ouarzazate,,MA-08,2,MA-08,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-OUD,,Oued Ed-Dahab (EH),,MA-12,2,MA-12,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-OUZ,,Ouezzane,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-REH,,Rhamna,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SAF,,Safi,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SEF,,Sefrou,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SET,,Settat,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SIB,,Sidi Bennour,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SIF,,Sidi Ifni,,MA-10,2,MA-10,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SIK,,Sidi Kacem,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SIL,,Sidi Slimane,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TNT,,Tan-Tan (EH-partial),,MA-10,2,MA-10,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TAO,,Taounate,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TAI,,Taourirt,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TAF,,Tarfaya (EH-partial),,MA-11,2,MA-11,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TAR,,Taroudannt,,MA-09,2,MA-09,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TAT,,Tata,,MA-09,2,MA-09,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TAZ,,Taza,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TIN,,Tinghir,,MA-08,2,MA-08,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TIZ,,Tiznit,,MA-09,2,MA-09,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TET,,Tétouan,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-YUS,,Youssoufia,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-ZAG,,Zagora,,MA-08,2,MA-08,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+PH,PH-DVO,,Davao Occidental,,PH-11,2,PH-11,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+PH,PH-MGN,,Maguindanao del Norte,,PH-14,2,PH-14,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+PH,PH-MGS,,Maguindanao del Sur,,PH-14,2,PH-14,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+PH,PH-DIN,,Dinagat Islands,,PH-13,2,PH-13,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-AGD,,Agadir-Ida-Ou-Tanane,,MA-09,2,MA-09,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-CAS,,Casablanca,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-FES,,Fès,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-INE,,Inezgane-Ait Melloul,,MA-09,2,MA-09,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MAR,,Marrakech,,MA-07,2,MA-07,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MDF,,M’diq-Fnideq,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MEK,,Meknès,,MA-03,2,MA-03,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-MOH,,Mohammadia,,MA-06,2,MA-06,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-OUJ,,Oujda-Angad,,MA-02,2,MA-02,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-RAB,,Rabat,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SAL,,Salé,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-SKH,,Skhirate-Témara,,MA-04,2,MA-04,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+MA,MA-TNG,,Tanger-Assilah,,MA-01,2,MA-01,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+IT,IT-GE,,Genova,,IT-42,2,IT-42,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+IQ,IQ-HLB,,Halabja,,IQ-KR,2,IQ-KR,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+BF,BF-PKPL,,Karo Peli,,BF-RSUM,2,BF-RSUM,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.
+BF,BF-PDMG,,Dyamongou,,BF-RTPA,2,BF-RTPA,absent_from_pack,missing_or_unsupported_geometry,No polygon in world_pack_v1. Do not fabricate.

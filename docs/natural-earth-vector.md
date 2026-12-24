@@ -60,18 +60,21 @@ The **Natural Earth Vector Pack** DocType provisions the 50m and 10m tiers
 into private storage and compiles the offline ZIP archive
 (`natural_earth_vector.zip`) from the pack. Two sources are supported:
 
-1. **git_clone** (default): a blob-filtered sparse clone of the canonical
-   GitHub mirror (git protocol — no API rate limits), so the full 1:10m
-   tier (~1.1 GB) provisions reliably.
+1. **git_clone** (default): fetches the layers one by one from the canonical
+   GitHub mirror (git protocol — no API rate limits). It needs *Geo Settings →
+   Allow downloads*. The 1:50m tier is 57 MB, the 1:10m tier 1.1 GB.
 2. **local_mirror**: copy from an administrator-supplied directory inside the
    site, for air-gapped provisioning.
+
+Each file is checked against the content id that the source names for it and then
+replaces the old one. An interrupted run leaves a usable pack, and the next run
+fetches only what is missing. A tier is announced when all its layers are there.
 
 Provisioning writes a validated `manifest.json` (per-layer sha256, byte
 counts, scales, provenance) and rebuilds the ZIP archive. The admin form queues
 this work on Frappe's `long` worker queue (up to six hours for large packs),
-then polls the persisted status once per minute through the worker's timeout.
-A running worker is required. If the browser is closed or the UI polling window
-ends, reopen the DocType and use **Refresh status** to inspect the result. The
+then follows the job, also after the form was closed and opened again. A running
+worker is required; a job whose worker was stopped is shown as failed. The
 worker records failures in the pack's Message/Provision Log fields. The legacy
 synchronous API route now returns a migration error and never starts work.
 

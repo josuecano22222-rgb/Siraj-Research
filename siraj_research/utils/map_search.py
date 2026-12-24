@@ -1,6 +1,6 @@
 """Pure query core for the advanced map search (no Frappe import).
 
-Precision contract (docs/map-search.md):
+Precision contract:
 
 * Decimal coordinate input is passed through **verbatim** as a normalized
   string — converting through float would silently round a value the
@@ -28,16 +28,8 @@ from fractions import Fraction
 _DIACRITICS = re.compile(r"[\u064B-\u065F\u0670]")
 _ALEF_VARIANTS = str.maketrans({"أ": "ا", "إ": "ا", "ٱ": "ا", "آ": "ا"})
 
-# SQL-side fold for the fast LIKE prefilter: REPLACE chains over the same
-# rules, so "غزه" can still hit a stored "غزة" before the Python fallback.
-SQL_FOLD = [
-    ("ة", "ه"),
-    ("ى", "ي"),
-    ("أ", "ا"),
-    ("إ", "ا"),
-    ("ٱ", "ا"),
-    ("آ", "ا"),
-]
+# Letters that ``normalise_name`` folds together, and LIKE's own special characters.
+_LIKE_WILDCARDS = re.compile(r"[اأإٱآهةيى%_\\]")
 
 
 def normalise_name(value) -> str:
@@ -51,12 +43,22 @@ def normalise_name(value) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def folded_like_clause(field: str, pattern: str) -> str:
-    """A SQL fragment matching ``pattern`` against a fold-equivalent field."""
-    expr = field
-    for src, dst in SQL_FOLD:
-        expr = f"REPLACE({expr}, '{src}', '{dst}')"
-    return f"({field} LIKE {pattern} OR {expr} LIKE {pattern})"
+def like_patterns(query) -> list[str]:
+    """LIKE patterns that let the database drop names ``score_name`` would reject.
+
+    Best matches come first: names that start with the query, then names that
+    contain it. ``_`` stands for a letter the ranking folds. Arabic names may
+    be stored with vowel marks, which LIKE counts as letters, so the last
+    pattern leaves room between the letters of an Arabic query.
+    """
+    text = _DIACRITICS.sub("", " ".join(str(query or "").split()))
+    letters = _LIKE_WILDCARDS.sub("_", text).replace(" ", "%")
+    if not letters:
+        return []
+    patterns = [f"{letters}%", f"%{letters}%"]
+    if re.search(r"[\u0600-\u06FF]", text):
+        patterns.append(f"%{'%'.join(letters)}%")
+    return patterns
 
 
 # ---------------------------------------------------------------------------
@@ -212,10 +214,12 @@ def _dms_component(deg_text, min_text, s_text, hemi, *, is_latitude):
     seconds = Fraction(_translate_digits(s_text)) if s_text else Fraction(0)
     if minutes >= 60 or seconds >= 60:
         return None, None, "dms_out_of_range"
-    if degrees < 0 and (minutes or seconds):
-        return None, None, "dms_sign_conflict"
-    value = abs(degrees) + minutes / 60 + seconds / 3600
     hemi = (hemi or "").upper()
+    # Read the sign from the text: "-0" degrees is not a negative number.
+    negative = deg_text.strip().startswith("-")
+    if negative and (minutes or seconds or hemi):
+        return None, None, "dms_sign_conflict"
+    value = -abs(degrees) if negative else degrees + minutes / 60 + seconds / 3600
     if is_latitude:
         if hemi in ("S",):
             value = -value
@@ -230,8 +234,6 @@ def _dms_component(deg_text, min_text, s_text, hemi, *, is_latitude):
         limit = 180
     if abs(value) > limit:
         return None, None, "out_of_range"
-    if degrees < 0 and hemi:
-        return None, None, "dms_sign_conflict"
     decimal_text, fraction_text = _fraction_to_decimal_strings(value)
     return decimal_text, fraction_text, None
 
@@ -501,28 +503,3 @@ HIERARCHY_PARENT_FIELD = {
 	1: "country", 2: "governorate", 3: "district",
 	4: "municipality", 5: "village",
 }
-
-
-def bboxes_intersect(a, b) -> bool:
-	"""Do two ``(min_lat, min_lon, max_lat, max_lon)`` boxes overlap?
-
-	Longitude edges may wrap the antimeridian (``min_lon > max_lon``).
-	The corner test is exact for the cases the map produces (viewport
-	boxes and dataset bboxes never span a full hemisphere on both axes).
-	"""
-	a_lat0, a_lon0, a_lat1, a_lon1 = (float(v) for v in a)
-	b_lat0, b_lon0, b_lat1, b_lon1 = (float(v) for v in b)
-	if a_lat1 < b_lat0 or b_lat1 < a_lat0:
-		return False
-	for lat in (a_lat0, a_lat1):
-		for lon in (a_lon0, a_lon1):
-			if b_lat0 <= lat <= b_lat1 and lon_in_bbox(lon, b_lon0, b_lon1):
-				return True
-	for lat in (b_lat0, b_lat1):
-		for lon in (b_lon0, b_lon1):
-			if a_lat0 <= lat <= a_lat1 and lon_in_bbox(lon, a_lon0, a_lon1):
-				return True
-	# Containment without shared corners (one box strictly inside the other).
-	return (b_lat0 <= a_lat0 <= b_lat1 and lon_in_bbox(a_lon0, b_lon0, b_lon1)) or (
-		a_lat0 <= b_lat0 <= a_lat1 and lon_in_bbox(b_lon0, a_lon0, a_lon1)
-	)

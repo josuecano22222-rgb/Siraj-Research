@@ -587,39 +587,9 @@
    "group": "Positions",
    "link_doctype": "Person Position",
    "link_fieldname": "institution"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Person Institution",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Events",
-   "link_doctype": "Institution Event",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Military units",
-   "link_doctype": "Institution Military Unit",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Locations",
-   "link_doctype": "Institution Location",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Military Unit Institution",
-   "link_fieldname": "institution"
-  },
-  {
-   "group": "Institutions",
-   "link_doctype": "Siraj Event Institution",
-   "link_fieldname": "institution"
   }
  ],
- "modified": "2026-12-03 14:18:40.059379",
+ "modified": "2026-12-21 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "Institution",
@@ -644,7 +614,6 @@
    "report": 1,
    "role": "SIRAJ Researcher",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -657,7 +626,6 @@
    "report": 1,
    "role": "SIRAJ Reviewer",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -673,7 +641,12 @@
    "export": 1,
    "read": 1,
    "role": "SIRAJ Administrator",
-   "write": 1
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1,
+   "import": 1
   },
   {
    "delete": 1,
@@ -684,7 +657,6 @@
    "read": 1,
    "report": 1,
    "role": "SIRAJ Administrator",
-   "share": 1,
    "write": 1
   },
   {
@@ -698,7 +670,6 @@
    "report": 1,
    "role": "System Manager",
    "select": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -710,7 +681,6 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
-   "share": 1,
    "write": 1
   }
  ],

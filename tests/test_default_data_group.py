@@ -7,8 +7,13 @@ sort_field) is exercised by the migration and the Desk itself.
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import sys
+import types
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCTYPE_DIR = ROOT / "siraj_research" / "siraj_research" / "doctype" / "data_group"
@@ -116,7 +121,7 @@ def test_explorer_dialog_falls_back_to_the_boot_default():
 
 
 def test_patch_flags_the_default_after_model_sync():
-    """`bench migrate` establishes a default even on a fresh site."""
+    """`bench migrate` establishes a default on an existing site."""
     patches = _read("siraj_research/patches.txt")
     post = patches.split("[post_model_sync]", 1)[1]
     assert "siraj_research.patches.v2_3.set_default_data_group" in post
@@ -140,12 +145,9 @@ def test_ensure_default_patch_creates_and_adopts_on_groupless_sites():
     scoped row — without touching HD-4 itself.
     """
     src = _read("siraj_research/patches/v2_3/ensure_default_data_group.py")
-    assert "def execute" in src
-    assert '"group_name": "Default"' in src, "zero-row sites get a created default"
-    assert '"is_default": 1' in src, "the created group is the flagged default"
+    assert "ensure_default_data_group()" in src, "zero-row sites get a created default"
     assert "SCOPED_DOCTYPES" in src, "backfill iterates the registry, not a copy"
     assert "has_column" in src, "skip DocTypes without the column"
-    assert "IFNULL(data_group, '')=''" in src, "adopt blank rows only"
     assert "validate_same_data_group_links" not in src, "HD-4 must not be weakened"
 
     patches = _read("siraj_research/patches.txt")
@@ -158,3 +160,44 @@ def test_ensure_default_patch_creates_and_adopts_on_groupless_sites():
     flag = "siraj_research.patches.v2_3.set_default_data_group"
     assert ensure in patches, "the A-32 patch must be registered"
     assert lines.index(flag) < lines.index(ensure), "runs after the flagging patch"
+
+
+class _FakeDB:
+    """Just enough database for the backfill: blank rows per DocType."""
+
+    def __init__(self, groups, blank):
+        self.groups, self.blank, self.updated = groups, blank, []
+
+    def set_value(self, *args, **kwargs):
+        pass
+
+    def count(self, doctype):
+        return len(self.groups)
+
+    def has_column(self, doctype, column):
+        return doctype in self.blank
+
+    def sql(self, query, values=()):
+        doctype = query.split("`")[1][3:]
+        if query.startswith("SELECT"):
+            return [[self.blank[doctype]]]
+        self.updated.append((doctype, values[0]))
+
+
+@pytest.mark.parametrize("groups, adopted", [
+    (["Default"], [("Person", "Default")]),
+    (["GD", "GC"], []),  # whose row is it? unknown, so nobody's
+])
+def test_blank_rows_are_adopted_only_when_their_owner_is_certain(monkeypatch, groups, adopted):
+    fake = types.ModuleType("frappe")
+    fake.db = _FakeDB(groups, {"Person": 3})
+    monkeypatch.setitem(sys.modules, "frappe", fake)
+    install = types.ModuleType("siraj_research.setup.install")
+    install.ensure_default_data_group = lambda: groups[0]
+    monkeypatch.setitem(sys.modules, "siraj_research.setup.install", install)
+    path = ROOT / "siraj_research/patches/v2_3/ensure_default_data_group.py"
+    spec = importlib.util.spec_from_file_location("ensure_default_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.execute()
+    assert fake.db.updated == adopted

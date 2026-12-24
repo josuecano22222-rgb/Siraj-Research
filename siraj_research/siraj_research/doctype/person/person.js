@@ -26,7 +26,8 @@ function install_decompose_action(frm) {
 	} catch (e) {
 		/* not present yet */
 	}
-	frm.add_custom_button(label, () => frm.events.decompose_full_name(frm), group);
+	// The server method saves the record, so there must be one to save.
+	if (!frm.is_new()) frm.add_custom_button(label, () => frm.events.decompose_full_name(frm), group);
 }
 
 frappe.ui.form.on("Person", {
@@ -61,7 +62,6 @@ frappe.ui.form.on("Person", {
 	// components, so it is empty until they exist). Offers a strategy and
 	// overwrite choice so the user stays in control.
 	decompose_full_name(frm) {
-		const lang = "en";
 		const source = (frm.doc.name_en || "").trim();
 		if (!source) {
 			frappe.msgprint(
@@ -73,46 +73,36 @@ frappe.ui.form.on("Person", {
 		}
 
 		frappe.prompt(
-			{
-				fieldtype: "Select",
-				fieldname: "strategy",
-				label: __("Distribution strategy"),
-				options: [
-					{ value: "edges", label: __("Edges — first & last tokens, middle fills the rest") },
-					{ value: "sequential", label: __("Sequential — tokens fill first, second, third, last") },
-				],
-				default: "edges",
-				reqd: 1,
-			},
-			(__value) => {
-				const overwrite = confirm(
-					__("Replace existing name-component fields? Choose No to keep current values and only fill blanks.")
-				);
-				frappe.call({
-					method:
-						"siraj_research.siraj_research.doctype.person.person.Person.decompose_name_components",
-					args: {
-						full_name: source,
-						lang,
-						strategy: __value.strategy,
-						overwrite,
-					},
-					callback: (res) => {
-						if (res && res.message) {
-							const parts = res.message;
-							frappe.msgprint(
-								__(
-									"Split into: first '{0}', second '{1}', third '{2}', last '{3}'."
-								).format(
-									parts.first_name || "—",
-									parts.second_name || "—",
-									parts.third_name || "—",
-									parts.last_name || "—"
-								)
-							);
-						}
-						frm.reload_doc();
-					},
+			[
+				{
+					fieldtype: "Select",
+					fieldname: "strategy",
+					label: __("Distribution strategy"),
+					options: [
+						{ value: "edges", label: __("Edges — first & last tokens, middle fills the rest") },
+						{ value: "sequential", label: __("Sequential — tokens fill first, second, third, last") },
+					],
+					default: "edges",
+					reqd: 1,
+				},
+				{
+					fieldtype: "Check",
+					fieldname: "overwrite",
+					label: __("Replace existing name components"),
+				},
+			],
+			({ strategy, overwrite }) => {
+				frm.call("decompose_name_components", {
+					full_name: source,
+					lang: "en",
+					strategy,
+					overwrite: Boolean(overwrite),
+				}).then(({ message: parts }) => {
+					const shown = ["first_name", "second_name", "third_name", "last_name"].map(
+						(key) => frappe.utils.escape_html(parts[key] || "—")
+					);
+					frappe.msgprint(__("Split into: first '{0}', second '{1}', third '{2}', last '{3}'.", shown));
+					frm.reload_doc();
 				});
 			},
 			__("Decompose full name")

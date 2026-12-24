@@ -142,7 +142,7 @@ The authoritative configuration lives in `siraj_research/country_admin_config.py
 | `field` | The Link field name on content DocTypes. |
 | `parent` | The `id` of the parent level (or `null` for country). |
 | `resolvable` | Whether this level has boundary polygon data for resolution. |
-| `boundary_level` | The integer level in the boundary dataset. |
+| `boundary_level` | The level of the DocType, and of its rows in `Admin Boundary` (a municipality is 3 in every country). |
 
 Existing DocTypes (Governorate, District, Municipality, Village, Community)
 serve as **generic containers** with country-specific labels. For example, the
@@ -179,11 +179,10 @@ NL Governorate level is labelled "Province" (`label_en: "Province"`).
 
 ### Unknown Countries
 
-When a country code is not in `COUNTRY_ADMIN_CONFIG`, the system returns a
-**country-only fallback** — only the `country` level is processed. The system
-never silently applies the full existing hierarchy to an unconfigured country.
-This prevents fabricating administrative divisions that don't exist in the
-country's real structure.
+A country with no explicit `COUNTRY_ADMIN_CONFIG` entry gets the levels its
+bundled reference data populates (see `docs/hierarchy-cascade.md`). Only a
+country with no bundled records at all falls back to the **country-only**
+level, and the system never applies a hierarchy the data does not show.
 
 ### Extending the Config
 

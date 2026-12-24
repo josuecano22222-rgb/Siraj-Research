@@ -673,9 +673,6 @@ Install them on the bench with:,ثبّتها على المنصة بـ:
 Instance-wide policy for the SIRAJ research registry.,سياسة على مستوى النسخة لسجل أبحاث سراج.
 Institution,المؤسسة
 Institution (as stated),المؤسسة (كما وردت)
-Institution Event,مؤسسة - حدث
-Institution Location,مؤسسة - موقع
-Institution Military Unit,مؤسسة - وحدة عسكرية
 Institution Subcategory,الفئة الفرعية للمؤسسة
 Institution Type,نوع المؤسسة
 Institution type,نوع المؤسسة
@@ -814,18 +811,18 @@ metric,متري
 MIL-ARM-.####,MIL-ARM-.####
 MIL-ARM-.category.#####,MIL-ARM-.category.#####
 MIL-ASG-.####,MIL-ASG-.####
-MIL-ASG-.YYYY-.####,MIL-ASG-.YYYY-.####
+MIL-ASG-.YYYY.-.####,MIL-ASG-.YYYY.-.####
 MIL-BRG-.####,MIL-BRG-.####
 MIL-CLS-.####,MIL-CLS-.####
 MIL-DEP-.####,MIL-DEP-.####
-MIL-DEP-.YYYY-.####,MIL-DEP-.YYYY-.####
+MIL-DEP-.YYYY.-.####,MIL-DEP-.YYYY.-.####
 MIL-DIV-.####,MIL-DIV-.####
 MIL-MIS-.####,MIL-MIS-.####
-MIL-MIS-.YYYY-.####,MIL-MIS-.YYYY-.####
+MIL-MIS-.YYYY.-.####,MIL-MIS-.YYYY.-.####
 MIL-REG-.####,MIL-REG-.####
 MIL-TRN-.####,MIL-TRN-.####
 MIL-TRN-.######,MIL-TRN-.######
-MIL-TRN-.YYYY-.####,MIL-TRN-.YYYY-.####
+MIL-TRN-.YYYY.-.####,MIL-TRN-.YYYY.-.####
 MIL-UNIT-.####,MIL-UNIT-.####
 Military,العسكري
 Military & Operations,العسكريات والعمليات
@@ -839,9 +836,6 @@ Military service,الخدمة العسكرية
 Military Service Status,حالة الخدمة العسكرية
 Military Unit,وحدة عسكرية
 Military unit,وحدة عسكرية
-Military Unit Event,وحدة عسكرية - حدث
-Military Unit Institution,وحدة عسكرية - مؤسسة
-Military Unit Location,وحدة عسكرية - موقع
 Military Units,الوحدات العسكرية
 "Milliseconds between tile fetches, so a download stays polite to the public tile service.",ميلي ثانية بين جلبات المربعات.
 Minimum completeness to publish (%),الحد الأدنى للاكتمال قبل النشر (%)
@@ -1032,10 +1026,6 @@ Person,شخص
 Person appointed,الشخص المعيَّن
 Person Category,فئة الشخص
 Person Classification,تصنيف الشخص
-Person Event,شخص - حدث
-Person Institution,شخص - مؤسسة
-Person Location,شخص - موقع
-Person Military Unit,شخص - وحدة عسكرية
 Person Position,منصب الشخص
 Person Status,حالة الشخص
 Personnel Count,عدد الأفراد
@@ -1263,6 +1253,7 @@ Sequence,التسلسل
 "Sequential by default, or partitioned by category. The source writes the field segment as `MIL-ARM-.{category}.#####`; a native Naming Series writes the same segment without braces (`.category.`), and the framework then partitions the counter on the field value exactly as `naming._partition_and_body` does by hand.",متسلسل أو مقسوم حسب الفئة؛ سلسلة تسمية أصلية.
 Series,السلسلة
 Server tile cache TTL (days),صلاحية كاش البلاطات (أيام)
+Server tile cache limit (MB),الحد الأقصى لكاش البلاطات (ميغابايت)
 Service attributes that apply to a person of the military category. The row of a source's `commander` table is this section plus a Person record.,سمات الخدمة للشخص العسكري.
 Service branch,فرع الخدمة
 "Service history, commands and campaigns — the military record behind the rank.",السجل الخدمي والأوامر والحملات.
@@ -1311,10 +1302,6 @@ simplified,مبسط
 Single source,مصدر واحد
 SIRAJ Diagnostics,تشخيصات سراج
 Siraj Event,حدث سراج
-Siraj Event Institution,حدث سراج - مؤسسة
-Siraj Event Location,حدث سراج - موقع
-Siraj Event Military Unit,حدث سراج - وحدة عسكرية
-Siraj Event Person,حدث سراج - شخص
 SIRAJ Explorer,مستكشف سِراج
 Siraj Research,سِراج للأبحاث
 SIRAJ Research,أبحاث سراج
@@ -1455,7 +1442,6 @@ The armament catalogue. The source's `armament` table.,كتالوج التسلي
 The claim in the researcher's words: a quotation or a faithful paraphrase of one.,المزعم بكلمات الباحث: اقتباس أو إعادة صياغة أمينة.
 The commander of {0} must be a person of the Military category.,قائد {0} يجب أن يكون شخصاً من الفئة العسكرية.
 "The deployed area's own coordinates — a deployment has a position of its own, independent of the unit's home station (migration 018).",إحداثيات منطقة الانتشار (التهجير 018).
-The end date cannot precede the start date.,لا يجوز أن يسبق تاريخ النهاية تاريخ البداية.
 "The geometry lives in a separate table keyed by (dataset, pcode); not on this DocType row.",الهندسة في جدول منفصل مفتاحه (مجموعة البيانات، رمز P)؛ لا على صف نوع المستند هذا.
 "The label shown in English lists, filters and exports.",التسمية في القوائم والمرشحات والصادرات الإنجليزية.
 The link,الرابط
@@ -1473,7 +1459,6 @@ The polygon dataset used by resolve_point / resolve_area. Leave empty to disable
 The post the person holds now. More than one current post is allowed — people hold several.,المنصب الجاري؛ يجوز شغل عدة مناصب.
 The radius the true position could lie within.,نصف القطر الذي قد يقع ضمنه الموقع الحقيقي.
 "The rank held. Free text on purpose: a historical rank (Ottoman, mandate-era, foreign) must not be forced into a modern list.",الرتبة؛ نص حر عمداً.
-The relieved date cannot precede the assigned date.,تاريخ الإعفاء لا يجوز أن يسبق تاريخ التعيين.
 "The source the record rests on. Additional claims from other sources are recorded in the Evidence table, one claim per row.",المصدر الذي يقوم عليه السجل. مزاعم إضافية في الأدلة.
 "The source's `unit_armament` table: one row per (unit, armament), with a uniqueness constraint and a positive-quantity check. Owned repeated data of a unit, so a child table — and the unique pair becomes the child-table rule in the controller.",جدول `unit_armament` في المصدر: صف لكل (وحدة، تسليح)، بقيد تفرد وفحص كمية موجبة. بيانات مملوكة متكررة للوحدة، لذا جدول فرعي — والزوج الفريد يصبح قاعدة الجدول الفرعي في المتحكّم.
 The source's one option for classifications.,خيار المصدر الوحيد للتصنيفات.
@@ -1499,6 +1484,7 @@ Three hops,ثلاث درجات
 Tick only when latitude 0 and longitude 0 are a deliberate real location; otherwise the zero pair is treated as unset.,ضع علامة فقط عندما يكون خط العرض ٠ وخط الطول ٠ موقعاً حقيقياً مقصوداً؛ وإلا يُعتبر الزوج صفرياً غير محدد.
 Tile provider keys,مفاتيح مزوّد البلاطات
 Tiles are re-fetched after this age.,تُعاد جلب البلاطات بعد انقضاء هذه المدة.
+The oldest tiles beyond this size are deleted every night. Tiles of the offline pack are kept.,تُحذف أقدم البلاطات التي تتجاوز هذا الحجم كل ليلة، وتُحفظ بلاطات الحزمة غير المتصلة.
 Tiles checked: {0} of {1}; available: {2}.,المربعات المفحوصة: {0} من {1}؛ المتاح: {2}.
 Time zone,المنطقة الزمنية
 Timing,التواريخ
@@ -1513,7 +1499,7 @@ To,إلى
 To (object),إلى (المفعول به)
 To type,نوع الطرف الثاني
 Toggle OpenStreetMap tiles,إظهار أو إخفاء خريطة OpenStreetMap
-tonter,تضاريسي/طباعي (مختلط)
+toner,تونر (أبيض وأسود عالي التباين)
 Toolbar,شريط الأدوات
 Toolbar hidden — press \ to show.,شريط الأدوات مخفي — اضغط \ لإظهاره.
 Toolbar hidden — press \\ to show.,شريط الأدوات مخفي — اضغط \ لإظهاره.
@@ -1873,6 +1859,7 @@ Group Name,اسم المجموعة
 Shared Record,سجل مشترك
 A Data Group membership is required.,يلزم الانضمام إلى مجموعة بيانات.
 Data Group cannot be changed after creation.,لا يمكن تغيير مجموعة البيانات بعد الإنشاء.
+Records of a Data Group cannot be shared or assigned to users outside the group.,لا يمكن مشاركة سجلات مجموعة البيانات أو إسنادها إلى مستخدمين من خارج المجموعة.
 Linked records must belong to the same Data Group.,يجب أن تنتمي السجلات المرتبطة إلى مجموعة البيانات نفسها.
 Data Isolation,عزل البيانات
 (all countries — pick a parent to narrow),(كل الدول — اختر أصلاً لتضييق النتائج)
@@ -2035,7 +2022,7 @@ The country whose numbering plan this number belongs to.,الدولة التي �
 At most one primary number per Person.,رقم أساسي واحد فقط لكل شخص.
 "One phone number for a Person, with its normalised form and telecom provider. Whole table is permlevel 1.",رقم هاتف واحد للشخص، مع صيغته المُوحَّدة ومزوّد الاتصالات. الجدول بأكمله بمستوى صلاحية 1.
 "A mobile or landline telecommunications operator a Phone number can belong to. Master vocabulary, unscoped.",مشغل اتصالات محمول أو أرضي يمكن لرقم الهاتف أن يتبع له. مفردات أساسية غير مقيدة.
-Operator name used as the record name. Enter the operator exactly as it is commonly written.,اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة.
+"Operator name, used as the record name. Enter it exactly as it is commonly written.",اسم المشغل المستخدم كاسم السجل. أدخل المشغل بالضبط كما يُكتب عادة.
 "English display label, shown in English lists and filters.",التسمية الإنجليزية المعروضة، تُظهر في القوائم والفلاتر الإنجليزية.
 Arabic display label.,التسمية العربية المعروضة.
 Stable machine code used by data imports. Values are never reused.,رمز آلي ثابت يُستخدم في استيراد البيانات. لا تُعاد استخدام القيم مطلقاً.
@@ -2069,7 +2056,7 @@ Decompose full name into components,تفكيك الاسم الكامل إلى م
 Distribution strategy,استراتيجية التوزيع
 "Edges — first & last tokens, middle fills the rest",الأطراف — الكلمة الأولى والأخيرة، واملأ الوسط الباقي
 "Sequential — tokens fill first, second, third, last",تسلسلي — تملأ الكلمات الأول ثم الثاني ثم الثالث ثم الأخير
-Replace existing name-component fields? Choose No to keep current values and only fill blanks.,استبدال حقول مكوّنات الاسم الحالية؟ اختر لا للإبقاء على القيم الحالية وملء الفراغات فقط.
+Replace existing name components,استبدال مكوّنات الاسم الحالية
 Decompose full name,تفكيك الاسم الكامل
 "Enter a full name in the English name field first, then run this action.",أدخل اسماً كاملاً في حقل الاسم الإنجليزي أولاً، ثم شغل هذا الإجراء.
 No full name to decompose,لا يوجد اسم كامل لتفكيكه
@@ -2188,7 +2175,8 @@ The end date cannot precede the marriage date.,لا يمكن أن يسبق تا�
 A marriage marked Married cannot also have an end date.,الزواج الموسوم بـ«متزوج» لا يمكن أن يحمل تاريخ انتهاء.
 A marriage date cannot be in the future.,لا يمكن أن يكون تاريخ الزواج في المستقبل.
 An end date cannot be in the future.,لا يمكن أن يكون تاريخ الانتهاء في المستقبل.
-The marriage could not be recorded on {0}: you may not change that record.,تعذّر تسجيل الزواج على {0}: لا تملك صلاحية تغيير ذلك السجل.
+you may not change that record.,لا تملك صلاحية تغيير ذلك السجل.
+The marriage could not be removed from {0}: {1},تعذّر حذف الزواج من {0}: {1}
 The marriage could not be recorded on {0}: {1},تعذّر تسجيل الزواج على {0}: {1}
 "One row per marriage — each with its own status, dates and place. It appears unless the person is recorded as Single, and always when rows already exist, so a recorded union is never hidden.",صف واحد لكل زواج — ولكل منها حالته وتواريخه ومكانه. يظهر ما لم يكن الشخص مسجلاً كأعزب، ويظهر دائماً عند وجود صفوف، فلا يُخفى زواج مُسجَّل أبداً.
 Persons by Status,الأشخاص حسب الحالة
@@ -2324,3 +2312,153 @@ Open records panel,فتح لوحة السجلات
 Toggle basemaps,تبديل الخرائط الأساسية
 Default Data Group,مجموعة البيانات الافتراضية
 Fixed default applied to every new record when no group is set.,الافتراضية الثابتة التي تُطبَّق على كل سجل جديد عند عدم تعيين مجموعة.
+Another appointment already covers this role and period.,يوجد تعيين آخر يغطي هذا الدور وهذه الفترة.
+"""Prepare offline use"" and the Natural Earth Vector Pack may fetch data. If off, they use only what is on this server.","يمكن لـ""تجهيز العمل دون اتصال"" ولحزمة متجهات الأرض الطبيعية جلب البيانات. عند الإيقاف يُستخدم الموجود على هذا الخادم فقط."
+"""Prepare offline use"" keeps them on this server.","يحفظها ""تجهيز العمل دون اتصال"" على هذا الخادم."
+Active boundaries,الحدود المفعّلة
+Active places,الأماكن المفعّلة
+Allow downloads,السماح بالتنزيل
+Answers,يجيب
+"Answers are stored on this server. An older one is renewed, or used if the provider does not answer.",تُحفظ الإجابات على هذا الخادم. وتُجدَّد الإجابة الأقدم، أو تُستخدم إذا لم يُجب المزوّد.
+Ask {0} for more,اسأل {0} عن المزيد
+Asking {0}…,جارٍ سؤال {0}…
+Boundaries and places,الحدود والأماكن
+Check the connection now,افحص الاتصال الآن
+Checking…,جارٍ الفحص…
+Copies for a new installation,نسخ لتثبيت جديد
+Copy the files into a directory of the site and use the source local_mirror instead.,انسخ الملفات إلى مجلد داخل الموقع واستخدم المصدر local_mirror بدلاً من ذلك.
+Counted every night.,تُحصى كل ليلة.
+Countries and large cities. They are part of the app.,الدول والمدن الكبرى. وهي جزء من التطبيق.
+Does not answer,لا يجيب
+Download map tiles up to zoom,نزّل بلاطات الخريطة حتى مستوى التكبير
+Downloaded in advance up to zoom {0}.,نُزّلت مسبقاً حتى مستوى التكبير {0}.
+External geocoder,خدمة خارجية لتحديد المواقع
+Fetch it under Natural Earth Vector Pack.,اجلبها من صفحة حزمة متجهات الأرض الطبيعية.
+Finds the region of a point and draws the local map.,تحدد منطقة النقطة وترسم الخريطة المحلية.
+For all users of this site together. Nominatim allows one request per second.,لجميع مستخدمي هذا الموقع معاً. تسمح Nominatim بطلب واحد في الثانية.
+"For {0}, in the area of the active boundaries. At most zoom {1}.",لـ {0}، ضمن نطاق الحدود المفعّلة. أقصى مستوى تكبير هو {1}.
+Frappe,إطار Frappe
+Frappe asks api.github.com once a week. System Settings → Disable System Update Notification stops it.,يسأل Frappe الموقع api.github.com مرة في الأسبوع. يوقفه خيار تعطيل إشعار تحديث النظام في إعدادات النظام.
+Geo Settings do not allow downloads.,لا تسمح إعدادات الجغرافيا بالتنزيل.
+Geo Settings do not allow new map tiles.,لا تسمح إعدادات الجغرافيا بجلب بلاطات جديدة.
+Geocoder,محدد المواقع
+"Here, not in use yet",موجود هنا وغير مستخدم بعد
+"If off, maps show stored tiles, map packs and the local map.",عند الإيقاف تعرض الخرائط البلاطات المحفوظة وحزم الخرائط والخريطة المحلية.
+Install it with: {0},ثبّتها بالأمر: {0}
+It is asked when a user presses the button.,لا يُسأل إلا عندما يضغط المستخدم الزر.
+It is built when the first browser asks for it.,تُبنى عندما يطلبها أول متصفح.
+Last answer,آخر إجابة
+Last preparation,آخر تجهيز
+Local map,الخريطة المحلية
+"Map pack, zoom {0} to {1}",حزمة خرائط، من مستوى التكبير {0} إلى {1}
+Map tiles,بلاطات الخريطة
+Messages of the last preparation,رسائل آخر تجهيز
+No enabled map layer permits to download an area in advance.,لا تسمح أي طبقة خريطة مفعّلة بتنزيل منطقة مسبقاً.
+No permission to access map tiles,لا تملك صلاحية الوصول إلى بلاطات الخريطة
+None is active. Points are resolved to countries and first-level units only.,لا شيء مفعّل. تُحدَّد النقاط بالدولة ووحدة المستوى الأول فقط.
+None is active. The nearest settlement of a point is not named.,لا شيء مفعّل. لا يُذكر أقرب تجمع سكاني للنقطة.
+Not asked yet,لم يُسأل بعد
+Not contacted,لا يُتصل به
+Nothing is downloaded.,لا يُنزَّل أي شيء.
+Off,معطّل
+"Off by default. If on, a user can send a point to the provider with a button, after the local answer.",معطّل افتراضياً. عند التفعيل يستطيع المستخدم إرسال نقطة إلى المزوّد بزر، بعد ظهور الإجابة المحلية.
+Offer the geocoder when,اعرض محدد المواقع عند
+Offline use,العمل دون اتصال
+On this server,على هذا الخادم
+Other server,خادم آخر
+Package for the browsers,حزمة المتصفحات
+Points are resolved with local data only.,تُحدَّد النقاط بالبيانات المحلية فقط.
+Points are resolved with these polygons. Without them SIRAJ finds only the country and its first-level unit.,تُحدَّد النقاط بهذه المضلعات. وبدونها لا يجد سراج سوى الدولة ووحدة المستوى الأول.
+Prepare offline use,تجهيز العمل دون اتصال
+Program libraries,مكتبات البرنامج
+"Progress of the running job, or the error of the last one.",تقدم المهمة الجارية، أو خطأ المهمة الأخيرة.
+Reads files with other coordinate systems.,تقرأ الملفات ذات أنظمة الإحداثيات الأخرى.
+Reads shapefiles and GeoPackages.,تقرأ ملفات Shapefile وGeoPackage.
+Resource,المورد
+Resources,الموارد
+"SIRAJ contacts no other server: no map provider, no geocoder, no download. Everything that is stored on this server keeps working.",لا يتصل سراج بأي خادم آخر: لا مزوّد خرائط ولا محدد مواقع ولا تنزيل. ويستمر عمل كل ما هو محفوظ على هذا الخادم.
+Search for updates,البحث عن تحديثات
+Server,الخادم
+"Set while ""Prepare offline use"" runs.","يُضبط أثناء تشغيل ""تجهيز العمل دون اتصال""."
+Size,الحجم
+State,الحالة
+Stop the preparation,أوقف التجهيز
+Stored answers,الإجابات المحفوظة
+Stored tiles,البلاطات المحفوظة
+The answer is not usable. A login page or a filter in the network can cause this.,الإجابة غير صالحة للاستخدام. قد يكون السبب صفحة دخول أو مرشّحاً في الشبكة.
+The answer is on this server already.,الإجابة موجودة على هذا الخادم.
+"The boundaries of the app are imported, the hierarchy is completed and the package for the browsers is built.",تُستورد حدود التطبيق، ويُستكمل التسلسل الإداري، وتُبنى حزمة المتصفحات.
+The geocoder did not answer. This is the local result.,لم يُجب محدد المواقع. هذه هي النتيجة المحلية.
+The geocoder knows nothing more about this point.,لا يعرف محدد المواقع المزيد عن هذه النقطة.
+The largest zoom for this area is {0}.,أكبر مستوى تكبير لهذه المنطقة هو {0}.
+"The layer with which a map starts. ""local"" is the map that this server draws from its own boundaries.","الطبقة التي تبدأ بها الخريطة. ""local"" هي الخريطة التي يرسمها هذا الخادم من حدوده."
+The preparation could not be started. See the Error Log.,تعذّر بدء التجهيز. راجع سجل الأخطاء.
+"The preparation ended, but some steps failed.",انتهى التجهيز، لكن بعض الخطوات فشلت.
+The preparation failed. See the Error Log.,فشل التجهيز. راجع سجل الأخطاء.
+The preparation is complete.,اكتمل التجهيز.
+The preparation is running.,التجهيز جارٍ.
+The preparation stops at the next safe point.,يتوقف التجهيز عند النقطة الآمنة التالية.
+The preparation was interrupted. Run it again to continue.,انقطع التجهيز. شغّله مرة أخرى للمتابعة.
+The preparation was stopped. Run it again to continue.,أُوقف التجهيز. شغّله مرة أخرى للمتابعة.
+The program libraries are downloaded.,تُنزَّل مكتبات البرنامج.
+The provider permits to download an area in advance.,يسمح المزوّد بتنزيل منطقة مسبقاً.
+The run was interrupted. Start it again: it fetches only what is missing.,انقطعت العملية. ابدأها مرة أخرى: لن يُجلب إلا الناقص.
+The service does not answer.,الخدمة لا تجيب.
+The service is busy and asks to wait.,الخدمة مشغولة وتطلب الانتظار.
+The service refuses the request. Check the key and the terms of use.,ترفض الخدمة الطلب. تحقق من المفتاح وشروط الاستخدام.
+The service reports an error.,أبلغت الخدمة عن خطأ.
+There is no connection to the internet.,لا يوجد اتصال بالإنترنت.
+"They are part of the app. ""Prepare offline use"" imports them.","وهي جزء من التطبيق. يستوردها ""تجهيز العمل دون اتصال""."
+This map needs a key in Geo Settings.,تحتاج هذه الخريطة إلى مفتاح في إعدادات الجغرافيا.
+This server does not answer. Only the outlines of the countries are shown.,لا يجيب هذا الخادم. تُعرض حدود الدول فقط.
+This server does not answer. The map shows what the browser still has.,لا يجيب هذا الخادم. تعرض الخريطة ما بقي في المتصفح.
+This server draws it from its boundaries. It appears wherever no other tile is available.,يرسمها هذا الخادم من حدوده. وتظهر حيثما لا تتوفر بلاطة أخرى.
+This site works offline: it does not contact other servers.,يعمل هذا الموقع دون اتصال: لا يتصل بخوادم أخرى.
+To be downloaded,يحتاج إلى تنزيل
+With it a browser resolves points without this server.,بها يحدد المتصفح النقاط دون هذا الخادم.
+Work offline,العمل دون اتصال بالخوادم الأخرى
+World boundaries,حدود العالم
+World map in detail,خريطة العالم المفصلة
+World overview,نظرة عامة على العالم
+"Zoom {0} of this area needs {1} map tiles per layer, and one run may fetch {2}.",يحتاج مستوى التكبير {0} لهذه المنطقة إلى {1} بلاطة لكل طبقة، ويمكن للتشغيل الواحد جلب {2}.
+with online data,مع بيانات من الإنترنت
+{0} MB,{0} م.ب
+{0} answers,{0} إجابة
+{0} coordinate systems (EPSG {1}).,{0} نظام إحداثيات (EPSG {1}).
+{0} countries and first-level units,{0} دولة ووحدة من المستوى الأول
+{0} entries,{0} مدخلاً
+{0} files in {1},{0} ملفاً في {1}
+{0} of {1} layers are ready.,{0} من {1} طبقة جاهزة.
+"{0} tiles, counted last night",{0} بلاطة، حسب إحصاء الليلة الماضية
+The server has not answered yet. The browser answers meanwhile.,لم يُجب الخادم بعد. يجيب المتصفح في هذه الأثناء.
+"No boundary dataset is active. The answer comes from the world boundaries, which end at the first level.",لا توجد بيانات حدود مفعّلة. تأتي الإجابة من حدود العالم التي تنتهي عند المستوى الأول.
+No boundary dataset is active: only the first level below the country can be found.,لا توجد بيانات حدود مفعّلة: لا يمكن إيجاد سوى المستوى الأول تحت الدولة.
+No country contains this point. This is the nearest one.,لا تقع هذه النقطة داخل أي دولة. هذه أقرب دولة.
+"Taken from the world boundaries, which end at the first level below the country.",مأخوذ من حدود العالم التي تنتهي عند المستوى الأول تحت الدولة.
+The geocoder was not asked for this point: too many at once.,لم يُسأل محدد المواقع عن هذه النقطة: نقاط كثيرة دفعة واحدة.
+"The server lacks the library shapely, so it cannot use the boundaries.",تنقص الخادم مكتبة shapely، لذلك لا يستطيع استخدام الحدود.
+The world boundaries could not be read. See the Error Log.,تعذّرت قراءة حدود العالم. راجع سجل الأخطاء.
+This point is far from every boundary polygon.,هذه النقطة بعيدة عن جميع مضلعات الحدود.
+{0} KB,{0} ك.ب
+The boundaries in this browser do not cover this point.,لا تغطي الحدود الموجودة في هذا المتصفح هذه النقطة.
+Relationship type '{0}' has no allowed endpoint pairs. Configure them before linking records.,نوع العلاقة '{0}' ليس له أزواج طرفين مسموح بها. اضبطها قبل ربط السجلات.
+Incoming,وارد
+Mutual,متبادل
+No relationships are recorded for this record.,لا توجد علاقات مسجلة لهذا السجل.
+Only the first {0} relationships are shown.,تُعرض أول {0} علاقة فقط.
+Outgoing,صادر
+Pairs not configured,الأزواج غير مضبوطة
+Relationships are not shown for this DocType.,لا تُعرض العلاقات لهذا نوع المستند.
+not current,غير حالية
+Relationships could not be loaded. Refresh the page to try again.,تعذّر تحميل العلاقات. حدّث الصفحة وحاول مجددا.
+Admin Level,المستوى الإداري
+Level Note,ملاحظة المستوى
+Admin Level is required for a new Governorate.,المستوى الإداري مطلوب للمحافظة الجديدة.
+"Admin Level must be a whole number, 1 or greater.",يجب أن يكون المستوى الإداري عددًا صحيحًا، يساوي 1 أو أكثر.
+Admin Level {0} conflicts with the reference data for {1} (level {2}).,المستوى الإداري {0} يتعارض مع البيانات المرجعية لـ {1} (المستوى {2}).
+A first-order Governorate must not have a parent.,يجب ألا تكون للمحافظة من المستوى الأول وحدة أعلى.
+Admin Level {0} requires a parent Governorate.,المستوى الإداري {0} يتطلب محافظة أعلى.
+Parent Governorate {0} does not exist.,المحافظة الأعلى {0} غير موجودة.
+Parent Governorate {0} must be in the same country at Admin Level {1}.,يجب أن تكون المحافظة الأعلى {0} في الدولة نفسها وعلى المستوى الإداري {1}.
+"Machine-readable depth: 1 = first-order subdivision, 2 = second-order, and so on. Required for new records. Source of truth for hierarchy depth.",العمق الإداري بصيغة قابلة للقراءة الآلية: 1 = تقسيم من الدرجة الأولى، 2 = من الدرجة الثانية، وهكذا. مطلوب للسجلات الجديدة. وهو المصدر المعتمد لعمق التسلسل الهرمي.
+Why admin_level is blank or differs from the ISO default (unresolved records).,سبب ترك المستوى الإداري فارغًا أو اختلافه عن الافتراضي المستند إلى ISO (السجلات غير المحسومة).

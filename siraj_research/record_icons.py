@@ -199,7 +199,7 @@ INTERNAL = {
 #: delivered in bootinfo.siraj_record_meta.build; the client compares its
 #: window.SIRAJ_BUILD against this value on boot and shows a reload banner
 #: when they differ (catches stale bundles after bench build).
-SIRAJ_BUILD = "2026-12-18.v2.12.7"
+SIRAJ_BUILD = "2026-12-21.v2.13.0"
 
 
 #: DocTypes that carry coordinate fields and a per-form map editor.
@@ -394,7 +394,7 @@ def boot_session(bootinfo):
 	format can rely on ``frappe.boot.siraj_record_meta`` existing.
 	"""
 	from siraj_research.country_admin_config import (
-		COUNTRY_ADMIN_CONFIG,
+		configured_country_codes,
 		country_index,
 		get_country_config,
 	)
@@ -406,7 +406,9 @@ def boot_session(bootinfo):
 		"coordinate_docs": COORDINATE_DOCS,
 		"build": SIRAJ_BUILD,
 		"country_admin_config": {
-			"countries": COUNTRY_ADMIN_CONFIG,
+			# Every country whose levels are declared: the explicit entries plus the
+			# hierarchy derived from the reference data.
+			"countries": {code: get_country_config(code) for code in configured_country_codes()},
 			# Full name/alias/code → ISO alpha-2 index (bundled ISO dataset +
 			# aliases + this site's Country table).  The client normalises
 			# with the same table the server uses, so a country can never be
@@ -414,6 +416,15 @@ def boot_session(bootinfo):
 			"index": country_index(),
 		},
 	}
+
+	# Frappe's own map controls (list Map view, Geolocation fields) take their
+	# tile addresses in the browser: see siraj-compat.js.
+	try:
+		from siraj_research.tile_cache import boot
+
+		bootinfo.siraj_map_layers = boot()
+	except Exception:
+		bootinfo.siraj_map_layers = ["local"]
 
 	# A-30: the single fixed default Data Group, so every Desk page (forms,
 	# the Explorer relationship dialog) can show it without an extra fetch.

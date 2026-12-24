@@ -174,13 +174,26 @@ def test_configured_countries_are_marked_configured():
         assert len(config["levels"]) >= 2
 
 
-def test_unconfigured_country_gets_real_identity_but_no_levels():
-    config = get_country_config("Germany")
+def test_a_country_without_reference_data_gets_real_identity_but_no_levels():
+    # Antarctica has no governorate, district or unit records in the bundle,
+    # so no hierarchy can be declared for it.
+    config = get_country_config("Antarctica")
     assert config["configured"] is False
-    assert config["code"] == "DE"
-    assert config["name_en"] == "Germany"
+    assert config["code"] == "AQ"
+    assert config["name_en"] == "Antarctica"
     assert [level["id"] for level in config["levels"]] == ["country"]
-    assert is_country_configured("Germany") is False
+    assert is_country_configured("Antarctica") is False
+
+
+def test_a_country_with_only_governorate_records_declares_that_level():
+    # Bulgaria's records (both bundled sources) stop at the governorate: that
+    # level is declared and nothing below it is invented.
+    config = get_country_config("Bulgaria")
+    assert config["configured"] is True
+    assert config["source"] == "reference-data"
+    assert config["code"] == "BG"
+    assert [level["id"] for level in config["levels"]] == ["country", "governorate"]
+    assert is_country_configured("Bulgaria") is True
 
 
 def test_aliases_only_reference_real_codes():

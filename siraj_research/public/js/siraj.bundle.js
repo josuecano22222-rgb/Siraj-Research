@@ -18,6 +18,8 @@ import './siraj-map/siraj-graph.js';
 import './siraj-map/siraj-filters.js';
 import './siraj-map-kit.js';
 import './siraj-map-toolbar.js';
+// Quiet requests to the bench, for everything that has a local alternative.
+import './siraj-server.js';
 import './siraj-basemap.js';
 import './siraj-nevector.js';
 import './siraj-map-advanced.js';
@@ -32,5 +34,7 @@ import './siraj-geo.js';
 import './siraj-hierarchy.js';
 import './siraj-cascade-core.js';
 import './siraj-cascade.js';
+import './siraj-link-filters.js';
+import './siraj-list-order.js';
 import './siraj-icons.js';
 import './siraj-profile-fields.js';

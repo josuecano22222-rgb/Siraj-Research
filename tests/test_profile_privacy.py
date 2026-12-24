@@ -288,6 +288,9 @@ class ProfilePrivacyTest(unittest.TestCase):
 		frappe_stub.DoesNotExistError = LookupError
 		frappe_stub.local = types.SimpleNamespace(lang="en")
 		frappe_stub.has_permission = has_permission
+		# A document can be refused that the list shows: another app's hook did it.
+		frappe_stub.session = types.SimpleNamespace(user="gd1@example.com")
+		frappe_stub.get_hooks = lambda name, default=None: {"*": ["another_app.check"]}
 		frappe_stub.get_meta = make_meta
 		frappe_stub.get_doc = lambda dt, name: docs[(dt, name)]
 		frappe_stub.get_list = get_list

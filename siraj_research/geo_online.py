@@ -1,36 +1,38 @@
-"""External reverse-geocoding fallback for the administrative hierarchy.
+"""External reverse geocoding: an optional addition to the local hierarchy.
 
-Local polygon/gazetteer resolution is always attempted first
-(:mod:`siraj_research.api.geo_resolve`). This module is used only when the
-local chain is incomplete or an operator explicitly asks for a refresh. It
-normalises four public/paid providers into the SIRAJ chain contract and
-applies caching + throttling so a public service is never hammered.
+Local polygons and the gazetteer answer first (:mod:`siraj_research.api.geo_resolve`).
+A geocoder is asked only while *Geo Settings → Enable online geocoder fallback* is
+on, levels are missing (``should_fallback``) and a user asks for it (``offer``).
+The local answer is on the screen by then and stays if the geocoder fails.
 
-Pluggable transport
--------------------
-``lookup(lat, lon, http_get=...)`` accepts an injected callable for tests::
-
-    http_get(url, headers=None) -> decoded JSON dict
-
-In production ``requests.get(...).json()`` is used. No network call happens
-unless ``Geo Settings.online_geocoder_enabled`` is checked.
+* Answers are stored on disk, so they remain after a restart and without a
+  connection. An expired answer is used when the service cannot be reached.
+* Only the coordinates leave the bench, rounded to about 10 metres.
+* All workers share one queue, because public services count requests per site.
+* ``siraj_geocoder_url`` in ``site_config.json`` names an own server that answers
+  like the chosen provider, for example Nominatim in the own network.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import tempfile
 import time
-from collections.abc import Callable
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode, urlsplit
 
 try:  # pragma: no cover - bench only
     import frappe
 except Exception:  # pragma: no cover - pure-Python tests
     frappe = None  # type: ignore[assignment]
 
-_MEMORY_CACHE: dict[str, tuple[float, Any]] = {}
-_LAST_CALL = {"ts": 0.0}
-
+#: Longest wait for a turn, in seconds. The user already has the local answer.
+MAX_WAIT = 2.0
+_TIMEOUT = 4.0
+_KEEP_EXPIRED_DAYS = 365
 
 PROVIDERS = ("Nominatim (OpenStreetMap)", "Esri World Geocoding",
              "Photon (Komoot)", "Google Geocoding")
@@ -53,7 +55,6 @@ def _settings() -> dict:
 		"enabled": False,
 		"provider": PROVIDERS[0],
 		"api_key": "",
-		"user_agent": "SirajResearch/1.0 (administrative registry; contact your site administrator)",
 		"rate_limit_per_min": 30,
 		"min_interval_s": 1,
 		"cache_days": 30,
@@ -61,73 +62,73 @@ def _settings() -> dict:
 	}
 	if frappe is None:
 		return defaults
-	try:
-		s = frappe.get_single("Geo Settings")
-	except Exception:
-		return defaults
+	s = frappe.get_cached_doc("Geo Settings")
+	enabled = bool(s.online_geocoder_enabled)
 	return {
-		"enabled": bool(s.online_geocoder_enabled),
+		"enabled": enabled,
 		"provider": s.online_provider or defaults["provider"],
-		"api_key": s.online_api_key or "",
-		"user_agent": s.online_user_agent or defaults["user_agent"],
+		# The field itself holds asterisks; Frappe stores the value encrypted.
+		"api_key": (s.get_password("online_api_key", raise_exception=False) or "") if enabled else "",
 		"rate_limit_per_min": int(s.online_rate_limit_per_min or defaults["rate_limit_per_min"]),
 		"min_interval_s": int(s.online_min_interval_s or defaults["min_interval_s"]),
-		"cache_days": int(s.online_cache_days or defaults["cache_days"]),
+		"cache_days": int(s.online_cache_days or 0),
 		"fallback_when": s.online_fallback_when or defaults["fallback_when"],
 	}
 
 
-def _cache_key(lat: float, lon: float, provider: str) -> str:
-	return f"siraj:geo:online:{provider}:{round(lat, 5)}:{round(lon, 5)}"
+def _answers() -> Path:
+	return Path(frappe.get_site_path("private", "offline-cache", "geocoder"))
 
 
-def _cache_get(key: str) -> dict | None:
-	if frappe is not None:
-		try:
-			raw = frappe.cache().get_value(key)
-			if raw:
-				return json.loads(raw)
-		except Exception:
-			pass
-	entry = _MEMORY_CACHE.get(key)
-	if entry and entry[0] > time.time():
-		return entry[1]
-	return None
+def _answer_path(provider: str, lat: float, lon: float) -> Path:
+	# The name must not show the location to someone who lists the folder.
+	digest = hashlib.sha256(f"{provider}|{lat}|{lon}".encode()).hexdigest()
+	return _answers() / digest[:2] / f"{digest}.json"
 
 
-def _cache_set(key: str, value: dict, days: int) -> None:
-	if frappe is not None:
-		try:
-			frappe.cache().set_value(key, json.dumps(value), expires_in_sec=max(1, days) * 86400)
-			return
-		except Exception:
-			pass
-	_MEMORY_CACHE[key] = (time.time() + max(1, days) * 86400, value)
-	# Keep the in-process cache bounded in bench-free test runs.
-	if len(_MEMORY_CACHE) > 1024:
-		oldest = min(_MEMORY_CACHE, key=lambda k: _MEMORY_CACHE[k][0])
-		_MEMORY_CACHE_POP(oldest)
+def _stored(path: Path) -> tuple[dict, float] | None:
+	"""A stored answer and its age in days."""
+	try:
+		return json.loads(path.read_text(encoding="utf-8")), (time.time() - path.stat().st_mtime) / 86400
+	except (OSError, ValueError):
+		return None
 
 
-def _MEMORY_CACHE_POP(key: str) -> None:
-	_MEMORY_CACHE.pop(key, None)
+def _store(path: Path, answer: dict) -> None:
+	path.parent.mkdir(parents=True, exist_ok=True)
+	with tempfile.NamedTemporaryFile("w", dir=path.parent, suffix=".tmp", delete=False, encoding="utf-8") as handle:
+		json.dump(answer, handle, ensure_ascii=False)
+	os.replace(handle.name, path)
 
 
-def _throttle(min_interval_s: int, rate_limit_per_min: int) -> None:
-	"""Best-effort local throttle shared by all requests in the process."""
-	wait = 60.0 / max(1, rate_limit_per_min)
-	wait = max(wait, float(max(0, min_interval_s)))
-	delta = wait - (time.time() - _LAST_CALL["ts"])
-	if 0 < delta < wait:
-		time.sleep(delta)
-	_LAST_CALL["ts"] = time.time()
+def stored_answers() -> int:
+	return sum(1 for _path in _answers().glob("*/*.json"))
 
 
-def _default_get(url: str, headers: dict | None = None) -> dict:
-	import requests  # bench dependency; injected in tests
-	response = requests.get(url, headers=headers or {}, timeout=12)
-	response.raise_for_status()
-	return response.json()
+def prune_answers() -> int:
+	"""Daily job: delete answers that expired long ago."""
+	limit = time.time() - _KEEP_EXPIRED_DAYS * 86400
+	removed = 0
+	for path in _answers().glob("*/*"):
+		if path.stat().st_mtime < limit:
+			path.unlink(missing_ok=True)
+			removed += 1
+	return removed
+
+
+def _wait_for_turn(host: str, cfg: dict) -> None:
+	"""Keep the interval between requests of all workers together."""
+	from siraj_research.connectivity import Unavailable
+
+	interval = max(60.0 / max(1, cfg["rate_limit_per_min"]), float(max(0, cfg["min_interval_s"])))
+	key = f"siraj_geocoder_turn:{host}"
+	with frappe.cache.lock(frappe.cache.make_key(key + ":lock"), timeout=3, blocking_timeout=1):
+		now = time.time()
+		turn = max(now, frappe.cache.get_value(key, expires=True, use_local_cache=False) or 0)
+		if turn - now > MAX_WAIT:
+			raise Unavailable(host, "busy", turn)
+		frappe.cache.set_value(key, turn + interval, expires_in_sec=int(interval) + 60)
+	time.sleep(turn - now)
 
 
 def _entry(value: Any, source: str, confidence: str = "medium") -> dict | None:
@@ -174,7 +175,6 @@ def parse_nominatim(payload: dict) -> dict:
 		"provider": PROVIDERS[0],
 		"admin_chain": chain,
 		"nearest_place": place,
-		"raw": payload,
 	}
 
 
@@ -185,13 +185,13 @@ def parse_esri(payload: dict) -> dict:
 		chain["country"] = _entry(address["Country"], "esri") or {}
 	place = _entry(address.get("Address") or address.get("PlaceName"), "esri", "medium")
 	return {"provider": PROVIDERS[1], "admin_chain": chain,
-	        "nearest_place": place, "raw": payload}
+	        "nearest_place": place}
 
 
 def parse_photon(payload: dict) -> dict:
 	features = (payload or {}).get("features") or []
 	if not features:
-		return {"provider": PROVIDERS[2], "admin_chain": {}, "nearest_place": None, "raw": payload}
+		return {"provider": PROVIDERS[2], "admin_chain": {}, "nearest_place": None}
 	props = features[0].get("properties") or {}
 	chain = _from_keyed(props, "photon")
 	code = props.get("countrycode")
@@ -199,13 +199,13 @@ def parse_photon(payload: dict) -> dict:
 		chain["country"]["pcode"] = str(code).upper()
 	place = _entry(props.get("name"), "photon", "medium")
 	return {"provider": PROVIDERS[2], "admin_chain": chain,
-	        "nearest_place": place, "raw": payload}
+	        "nearest_place": place}
 
 
 def parse_google(payload: dict) -> dict:
 	results = (payload or {}).get("results") or []
 	if not results:
-		return {"provider": PROVIDERS[3], "admin_chain": {}, "nearest_place": None, "raw": payload}
+		return {"provider": PROVIDERS[3], "admin_chain": {}, "nearest_place": None}
 	types_to_level = {
 		"country": "country",
 		"administrative_area_level_1": "governorate",
@@ -235,7 +235,7 @@ def parse_google(payload: dict) -> dict:
 			break
 	place = _entry(results[0].get("name"), "google", "medium")
 	return {"provider": PROVIDERS[3], "admin_chain": chain,
-	        "nearest_place": place, "raw": payload}
+	        "nearest_place": place}
 
 
 PARSERS = {
@@ -246,77 +246,126 @@ PARSERS = {
 }
 
 
-def _url_and_headers(provider: str, lat: float, lon: float, cfg: dict) -> tuple[str, dict]:
-	base = PARSERS[provider][1]
+def _address(provider: str) -> str:
+	return frappe.conf.get("siraj_geocoder_url") or PARSERS[provider][1]
+
+
+def _request(provider: str, lat: float, lon: float, cfg: dict) -> tuple[str, dict]:
+	"""Address and headers of a request. Only what the hierarchy needs is asked for."""
+	key = cfg["api_key"]
 	if provider == PROVIDERS[0]:
-		return (
-			f"{base}?format=jsonv2&lat={lat}&lon={lon}&zoom=18&addressdetails=1",
-			{"User-Agent": cfg["user_agent"], "Accept-Language": "en"},
-		)
-	if provider == PROVIDERS[1]:
-		token = f"&token={cfg['api_key']}" if cfg["api_key"] else ""
-		return (f"{base}?location={lon},{lat}&f=json{token}&outFields=*", {"User-Agent": cfg["user_agent"]})
-	if provider == PROVIDERS[2]:
-		return (f"{base}?lat={lat}&lon={lon}&limit=1", {"User-Agent": cfg["user_agent"]})
-	if cfg["api_key"]:
-		return (f"{base}?latlng={lat},{lon}&key={cfg['api_key']}&language=en", {"User-Agent": cfg["user_agent"]})
-	raise ValueError("Google Geocoding requires an API key in Geo Settings")
+		# Zoom 14 is a suburb or village; 18 would ask for a building.
+		query = {"format": "jsonv2", "lat": lat, "lon": lon, "zoom": 14, "addressdetails": 1}
+	elif provider == PROVIDERS[1]:
+		query = {"location": f"{lon},{lat}", "f": "json", "outFields": "*", **({"token": key} if key else {})}
+	elif provider == PROVIDERS[2]:
+		query = {"lat": lat, "lon": lon, "limit": 1}
+	else:
+		query = {"latlng": f"{lat},{lon}", "key": key, "language": "en"}
+	return f"{_address(provider)}?{urlencode(query)}", {"Accept-Language": "en"}
 
 
-def lookup(lat: float, lon: float, *, provider: str | None = None,
-           http_get: Callable[[str, dict | None], dict] | None = None) -> dict:
-	"""Resolve a coordinate through the configured external provider.
+def _is_json_object(body: bytes) -> bool:
+	try:
+		return isinstance(json.loads(body), dict)
+	except ValueError:
+		return False
 
-	Returns an empty chain (with ``skipped``) when the fallback is disabled,
-	cached/throttled when enabled, and a normalised chain otherwise. Network
-	errors are swallowed so a failed external call never breaks a local
-	resolve; the ``error`` key explains what happened.
+
+def _host(provider: str) -> str:
+	return urlsplit(_address(provider)).hostname or ""
+
+
+def status() -> dict:
+	"""``disabled``, ``possible`` or ``unavailable`` with the reason in ``text``. Asks nobody."""
+	from siraj_research import connectivity
+
+	cfg = _settings()
+	if not cfg["enabled"] or cfg["provider"] not in PARSERS:
+		return {"state": "disabled"}
+	host = _host(cfg["provider"])
+	if connectivity.available(host):
+		return {"state": "possible", "provider": cfg["provider"]}
+	return {"state": "unavailable", "provider": cfg["provider"],
+	        "text": connectivity.reason_text(connectivity.state(host)["reason"])}
+
+
+def probe() -> dict[str, dict]:
+	"""A small question for ``connectivity.check``: a public square in Amsterdam."""
+	cfg = _settings()
+	if not cfg["enabled"] or cfg["provider"] not in PARSERS:
+		return {}
+	url, headers = _request(cfg["provider"], 52.3731, 4.8926, cfg)
+	return {url: {"headers": headers}}
+
+
+def offer(resolution: dict, lat: float, lon: float) -> dict | None:
+	"""What the user can be offered for a point with this local answer. Asks nobody.
+
+	None if the geocoder is off or has nothing to add. ``state`` is that of
+	``status``, or ``stored`` if its answer is on this server already.
 	"""
 	cfg = _settings()
+	if cfg["provider"] not in PARSERS or not should_fallback(resolution, cfg):
+		return None
+	if _stored(_answer_path(cfg["provider"], round(lat, 4), round(lon, 4))):
+		return {"state": "stored", "provider": cfg["provider"]}
+	return status()
+
+
+def lookup(lat: float, lon: float) -> dict:
+	"""The administrative chain of a point according to the configured service.
+
+	Never raises for a network problem: the local answer stands, and ``error``
+	holds the reason (see ``connectivity.reason_text``).
+	"""
+	from siraj_research import connectivity
+
+	empty = {"provider": None, "admin_chain": {}, "nearest_place": None}
+	cfg = _settings()
+	provider = cfg["provider"]
 	if not cfg["enabled"]:
-		return {"provider": None, "admin_chain": {}, "nearest_place": None,
-		        "skipped": "disabled", "raw": None}
-	provider = provider or cfg["provider"]
-	if provider not in PARSERS:
-		return {"provider": provider, "admin_chain": {}, "nearest_place": None,
-		        "error": "unsupported provider", "raw": None}
-	key = _cache_key(lat, lon, provider)
-	cached = _cache_get(key)
-	if cached is not None:
-		return {**cached, "cached": True}
-	get = http_get or _default_get
+		return {**empty, "skipped": "disabled"}
+	if provider not in PARSERS or (provider == PROVIDERS[3] and not cfg["api_key"]):
+		return {**empty, "provider": provider, "error": "refused"}
+	lat, lon = round(lat, 4), round(lon, 4)
+	path = _answer_path(provider, lat, lon)
+	stored = _stored(path)
+	if stored and stored[1] < cfg["cache_days"]:
+		return {**stored[0], "cached": True}
+	url, headers = _request(provider, lat, lon, cfg)
+	host = _host(provider)
 	try:
-		_throttle(cfg["min_interval_s"], cfg["rate_limit_per_min"])
-		url, headers = _url_and_headers(provider, lat, lon, cfg)
-		payload = get(url, headers)
-		result = PARSERS[provider][0](payload)
-		result["cached"] = False
-		result["lat"] = lat
-		result["lon"] = lon
-		_cache_set(key, result, cfg["cache_days"])
-		return result
-	except Exception as exc:  # network / parse / provider errors are non-fatal
-		return {"provider": provider, "admin_chain": {}, "nearest_place": None,
-		        "error": f"{type(exc).__name__}: {exc}", "raw": None}
+		if connectivity.available(host):  # otherwise fail at once, without waiting for a turn
+			_wait_for_turn(host, cfg)
+		body = connectivity.fetch(url, headers=headers, timeout=_TIMEOUT, usable=_is_json_object)
+		answer = PARSERS[provider][0](json.loads(body or b"{}"))
+	except connectivity.Unavailable as problem:
+		if stored:
+			return {**stored[0], "cached": True, "expired": True}
+		return {**empty, "provider": provider, "error": problem.reason}
+	except Exception:  # the lock is taken, or the answer has an unknown form
+		frappe.logger("siraj_research").warning("Geocoder %s failed", host, exc_info=True)
+		return {**empty, "provider": provider, "error": "error"}
+	if cfg["cache_days"] > 0:
+		_store(path, answer)
+	return {**answer, "cached": False}
 
 
 def should_fallback(resolution: dict, cfg: dict | None = None) -> bool:
-	"""Decide whether the online fallback is worth a request."""
+	"""Whether the geocoder could add to a local answer, according to Geo Settings."""
+	from siraj_research.country_admin_config import configured_country_code, get_country_levels
+
 	cfg = cfg or _settings()
 	if not cfg["enabled"]:
 		return False
-	mode = str(cfg["fallback_when"] or "Missing any level")
-	if mode == "Always":
+	if cfg["fallback_when"] == "Always":
 		return True
 	chain = resolution.get("admin_chain") or {}
-	if not chain.get("country"):
-		return True
-	if mode == "Missing country":
-		return False
-	# Levels with no polygon are common in small countries; only trigger when
-	# a *lower* level is missing beneath a known governorate, or the local
-	# result reported no land at all.
-	return bool(chain.get("governorate")) and (
-		not chain.get("district") or not chain.get("municipality")
-		or resolution.get("on_land") is False
-	)
+	country = chain.get("country")
+	if not country or cfg["fallback_when"] == "Missing country":
+		return not country
+	code = configured_country_code(country.get("pcode")) or configured_country_code(country.get("name_en"))
+	# A country without a configuration has the levels that its boundaries happen to have.
+	levels = {level["id"] for level in get_country_levels(code)} if code else {"governorate"}
+	return not levels <= {level for level, entry in chain.items() if entry}

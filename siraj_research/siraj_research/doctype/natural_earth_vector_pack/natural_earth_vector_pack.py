@@ -9,12 +9,15 @@ archive.
 from __future__ import annotations
 
 import json
+import time
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 from siraj_research import natural_earth_vector as nev
 from siraj_research.natural_earth_catalog import SCALES, all_layers
+from siraj_research.offline_bootstrap import online_setup_allowed
 
 
 class NaturalEarthVectorPack(Document):
@@ -86,7 +89,11 @@ def refresh_status(docname: str | None = None) -> dict:
     doc.pack_location = str(nev.pack_root())
     # Do not overwrite the worker's active state when an administrator checks
     # the files while a long provisioning job is still running.
-    if doc.status != "Provisioning":
+    if doc.status == "Provisioning":
+        if not _provision_job_is_active(doc.name):
+            doc.status = "Failed"
+            doc.message = _("The run was interrupted. Start it again: it fetches only what is missing.")
+    else:
         if stats["pack_ready"]:
             doc.status = "Ready"
             doc.message = ""
@@ -122,6 +129,10 @@ def _provision_parameters(doc) -> tuple[list[str], list[str] | None]:
 
     if doc.source not in nev.PROVISION_SOURCES:
         frappe.throw("Unknown provisioning source", frappe.ValidationError)
+    if doc.source == "git_clone" and not online_setup_allowed():
+        frappe.throw(_("Geo Settings do not allow downloads.") + " " + _(
+            "Copy the files into a directory of the site and use the source local_mirror instead."),
+            frappe.ValidationError)
 
     layers = None
     if doc.layers_json:
@@ -144,39 +155,48 @@ def _run_provision_job(
     """Long-queue worker; the whitelisted request only validates and enqueues."""
     doc = frappe.get_doc("Natural Earth Vector Pack", docname)
     log_lines = [f"Provisioning source={source} scales={scales}"]
+    shown_at = 0.0
+
+    def show(finished: int, wanted: int) -> None:
+        nonlocal shown_at
+        if time.monotonic() - shown_at >= 10:
+            shown_at = time.monotonic()
+            doc.db_set("message", _("{0} of {1} layers are ready.").format(finished, wanted), commit=True)
+
     try:
         manifest = nev.provision_pack(
             scales,
             layers=layers,
             source=source,
             mirror_path=mirror_path,
+            progress=show,
         )
         stats = manifest["stats"]
         log_lines.append(f"Done: {stats['file_count']} files, {stats['total_bytes']} bytes")
         if manifest.get("missing"):
             log_lines.append(f"Missing: {len(manifest['missing'])} layers")
 
-        doc.status = "Ready"
-        doc.message = ""
-        doc.file_count = stats["file_count"]
-        doc.total_bytes = stats["total_bytes"]
-        doc.zip_ready = 1 if nev.zip_path().is_file() else 0
-        doc.pack_location = str(nev.pack_root())
-        doc.last_provisioned = frappe.utils.now()
-        doc.provision_log = "\n".join(log_lines)
-        doc.save(ignore_permissions=True)
-        frappe.clear_cache()
+        # Not save(): it refuses a record that somebody changed since the job began,
+        # and then the record would say "Provisioning" for ever.
+        doc.db_set({
+            "status": "Ready",
+            "message": "",
+            "file_count": stats["file_count"],
+            "total_bytes": stats["total_bytes"],
+            "zip_ready": 1 if nev.zip_path().is_file() else 0,
+            "pack_location": str(nev.pack_root()),
+            "last_provisioned": frappe.utils.now(),
+            "provision_log": "\n".join(log_lines),
+        }, commit=True)
         return {"ok": True, "status": doc.status, **stats, "missing": manifest.get("missing", [])}
     except Exception as exc:
         log_lines.append(f"ERROR: {type(exc).__name__}: {exc}")
-        doc.status = "Failed"
-        doc.message = (
-            str(exc)
-            if isinstance(exc, nev.NaturalEarthPackError)
-            else "Provisioning failed due to an internal error. See the Error Log."
-        )
-        doc.provision_log = "\n".join(log_lines)
-        doc.save(ignore_permissions=True)
+        doc.db_set({
+            "status": "Failed",
+            "message": str(exc) if isinstance(exc, nev.NaturalEarthPackError)
+            else "Provisioning failed due to an internal error. See the Error Log.",
+            "provision_log": "\n".join(log_lines),
+        }, commit=True)
         if not isinstance(exc, nev.NaturalEarthPackError):
             try:
                 frappe.log_error(
@@ -190,9 +210,9 @@ def _run_provision_job(
 
 @frappe.whitelist(methods=["GET", "POST"])
 def get_provision_status(docname: str | None = None) -> dict:
-    """Return the persisted state for an administrator's provisioning poll."""
+    """The state of the record, and whether its job is really in the queue or running."""
     doc = _get_writable_pack_doc(docname)
-    return {"status": doc.status, "message": doc.message or ""}
+    return {"status": doc.status, "message": doc.message or "", "active": _provision_job_is_active(doc.name)}
 
 
 @frappe.whitelist(methods=["POST"])

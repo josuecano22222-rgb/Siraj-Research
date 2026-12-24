@@ -3,7 +3,21 @@
 All notable changes to `siraj_research`. Dates are UTC. Tags follow the
 release-notes table in [`docs/installation.md`](docs/installation.md).
 
-## [Unreleased]
+## [2.13.0] — 2026-12-21
+
+- MariaDB and PostgreSQL: fourteen differences between the engines corrected (DB-01 to
+  DB-14), each with a regression test that runs on both. See
+  [docs/audits/2026-12-database-compatibility.md](docs/audits/2026-12-database-compatibility.md)
+  and [docs/databases.md](docs/databases.md).
+- Updates: an update from before 2.4.5 no longer stops on PostgreSQL (DB-13, patch
+  `v2_13/store_boundary_area_as_whole_number`). Updates from v2.12.7 and V2.0.0 were tested on
+  MariaDB 10.11 and 11.8 and on PostgreSQL 15 and 18.
+- Charts and list-sidebar counts of groups show the largest groups first on PostgreSQL
+  (DB-14: `api/charts.py`, `api/listview.py`).
+- Production-readiness pass, findings 1 to 45: see
+  [docs/audits/2026-12-production-readiness.md](docs/audits/2026-12-production-readiness.md).
+- Offline use: map, tiles and geodata work without a connection; see
+  [docs/offline-first.md](docs/offline-first.md).
 
 ## [2.12.7] — 2026-12-18
 

@@ -18,6 +18,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+from _database import wire
+
 from siraj_research.utils.family import build_family_summary
 from siraj_research.utils.marriage import (
 	derive_marital_status,
@@ -277,9 +279,10 @@ class TestTheBackfill:
 		finally:
 			module.frappe = previous
 
-	def test_the_backfill_is_a_rehearsal_until_asked(self):
-		import sys
+	def test_the_backfill_is_a_rehearsal_until_asked(self, monkeypatch):
 		import types
+
+		from siraj_research import marriages as module
 
 		created: list[dict] = []
 
@@ -304,18 +307,14 @@ class TestTheBackfill:
 			commit=lambda: None,
 		)
 		fake.get_doc = lambda doctype, name: _Doc(name=name)
-		module = sys.modules["siraj_research.marriages"]
-		previous = module.frappe
-		module.frappe = fake
-		try:
-			rehearsal = module.backfill(10)
-			assert rehearsal["would_create"] == 1
-			assert rehearsal["created"] == 0
-			assert rehearsal["skipped_ambiguous"] == 1
-			assert not created, "a rehearsal writes nothing"
+		monkeypatch.setattr(module, "frappe", fake)
+		wire(monkeypatch, fake)
+		rehearsal = module.backfill(10)
+		assert rehearsal["would_create"] == 1
+		assert rehearsal["created"] == 0
+		assert rehearsal["skipped_ambiguous"] == 1
+		assert not created, "a rehearsal writes nothing"
 
-			applied = module.backfill(10, apply=True)
-			assert applied["created"] == 1
-			assert created[0]["marriages"][0]["status"] == "Married"
-		finally:
-			module.frappe = previous
+		applied = module.backfill(10, apply=True)
+		assert applied["created"] == 1
+		assert created[0]["marriages"][0]["status"] == "Married"

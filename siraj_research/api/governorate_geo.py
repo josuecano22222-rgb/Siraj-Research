@@ -36,6 +36,8 @@ except Exception:  # pragma: no cover - pure-Python test gate
     _HAS_FRAPPE = False
 
 
+from siraj_research.country_admin_config import normalize_country_code
+
 try:
     from shapely import get_coordinates as _get_coordinates
     from shapely import transform as _shapely_transform
@@ -101,27 +103,12 @@ def iso_suffix(code):
 
 
 def _country_key(country):
-    """Country key used for matching (case-insensitive)."""
-    if country is None:
-        return None
-    return str(country).strip().upper() or None
+    """ISO alpha-2 code used for matching, or ``None`` when it is unknown.
 
-
-def _country_iso_a2(name: str) -> str | None:
-    """Best-effort ISO-3166-1 alpha-2 for a country *name*.
-
-    Used only to compare NE ``iso_a2`` against the Governorate country. Falls
-    back to comparing the alpha-2 present inside the Governorate ``code``
-    (e.g. ``US-MN`` -> ``US``), which is more reliable than a name->code map.
+    A Governorate names its country (``United States``) while the sources carry
+    a code (``US``), so both sides must be reduced to the same thing.
     """
-    if not name:
-        return None
-    # Direct alpha-2 (two uppercase letters) or alpha-3.
-    token = str(name).strip()
-    if len(token) == 2 and token.isalpha():
-        return token.upper()
-    # Code embedded in the name (e.g. "United States (US)") - take first 2 letters.
-    return token[:2].upper() if token[:2].isalpha() else None
+    return normalize_country_code(country) or None
 
 
 def match_admin_boundary(code, country, rows):
@@ -315,17 +302,25 @@ def coord_is_empty(value, zero_confirmed):
     return False
 
 
-def geo_field_empty(gov, field):
-    """True if a geo field is empty/placeholder for fill-only-empty purposes.
+def geo_pair_state(gov) -> str:
+    """The record's coordinate pair state under the shared contract (usable/unset/partial/invalid)."""
+    from siraj_research.utils.coordinates import pair_state
 
-    ``latitude``/``longitude`` honor the zero-pair convention (0 is unset
-    unless ``coordinate_origin_confirmed``); ``bbox`` uses plain emptiness.
+    return pair_state(
+        gov.get("latitude"), gov.get("longitude"),
+        origin_confirmed=bool(gov.get("coordinate_origin_confirmed")),
+    )
+
+
+def geo_field_empty(gov, field):
+    """True if a geo field is empty for fill-only-empty purposes.
+
+    ``latitude`` and ``longitude`` are one value: each is "empty" exactly when the
+    pair is not usable (see ``utils.coordinates.pair_state``). A real single zero
+    such as ``(0.0, 12.5)`` is therefore not empty. ``bbox`` uses plain emptiness.
     """
-    zero_confirmed = bool(gov.get("coordinate_origin_confirmed"))
-    if field == "latitude":
-        return coord_is_empty(gov.get("latitude"), zero_confirmed)
-    if field == "longitude":
-        return coord_is_empty(gov.get("longitude"), zero_confirmed)
+    if field in ("latitude", "longitude"):
+        return geo_pair_state(gov) != "usable"
     return is_empty(gov.get(field))  # bbox
 
 
@@ -351,12 +346,18 @@ def plan_fill(gov, geom, source_kind, source_dataset=None):
     malformed coord/bbox pair, so it is skipped, not guessed at. The zero-pair
     convention (0/0 unset unless ``coordinate_origin_confirmed``) is honored.
     """
-    if geo_field_empty(gov, "latitude") and geo_field_empty(gov, "longitude") \
-            and geo_field_empty(gov, "bbox"):
+    # Only an unset pair is filled, and only as a whole pair: a partial or invalid
+    # stored pair is left for a person to repair, never combined with a fresh point.
+    if geo_pair_state(gov) == "unset" and geo_field_empty(gov, "bbox"):
         try:
             lat, lon = representative_point(geom)
             bbox = compute_bbox(geom)
         except (ValueError, RuntimeError):
+            return None
+        from siraj_research.utils.coordinates import usable_pair
+
+        if usable_pair(lat, lon) is None:
+            # A representative point that is the sentinel or out of range is no location.
             return None
         updates = {
             "latitude": lat,
@@ -563,36 +564,37 @@ def _load_governorates():
     )
 
 
-def _load_admin_boundary_geoms():
-    """Load imported Admin Boundary level-1 geometries keyed by pcode.
+def _load_admin_boundary_geoms(codes):
+    """Load the level-1 polygons imported for ``codes`` as ``{pcode: WKB bytes}``.
 
-    Returns ``{pcode: shapely_geometry}``. Admin Boundary geometries live in
-    the ``geometries`` child table (Admin Boundary Geom); a conflict (duplicate
-    pcode) is reported by omitting the key from the map and counted separately
-    by the caller via the conflicting-match count.
+    The active boundary dataset wins when several datasets hold the same code.
+    Geometries stay WKB until they are used; decoding thousands of polygons up
+    front would exhaust a worker.
     """
     if not _HAS_FRAPPE:
         raise RuntimeError("frappe is required to load Admin Boundary geoms")
-    rows = frappe.db.get_all(
+    if not codes:
+        return {}
+    rows = frappe.get_all(
         ADMIN_BOUNDARY_DOCTYPE,
-        fields=["name", "pcode", "country", "level"],
-        filters={"level": 1},
+        fields=["name", "pcode", "dataset"],
+        filters={"level": 1, "pcode": ("in", codes)},
+        order_by="name",
     )
+    active = frappe.db.get_single_value("Geo Settings", "active_boundary_dataset")
+    chosen = {}
+    for row in sorted(rows, key=lambda row: row.dataset != active):
+        chosen.setdefault(normalize_code(row.pcode), row.name)
     geoms = {}
-    for row in rows:
-        pcode = normalize_code(row.get("pcode"))
-        if pcode is None:
-            continue
-        geom_rows = frappe.db.get_all(
+    for precision in ("simplified", "full"):  # the lighter polygon is enough
+        missing = [name for name in chosen.values() if name not in geoms]
+        for geom in frappe.get_all(
             ADMIN_BOUNDARY_GEOM_DOCTYPE,
-            fields=["geometry"],
-            filters={"parent": row["name"]},
-        )
-        for g in geom_rows:
-            geom = _norm_geom(g.get("geometry"))
-            if geom is not None and pcode not in geoms:
-                geoms[pcode] = geom
-    return geoms
+            fields=["parent", "geom_wkb_hex"],
+            filters={"parent": ("in", missing), "precision": precision, "geom_wkb_hex": ("is", "set")},
+        ) if missing else ():
+            geoms[geom.parent] = bytes.fromhex(geom.geom_wkb_hex)
+    return {code: geoms[name] for code, name in chosen.items() if name in geoms}
 
 
 def _load_natural_earth_features(scales=None):
@@ -662,30 +664,20 @@ def fill_governorate_geo(dry_run=False, scales=None, **_kwargs):
         raise RuntimeError("fill_governorate_geo requires the Frappe bench")
 
     governorates = _load_governorates()
-    imported_geoms = _load_admin_boundary_geoms()
+    imported_geoms = _load_admin_boundary_geoms([
+        gov["code"] for gov in governorates
+        if gov.get("code") and any(geo_field_empty(gov, field) for field in GEO_FIELDS)
+    ])
     ne_features = _load_natural_earth_features(scales=scales)
 
     def _apply(code, updates):
-        if not frappe.db.exists(GOVERNORATE_DOCTYPE, {"code": code}):
-            return
-        # Set only the computed fields on the existing Governorate document.
-        # update_modified=False keeps the fill idempotent and does not touch
-        # last_modified noise; no commit() is made here.
-        frappe.db.set(
-            GOVERNORATE_DOCTYPE, updates,
-            filters={"code": code}, update_modified=False,
-        )
+        # update_modified=False keeps the fill idempotent; no commit() here.
+        frappe.db.set_value(GOVERNORATE_DOCTYPE, {"code": code}, updates, update_modified=False)
 
-    report = classify_and_fill(
+    return classify_and_fill(
         rows=governorates,
         imported_geoms=imported_geoms,
         ne_features=ne_features,
         dry_run=dry_run,
         apply=None if dry_run else _apply,
     )
-    if dry_run:
-        frappe.log_error(
-            title="Governorate geo fill (dry run)",
-            message=json.dumps(report, default=str),
-        )
-    return report

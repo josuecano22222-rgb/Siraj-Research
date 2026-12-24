@@ -132,8 +132,8 @@ What ships more widely than the resolver:
 | --- | --- |
 | `reference_data/countries.json` | 249 countries (labels, ISO3, region) |
 | `reference_data/governorates.json` | 4,006 level-1 names across 200 countries |
-| `reference_data/districts.json` | 1,411 district names across 22 countries |
-| `reference_data/admin_units.json` | 80 curated municipalities/communities |
+| `reference_data/districts.json` | 1,350 district names across 21 countries (measured on the replay sites) |
+| `reference_data/admin_units.json` | 140 curated units: 68 municipalities, 69 villages, 3 communities |
 
 These labels feed the cascade dropdowns, but **only imported polygon
 extracts resolve coordinates**. Without an active `Admin Boundary` dataset
@@ -241,9 +241,10 @@ siraj_research.geo_hierarchy.resolve_and_link_point
 `siraj_research.setup.install.after_install`, which calls `seed_master_data()`:
 
 - 249 countries from `setup/reference_data/countries.json`;
-- 4,011 first-level units from `governorates.json` (200 countries);
-- 1,411 districts from `districts.json`;
-- sampled municipalities, villages and communities from `admin_units.json`.
+- 4,006 first-level units from `governorates.json` (200 countries);
+- 1,350 districts from `districts.json` (21 countries). A fresh install measured on
+  the replay sites holds 1,355 districts; the source of the difference is not yet traced;
+- 140 municipalities, villages and communities from `admin_units.json`.
 
 All rows are bilingual (English + Arabic), get stable codes and are tagged
 with `SIRAJ-REFERENCE` as their `Boundary Dataset` (recorded at level 0 even though the batch spans all levels). Rerunning is safe:

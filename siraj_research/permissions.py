@@ -45,12 +45,11 @@ def get_default_data_group() -> str | None:
 	pre-patch sites) fall back to the oldest group so the answer stays
 	deterministic; ``None`` means the site has no Data Groups at all.
 	"""
-	try:
+	# The column is absent before `bench migrate` brings a very old site up to date.
+	if frappe.db.has_column(DATA_GROUP_DOCTYPE, "is_default"):
 		flagged = frappe.db.get_value(DATA_GROUP_DOCTYPE, {"is_default": 1}, "name")
-	except Exception:  # column absent before `bench migrate`
-		flagged = None
-	if flagged:
-		return flagged
+		if flagged:
+			return flagged
 	rows = frappe.get_all(
 		DATA_GROUP_DOCTYPE, pluck="name", order_by="creation asc", limit=1
 	)
@@ -126,6 +125,47 @@ def has_permission(
 	return True
 
 
+def refuse_share(doc, method: str | None = None) -> None:
+	"""DocShare event: records of a Data Group are never shared.
+
+	A share outranks the checks above. Frappe asks for shares after the
+	permission hook has denied, and adds shared records to every list. Assigning
+	a record to someone who cannot read it creates a share as well.
+	"""
+	from siraj_research.hooks import SCOPED_DOCTYPES
+
+	if doc.share_doctype in SCOPED_DOCTYPES:
+		frappe.throw(
+			_("Records of a Data Group cannot be shared or assigned to users outside the group."),
+			frappe.PermissionError,
+		)
+
+
+def tag_link_conditions(user: str | None = None, doctype: str | None = None) -> str:
+	"""Hide the Tag Links of hidden records: each one holds a copy of the record's title."""
+	from siraj_research.hooks import SCOPED_DOCTYPES
+
+	user = _user(user)
+	if user == "Administrator":
+		return ""
+	link = "`tabTag Link`"
+	conditions = [f"{link}.`document_type` NOT IN ({', '.join(map(frappe.db.escape, SCOPED_DOCTYPES))})"]
+	for scoped in SCOPED_DOCTYPES:
+		conditions.append(
+			f"({link}.`document_type` = {frappe.db.escape(scoped)} AND {link}.`document_name` IN "
+			f"(SELECT `name` FROM `tab{scoped}` WHERE {get_permission_query_conditions(user, scoped)}))"
+		)
+	return f"({' OR '.join(conditions)})"
+
+
+def has_tag_link_permission(doc, user: str | None = None, **kwargs) -> bool:
+	from siraj_research.hooks import SCOPED_DOCTYPES
+
+	return doc.document_type not in SCOPED_DOCTYPES or bool(
+		frappe.has_permission(doc.document_type, "read", doc=doc.document_name, user=_user(user))
+	)
+
+
 def stamp_and_lock_data_group(doc, method: str | None = None) -> None:
 	"""Server-stamp new rows and prohibit changing the immutable group."""
 	if doc.doctype == DATA_GROUP_DOCTYPE:
@@ -148,6 +188,8 @@ def stamp_and_lock_data_group(doc, method: str | None = None) -> None:
 		return
 
 	original = frappe.db.get_value(doc.doctype, doc.name, DATA_GROUP_FIELD)
+	if not original and frappe.session.user == "Administrator":
+		return  # assigning an owner to a legacy row is not moving it
 	if doc.get(DATA_GROUP_FIELD) != original:
 		frappe.throw(_("Data Group cannot be changed after creation."), frappe.PermissionError)
 

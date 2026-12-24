@@ -123,6 +123,16 @@ class TestMapSearchApi(FrappeTestCase):
 		self.assertEqual(bad["error"], "invalid_level")
 		too_big = map_search.region_children(9)
 		self.assertEqual(too_big["error"], "invalid_level")
+		# The picker has to offer every country, not the first 200.
+		listed = map_search.region_children(0, limit=1000)
+		self.assertEqual(len(listed["children"]), frappe.db.count("Country"))
+		# Palestine has no districts: below a governorate come the municipalities.
+		below = map_search.region_children(
+			2, parent="PS-JEN", parent_level=1, country="Palestinian Territory, Occupied"
+		)
+		self.assertEqual((below["level"], below["level_name"]), (3, "Municipality"))
+		self.assertIn("Qabatiya", [child["name_en"] for child in below["children"]])
+		self.assertEqual(map_search.region_children(2, parent="IQ-AN")["level"], 2)
 		# Level 1 without a parent lists governorates (registry-dependent).
 		govs = map_search.region_children(1)
 		self.assertNotIn("error", govs)
@@ -173,3 +183,50 @@ class TestMapSearchApi(FrappeTestCase):
 			any(p.get("name_en") == needle for p in result["places"]),
 			f"{needle!r} not returned for its own exact query",
 		)
+
+	def test_a_region_is_found_with_its_ancestors_by_name_and_code(self):
+		dataset = _dataset()
+		_boundary(dataset, "QZ", 0, "Qz Country")
+		_boundary(dataset, "QZ-01", 1, "Qz Inner Harbour", parent="QZ")
+		_boundary(dataset, "QZ-02", 1, "Harbour Qz", parent="QZ")
+		for query, first in (("harbour q", "QZ-02"), ("QZ-01", "QZ-01"), ("  inner   harbour ", "QZ-01")):
+			with self.subTest(query=query):
+				found = map_search.search(query, scope="regions")["regions"]
+				self.assertEqual(found[0]["pcode"], first)
+				self.assertEqual([level["pcode"] for level in found[0]["chain"]], [first, "QZ"])
+		self.assertEqual(map_search.search("harbour", scope="regions", levels="0")["regions"], [])
+
+	def test_a_region_names_its_country(self):
+		"""Many countries have a "Northern Province"; only the country tells them apart."""
+		for name in ("Iraq", "Netherlands"):
+			frappe.get_doc({
+				"doctype": "Governorate", "code": f"QZ-{name}", "pcode": f"QZ-{name}", "admin_level": 1, "label_en": "Qz Northern",
+				"label_ar": "الشمالية", "country": name,
+			}).insert()
+		found = map_search.search("qz northern", scope="regions")["regions"]
+		self.assertEqual({region["chain"][-1]["name_en"] for region in found}, {"Iraq", "Netherlands"})
+
+	def test_the_view_shows_regions_that_only_cross_it(self):
+		dataset = _dataset()
+		_boundary(dataset, "QZ-1", 1, "Tall and narrow", box=(10, 40, 30, 41))
+		_boundary(dataset, "QZ-2", 1, "Elsewhere", box=(10, 60, 30, 61))
+		_boundary(dataset, "QZ-3", 1, "Centre only", centre=(20.5, 45))
+		_boundary(dataset, "QZ-4", 1, "Nothing known")
+		found = map_search.search_bbox(20, 30, 21, 50)["regions"]
+		self.assertEqual(sorted(row["pcode"] for row in found if row["dataset"] == dataset), ["QZ-1", "QZ-3"])
+		at_origin = map_search.search_bbox(-1, -1, 1, 1)["regions"]
+		self.assertNotIn("QZ-4", [row["pcode"] for row in at_origin])
+
+
+def _dataset():
+	code = f"TEST-{frappe.generate_hash(length=8)}"
+	values = {"code": code, "label_en": code, "source": "Test", "license_id": "Public Domain", "level": 1}
+	return frappe.get_doc({"doctype": "Boundary Dataset", **values}).insert(ignore_permissions=True).name
+
+
+def _boundary(dataset, pcode, level, name, parent=None, box=(0, 0, 0, 0), centre=(0, 0)):
+	values = dict(zip(("bbox_min_lat", "bbox_min_lon", "bbox_max_lat", "bbox_max_lon"), box, strict=True))
+	frappe.get_doc({
+		"doctype": "Admin Boundary", "dataset": dataset, "pcode": pcode, "level": level, "name_en": name,
+		"parent_pcode": parent, "centroid_lat": centre[0], "centroid_lon": centre[1], **values,
+	}).insert(ignore_permissions=True)

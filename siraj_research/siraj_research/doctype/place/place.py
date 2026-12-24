@@ -4,18 +4,26 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from siraj_research.country_admin_config import get_country_levels, is_country_configured
 from siraj_research.utils.display_name import set_display_name
 from siraj_research.utils.tree_group import promote_parent_group
 
-#: app/geo_chain.py ADMIN_CHAIN — each level must sit under the level before it
-ADMIN_CHAIN = [
-	("country", "Country", None),
-	("governorate", "Governorate", "country"),
-	("district", "District", "governorate"),
-	("municipality", "Municipality", "district"),
-	("village", "Village", "municipality"),
-	("community", "Community", "village"),
-]
+#: Administrative fields and the DocTypes they link to, highest level first.
+ADMIN_CHAIN = (
+	("country", "Country"),
+	("governorate", "Governorate"),
+	("district", "District"),
+	("municipality", "Municipality"),
+	("village", "Village"),
+	("community", "Community"),
+)
+
+
+def _levels_of(country: str | None) -> set[str]:
+	"""Fields of the levels a country has; all of them when it is not configured."""
+	if not is_country_configured(country):
+		return {fieldname for fieldname, _doctype in ADMIN_CHAIN}
+	return {level["id"] for level in get_country_levels(country)}
 
 
 class Place(Document):
@@ -38,16 +46,24 @@ class Place(Document):
 	def validate_admin_chain(self):
 		"""app/geo_chain.expected_parent — the six-level chain, checked end to end.
 
-		               `link_filters` already offer only the children of the level above
-		this is the
-		               server-side guarantee for records created by API, import or patch.
+		The form already offers only the children of the level above; this is the
+		server-side guarantee for records created by API, import or patch.
+
+		The parent of a level is the one its own row names, and an empty parent
+		field is filled from it. A row may skip a level only when its country
+		has no such level: a Dutch municipality sits directly under its province.
 		"""
-		for fieldname, doctype, parent_field in ADMIN_CHAIN:
+		# Deepest first, so that a parent filled here is checked in its turn.
+		for index in range(len(ADMIN_CHAIN) - 1, 0, -1):
+			fieldname, doctype = ADMIN_CHAIN[index]
 			value = self.get(fieldname)
-			if not value or not parent_field:
+			if not value:
 				continue
-			declared = self.get(parent_field)
-			actual = frappe.db.get_value(doctype, value, parent_field)
+			candidates = [ancestor for ancestor, _doctype in reversed(ADMIN_CHAIN[:index])]
+			row = frappe.db.get_value(doctype, value, candidates, as_dict=True) or {}
+			levels = _levels_of(row.get("country") or self.country)
+			parent_field = next(f for f in candidates if row.get(f) or f in levels)
+			actual, declared = row.get(parent_field), self.get(parent_field)
 			if not actual:
 				# The linked row exists (links were validated first) but carries
 				# no parent of its own, so the claim cannot be corroborated.
@@ -61,7 +77,9 @@ class Place(Document):
 					),
 					title=_("Administrative chain broken"),
 				)
-			if declared and actual and actual != declared:
+			if not declared:
+				self.set(parent_field, actual)
+			elif actual != declared:
 				frappe.throw(
 					_("{0} {1} belongs to {2} {3}, not {4}.").format(
 						_(doctype), value, _(parent_field), actual, declared

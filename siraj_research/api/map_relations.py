@@ -14,6 +14,8 @@ from uuid import uuid4
 import frappe
 from frappe import _
 
+from siraj_research.utils.coordinates import map_point
+
 # Entity DocTypes that can be endpoints of a Relationship. Must match the
 # Baseline set of DocTypes that can participate in relationships. At runtime we
 # also read whatever Relationship.subject_type/object_type Select options have
@@ -329,9 +331,8 @@ def _node_record(doctype: str, name: str, unmapped: list, hops: int) -> dict | N
 		if doc.get(lf):
 			label = doc.get(lf)
 			break
-	lat = doc.get("latitude")
-	lon = doc.get("longitude")
-	location_source = "direct" if (lat is not None and lon is not None) else None
+	lat, lon = map_point(doc.get("latitude"), doc.get("longitude")) or (None, None)
+	location_source = "direct" if lat is not None else None
 
 	# Inferred-location chains: follow Links transitively (e.g. Mission →
 	# Military Unit → Place). Cap at 4 hops to avoid cycles; only walk fields
@@ -359,8 +360,9 @@ def _node_record(doctype: str, name: str, unmapped: list, hops: int) -> dict | N
 				link_doc = None
 			if not link_doc:
 				return None
-			if link_doc.latitude is not None and link_doc.longitude is not None:
-				return (link_doc.latitude, link_doc.longitude, chain_doctype)
+			point = map_point(link_doc.latitude, link_doc.longitude)
+			if point:
+				return (*point, chain_doctype)
 			for field, link_doctype in INFERENCE_CHAINS.get(chain_doctype, ()):
 				if not field or field not in link_doc:
 					continue
