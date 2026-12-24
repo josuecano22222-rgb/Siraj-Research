@@ -231,3 +231,14 @@ Gate statuses use PASSED, OPEN or BLOCKED only. Green CI alone is not READY.
 
 - No merge of PR #31. No tag `v2.13.0`. No level-2 work. No legacy pair migration. No pack
   regeneration. No destructive real-site action. No bulk coordinate population.
+
+### CI and exact SHA record (this pass)
+
+- Code candidate: `c32251d` (local = remote). Tree clean at that commit.
+- CI on `c32251d`: CI 51473785794 success; Dependencies 51473785793 success;
+  Frappe v16 Integration 51473785803 success (all DB jobs, `gh run watch --exit-status`).
+- Repeat migration on the `c32251d` tree: `ci_mdb.test`, `ci_m118.test`, `ci_pg15.test`,
+  `ci_pg18.test`; two runs each; all exit 0.
+- Root suite on `c32251d`'s code: 1498 passed. Ruff, `git diff --check`: clean.
+- This section is a documentation-only commit after `c32251d`. Its own CI run is cited in the
+  handoff message for the final HEAD.
