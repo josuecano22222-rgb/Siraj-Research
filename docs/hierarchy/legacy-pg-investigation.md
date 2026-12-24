@@ -33,3 +33,17 @@ Migration logs for the same site (`mig_legacy_pg_refuse.log` at 20:42:34, `mig_l
 - CI: the failing test runs in the Frappe v16 Integration job on fresh databases, where no leftover state exists. Green CI on `79294e4` covers that path.
 
 Status: OPEN (root cause unconfirmed; hermeticity fix pending review).
+
+## Update — hermeticity (this pass)
+
+- Demonstrated defect (reproduced on `legacy-pg.test`, PostgreSQL 15.20): the refusal test
+  asserted the absolute count `Person Event=1`. With one pre-existing probe row the message
+  read `Person Event=2` and the test failed. Fixed: the test asserts the count it adds.
+- Demonstrated behaviour: a probe-only leftover table is removed by setUp; a table holding
+  any non-probe row is refused (all 11 tests then fail loudly, and nothing is dropped).
+  The DROP now runs on a clean transaction and is verified.
+- Repeat runs after the fix: 5 of 5 clean runs pass; seeded PK-collision and seeded
+  probe-row runs pass.
+- Not reproduced: the original two absence-test failures (`test_guard_reports_clean_on_removed_schema`,
+  `test_legacy_tables_are_absent`). The root cause of the original log remains unexplained.
+  The fix addresses the demonstrated defect; it is not a claimed fix for the original failure.

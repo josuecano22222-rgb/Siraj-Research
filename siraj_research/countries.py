@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 
+from siraj_research.country_aliases import code_for_alias
+
 try:
 	import frappe
 except ImportError:  # pragma: no cover - tests without a bench
@@ -33,7 +35,13 @@ def country_by_name(name) -> str | None:
 	if not name:
 		return None
 	pattern = re.sub(r"([\\%_])", r"\\\1", name)
-	return frappe.db.exists("Country", name) or frappe.db.get_value("Country", {"name": ["like", pattern]}, "name")
+	found = frappe.db.exists("Country", name) or frappe.db.get_value("Country", {"name": ["like", pattern]}, "name")
+	if found:
+		return found
+	# An ISO name or spelling of a country finds that country's own Country document.
+	# Ambiguous or colliding aliases are not indexed (country_aliases), so they find nothing.
+	code = code_for_alias(name)
+	return country_by_code(code) if code else None
 
 
 def new_country(country_name: str, code):

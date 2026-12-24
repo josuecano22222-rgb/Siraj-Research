@@ -134,3 +134,100 @@ Not done in this pass: merge of PR #31, tagging `v2.13.0`, level-2 hierarchy, re
 - Test doubles completed without loosening assertions: `tests/test_geo_hierarchy.py` (`_Doc.get` default), `tests/test_world_pack_import.py` (`get_column_type`). The removal assertion now includes the origin reset `coordinate_origin_confirmed: 0`, which is the intended new behaviour.
 - Not yet covered: a bench test for `geo_package._pack_places` filtering; a fail-before-fix demonstration for the new bench tests; the full bench matrix (MariaDB 10.11/11.8, PostgreSQL 15/18) has not been rerun on `836f417`. Gates stay OPEN until the matrix is rerun on the final candidate.
 - Finding: `tests/test_world_pack_import.py` was order-dependent before this change (it fails in isolation at HEAD, 7 failed, because `offline_admin` binds `frappe` at import time). The fixture now supplies the missing DB method; the root cause of the order dependence is not fixed.
+
+## Final handoff (this pass)
+
+Gate statuses use PASSED, OPEN or BLOCKED only. Green CI alone is not READY.
+
+### Coordinates (items A and E of the owner brief)
+
+- PASSED for the scope demonstrated: pair contract applied to geo_hierarchy fills,
+  governorate predicates, `world_pack._correct_copies`, geo_import, geo_resolve, geo_package,
+  map_search centroids and the Gazetteer anchor, and the clear_private_points patch.
+- Fail-before/fix-after: `docs/hierarchy/evidence/coordinate-fix-before-8895b4b.json` and
+  `coordinate-fix-after.json`, produced by `tools/coordinate_fix_probe.py` on the pre-fix
+  commit and the fixed tree. Three behaviours changed: a confirmed origin was overwritten;
+  a copied centre was cleared without resetting the origin flag; a real single zero counted
+  as empty. Two other scenarios behaved the same before and after and guard regressions only.
+- Bench tests: `test_coordinate_pair_writes` 11; `test_patches` 13; `test_coordinate_resolution`
+  19; `test_governorate_admin_level` 44; `test_hierarchy_cascade` 5; `test_geo_doc_events` 8.
+- Corrected tests that pinned the defect: `tests/test_geo_coverage_fallback.py` (centroid
+  per value replaced by per pair; Gazetteer filter no longer per value).
+- Plan and remaining resolver limits: `world-pack-boundary-verification-plan.md`.
+
+### Test isolation (item B)
+
+- PASSED for `test_world_pack_import.py`: offline_admin and geo_import are bound to the fake
+  frappe through monkeypatch (restored at teardown). Ordering runs: alone 11 passed; with
+  test_offline_admin in either order 54 passed; 5-file mix 89 passed; full root 1498 passed.
+- OPEN for the legacy PostgreSQL test: see `legacy-pg-investigation.md`. The demonstrated
+  defect (absolute count) is fixed; 5 of 5 clean reruns pass; the original two failures are
+  not reproduced and their cause is unexplained.
+
+### Level 0 (item C)
+
+- OPEN. Aliases PASSED for scope: 210 aliases for 191 codes, 0 rejected, 35 of 35 label
+  differences covered, 19 pure and 5 bench tests. Kosovo representation preserved and
+  documented (`level-0-closure.md`). Coordinates not populated; coverage proposal awaits
+  approval (`coordinate-coverage-proposal.md`).
+
+### Level 1 (item D)
+
+- OPEN. No new record-level verification was performed in this pass. The 417 reconciliation,
+  126 district links, Morocco 108 links and 75 missing geometries, Iraq 18 district links and
+  KRG roster, Italy 12 special-status units, DR planning vs administrative regions, Spain,
+  Belgium, Equatorial Guinea remain unverified at record level. Philippines remains
+  PSA-compared (18/18 regions, 82/82 provinces) with sign-off outstanding.
+
+### World packs (item E)
+
+- OPEN. Neither pack regenerated. Classification retained: 316 conflicts, 99 missing
+  geometries, 270 name-consistent polygons not boundary-verified, 45 Burkina Faso polygons
+  not usable for current units, DO-07 unresolved.
+
+### Four-database matrix (item F)
+
+- Repeat migration on the candidate tree, two runs per site, exit status 0 for every run:
+
+| Engine | Version (read from the running site) | Site | migrate #1 | migrate #2 |
+|---|---|---|---|---|
+| MariaDB | 10.11.20-MariaDB | ci_mdb.test | 0 | 0 |
+| MariaDB | 11.8.9-MariaDB | ci_m118.test | 0 | 0 |
+| PostgreSQL | 15.20 | ci_pg15.test | 0 | 0 |
+| PostgreSQL | 18.4 | ci_pg18.test | 0 | 0 |
+
+- All four sites report 250 Country rows and 4,050 Governorate rows.
+- OPEN: fresh-versus-upgraded schema, permission and Data Group comparisons were not run for
+  this candidate. They need new fresh and upgraded sites built from the exact candidate SHA.
+- The MariaDB 10.11 server (port 3307) was down at the start of this pass and was restarted
+  with its own configuration (`/tmp/mdb/my.cnf`).
+
+### Historical data and permissions (item G)
+
+- BLOCKED: no authorised real-site access exists in this environment. Read-only inventories of
+  GB-WSM, Liguria/Genoa and JO-ZZ on a real site are not performed.
+- OPEN: Dynamic Link cross-group regression tests for existing links are not added in this pass.
+  The assessment is in `dynamic-link-permission-assessment.md`.
+
+### Dependency audit (item H)
+
+- PASSED for the declared offline set (`requirements-offline.txt`, CI equivalent): no known
+  vulnerabilities.
+- OPEN for the Frappe v16.65.0 transitive set (not audited).
+- Findings and decisions in `dependency-advisory-audit-2026-12.md`: pillow CVE-2026-137940
+  (no fixed version published; the vulnerable `ImageMath` operation is not used); setuptools
+  66.1.1 advisories (build tooling; 84.1.0 covers all listed fixes; CI upgrade needs a run).
+
+### Owner decisions still needed
+
+1. Coordinate storage for Country: option A (derive from a linked level-0 polygon; recommended),
+   B (new fields) or C (new table). Also approve the provenance and coverage standard.
+2. Kosovo: approve the neutral identifier strategy for new records. Separately decide whether
+   `RS-KM` records are re-parented; that needs site-specific approval.
+3. pillow advisory: accept the risk until a fixed release exists, or pin an alternative.
+4. setuptools: approve upgrading the CI tooling to 84.1.0 or later.
+
+### Not done (explicit)
+
+- No merge of PR #31. No tag `v2.13.0`. No level-2 work. No legacy pair migration. No pack
+  regeneration. No destructive real-site action. No bulk coordinate population.
