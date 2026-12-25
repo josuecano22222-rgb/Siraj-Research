@@ -122,8 +122,9 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		# 67 = 66 + get_entity_relationships (form panel); update deliberately when endpoints change.
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 67)
+		# 69 = 66 + get_entity_relationships + get_onboarding + skip_all;
+		# update deliberately when endpoints change.
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 69)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
