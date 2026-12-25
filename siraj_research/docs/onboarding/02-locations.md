@@ -36,8 +36,9 @@ never rounded), **Bounding box**, **Boundary** link (polygon),
 **Disabled** (hide without deleting), **Source kind**
 (Manual/Imported/Online/Verified/Disputed), **Last verified on**.
 
-**You normally do not create these by hand** — they arrive through
-*Import a geographic dataset* (the in-app record for this step). Manual
+**You normally do not create these by hand** — they arrive through the
+*Boundary Dataset* import and the optional checklist step *Set up your
+geography and settings* (which validates the active dataset in Geo Settings). Manual
 entries are for gaps the dataset does not cover: fill `code`,
 `label_en`, `label_ar`, and the parent Link; never invent a name to make
 the chain look complete — a missing level stays missing.
@@ -138,8 +139,9 @@ hierarchy records** معروف.
 تقريب أبدًا)، **Bounding box**، رابط **Boundary** (المضلع)، **Disabled**
 (إخفاء دون حذف)، **Source kind**، **Last verified on**.
 
-**لا تنشئ هذه يدويًا في العادة** — تصل عبر *استيراد مجموعة جغرافية*
-(السجل داخل التطبيق لهذه الخطوة). الإدخال اليدوي لسدّ فجوات لا تغطيها
+**لا تنشئ هذه يدويًا في العادة** — تصل عبر استيراد *مجموعة حدود*
+وخطوة القائمة الاختيارية *جهّز الجغرافيا والإعدادات* (التي تتحقق من
+المجموعة النشطة في إعدادات الجغرافيا). الإدخال اليدوي لسدّ فجوات لا تغطيها
 المجموعة: املأ `code` و`label_en` و`label_ar` ورابط الأب؛ لا تختلق اسمًا
 لإكمال السلسلة — المستوى الناقص يبقى ناقصًا.
 

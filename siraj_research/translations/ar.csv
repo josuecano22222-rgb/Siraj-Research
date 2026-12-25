@@ -2462,3 +2462,96 @@ Parent Governorate {0} does not exist.,المحافظة الأعلى {0} غير 
 Parent Governorate {0} must be in the same country at Admin Level {1}.,يجب أن تكون المحافظة الأعلى {0} في الدولة نفسها وعلى المستوى الإداري {1}.
 "Machine-readable depth: 1 = first-order subdivision, 2 = second-order, and so on. Required for new records. Source of truth for hierarchy depth.",العمق الإداري بصيغة قابلة للقراءة الآلية: 1 = تقسيم من الدرجة الأولى، 2 = من الدرجة الثانية، وهكذا. مطلوب للسجلات الجديدة. وهو المصدر المعتمد لعمق التسلسل الهرمي.
 Why admin_level is blank or differs from the ISO default (unresolved records).,سبب ترك المستوى الإداري فارغًا أو اختلافه عن الافتراضي المستند إلى ISO (السجلات غير المحسومة).
+"A book, an archive file, an interview or a website. The type drives how reviewers read the rest of the record.",كتاب أو ملف أرشيفي أو مقابلة أو موقع إلكتروني. يوجّه النوع قراءة المراجعين لبقية السجل.
+"A short, searchable title; the English title sits beside it and both are indexed.",عنوان قصير قابل للبحث؛ ويقع العنوان الإنجليزي بجانبه وكلاهما مفهرس.
+A transliteration or the name as published in English. Both forms stay searchable.,نقل صوتي أو الاسم كما نُشر بالإنجليزية. تبقى الصيغتان قابلتين للبحث.
+A year is a year: choosing exact for founded in the 1950s overstates what you know.,السنة سنة: اختيار «دقيق» لتأسيس في الخمسينات يبالغ في اليقين.
+Add a person,أضِف شخصًا
+Add a place,أضِف مكانًا
+Add a source,أضِف مصدرًا
+Add the English form,أضف الصيغة الإنجليزية
+"Administrators: import a boundary dataset, then set the active boundary and gazetteer datasets here. Review SIRAJ Settings for quality and import defaults. Tutorial: docs/onboarding/01-settings.md and docs/onboarding/02-locations.md",للمسؤولين: استورد مجموعة حدود، ثم عيّن مجموعتي الحدود والدليل الجغرافي النشطتين هنا. راجع إعدادات سراج لافتراضيات الجودة والاستيراد. الدليل: docs/onboarding/01-settings.md و docs/onboarding/02-locations.md
+Anchor it to a source,اربطه بمصدر
+Attach the place,أرفق المكان
+Attach the primary source,أرفق المصدر الأساسي
+Choose the event type,اختر نوع الحدث
+Choose the place type,اختر نوع المكان
+Classify the source,صنّف المصدر
+"Confirm a real 0,0","أكّد أن 0,0 نقطة حقيقية"
+"Coordinates are the source of truth: type the full precision, never rounded. On save the empty Country to Community levels fill from the active boundary dataset.",الإحداثيات هي مصدر الحقيقة: أدخل الدقة الكاملة دون تقريب. عند الحفظ تمتلئ مستويات الدولة إلى البلدة الفارغة من مجموعة الحدود النشطة.
+"Copy the wording from the source, such as 1952? or born 1948. The comparable date and precision are recorded separately so nothing is silently rounded.",انقل الصياغة من المصدر، مثل 1952؟ أو وُلد 1948. يُسجَّل التاريخ القابل للمقارنة والدقة منفصلين كي لا يُقرَّب شيء خفية.
+Copy the wording from the source. The comparable date and its precision are recorded separately.,انقل الصياغة من المصدر. يُسجَّل التاريخ القابل للمقارنة ودقته منفصلين.
+Date of establishment as stated,تاريخ التأسيس كما ورد
+"Day, month, year, decade or approximate — a wide event must not look like a single timestamp.",يوم أو شهر أو سنة أو عقد أو تقريبي — لا يجوز أن يبدو حدث ممتد كأنه لحظة واحدة.
+Enter the exact latitude,أدخل خط العرض بدقة
+Enter the exact longitude,أدخل خط الطول بدقة
+Event essentials,أساسيات الحدث
+"Exact, year, decade or approximate — the precision is what stops a guess from looking certain.",دقيق أو سنة أو عقد أو تقريبي — الدقة هي ما يمنع أن يبدو التخمين يقينًا.
+Full precision again — the same rule applies to both coordinates.,الدقة الكاملة مجددًا — تنطبق القاعدة نفسها على الإحداثيين.
+Import geography,استورد الجغرافيا
+Institution essentials,أساسيات المؤسسة
+Link its seat when you have a Place record; link a Source below so the seat and the founding are citable.,اربط مقرها عند وجود سجل مكان؛ واربط مصدرًا أدناه ليكون المقر والتأسيس قابلين للاستشهاد.
+Link the Place record when it exists; otherwise record the place name as stated. The map and the events-without-a-place queue both read this.,اربط سجل المكان عند وجوده؛ وإلا فسجّل اسم المكان كما ورد. تقرأ الخريطة وقائمة الأحداث بلا مكان هذا الحقل.
+Link the Source that places this point on the map; the Evidence table carries the per-claim detail.,اربط المصدر الذي يثبت هذا الموقع على الخريطة؛ ويحمل جدول الأدلة تفصيل كل ادعاء.
+Link the Source the biography rests on. The Evidence table records each claim and whether it supports or contradicts.,اربط المصدر الذي تستند إليه السيرة. يسجّل جدول الأدلة كل ادعاء وهل يدعمه أم يناقضه.
+"Ministry, university, association or media outlet — the type drives the catalogue and reports.",وزارة أو جامعة أو جمعية أو وسيلة إعلام — يوجّه النوع الفهرس والتقارير.
+Name it in Arabic,سمِّه بالعربية
+"Only Married or Divorced reveal the family block; Single hides it and keeps any values, because hiding is never clearing.",لا يُظهر كتلة الأسرة إلا «متزوج» أو «مطلق»؛ و«أعزب» يخفيها ويحفظ القيم، لأن الإخفاء ليس محوًا.
+"Only for a real point at 0,0: tick this so the app does not treat the coordinate as missing.","لنقطة حقيقية عند 0,0 فقط: حدّد هذا كي لا يعامل التطبيق الإحداثيات كناقصة."
+Open Geo Settings,افتح إعدادات الجغرافيا
+Open report,افتح التقرير
+Open settings,افتح الإعدادات
+Open the map search,افتح بحث الخريطة
+Open workspace,افتح مساحة العمل
+Person essentials,أساسيات الشخص
+"Pick the rating whose description matches what you verified, and say what you checked in Verification notes. If you cannot tell, rate lower and explain why.",اختر التقييم الذي يطابق وصفه ما تحققت منه، واذكر ما فحصته في ملاحظات التحقق. إن لم تستطع الحكم فاخفض التقييم واشرح السبب.
+Place essentials,أساسيات المكان
+"Protest, appointment, attack or ceremony — the type powers the Events chart and reports.",احتجاج أو تعيين أو هجوم أو مراسم — يغذّي النوع مخطط الأحداث والتقارير.
+Quote the date as stated,انقل التاريخ كما ورد
+Quote the source wording; the comparable date and precision sit beside it.,انقل صياغة المصدر؛ ويقع التاريخ القابل للمقارنة ودقته بجانبه.
+Rate its reliability,قيّم موثوقيته
+Record the date as stated,سجّل التاريخ كما ورد
+"Required, and the anchor for every mention of the organisation.",إلزامي، وهو مرتكز كل ذكر للمؤسسة.
+Review import settings,راجع إعدادات الاستيراد
+Seat the institution,حدّد مقر المؤسسة
+Set marital status,حدّد الحالة الاجتماعية
+Set up your geography and settings,جهّز الجغرافيا والإعدادات
+Source essentials,أساسيات المصدر
+Start as stated,البداية كما وردت
+Start with the Arabic name,ابدأ بالاسم العربي
+State the precision,صرّح بالدقة
+State the precision honestly,صرّح بالدقة بصدق
+Take a guided tour,ابدأ جولة موجَّهة
+The Arabic name is required and is what the registry searches first. Add the English or original form when it exists.,الاسم العربي إلزامي وهو ما يبحث فيه السجل أولًا. أضف الصيغة الإنجليزية أو الأصلية إن وُجدت.
+The name in Arabic as the record should be searched; keep the original script when it differs.,الاسم بالعربية كما تريد البحث عنه؛ واحفظ الكتابة الأصلية إن اختلفت.
+"The title as printed on the document — the label every claim will cite. Put a web address in Web link, not here.",العنوان كما هو مطبوع على الوثيقة — وهو الوسم الذي سيستند إليه كل ادعاء. ضع عنوان الويب في حقل رابط الويب، لا هنا.
+Title the event in Arabic,عنوِن الحدث بالعربية
+Title the source,عنوِن المصدر
+"Type the date exactly as the document gives it, such as 1948? or circa 1960. The comparable date and its precision sit beside it; never overwrite the original wording.",اكتب التاريخ تمامًا كما تورده الوثيقة، مثل 1948؟ أو نحو 1960. يقع التاريخ القابل للمقارنة ودقته بجانبه؛ لا تستبدل الصياغة الأصلية أبدًا.
+Type the institution,صنّف المؤسسة
+"Village, neighbourhood, site or landmark — the type filters the map and the Explorer.",قرية أو حي أو موقع أو معلم — يرشّح النوع الخريطة والمستكشف.
+Checklist hidden for a day.,أُخفيت القائمة ليوم واحد.
+Close tour,أغلق الجولة
+Collapse checklist,اطوِ القائمة
+Could not update the checklist. Please try again.,تعذّر تحديث القائمة. حاول مرة أخرى.
+Done,تم
+Expand checklist,وسّع القائمة
+Getting started,البدء
+Hide for a day,أخفِها ليوم
+Next,التالي
+Not started,لم تبدأ
+Onboarding,التهيئة
+Optional,اختيارية
+Save & finish,احفظ وأنهِ
+Setup complete.,اكتملت التهيئة.
+Skip all,تخطَّ الكل
+"Skip all remaining steps? Progress is shared by everyone on this site, so the checklist will be marked done for all users. Records are not changed.",أتخطّى كل الخطوات المتبقية؟ التقدّم مشترك بين كل مستخدمي هذا الموقع، لذا ستُعلَّم القائمة كمنجزة للجميع. لا تتغيّر السجلات.
+Skipped,متخطّاة
+Start Step,ابدأ الخطوة
+Step {0} of {1},الخطوة {0} من {1}
+This guided tour has no fields on this form.,لا تحتوي هذه الجولة الموجَّهة على حقول في هذا النموذج.
+View only,للعرض فقط
+You are not allowed to see this onboarding,لا يُسمح لك بعرض هذه التهيئة
+{0} of {1} required steps,{0} من {1} خطوة إلزامية
+"A short checklist. Each step opens the form and a guided, field-by-field tour.",قائمة قصيرة. تفتح كل خطوة النموذج وجولة موجَّهة حقلًا بحقل.
+Let's set up SIRAJ Research,لنبدأ إعداد SIRAJ Research

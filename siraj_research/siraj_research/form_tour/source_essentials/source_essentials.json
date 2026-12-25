@@ -1,0 +1,72 @@
+{
+ "creation": "2026-12-25 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Form Tour",
+ "first_document": 0,
+ "include_name_field": 0,
+ "is_standard": 1,
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Source essentials",
+ "owner": "Administrator",
+ "reference_doctype": "Source",
+ "save_on_complete": 1,
+ "steps": [
+  {
+   "description": "The title as printed on the document — the label every claim will cite. Put a web address in Web link, not here.",
+   "fieldname": "title",
+   "fieldtype": "Small Text",
+   "has_next_condition": 0,
+   "idx": 1,
+   "is_table_field": 0,
+   "label": "Source name / title",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Title the source"
+  },
+  {
+   "description": "A book, an archive file, an interview or a website. The type drives how reviewers read the rest of the record.",
+   "fieldname": "source_type",
+   "fieldtype": "Link",
+   "has_next_condition": 0,
+   "idx": 2,
+   "is_table_field": 0,
+   "label": "Source type",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Classify the source"
+  },
+  {
+   "description": "Type the date exactly as the document gives it, such as 1948? or circa 1960. The comparable date and its precision sit beside it; never overwrite the original wording.",
+   "fieldname": "publication_date_as_stated",
+   "fieldtype": "Data",
+   "has_next_condition": 0,
+   "idx": 3,
+   "is_table_field": 0,
+   "label": "Publication date (as stated)",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Quote the date as stated"
+  },
+  {
+   "description": "Pick the rating whose description matches what you verified, and say what you checked in Verification notes. If you cannot tell, rate lower and explain why.",
+   "fieldname": "source_reliability",
+   "fieldtype": "Link",
+   "has_next_condition": 0,
+   "idx": 4,
+   "is_table_field": 0,
+   "label": "Reliability assessment",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Rate its reliability"
+  }
+ ],
+ "title": "Source essentials",
+ "track_steps": 0,
+ "ui_tour": 0
+}

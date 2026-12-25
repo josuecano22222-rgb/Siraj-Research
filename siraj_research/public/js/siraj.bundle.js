@@ -38,3 +38,6 @@ import './siraj-link-filters.js';
 import './siraj-list-order.js';
 import './siraj-icons.js';
 import './siraj-profile-fields.js';
+// Floating onboarding checklist + guided field tour (config before component).
+import './siraj-onboarding-config.js';
+import './siraj-onboarding-panel.js';

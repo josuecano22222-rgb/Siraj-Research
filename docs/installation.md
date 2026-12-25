@@ -670,6 +670,7 @@ Release notes: `RELEASE_NOTES_V2.0.0.md`.
 
 | Tag | Meaning |
 | --- | --- |
+| `v2.14.0` | Floating onboarding checklist and guided field tour, plus the v2.13.0 offline-first, MariaDB/PostgreSQL, relationship and security work (2026-12-25) |
 | `v2.13.0` | Offline-first, MariaDB and PostgreSQL, relationships consolidated (14 legacy pair DocTypes removed; `migrate` stops while they hold rows), security and data fixes (2026-12-21) |
 | `v2.12.7` | Relationship-dialog Data Group prefill race fix (A-33) (2026-12-18) |
 | `v2.12.6` | Group-less-site heal (ensure+adopt Data Group patch) + repaired/wired coordinate-map tests (2026-12-15) |

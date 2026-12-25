@@ -1,0 +1,506 @@
+/* Floating onboarding checklist and guided field tour.
+ *
+ * Kept in its own stylesheet because the panel is a reusable component:
+ * another app can reuse the JS with these classes and its own config.
+ */
+
+.siraj-onboarding {
+	--so-accent: var(--primary, #2563eb);
+	--so-surface: var(--fg-color, #ffffff);
+	--so-text: var(--text-color, #1f2937);
+	--so-muted: var(--text-muted, #6b7280);
+	--so-border: var(--border-color, #e5e7eb);
+	--so-soft: #f3f8ff;
+	position: fixed;
+	inset-inline-end: 24px;
+	bottom: 24px;
+	z-index: 1020;
+	width: min(380px, calc(100vw - 32px));
+	max-height: min(640px, calc(100vh - 48px));
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--so-border);
+	border-radius: 12px;
+	background: var(--so-surface);
+	color: var(--so-text);
+	box-shadow:
+		0 24px 48px rgba(15, 23, 42, 0.18),
+		0 2px 8px rgba(15, 23, 42, 0.08);
+	font-size: 13px;
+	line-height: 1.45;
+	text-align: start;
+}
+
+.siraj-onboarding-head {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 16px 16px 8px;
+}
+
+.siraj-onboarding-copy {
+	min-width: 0;
+	padding-inline-end: 56px;
+}
+
+.siraj-onboarding-eyebrow {
+	margin-bottom: 2px;
+	color: var(--so-muted);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.siraj-onboarding-title {
+	margin: 0;
+	color: var(--so-text);
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.siraj-onboarding-intro {
+	margin: 4px 0 0;
+	color: var(--so-muted);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.siraj-onboarding-controls {
+	position: absolute;
+	inset-inline-end: 8px;
+	top: 8px;
+	display: flex;
+	gap: 2px;
+}
+
+.siraj-onboarding-icon-button,
+.siraj-tour-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--so-muted, #6b7280);
+	cursor: pointer;
+}
+
+.siraj-onboarding-icon-button:hover,
+.siraj-tour-close:hover {
+	background: rgba(15, 23, 42, 0.06);
+	color: var(--so-text, #1f2937);
+}
+
+.siraj-onboarding-icon,
+.siraj-onboarding-status,
+.siraj-tour-close {
+	flex: none;
+}
+
+.siraj-onboarding-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.siraj-onboarding-status {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	margin-top: 1px;
+	color: #94a3b8;
+}
+
+.siraj-onboarding-status .siraj-onboarding-icon {
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+}
+
+.siraj-onboarding-task.is-done .siraj-onboarding-status {
+	color: #16a34a;
+}
+
+.siraj-onboarding-task.is-skipped .siraj-onboarding-status {
+	color: #d97706;
+}
+
+.siraj-onboarding-meter {
+	padding: 4px 16px 12px;
+}
+
+.siraj-onboarding-meter-bar {
+	height: 4px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #e8edf5;
+}
+
+.siraj-onboarding-meter-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--so-accent);
+	transition: width 180ms ease;
+}
+
+.siraj-onboarding-meter-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 5px;
+	color: var(--so-muted);
+	font-size: 10.5px;
+	font-variant-numeric: tabular-nums;
+}
+
+.siraj-onboarding-body {
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	border-top: 1px solid var(--so-border);
+}
+
+.siraj-onboarding-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: 0;
+	padding: 4px 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.siraj-onboarding-task {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr);
+	gap: 10px;
+	padding: 9px 16px;
+	border-inline-start: 3px solid transparent;
+}
+
+.siraj-onboarding-task.is-next {
+	border-inline-start-color: var(--so-accent);
+	background: var(--so-soft);
+}
+
+.siraj-onboarding-task-title {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	color: var(--so-text);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.siraj-onboarding-task.is-done .siraj-onboarding-task-title {
+	color: var(--so-muted);
+	font-weight: 500;
+}
+
+.siraj-onboarding-task-description {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 2px 0 0;
+	color: var(--so-muted);
+	font-size: 11.5px;
+	line-height: 1.4;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.siraj-onboarding-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 6px;
+	border-radius: 999px;
+	background: #fef3c7;
+	color: #92400e;
+	font-size: 9.5px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.siraj-onboarding-badge.is-muted {
+	background: #f1f5f9;
+	color: #64748b;
+}
+
+.siraj-onboarding-task-note {
+	margin-top: 3px;
+	color: var(--so-muted);
+	font-size: 10.5px;
+}
+
+.siraj-onboarding-task-action {
+	margin-top: 7px;
+}
+
+.siraj-onboarding-start {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 5px 10px;
+	border: 0;
+	border-radius: 6px;
+	background: var(--so-accent);
+	color: #fff;
+	font-size: 11.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.siraj-onboarding-start:hover {
+	filter: brightness(0.95);
+}
+
+.siraj-onboarding-start .siraj-onboarding-icon {
+	width: 14px;
+	height: 14px;
+	font-size: 14px;
+}
+
+.siraj-onboarding-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 9px 16px 12px;
+	border-top: 1px solid var(--so-border);
+}
+
+.siraj-onboarding-link {
+	padding: 2px 0;
+	border: 0;
+	background: transparent;
+	color: var(--so-muted);
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.siraj-onboarding-link:hover {
+	color: var(--so-text);
+	text-decoration: underline;
+}
+
+.siraj-onboarding.is-collapsed .siraj-onboarding-meter,
+.siraj-onboarding.is-collapsed .siraj-onboarding-body {
+	display: none;
+}
+
+.siraj-onboarding.is-collapsed .siraj-onboarding-head {
+	padding-bottom: 14px;
+}
+
+.siraj-onboarding-pill {
+	position: fixed;
+	inset-inline-end: 24px;
+	bottom: 24px;
+	z-index: 1020;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 9px 14px;
+	border: 1px solid var(--border-color, #e5e7eb);
+	border-radius: 999px;
+	background: var(--fg-color, #fff);
+	color: var(--text-color, #1f2937);
+	box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.siraj-onboarding-pill .siraj-onboarding-icon {
+	width: 15px;
+	height: 15px;
+	font-size: 15px;
+	color: var(--primary, #2563eb);
+}
+
+/* ---------------------------------------------------------------- tour ---- */
+
+.siraj-tour {
+	position: fixed;
+	inset: 0;
+	z-index: 2000;
+	pointer-events: none;
+}
+
+.siraj-tour-highlight {
+	position: fixed;
+	border: 2px solid #fff;
+	border-radius: 10px;
+	box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.55);
+	pointer-events: none;
+	transition:
+		left 160ms ease,
+		top 160ms ease,
+		width 160ms ease,
+		height 160ms ease;
+}
+
+.siraj-tour-card {
+	position: fixed;
+	z-index: 1;
+	width: 340px;
+	max-width: calc(100vw - 24px);
+	padding: 16px;
+	border-radius: 10px;
+	background: #fff;
+	color: #1f2937;
+	box-shadow:
+		0 20px 45px rgba(15, 23, 42, 0.24),
+		0 2px 8px rgba(15, 23, 42, 0.12);
+	pointer-events: auto;
+}
+
+.siraj-tour-close {
+	position: absolute;
+	inset-inline-end: 8px;
+	top: 8px;
+	color: #6b7280;
+}
+
+.siraj-tour-title {
+	margin: 0;
+	padding-inline-end: 26px;
+	color: #111827;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.siraj-tour-description {
+	margin: 8px 0 0;
+	color: #4b5563;
+	font-size: 12px;
+	line-height: 1.55;
+}
+
+.siraj-tour-description strong {
+	color: #1f2937;
+}
+
+.siraj-tour-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+.siraj-tour-meta {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+}
+
+.siraj-tour-dots {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.siraj-tour-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background: #cbd5e1;
+}
+
+.siraj-tour-dot.is-active {
+	width: 7px;
+	height: 7px;
+	background: #2563eb;
+}
+
+.siraj-tour-count {
+	color: #6b7280;
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.siraj-tour-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: none;
+}
+
+.siraj-tour-button {
+	padding: 6px 11px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	font-size: 11.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.siraj-tour-button.is-subtle {
+	border-color: #e5e7eb;
+	background: #fff;
+	color: #374151;
+}
+
+.siraj-tour-button.is-subtle:hover {
+	background: #f8fafc;
+}
+
+.siraj-tour-button.is-primary {
+	background: #2563eb;
+	color: #fff;
+}
+
+.siraj-tour-button.is-primary:hover {
+	filter: brightness(0.95);
+}
+
+.siraj-tour-button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+@media (max-width: 640px) {
+	.siraj-onboarding {
+		inset-inline: 12px;
+		bottom: 12px;
+		width: auto;
+		max-height: 65vh;
+	}
+
+	.siraj-onboarding-pill {
+		inset-inline-end: 12px;
+		bottom: 12px;
+	}
+
+	.siraj-onboarding-list {
+		max-height: 40vh;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.siraj-onboarding-meter-fill,
+	.siraj-tour-highlight {
+		transition: none;
+	}
+}

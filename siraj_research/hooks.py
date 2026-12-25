@@ -110,6 +110,7 @@ app_include_css = [
 	"/assets/siraj_research/css/siraj-map-advanced.css" + _CSS_VER,
 	"/assets/siraj_research/css/siraj-profile-fields.css" + _CSS_VER,
 	"/assets/siraj_research/css/siraj-catalogue.css" + _CSS_VER,
+	"/assets/siraj_research/css/siraj-onboarding.css" + _CSS_VER,
 ]
 
 # Inject per-doctype metadata on every page load so the client has the same
@@ -261,6 +262,16 @@ doctype_js.update({dt: "public/js/data_group_scope.js" for dt in SCOPED_DOCTYPES
 # Connections cannot list Relationship rows: their endpoints are Dynamic Links.
 for _entity in ("Person", "Institution", "Place", "Military Unit", "Siraj Event"):
 	doctype_js[_entity] = ["public/js/data_group_scope.js", "public/js/entity_relationships.js"]
+
+# The five forms that ship a guided Form Tour get a "Take a guided tour" menu
+# item. The tour records are per-user (User.onboarding_status), so the menu is
+# the way back after the site-wide Module Onboarding checklist retires. It is
+# registered here, on the form, and never started on load.
+for _tour_doctype in ("Source", "Person", "Place", "Institution", "Siraj Event"):
+	_tour_js = doctype_js.get(_tour_doctype) or []
+	if isinstance(_tour_js, str):
+		_tour_js = [_tour_js]
+	doctype_js[_tour_doctype] = [*_tour_js, "public/js/form_tours.js"]
 
 # DocType Class
 # ---------------

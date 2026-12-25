@@ -206,29 +206,26 @@ def test_onboarding_marks_advanced_steps_optional():
     shipped = _module_records("module_onboarding")["SIRAJ Research Setup"]
     steps = {row["step"]: row for row in shipped["steps"]}
     assert len(steps) == len(shipped["steps"]), "duplicate steps in the onboarding"
+    assert 4 <= len(steps) <= 7, "keep the checklist focused (docs/onboarding-setup.md)"
     for row in shipped["steps"]:
         assert row.get("is_optional") in (0, 1)
 
     required = {name for name, row in steps.items() if not row["is_optional"]}
     optional = {name for name, row in steps.items() if row["is_optional"]}
-    # Core setup must hold completion; advanced capabilities must not.
-    assert {
-        "Open the SIRAJ workspace",
-        "Configure SIRAJ Settings",
-        "Configure Geo Settings",
-        "Register a Person",
+    # The five first real records hold completion; because v16 progress is
+    # site-wide, the administrator-only geography step and the click-through
+    # quality review must never gate it (see tests/test_onboarding.py).
+    assert required == {
         "Create your first Source",
+        "Add a Place",
+        "Register a Person",
         "Add an organization",
         "Add an event",
-        "Add a Place",
-    } <= required
-    assert {
-        "Add a military unit",
-        "Add a relationship",
-        "Set up imports and supporting data",
-        "Try the map search",
+    }
+    assert optional == {
+        "Set up your geography and settings",
         "Review data quality",
-    } <= optional
+    }
 
 
 # -------------------------------------------------------------------- blocks
@@ -303,7 +300,9 @@ def test_every_widget_row_is_rendered_once():
 def test_homepage_restores_the_comprehensive_single_workspace_layout():
     workspace = _workspace()
     types = {block["type"] for block in _blocks(workspace)}
-    assert {"header", "paragraph", "onboarding", "shortcut", "number_card", "custom_block", "quick_list", "chart"} <= types
+    # Onboarding is a floating panel, not a workspace block, so it does not
+    # take a row of the page (see tests/test_onboarding.py).
+    assert {"header", "paragraph", "shortcut", "number_card", "custom_block", "quick_list", "chart"} <= types
     assert "card" not in types, "domain catalogue cards belong in the Dock Sidebars, not the Home page"
     assert len(workspace.get("shortcuts") or []) == 12
     assert len(workspace.get("number_cards") or []) == 14

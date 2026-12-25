@@ -3,6 +3,37 @@
 All notable changes to `siraj_research`. Dates are UTC. Tags follow the
 release-notes table in [`docs/installation.md`](docs/installation.md).
 
+## [2.14.0] — 2026-12-25
+
+- New reusable floating onboarding component: `SirajOnboarding` renders a
+  non-blocking *Getting started* card bottom-right of the workspace (progress
+  meter, next recommended step, Start Step, collapse, close, Skip all, Hide for
+  a day) and a dimmed field-level tour overlay with Back/Next for the step's
+  `Form Tour`. It is configured by `public/js/siraj-onboarding-config.js` and
+  backed by `api/onboarding.py` (`get_onboarding`, `skip_all`); the native
+  `onboarding` workspace block is removed so the checklist renders once.
+  See [docs/onboarding-setup.md](docs/onboarding-setup.md) and
+  [decisions.md](siraj_research/docs/decisions.md).
+- Onboarding now uses the native Frappe v16 layers: a focused seven-record
+  Module Onboarding checklist (five required first records, an optional
+  administrator geography/settings step validated against
+  `Geo Settings.active_boundary_dataset`, and an optional quality review) plus
+  five on-demand Form Tours. Rationale, role matrix and the v16 deviations from
+  the v15 blueprint: [docs/onboarding-setup.md](docs/onboarding-setup.md).
+- `SIRAJ Viewer` is no longer in `allow_roles`: it is read-only, so every
+  required step was unreachable. Viewers keep the guided tours from the form
+  menu.
+- New standard `Form Tour` records for Source, Place, Person, Institution and
+  Siraj Event, launched from their Create Entry steps. `public/js/form_tours.js`
+  adds **Menu → Take a guided tour** on those forms — the always-available way
+  back once the site-wide checklist retires. It never starts on load, and form
+  tours store no per-user completion (`User.onboarding_status` is for UI tours).
+- Eight earlier onboarding step records are retained but unmapped (deprecate by
+  unmapping, never by renaming); `docs/workspace-v16.md` and the bilingual
+  tutorial index describe the new shape. New `tests/test_onboarding.py` and
+  `tests/test_form_tours.js` pin the contracts, and the translation audit now
+  covers Form Tour titles, step prose and onboarding action labels.
+
 ## [2.13.0] — 2026-12-21
 
 - MariaDB and PostgreSQL: fourteen differences between the engines corrected (DB-01 to

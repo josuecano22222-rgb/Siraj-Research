@@ -4,16 +4,13 @@
    "role": "System Manager"
   },
   {
-   "role": "SIRAJ Viewer"
-  },
-  {
-   "role": "SIRAJ Researcher"
+   "role": "SIRAJ Administrator"
   },
   {
    "role": "SIRAJ Reviewer"
   },
   {
-   "role": "SIRAJ Administrator"
+   "role": "SIRAJ Researcher"
   }
  ],
  "creation": "2026-11-18 12:00:00.000000",
@@ -21,7 +18,7 @@
  "doctype": "Module Onboarding",
  "idx": 0,
  "is_complete": 0,
- "modified": "2026-12-13 10:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
  "name": "SIRAJ Research Setup",
@@ -29,71 +26,36 @@
  "steps": [
   {
    "idx": 1,
-   "is_optional": 0,
-   "step": "Open the SIRAJ workspace"
+   "is_optional": 1,
+   "step": "Set up your geography and settings"
   },
   {
    "idx": 2,
    "is_optional": 0,
-   "step": "Configure SIRAJ Settings"
+   "step": "Create your first Source"
   },
   {
    "idx": 3,
    "is_optional": 0,
-   "step": "Configure Geo Settings"
+   "step": "Add a Place"
   },
   {
    "idx": 4,
    "is_optional": 0,
-   "step": "Import a geographic dataset"
+   "step": "Register a Person"
   },
   {
    "idx": 5,
    "is_optional": 0,
-   "step": "Add a Place"
+   "step": "Add an organization"
   },
   {
    "idx": 6,
    "is_optional": 0,
-   "step": "Create your first Source"
-  },
-  {
-   "idx": 7,
-   "is_optional": 0,
-   "step": "Register a Person"
-  },
-  {
-   "idx": 8,
-   "is_optional": 0,
-   "step": "Add an organization"
-  },
-  {
-   "idx": 9,
-   "is_optional": 1,
-   "step": "Add a military unit"
-  },
-  {
-   "idx": 10,
-   "is_optional": 0,
    "step": "Add an event"
   },
   {
-   "idx": 11,
-   "is_optional": 1,
-   "step": "Add a relationship"
-  },
-  {
-   "idx": 12,
-   "is_optional": 1,
-   "step": "Set up imports and supporting data"
-  },
-  {
-   "idx": 13,
-   "is_optional": 1,
-   "step": "Try the map search"
-  },
-  {
-   "idx": 14,
+   "idx": 7,
    "is_optional": 1,
    "step": "Review data quality"
   }

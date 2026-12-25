@@ -20,6 +20,7 @@ base layer that a migrate restores.
 | `siraj_research/dock/siraj_research/siraj_research.json` | `Dock` | **app-rooted** walk (`APP_ROOTED_DOCTYPES`) |
 | `siraj_research/siraj_research/module_onboarding/siraj_research_setup/…json` | `Module Onboarding` | module walk |
 | `siraj_research/siraj_research/onboarding_step/*/*.json` | `Onboarding Step` | module walk |
+| `siraj_research/siraj_research/form_tour/*/*.json` | `Form Tour` | module walk |
 | `siraj_research/siraj_research/number_card/*/*.json` | `Number Card` | module walk + `importable_doctypes` |
 | `siraj_research/siraj_research/dashboard_chart/*/*.json` | `Dashboard Chart` | module walk + `importable_doctypes` |
 | `siraj_research/siraj_research/custom_html_block/*/*.json` | `Custom HTML Block` | module walk + `importable_doctypes` |
@@ -47,7 +48,7 @@ The v16 fields this app sets, and why:
 | `public` | `1` | one shared page, permission-filtered per user |
 | `for_user` | `""` | a shared page has no owner |
 | `module` | `Siraj Research` | the module whose files import it |
-| `module_onboarding` | `SIRAJ Research Setup` | v16's page-level onboarding link |
+| `module_onboarding` | `SIRAJ Research Setup` | v16's page-level onboarding link; `content` carries **no** `onboarding` block because the floating panel renders it |
 | `icon`, `indicator_color` | `book`, `blue` | launcher appearance |
 | `sequence_id` | `1.0` | ordering among workspaces |
 | `roles` | `[]` | visibility is decided by the DocType/page permissions of each block |
@@ -152,11 +153,33 @@ next migrate; site-authored blocks are different records and are untouched.
 
 ### Onboarding
 
-`Module Onboarding.steps` carries `is_optional` in v16. The core path stays
-required — open the workspace, configure settings, import geography, add a
-Place / Source / Person / organization / event. Advanced capability steps are
-optional and never hold completion: military units, relationships, supporting
-data imports, map search and the quality review.
+`Module Onboarding.steps` carries `is_optional` in v16, and the checklist is
+deliberately short: **seven records**. Five required steps are the first real
+records (Source, Place, Person, Institution, Event); the administrator-only
+geography/settings step and the click-through quality review are optional and
+never hold completion. The read-only `SIRAJ Viewer` role is not in
+`allow_roles`, because every required step would be unreachable for it.
+
+v16 derives completion from data (`Onboarding Step.is_work_done()`): a
+`Create Entry` step ticks when a matching record exists, an `Update Settings`
+step only when its field holds the expected value. The geography step validates
+`Geo Settings.active_boundary_dataset` server-side; the five data steps open the
+full form. Module onboarding progress remains **site-wide** — the first site to
+finish hides the checklist for everyone.
+
+Per-user coaching sits in a second layer: five standard **Form Tour** records
+(`Source essentials`, `Place essentials`, `Person essentials`, `Institution
+essentials`, `Event essentials`). They launch from each step and from **Menu →
+Take a guided tour** (`public/js/form_tours.js`), the always-available way back
+after the checklist retires. Form tours keep **no per-user completion record**
+(`User.onboarding_status` belongs to `ui_tour` tours), and no tour starts on
+form load.
+
+Eight earlier step records stay shipped but unmapped (open workspace, both
+settings pages, geography import, military units, relationships, supporting
+data, map search). Removing a JSON file does not delete a row on migrate, and
+renaming a step orphans progress; unmap first, delete with a patch later. Full
+rationale and the role matrix: [onboarding-setup.md](onboarding-setup.md).
 
 ---
 
