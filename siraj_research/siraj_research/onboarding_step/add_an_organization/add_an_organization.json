@@ -5,15 +5,20 @@
  "description": "Arabic name required, typed and dated with honest precision, geography and provenance attached. Tutorial: docs/onboarding/05-organizations.md",
  "docstatus": 0,
  "doctype": "Onboarding Step",
+ "form_tour": "Institution essentials",
  "idx": 0,
  "is_complete": 0,
+ "is_single": 0,
  "is_skipped": 0,
- "module_onboarding": "SIRAJ Research Setup",
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
+ "module_onboarding": "SIRAJ Research Setup",
  "name": "Add an organization",
  "owner": "Administrator",
  "reference_document": "Institution",
- "title": "Add an organization"
+ "show_form_tour": 1,
+ "show_full_form": 1,
+ "title": "Add an organization",
+ "validate_action": 0
 }

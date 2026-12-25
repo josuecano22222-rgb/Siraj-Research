@@ -5,15 +5,20 @@
  "description": "Enter exact coordinates in the Geo block and the Country→Community hierarchy auto-fills; unresolvable levels stay empty. Tutorial: docs/onboarding/02-locations.md",
  "docstatus": 0,
  "doctype": "Onboarding Step",
+ "form_tour": "Place essentials",
  "idx": 0,
  "is_complete": 0,
+ "is_single": 0,
  "is_skipped": 0,
- "module_onboarding": "SIRAJ Research Setup",
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
+ "module_onboarding": "SIRAJ Research Setup",
  "name": "Add a Place",
  "owner": "Administrator",
  "reference_document": "Place",
- "title": "Add a Place"
+ "show_form_tour": 1,
+ "show_full_form": 1,
+ "title": "Add a Place",
+ "validate_action": 0
 }

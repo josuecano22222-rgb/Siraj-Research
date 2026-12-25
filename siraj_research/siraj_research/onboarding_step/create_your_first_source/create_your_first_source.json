@@ -5,15 +5,20 @@
  "description": "Title and type, reliability rating, and Evidence rows that tie every claim in the registry back to a source. Tutorial: docs/onboarding/03-sources.md",
  "docstatus": 0,
  "doctype": "Onboarding Step",
+ "form_tour": "Source essentials",
  "idx": 0,
  "is_complete": 0,
+ "is_single": 0,
  "is_skipped": 0,
- "module_onboarding": "SIRAJ Research Setup",
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
+ "module_onboarding": "SIRAJ Research Setup",
  "name": "Create your first Source",
  "owner": "Administrator",
  "reference_document": "Source",
- "title": "Create your first Source"
+ "show_form_tour": 1,
+ "show_full_form": 1,
+ "title": "Create your first Source",
+ "validate_action": 0
 }

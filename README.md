@@ -5,7 +5,7 @@ It records people, institutions, places, events, sources, military units and the
 relationships between them, in Arabic and English, and shows them on maps, in
 networks and in structure views. It works without the internet.
 
-**Release: [2.13.0](RELEASE_NOTES_V2.13.0.md)** · [Changelog](CHANGELOG.md)
+**Release: [2.14.0](RELEASE_NOTES_V2.14.0.md)** · [Changelog](CHANGELOG.md)
 
 | Requires | Version |
 | --- | --- |
@@ -24,6 +24,10 @@ networks and in structure views. It works without the internet.
   finer ones for Israel, Palestine, Egypt, Iraq, Lebanon and the Netherlands. OCHA,
   GADM, geoBoundaries, OpenStreetMap and GeoNames files can be imported.
 * **Sections (Data Groups)** that cannot see each other's records.
+* **Guided setup** — a reusable floating *Getting started* card (progress,
+  next-step highlighting, Skip all, Hide for a day) and a dimmed field tour
+  with Back/Next, over a focused seven-record checklist and five Form Tours;
+  bilingual tutorials: [docs/onboarding-setup.md](docs/onboarding-setup.md).
 * **Offline use** by design: [docs/offline-first.md](docs/offline-first.md).
 
 Coordinates are stored as they were entered.

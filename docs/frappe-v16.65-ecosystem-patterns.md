@@ -40,7 +40,7 @@ Frappe separates app-level dock entries, module-level sidebars, workspace page c
 
 Both apps attach `module_onboarding` to workspaces. Their content blocks surface it directly alongside navigation and metrics, treating initial setup and process guidance as part of the work surface. This is stronger than placing a generic help link in a corner.
 
-**Transfer:** Siraj's 14-step setup (five optional) is aligned with that pattern. Preserve the distinction between mandatory minimum setup and specialist/advanced research workflows. Add measurable completion checks only when they validate the actual action; “step complete” should not be represented as proof of dataset correctness, access review, or migration safety.
+**Transfer:** Siraj's checked-in configuration follows that pattern with a focused seven-record checklist (five required first-records, two optional) plus on-demand Form Tours; see [onboarding-setup.md](onboarding-setup.md). Preserve the distinction between mandatory minimum setup and specialist/advanced research workflows. Add measurable completion checks only when they validate the actual action; “step complete” should not be represented as proof of dataset correctness, access review, or migration safety.
 
 ### 5. Frappe's app-owned JSON is meant to be declarative, modular and importable
 

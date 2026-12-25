@@ -1,0 +1,23 @@
+{
+ "action": "Update Settings",
+ "action_label": "Open Geo Settings",
+ "creation": "2026-12-25 12:00:00.000000",
+ "description": "Administrators: import a boundary dataset, then set the active boundary and gazetteer datasets here. Review SIRAJ Settings for quality and import defaults. Tutorial: docs/onboarding/01-settings.md and docs/onboarding/02-locations.md",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "field": "active_boundary_dataset",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 1,
+ "is_skipped": 0,
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "module_onboarding": "SIRAJ Research Setup",
+ "name": "Set up your geography and settings",
+ "owner": "Administrator",
+ "reference_document": "Geo Settings",
+ "title": "Set up your geography and settings",
+ "validate_action": 1,
+ "value_to_validate": "%"
+}

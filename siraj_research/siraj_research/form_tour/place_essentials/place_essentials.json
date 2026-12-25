@@ -1,0 +1,93 @@
+{
+ "creation": "2026-12-25 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Form Tour",
+ "first_document": 0,
+ "include_name_field": 0,
+ "is_standard": 1,
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Siraj Research",
+ "name": "Place essentials",
+ "owner": "Administrator",
+ "reference_doctype": "Place",
+ "save_on_complete": 1,
+ "steps": [
+  {
+   "description": "The Arabic name is required and is what the registry searches first. Add the English or original form when it exists.",
+   "fieldname": "name_ar",
+   "fieldtype": "Data",
+   "has_next_condition": 0,
+   "idx": 1,
+   "is_table_field": 0,
+   "label": "Name (Arabic)",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Name it in Arabic"
+  },
+  {
+   "description": "Village, neighbourhood, site or landmark — the type filters the map and the Explorer.",
+   "fieldname": "place_type",
+   "fieldtype": "Link",
+   "has_next_condition": 0,
+   "idx": 2,
+   "is_table_field": 0,
+   "label": "Place type",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Choose the place type"
+  },
+  {
+   "description": "Coordinates are the source of truth: type the full precision, never rounded. On save the empty Country to Community levels fill from the active boundary dataset.",
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "has_next_condition": 0,
+   "idx": 3,
+   "is_table_field": 0,
+   "label": "Latitude",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Enter the exact latitude"
+  },
+  {
+   "description": "Full precision again — the same rule applies to both coordinates.",
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "has_next_condition": 0,
+   "idx": 4,
+   "is_table_field": 0,
+   "label": "Longitude",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Enter the exact longitude"
+  },
+  {
+   "description": "Only for a real point at 0,0: tick this so the app does not treat the coordinate as missing.",
+   "fieldname": "coordinate_origin_confirmed",
+   "fieldtype": "Check",
+   "idx": 5,
+   "label": "0,0 is an actual point",
+   "title": "Confirm a real 0,0"
+  },
+  {
+   "description": "Link the Source that places this point on the map; the Evidence table carries the per-claim detail.",
+   "fieldname": "primary_source",
+   "fieldtype": "Link",
+   "has_next_condition": 0,
+   "idx": 6,
+   "is_table_field": 0,
+   "label": "Primary source",
+   "next_step_condition": "",
+   "parent_fieldname": "",
+   "position": "Bottom",
+   "title": "Anchor it to a source"
+  }
+ ],
+ "title": "Place essentials",
+ "track_steps": 0,
+ "ui_tour": 0
+}

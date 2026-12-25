@@ -182,13 +182,26 @@ def extract_app_sources(app_dir: Path | None = None) -> set[str]:
                 sources.add(doc[key].strip())
     for path in root.rglob("onboarding_step/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
-        for key in ("name", "title", "description"):
+        # `action_label` is the checklist button text; it is as visible as the title.
+        for key in ("name", "title", "description", "action_label"):
             if isinstance(doc.get(key), str) and doc[key].strip():
                 sources.add(doc[key].strip())
     for path in root.rglob("module_onboarding/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
         if doc.get("name"):
             sources.add(doc["name"])
+    # Guided form tours are records too: their titles (also their names) and
+    # each step's prose reach the user through __().
+    for path in root.rglob("form_tour/*/*.json"):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        for key in ("name", "title"):
+            if isinstance(doc.get(key), str) and doc[key].strip():
+                sources.add(doc[key].strip())
+        for step in doc.get("steps") or []:
+            for key in ("title", "description"):
+                value = step.get(key)
+                if isinstance(value, str) and value.strip():
+                    sources.add(value.strip())
     for path in root.rglob("page/*/*.json"):
         doc = json.loads(path.read_text(encoding="utf-8"))
         if doc.get("title"):

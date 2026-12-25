@@ -40,11 +40,11 @@ def migrate(monkeypatch):
 
 
 @pytest.mark.parametrize("checkout, site", [
-	("2.13.0", "2.13.0"),
-	("2.13.0", "2.12.7"),
-	("2.13.0", "2.9.10"),
-	("2.13.0", None),
-	("2.13.0", "UNVERSIONED"),
+	("2.14.0", "2.14.0"),
+	("2.14.0", "2.13.0"),
+	("2.14.0", "2.9.10"),
+	("2.14.0", None),
+	("2.14.0", "UNVERSIONED"),
 ])
 def test_an_upgrade_or_a_repeated_migrate_passes(migrate, checkout, site):
 	migrate(checkout, site)

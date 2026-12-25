@@ -5,15 +5,20 @@
  "description": "Arabic title and event type with date precision that matches what you actually know; place and source attached. Tutorial: docs/onboarding/07-events.md",
  "docstatus": 0,
  "doctype": "Onboarding Step",
+ "form_tour": "Event essentials",
  "idx": 0,
  "is_complete": 0,
+ "is_single": 0,
  "is_skipped": 0,
- "module_onboarding": "SIRAJ Research Setup",
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Siraj Research",
+ "module_onboarding": "SIRAJ Research Setup",
  "name": "Add an event",
  "owner": "Administrator",
  "reference_document": "Siraj Event",
- "title": "Add an event"
+ "show_form_tour": 1,
+ "show_full_form": 1,
+ "title": "Add an event",
+ "validate_action": 0
 }

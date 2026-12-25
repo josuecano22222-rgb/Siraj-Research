@@ -49,6 +49,7 @@ from siraj_research.api import (
 	map_relations,
 	map_search,
 	natural_earth_vector,
+	onboarding,
 	relationship_profile,
 	tags,
 )
@@ -121,8 +122,9 @@ class TestApiDataGroupIsolation(FrappeTestCase):
 		):
 			self.assertIsNotNone(geo_meta.get_field(fn), f"Geo Settings missing field {fn}")
 
-		# 67 = 66 + get_entity_relationships (form panel); update deliberately when endpoints change.
-		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 67)
+		# 69 = 66 + get_entity_relationships + get_onboarding + skip_all;
+		# update deliberately when endpoints change.
+		self.assertEqual(len(ALL_WHITELISTED_ENDPOINTS), 69)
 		all_endpoints = set(ALL_WHITELISTED_ENDPOINTS)
 		get_only = set(GET_ONLY_WHITELISTED_ENDPOINTS)
 		post_only = set(POST_ONLY_WHITELISTED_ENDPOINTS)
@@ -1886,6 +1888,28 @@ class TestZIsolationFixtureCleanup(FrappeTestCase):
 	"""End-of-module verification (J2): zero isolation fixture rows or users remain after tearDownClass."""
 
 
+
+	def test_25_onboarding_panel_endpoints_read_and_skip_boundary(self):
+		"""The floating panel reads through Frappe's step details and cannot skip an unknown onboarding."""
+		frappe.set_user(RESEARCHER_GD_USER)
+		name = frappe.get_all("Module Onboarding", limit=1, pluck="name")
+		self.assertTrue(name, "the app ships no Module Onboarding")
+		data = onboarding.get_onboarding(name[0])
+		self.assertTrue(data is None or isinstance(data, dict))
+		if data:
+			self.assertIn("steps", data)
+			self.assertIn("required_total", data)
+			for step in data["steps"]:
+				self.assertIn("can_action", step)
+				self.assertIn("is_optional", step)
+		# A Viewer is outside allow_roles: no payload, and skip_all is not a write door.
+		frappe.set_user(VIEWER_GD_USER)
+		self.assertIsNone(onboarding.get_onboarding(name[0]))
+		with self.assertRaises(frappe.PermissionError):
+			onboarding.skip_all(name[0])
+		# An unknown name is a permission boundary too: no record existence oracle.
+		with self.assertRaises(frappe.PermissionError):
+			onboarding.skip_all("NO-SUCH-ONBOARDING")
 
 	def test_z_no_isolation_fixture_rows_or_users_remain(self):
 		frappe.set_user("Administrator")

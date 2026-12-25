@@ -129,6 +129,8 @@ ALL_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.boundary_import", "dependencies"),
 	("siraj_research.api.charts", "get_chart"),
 	("siraj_research.api.listview", "get_group_by_count"),
+	("siraj_research.api.onboarding", "get_onboarding"),
+	("siraj_research.api.onboarding", "skip_all"),
 	("siraj_research.api.civil_catalogue", "coverage"),
 	("siraj_research.api.civil_catalogue", "levels"),
 	("siraj_research.api.civil_catalogue", "preview"),
@@ -222,6 +224,7 @@ GET_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 
 POST_ONLY_WHITELISTED_ENDPOINTS: tuple[tuple[str, str], ...] = (
 	("siraj_research.api.boundary_import", "upload_file"),
+	("siraj_research.api.onboarding", "skip_all"),
 	("siraj_research.api.civil_catalogue", "preview"),
 	("siraj_research.api.civil_catalogue", "run"),
 	("siraj_research.api.boundary_import", "start_import"),
