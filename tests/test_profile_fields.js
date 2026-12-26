@@ -42,6 +42,10 @@ const fields = require(root + 'siraj_research/public/js/siraj-profile-fields.js'
 const text = (node) => $(node).text().replace(/\s+/g, ' ').trim();
 const section = (id) => w.document.querySelector('[data-sx-section="' + id + '"]');
 const row = (fieldname) => w.document.querySelector('[data-sx-fieldname="' + fieldname + '"]');
+// Attribute lookup, not a selector: jsdom 29's selector engine misreads `&`
+// inside an attribute value, while the DOM value is exact.
+const hasI18nSource = (node, source) => Array.from(node.querySelectorAll('[data-i18n-source]'))
+	.some((label) => label.getAttribute('data-i18n-source') === source);
 
 function field(fieldname, label, value, extra = {}) {
 	return Object.assign({
@@ -145,7 +149,7 @@ function mount(options = {}) {
 // 1. Grouping, typed values, translation and demo markers.
 let controller = mount();
 assert(text(section('fields:fld_identity')).includes('Identity'));
-assert(section('fields:fld_life').querySelector('[data-i18n-source="Life & dates"]'), 'Life group present');
+assert(hasI18nSource(section('fields:fld_life'), 'Life & dates'), 'Life group present');
 assert(text(row('display_name')).includes('الاسم المعروض'), 'labels use the translation catalogue');
 assert(text(row('display_name')).includes('DEMO'), 'demo marker becomes a badge');
 assert(!text(row('display_name')).includes('[DEMO]'), 'raw marker is not shown inline');
@@ -215,7 +219,7 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 130));
 		},
 	});
 	assert(text(section('fields:fld_life')).includes('الحياة والتواريخ'), 'sectionFactory title is translated');
-	assert(section('fields:fld_life').querySelector('[data-i18n-source="Life & dates"]'), 'source string retained for the toggle');
+	assert(hasI18nSource(section('fields:fld_life'), 'Life & dates'), 'source string retained for the toggle');
 	assert(row('birth_date_precision'), 'sectionFactory body receives fields');
 
 	// 6. mountTables renders only chosen tables (Relationship Evidence tab).

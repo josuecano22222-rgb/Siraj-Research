@@ -3,6 +3,17 @@
 All notable changes to `siraj_research`. Dates are UTC. Tags follow the
 release-notes table in [`docs/installation.md`](docs/installation.md).
 
+## [Unreleased]
+
+- Installation fix: pin the `jsdom` dev dependency to `29.1.1`. `jsdom@31.3.0`
+  declares Node `^22.22.2 || ^24.15.0 || >=26.0.0`, while Frappe benches still
+  run Node 24.13; `bench get-app` / `yarn install --check-files` therefore
+  stopped on an engine mismatch before the app was installed. `jsdom@29.1.1`
+  supports Node `^20.19.0 || ^22.13.0 || >=24.0.0`, and all 89 Node suites
+  pass on Node 24.13.0. The profile-field test now looks up the
+  `data-i18n-source` attribute directly instead of relying on jsdom 29's
+  attribute-selector handling of `&`.
+
 ## [2.14.0] — 2026-12-25
 
 - New reusable floating onboarding component: `SirajOnboarding` renders a
